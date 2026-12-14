@@ -38,7 +38,8 @@ SUPPORTED_PYTHONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
 # Packages coilEM uses only when installed, each with a tested fallback, so a
 # pin may skip a Python whose wheels would raise the platform floor. orjson's
 # only Python 3.15 Linux wheels need glibc 2.39; backend/fast_json.py falls
-# back to the json module there.
+# back to the json module there. (orjson is currently not pinned at all: see
+# requirements.lock.)
 OPTIONAL_PACKAGES = frozenset({"orjson"})
 # Minimums of Rust's standard library for the release toolchain.
 RUST_MINIMUMS = {"macos-arm64": (11, 0), "macos-x86_64": (10, 12), "linux-x86_64": (2, 17)}

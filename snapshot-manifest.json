@@ -85,8 +85,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 29600,
-      "sha256": "27cf9d49b3af5639b12cd2c84eafa0b93ea0afc713bfb776a2e38d86af0637bd"
+      "bytes": 29152,
+      "sha256": "53ff54f5bcf25b4a4bf3b65bb5cfedab83c483b339afbb963a1d48f11d21f230"
     },
     {
       "path": "TRADEMARKS.md",
@@ -7640,8 +7640,8 @@
     },
     {
       "path": "requirements.lock",
-      "bytes": 1528,
-      "sha256": "cf7a29fd0d1d43a0a4f93ba6bca96f98f33fbe4e1cc8c5258dd3351e7d23b6a9"
+      "bytes": 1535,
+      "sha256": "2cd77d5f03d53215186dea0c00293ab8ba51512b27681ba8b727dc90c37e5efe"
     },
     {
       "path": "schemas/v1/examples/field_current_square.json",
@@ -8255,8 +8255,8 @@
     },
     {
       "path": "tests/test_public_candidate.py",
-      "bytes": 20718,
-      "sha256": "5307876e13998236640db18d6a4d39bda402e67b5563d23391059c461af78da1"
+      "bytes": 20627,
+      "sha256": "633ee1196230b31b84fd0f765b3c53b6b35e17d914dbe52bac3683cc93b46872"
     },
     {
       "path": "tests/test_public_field_playback.py",
@@ -8585,8 +8585,8 @@
     },
     {
       "path": "tools/release/policy.py",
-      "bytes": 12413,
-      "sha256": "9fafd89b4ac0d4c2ed41689858909fa3458a33c900badbe5af69c13f9be668b9"
+      "bytes": 12479,
+      "sha256": "283cd858c24eab613e4b9300fc6949fd1c0876d8a2e0a363bd3ed1ec750440e0"
     },
     {
       "path": "tools/release/qualification.py",
@@ -8655,8 +8655,8 @@
     },
     {
       "path": "tools/verify_snapshot.py",
-      "bytes": 31704,
-      "sha256": "a76d40d3d276e7e4ddff5b25631b8e601412ccfbafc7f83b06390cc2ed660601"
+      "bytes": 31613,
+      "sha256": "f44cc3b86f5c15f11d273ef85aeb855a7b25cb5056f91f4c6c98e40983e44a64"
     },
     {
       "path": "benchmarks/reference-adapters/windows-femm42-v3-20261102/README.md",
@@ -53558,6 +53558,36 @@
       "path": "tests/test_update_check.py",
       "source_sha256": "b71fdf359070d19925d3cd4cc7c64eece4218d0f9e9728834b460ab249010019",
       "reason": "coilEM 0.5.11 public export of private commit d151f67dedba6571c02d5a4856497abe5f90f300; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "THIRD_PARTY_NOTICES.md",
+      "source_sha256": "27cf9d49b3af5639b12cd2c84eafa0b93ea0afc713bfb776a2e38d86af0637bd",
+      "reason": "Stop installing orjson: every release up to 3.13.0 is affected by PYSEC-2026-4403 to 4406; the json fallback is used."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "requirements.lock",
+      "source_sha256": "cf7a29fd0d1d43a0a4f93ba6bca96f98f33fbe4e1cc8c5258dd3351e7d23b6a9",
+      "reason": "Stop installing orjson: every release up to 3.13.0 is affected by PYSEC-2026-4403 to 4406; the json fallback is used."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "5307876e13998236640db18d6a4d39bda402e67b5563d23391059c461af78da1",
+      "reason": "Stop installing orjson: every release up to 3.13.0 is affected by PYSEC-2026-4403 to 4406; the json fallback is used."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "tools/release/policy.py",
+      "source_sha256": "9fafd89b4ac0d4c2ed41689858909fa3458a33c900badbe5af69c13f9be668b9",
+      "reason": "Stop installing orjson: every release up to 3.13.0 is affected by PYSEC-2026-4403 to 4406; the json fallback is used."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "tools/verify_snapshot.py",
+      "source_sha256": "a76d40d3d276e7e4ddff5b25631b8e601412ccfbafc7f83b06390cc2ed660601",
+      "reason": "Stop installing orjson: every release up to 3.13.0 is affected by PYSEC-2026-4403 to 4406; the json fallback is used."
     }
   ]
 }
