@@ -14,14 +14,20 @@ from typing import Any
 from backend.geometry_drawer import MotorGeometry
 from backend.geometry_ir import (
     GEOMETRY_IR_VERSION,
-    GeometryIR as AnalyticGeometry,
     GeometryIRLoop,
     GeometryIRPoint,
-    GeometryIRRegion as AnalyticRegion,
     GeometryIRSegment,
     GeometryIRValidationReport,
-    build_geometry_ir as build_analytic_geometry,
     validate_geometry_ir,
+)
+from backend.geometry_ir import (
+    GeometryIR as AnalyticGeometry,
+)
+from backend.geometry_ir import (
+    GeometryIRRegion as AnalyticRegion,
+)
+from backend.geometry_ir import (
+    build_geometry_ir as build_analytic_geometry,
 )
 from backend.geometry_ir_physics import (
     AirgapSpec,
@@ -37,8 +43,8 @@ from backend.geometry_ir_physics import (
     infer_steel_spec,
     infer_winding_spec,
 )
+from backend.magnet_temperature import solve_magnet_remanence_t
 from backend.models import MotorConfig
-from backend.reference_models import reference_model
 
 GEOMETRY_IR_SERIALIZATION_VERSION = "geometry_ir/v1"
 
@@ -354,23 +360,9 @@ def enrich_geometry_ir_physics(
         turns_per_coil = int(config.winding.turns_per_coil)
         parallel_paths = max(1, int(config.winding.parallel_paths))
         winding_layers = max(1, int(config.winding.layers))
-        _, br_default, mu_r_default = default_magnet_br_and_mur(
-            f"magnet:{config.materials.magnet_grade}"
-        )
-        mu_r_override = mu_r_default
-        br_t_override = br_default
-        if config.solve_params is not None and config.solve_params.magnet_temperature_C is not None:
-            ref = reference_model(config)
-            if ref is not None and getattr(config, "geometry_reference", None) == "pyleecan_prius_2004":
-                from backend.reference_models import prius as prius_ref
-
-                br_t_override = br_default * float(prius_ref.magnet_br_factor(config))
-            else:
-                from backend.magnet_temperature import magnet_temperature_record
-
-                rec = magnet_temperature_record(config)
-                if rec is not None and rec.get("magnet_remanence_T") is not None:
-                    br_t_override = float(rec["magnet_remanence_T"])
+        _, _, mu_r_override = default_magnet_br_and_mur(f"magnet:{config.materials.magnet_grade}")
+        # The same remanence the solver is given; it is derived in one place.
+        br_t_override = solve_magnet_remanence_t(config)
 
     enriched: list[GeometryIRRegion] = []
     for source in ir.regions:

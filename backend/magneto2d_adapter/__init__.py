@@ -690,9 +690,9 @@ def _magneto2d_env_overrides(config: MotorConfig) -> dict[str, str]:
         # Hot magnets (#137): Br derated by the grade's cited coefficient; at
         # 20 °C, or with no temperature set, nothing is passed and the solve
         # is unchanged.
-        from backend.magnet_temperature import br_scale
+        from backend.magnet_temperature import solve_magnet_br_scale
 
-        scale = br_scale(config.materials.magnet_grade, float(magnet_temperature))
+        scale = solve_magnet_br_scale(config)
         if scale != 1.0:
             overrides["COILEM_MAGNET_BR_SCALE"] = repr(scale)
     if armature_only_field:

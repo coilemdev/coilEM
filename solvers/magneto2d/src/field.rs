@@ -803,6 +803,11 @@ pub(crate) trait NewtonMonitor {
     fn correction_options(&self, linear: LinearSolveOptions) -> LinearSolveOptions {
         linear
     }
+    /// Whether a correction whose PCG solve hit its iteration limit is still
+    /// tried. The line search then decides if the step is any use.
+    fn accept_unconverged_correction(&self) -> bool {
+        false
+    }
     fn linear_work(&mut self, _assembly_ms: u64, _direct_ms: u64) {}
     fn correction_work(&mut self, _residual_ms: u64, _tangent_ms: u64) {}
     fn search_work(&mut self, _candidates: usize, _total_ms: u64, _before: SolveTimings, _after: SolveTimings) {}
@@ -1104,7 +1109,15 @@ fn solve_newton_correction(
     let direct_before = profile.direct_successful_solves;
     // Use the same requested linear policy and symbolic factorization as the
     // initial solve. The correction has a zero guess, not the previous A_z.
-    let delta = solve_prepared_linear(prepared, &tangent, &correction_rhs, None, options, profile)?;
+    let delta = solve_prepared_linear_with(
+        prepared,
+        &tangent,
+        &correction_rhs,
+        None,
+        options,
+        profile,
+        !monitor.accept_unconverged_correction(),
+    )?;
     let solve_ms = elapsed_ms(linear_start);
     timings.linear_solve_ms += solve_ms;
     monitor.linear_work(refill_ms, if profile.direct_successful_solves > direct_before {
@@ -1519,6 +1532,18 @@ fn solve_prepared_linear(
     options: LinearSolveOptions,
     profile: &mut FieldSolveProfile,
 ) -> Result<Vec<f64>, String> {
+    solve_prepared_linear_with(prepared, matrix, rhs, initial_guess, options, profile, true)
+}
+
+fn solve_prepared_linear_with(
+    prepared: &PreparedFieldSystem,
+    matrix: &CsrMatrix,
+    rhs: &[f64],
+    initial_guess: Option<&[f64]>,
+    options: LinearSolveOptions,
+    profile: &mut FieldSolveProfile,
+    require_pcg_convergence: bool,
+) -> Result<Vec<f64>, String> {
     if options.solver == LinearSolver::Direct {
         match prepared.direct_cholesky.solve_checked(matrix, rhs) {
             Ok(Some(solution)) => {
@@ -1555,12 +1580,14 @@ fn solve_prepared_linear(
         pcg_options,
     )?;
     profile.pcg.add_assign(&pcg);
-    ensure_pcg_converged(
-        &pcg,
-        options.max_iterations,
-        options.tolerance,
-        "field",
-    )?;
+    if require_pcg_convergence {
+        ensure_pcg_converged(
+            &pcg,
+            options.max_iterations,
+            options.tolerance,
+            "field",
+        )?;
+    }
     Ok(solution)
 }
 
@@ -2479,6 +2506,44 @@ mod tests {
             &mut RhsRelative,
         )
         .is_err());
+    }
+
+    #[test]
+    fn unconverged_pcg_correction_fails_unless_the_monitor_accepts_it() {
+        struct Starved(bool);
+        impl NewtonMonitor for Starved {
+            fn correction_options(&self, mut linear: LinearSolveOptions) -> LinearSolveOptions {
+                // A mesh this small is solved exactly in one iteration, so allow none.
+                linear.max_iterations = 0;
+                linear
+            }
+            fn accept_unconverged_correction(&self) -> bool {
+                self.0
+            }
+        }
+        let mut problem = nonlinear_square_problem();
+        problem.options.nonlinear.algorithm = NonlinearAlgorithm::Newton;
+        problem.options.linear.solver = LinearSolver::Pcg;
+        let prepared = PreparedFieldSystem::new(&problem.mesh, &problem.boundaries).unwrap();
+        let run = |accept: bool| {
+            let states = initial_element_states(&problem);
+            solve_newton_stage(
+                &problem,
+                &prepared,
+                states.iter().map(|s| s.mu_r),
+                None,
+                &mut SolveTimings::default(),
+                &mut FieldSolveProfile::default(),
+                &mut Starved(accept),
+            )
+            .map(|_| ())
+        };
+        let strict = run(false).unwrap_err();
+        assert!(strict.contains("PCG failed to converge within 0 iterations"), "{strict}");
+        // The step goes to the line search; only that may still reject it.
+        if let Err(error) = run(true) {
+            assert!(!error.contains("PCG failed to converge"), "{error}");
+        }
     }
 
     #[test]

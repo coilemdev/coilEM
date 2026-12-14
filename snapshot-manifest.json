@@ -425,13 +425,13 @@
     },
     {
       "path": "backend/magnet_temperature.py",
-      "bytes": 6396,
-      "sha256": "c03844516639014ccf80aa2500ca311cbffc8073e327d21a410cf6334fdcaf0e"
+      "bytes": 7536,
+      "sha256": "4cc972f9d49aa04c3bffe91586636c3389ed2a9361c6d255d0c978ecb121ac92"
     },
     {
       "path": "backend/magneto2d_adapter/__init__.py",
-      "bytes": 79439,
-      "sha256": "f78759b8d8bd935fdf744368405707b04626b20d3f5c8a0c77334ff88e281a48"
+      "bytes": 79415,
+      "sha256": "51531ae50da4a9c42d23f5965be3005f7f4612f6000e322e91c4b04f5adfccd3"
     },
     {
       "path": "backend/magneto2d_adapter/_state.py",
@@ -610,13 +610,13 @@
     },
     {
       "path": "backend/reference_models/__init__.py",
-      "bytes": 3745,
-      "sha256": "6d9e8224d8beb5267292603f0cb94409b33434918d36300bcbe050fb7e0f529d"
+      "bytes": 3956,
+      "sha256": "54139a8d1c84f8385902914495500072c1f00e15cbe2aa7ac9cfb3c71cb6ec5b"
     },
     {
       "path": "backend/reference_models/prius.py",
-      "bytes": 20881,
-      "sha256": "334e1cec53d5a8335ace024fd96023453c4e780f8103ce4fcec77391649ed2d5"
+      "bytes": 20994,
+      "sha256": "c9f6b9985ec26dc4c2fd0cd106cd800beadc913c6e14b4682b0f67d860be7cb6"
     },
     {
       "path": "backend/reference_models/pyleecan_prius_2004.json",
@@ -7730,8 +7730,8 @@
     },
     {
       "path": "solvers/magneto2d/src/field.rs",
-      "bytes": 97300,
-      "sha256": "43e4a25b3f5bd2ccda45578c95077369795836f3712e203f173b4d610123fe77"
+      "bytes": 99660,
+      "sha256": "d0218f9dfe579b59d13cc5e85bd1896e0daeb2f4ddfbbcbff48702ec40ee9b5f"
     },
     {
       "path": "solvers/magneto2d/src/lib.rs",
@@ -7840,8 +7840,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/newton.rs",
-      "bytes": 12587,
-      "sha256": "8b2037a19699d37508f571fabe2f4b85d9073b4336cdb9a16f7be2405cc0d48f"
+      "bytes": 13543,
+      "sha256": "29d6660a067239c36120b03aedf1ec9815bfd6b290dcc1ae5bf67dcf81a24c6e"
     },
     {
       "path": "solvers/magneto2d/src/solve/nonlinear.rs",
@@ -8245,8 +8245,8 @@
     },
     {
       "path": "tests/test_prius_convergence_audit.py",
-      "bytes": 6331,
-      "sha256": "e5fcecacf90dd29f825ca00c62d3b847e2bb90117275b1aca849b01b77ef0a1e"
+      "bytes": 6361,
+      "sha256": "b59687dbde3f321751b11106937a923681df4f60db26a3416a561bb933820715"
     },
     {
       "path": "tests/test_public_cancellation.py",
@@ -21915,13 +21915,13 @@
     },
     {
       "path": "backend/geometry_ir_builders.py",
-      "bytes": 69843,
-      "sha256": "88ac500d368b9541fb8b4636cab6038f4b76b87843a80bba9b9cc778ac19e524"
+      "bytes": 70412,
+      "sha256": "b50298449ce7f58a0d5e98ccb3e6cc0d3896a3dfb252690ce0c8577dd561e198"
     },
     {
       "path": "backend/geometry_ir_motor.py",
-      "bytes": 17909,
-      "sha256": "4bc7b153b074c6f5fc9c8ded4713c7ecb02545a3c523dbc8fd0a28870837d4fd"
+      "bytes": 17346,
+      "sha256": "6b444a632392207357f9b9f25d027658d587bcb7460671d669b07ac5a01da65f"
     },
     {
       "path": "backend/geometry_ir_physics.py",
@@ -21930,8 +21930,8 @@
     },
     {
       "path": "tests/test_geometry_ir_release.py",
-      "bytes": 15894,
-      "sha256": "ff17debc2c97f95b8b570145743d2dbe18a8e5c778c9bc906669696cbb158699"
+      "bytes": 18077,
+      "sha256": "b4e8a74048633ed257b4300ae73f05a11f04d7e02d9ac821d04fc69d6de4f8cc"
     }
   ],
   "public_patches": [
@@ -53632,6 +53632,66 @@
       "path": "backend/sector_geometry.py",
       "source_sha256": "8ce9c6fb464a0d63ecb634110a5b95905bdd02267866a2397cb97c90f3c46db3",
       "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/magnet_temperature.py",
+      "source_sha256": "c03844516639014ccf80aa2500ca311cbffc8073e327d21a410cf6334fdcaf0e",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "f78759b8d8bd935fdf744368405707b04626b20d3f5c8a0c77334ff88e281a48",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/reference_models/__init__.py",
+      "source_sha256": "6d9e8224d8beb5267292603f0cb94409b33434918d36300bcbe050fb7e0f529d",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/reference_models/prius.py",
+      "source_sha256": "334e1cec53d5a8335ace024fd96023453c4e780f8103ce4fcec77391649ed2d5",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "solvers/magneto2d/src/field.rs",
+      "source_sha256": "43e4a25b3f5bd2ccda45578c95077369795836f3712e203f173b4d610123fe77",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "solvers/magneto2d/src/solve/newton.rs",
+      "source_sha256": "8b2037a19699d37508f571fabe2f4b85d9073b4336cdb9a16f7be2405cc0d48f",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "tests/test_prius_convergence_audit.py",
+      "source_sha256": "e5fcecacf90dd29f825ca00c62d3b847e2bb90117275b1aca849b01b77ef0a1e",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "88ac500d368b9541fb8b4636cab6038f4b76b87843a80bba9b9cc778ac19e524",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "4bc7b153b074c6f5fc9c8ded4713c7ecb02545a3c523dbc8fd0a28870837d4fd",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "tests/test_geometry_ir_release.py",
+      "source_sha256": "ff17debc2c97f95b8b570145743d2dbe18a8e5c778c9bc906669696cbb158699",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
     }
   ]
 }

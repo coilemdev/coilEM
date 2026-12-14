@@ -13,6 +13,7 @@ from typing import Literal, Sequence, Union
 
 from backend.geometry_ir import (
     GEOMETRY_IR_VERSION,
+    OUTER_ROTOR_DIRICHLET_TAG,
     GeometryIRLoop,
     GeometryIRPoint,
     GeometryIRSegment,
@@ -374,7 +375,10 @@ def build_generic_stator_regions(
     slot_wall_pts: list[list[tuple[GeometryIRPoint, GeometryIRPoint]]] = []
     slot_bottom_pts: list[tuple[GeometryIRPoint, GeometryIRPoint, GeometryIRPoint]] = []  # (neg, mid, pos) for round_bottom
 
-    open_half_ang = math.asin(min(0.95, 0.5 * spec.slot_opening_mm / max(1.0e-6, r_bore))) if has_shoe else _slot_half_angle_at_radius(spec, r_bore, slot_pitch)
+    if has_shoe:
+        open_half_ang = math.asin(min(0.95, 0.5 * spec.slot_opening_mm / max(1.0e-6, r_bore)))
+    else:
+        open_half_ang = _slot_half_angle_at_radius(spec, r_bore, slot_pitch)
     body_start_half = _slot_half_angle_at_radius(spec, r_wind_start, slot_pitch)
     if has_shoe and open_half_ang >= body_start_half:
         open_half_ang = 0.85 * body_start_half
@@ -691,7 +695,8 @@ def build_generic_stator_regions(
 
     # 4) StatorYoke annulus sharing exact vertices on r_yoke_face
     yoke_face_loop = _circle_loop_at_angles("stator_yoke_face", r_yoke_face, yoke_face_angles)
-    yoke_ext_loop = _circle_loop("stator_yoke_ext", r_yoke_ext)
+    # An outer rotor's hub bore is a field boundary, as in the production geometry.
+    yoke_ext_loop = _circle_loop("stator_yoke_ext", r_yoke_ext, OUTER_ROTOR_DIRICHLET_TAG if is_outer else None)
     if not is_outer:
         yoke_loops = (yoke_ext_loop, yoke_face_loop)
         yoke_area = math.pi * (r_yoke_ext**2 - r_yoke_face**2)
@@ -1371,7 +1376,7 @@ def build_generic_rotor_regions(
                 )
             )
         else:
-            yoke_outer = _circle_loop("rotor_core_outer", spec.outer_radius_mm)
+            yoke_outer = _circle_loop("rotor_core_outer", spec.outer_radius_mm, OUTER_ROTOR_DIRICHLET_TAG)
             yoke_inner = _circle_loop_at_angles("rotor_core_inner", r_mag_out, yoke_angles)
             regions.append(
                 GeometryIRRegion(
@@ -1587,7 +1592,6 @@ def compose_radial_motor_ir(
             "slot_shape": stator.slot_shape,
             "rotor_angle_deg": float(rotor_angle_deg),
             "winding_layers": stator.layers,
-            "slot_layer_split": stator.layers > 1,
             "stack_length_mm": float(stator.stack_length_mm),
             "airgap_mm": float(r_ag_out - r_ag_in),
             "stator_od_mm": float(2.0 * stator.outer_radius_mm),
@@ -1596,6 +1600,9 @@ def compose_radial_motor_ir(
             "airgap_rotor_side_radius_mm": float(r_rotor_ag),
         },
     )
+    if stator.layers > 1:
+        # The same values the production geometry records; absent for a whole-slot winding.
+        ir.metadata["slot_layer_split"] = "tangential" if stator.layer_split_mode == "side_by_side" else "radial"
     if validate:
         report = ir.validation_report()
         if report.issues:
@@ -1616,11 +1623,13 @@ def _rotate_loop(loop: GeometryIRLoop, c: float, s: float) -> GeometryIRLoop:
             center=_rotate_point(seg.center, c, s) if seg.center is not None else None,
             radius_mm=seg.radius_mm,
             sweep_deg=seg.sweep_deg,
+            boundary_tag=seg.boundary_tag,
         )
         for seg in loop.segments
     )
     pts = tuple(_rotate_point(p, c, s) for p in loop.points_mm)
-    return GeometryIRLoop(loop_id=loop.loop_id, kind=loop.kind, segments=segs, points_mm=pts)
+    return GeometryIRLoop(loop_id=loop.loop_id, kind=loop.kind, segments=segs, points_mm=pts,
+                          boundary_tags=loop.boundary_tags)
 
 
 def _rotate_region(region: GeometryIRRegion, delta_rad: float) -> GeometryIRRegion:
@@ -1689,6 +1698,7 @@ def rotate_geometry_ir(ir: GeometryIR, delta_angle_mech_deg: float) -> GeometryI
                     area_mm2=region.area_mm2,
                     source_group=region.source_group,
                     magnetization_xy=region.magnetization_xy,
+                    boundary_tags=region.boundary_tags,
                     medium=region.medium,
                     air_role=region.air_role,
                     magnet_spec=region.magnet_spec,

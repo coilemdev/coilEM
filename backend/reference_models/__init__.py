@@ -42,6 +42,9 @@ class ReferenceModel:
     # config's own excitation applies. Losses and the operating point read the
     # current from here, not from the solve settings the case ignores.
     fixed_phase_currents_a: Callable[[Any], tuple[float, float, float] | None] | None = None
+    # (config) -> Br over the catalogue Br at the config's magnet temperature.
+    # Read only through backend.magnet_temperature.solve_magnet_br_scale.
+    magnet_br_scale: Callable[[Any], float] | None = None
     # Native solver environment overrides: (config, armature_only_field) -> dict.
     solver_overrides: Callable[..., dict[str, str]] | None = None
     # Rewrites a native report in place: (report, config, artifact).

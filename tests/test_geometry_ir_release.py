@@ -1,13 +1,11 @@
 """Generic geometry and physical metadata for the release motor families."""
 import json
-import math
 from dataclasses import replace
 
 import pytest
 
 from backend.custom_materials import CustomSteel, curve_digest
 from backend.geometry_ir import build_geometry_ir as build_analytic_geometry
-from backend.geometry_ir_motor import GeometryIR, build_geometry_ir
 from backend.geometry_ir_builders import (
     FlatIpmRotorSpec,
     GenericStatorSpec,
@@ -16,6 +14,7 @@ from backend.geometry_ir_builders import (
     compose_radial_motor_ir,
     rotate_geometry_ir,
 )
+from backend.geometry_ir_motor import GeometryIR, build_geometry_ir
 from backend.geometry_ir_physics import GeometryIRPhysicsError
 from backend.gmsh_solver import _current_density_by_ir_region
 from backend.models import MotorConfig
@@ -418,3 +417,43 @@ def test_builder_rejects_flat_pocket_crossing_pole_boundary():
     )
     with pytest.raises(ValueError, match="pole boundary"):
         compose_radial_motor_ir(GenericStatorSpec(), rotor)
+
+
+@pytest.mark.parametrize("case", ["hot", "room", "prius"])
+def test_geometry_remanence_is_the_one_the_solver_is_given(case):
+    from backend.magnet_temperature import magnet_temperature_record
+    from backend.magneto2d_adapter import _magneto2d_env_overrides
+    from backend.public_material_catalog import MAGNET_SOLVER_INPUTS
+
+    if case == "prius":
+        config = MotorConfig.model_validate(prius_ref.case_config("prius-2004-loaded-torque-v1"))
+    else:
+        config = _inner_spm_config()
+        if case == "hot":
+            config = config.model_copy(update={"solve_params": config.solve_params.model_copy(update={"magnet_temperature_C": 100.0})})
+    scale = float(_magneto2d_env_overrides(config).get("COILEM_MAGNET_BR_SCALE", "1"))
+    assert (scale == 1.0) == (case == "room")
+    solver_br = MAGNET_SOLVER_INPUTS[config.materials.magnet_grade][1] * scale
+    magnets = [r.magnet_spec for r in build_geometry_ir(config).regions if r.kind == "Magnet"]
+    assert magnets and all(m.br_t == solver_br for m in magnets)
+    record = magnet_temperature_record(config)
+    if record is not None:
+        assert record["magnet_remanence_T"] == solver_br
+
+
+def test_rotation_keeps_boundary_tags_and_outer_rotor_field_boundaries():
+    rotor = SpmRotorSpec(pole_count=14, rotor_layout="outer", inner_radius_mm=29.0, outer_radius_mm=36.0, magnet_thickness_mm=3.0)
+    ir = compose_radial_motor_ir(_stator_outer(), rotor)
+
+    def tagged(geometry):
+        return sorted((loop.loop_id, seg.boundary_tag) for region in geometry.regions for loop in region.loops
+                      for seg in loop.segments if seg.boundary_tag)
+
+    tags = tagged(ir)
+    assert {loop_id for loop_id, _ in tags} == {"rotor_core_outer", "stator_yoke_ext"}
+    assert {tag for _, tag in tags} == {"dirichlet_az_zero"}
+    assert tagged(rotate_geometry_ir(ir, 15.0)) == tags
+    assert tagged(compose_radial_motor_ir(_stator_outer(), rotor, rotor_angle_deg=15.0)) == tags
+    assert ir.metadata["slot_layer_split"] == "tangential"
+    inner = compose_radial_motor_ir(_stator_inner(slot_count=24, r_in=52.0, r_out=82.0, slot_shape="parallel_tooth"), SpmRotorSpec(pole_count=8))
+    assert not tagged(inner)

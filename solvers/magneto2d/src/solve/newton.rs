@@ -77,8 +77,13 @@ struct StageMonitor<'a, 'p> {
     progress: Option<&'a AngleProgressContext<'p>>,
     rotor_angle_rad: f64,
     offset: usize,
+    stage: usize,
+    stages: usize,
     reference_cap: Option<f64>,
     first: Option<f64>,
+    /// The residual last tested for convergence: before a line search, the
+    /// residual its step starts from.
+    checked: f64,
     diagnostics: &'a mut Vec<NonlinearIterationDiagnostic>,
     profile: Option<&'a mut SolveProfile>,
     previous: SolveTimings,
@@ -109,6 +114,7 @@ impl NewtonMonitor for StageMonitor<'_, '_> {
 
     fn converged(&mut self, residual: f64, tolerance: f64) -> bool {
         self.first.get_or_insert(residual);
+        self.checked = residual;
         newton_has_converged(residual, self.reference(), tolerance)
     }
 
@@ -116,6 +122,12 @@ impl NewtonMonitor for StageMonitor<'_, '_> {
         // v0.5.11 allows 5,000 correction iterations even for one pole pitch.
         linear.max_iterations = 5_000;
         linear
+    }
+
+    fn accept_unconverged_correction(&self) -> bool {
+        // As in v0.5.11: the line search judges the step, and a rejected one
+        // sends the solve to the current ramp or the Picard fallback.
+        true
     }
 
     fn linear_work(&mut self, assembly_ms: u64, direct_ms: u64) {
@@ -160,6 +172,10 @@ impl NewtonMonitor for StageMonitor<'_, '_> {
             step.worst.map(|u| u.element_id),
         );
         self.previous = step.timings;
+        eprintln!(
+            "  newton: stage={}/{} iter={} residual={:.6} accepted_residual={:.6} damping={:.6} line_search_attempts={}",
+            self.stage, self.stages, step.iteration, self.checked, step.residual, step.damping, step.backtracks,
+        );
         let Some(worst) = step.worst else { return };
         let i = worst.element_id;
         let field = &step.fields[i];
@@ -247,6 +263,11 @@ pub(super) fn run_newton_nonlinear_loop(
         for (element, &current) in problem.elements.iter_mut().zip(currents) {
             element.current_density_z_a_per_m2 = current;
         }
+        eprintln!(
+            "  newton_continuation: stage={}/{} current_scale={scale:.3}",
+            index + 1,
+            current_scales.len(),
+        );
         let mut monitor = StageMonitor {
             mesh,
             labels,
@@ -255,8 +276,11 @@ pub(super) fn run_newton_nonlinear_loop(
             progress,
             rotor_angle_rad,
             offset: residual_history.len(),
+            stage: index + 1,
+            stages: current_scales.len(),
             reference_cap,
             first: None,
+            checked: f64::NAN,
             diagnostics: &mut diagnostics,
             profile: profile.as_deref_mut(),
             previous: SolveTimings::default(),
