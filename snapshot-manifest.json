@@ -7730,8 +7730,8 @@
     },
     {
       "path": "solvers/magneto2d/src/field.rs",
-      "bytes": 88924,
-      "sha256": "b17f20a984d78adeeb2989e4a0b3ef6fa7280aa05da4e00cbe508eceee8188a0"
+      "bytes": 93795,
+      "sha256": "1abdda3271355e524f5090d2e3ab626aeaafd11470ae7f0f2de0a9430fc1719d"
     },
     {
       "path": "solvers/magneto2d/src/lib.rs",
@@ -7820,8 +7820,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/mod.rs",
-      "bytes": 156847,
-      "sha256": "631cc479a213440345460b65bb605be5bb2635c1043e32f9722eae4840432a90"
+      "bytes": 157318,
+      "sha256": "612cc6e3c7f12cbb8206c65768da111fd3d385210f4a972174068e50e5998520"
     },
     {
       "path": "solvers/magneto2d/src/solve/model/ipm.rs",
@@ -7840,8 +7840,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/newton.rs",
-      "bytes": 31254,
-      "sha256": "448b51881e6f6b289d9841791f0b15a2eb0298b55e3f2e6fcc0afcf18ec1fe0e"
+      "bytes": 11168,
+      "sha256": "992fe35d2d716424b9d07cefd110e2fd927b4542d1c5b1b8a6664c2b83240516"
     },
     {
       "path": "solvers/magneto2d/src/solve/nonlinear.rs",
@@ -53558,6 +53558,24 @@
       "path": "tests/test_update_check.py",
       "source_sha256": "b71fdf359070d19925d3cd4cc7c64eece4218d0f9e9728834b460ab249010019",
       "reason": "coilEM 0.5.11 public export of private commit d151f67dedba6571c02d5a4856497abe5f90f300; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "solvers/magneto2d/src/field.rs",
+      "source_sha256": "b17f20a984d78adeeb2989e4a0b3ef6fa7280aa05da4e00cbe508eceee8188a0",
+      "reason": "Share the generic Newton field solver with the production motor adapter and honor the selected linear solver."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "631cc479a213440345460b65bb605be5bb2635c1043e32f9722eae4840432a90",
+      "reason": "Share the generic Newton field solver with the production motor adapter and honor the selected linear solver."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "solvers/magneto2d/src/solve/newton.rs",
+      "source_sha256": "448b51881e6f6b289d9841791f0b15a2eb0298b55e3f2e6fcc0afcf18ec1fe0e",
+      "reason": "Share the generic Newton field solver with the production motor adapter and honor the selected linear solver."
     }
   ]
 }

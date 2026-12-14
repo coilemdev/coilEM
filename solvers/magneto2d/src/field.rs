@@ -589,6 +589,7 @@ pub fn solve_with_sinks(
                     &mut profile,
                     progress,
                     diagnostics,
+                    &mut RhsRelative,
                 ) {
                     Ok(run) => run,
                     Err(newton_error) if problem.options.nonlinear.newton_fallback_to_picard => {
@@ -789,6 +790,74 @@ fn run_picard(
 }
 
 #[allow(clippy::too_many_arguments)]
+/// Optional adapter hooks for a continuation stage. The independent field
+/// API uses the RHS-relative residual. A caller can instead normalize it to
+/// the initial nonlinear defect without changing the field equations.
+pub(crate) trait NewtonMonitor {
+    fn begin(&mut self, _iteration: usize) {}
+    fn converged(&mut self, residual: f64, tolerance: f64) -> bool {
+        residual <= tolerance
+    }
+    fn residual_floor(&self) -> f64 {
+        0.0
+    }
+    fn accepted(&mut self, _step: NewtonStep<'_>) {}
+}
+
+struct RhsRelative;
+impl NewtonMonitor for RhsRelative {}
+
+pub(crate) struct NewtonStep<'a> {
+    pub iteration: usize,
+    pub residual: f64,
+    pub damping: f64,
+    pub attempts: usize,
+    pub worst: Option<WorstUpdate>,
+    pub fields: &'a [ElementField],
+    pub timings: SolveTimings,
+}
+
+/// Run one stage on an already validated problem and prepared mesh. The
+/// current and permeability may change between stages, the topology cannot.
+pub(crate) fn solve_newton_stage(
+    problem: &MagnetostaticProblem,
+    prepared: &PreparedFieldSystem,
+    mu_r: impl Iterator<Item = f64>,
+    az_guess: Option<Vec<f64>>,
+    timings: &mut SolveTimings,
+    profile: &mut FieldSolveProfile,
+    monitor: &mut dyn NewtonMonitor,
+) -> Result<NewtonStage, String> {
+    let states: Vec<_> = mu_r.map(ElementState::new).collect();
+    if states.len() != problem.elements.len() {
+        return Err("Newton material state count differs from the mesh".into());
+    }
+    let run = run_newton(
+        problem,
+        prepared,
+        states,
+        az_guess,
+        timings,
+        profile,
+        &NoProgress,
+        &NoDiagnostics,
+        monitor,
+    )?;
+    Ok(NewtonStage {
+        az: run.az,
+        fields: run.fields,
+        mu_r: run.states.into_iter().map(|s| s.mu_r).collect(),
+        residuals: run.residual_history,
+    })
+}
+
+pub(crate) struct NewtonStage {
+    pub az: Vec<f64>,
+    pub fields: Vec<ElementField>,
+    pub mu_r: Vec<f64>,
+    pub residuals: Vec<f64>,
+}
+
 fn run_newton(
     problem: &MagnetostaticProblem,
     prepared: &PreparedFieldSystem,
@@ -798,6 +867,7 @@ fn run_newton(
     profile: &mut FieldSolveProfile,
     progress: &dyn ProgressSink,
     diagnostics: &dyn DiagnosticsSink,
+    monitor: &mut dyn NewtonMonitor,
 ) -> Result<FieldRun, String> {
     let initial = run_linear_field(
         problem,
@@ -813,14 +883,23 @@ fn run_newton(
     let mut residual_history = Vec::new();
 
     for iteration in 0..max_iterations {
+        monitor.begin(iteration + 1);
         let material_start = Instant::now();
         let update =
             update_nonlinear_states_with_policy(problem, &mut states, &fields, 1.0, f64::MAX);
         timings.material_update_ms += elapsed_ms(material_start);
 
-        let (delta, residual) =
-            solve_newton_correction(problem, prepared, &states, &fields, &az, timings, profile)?;
-        if residual <= problem.options.nonlinear.tolerance {
+        let (delta, residual) = solve_newton_correction(
+            problem,
+            prepared,
+            &states,
+            &fields,
+            &az,
+            timings,
+            profile,
+            monitor.residual_floor(),
+        )?;
+        if monitor.converged(residual, problem.options.nonlinear.tolerance) {
             residual_history.push(residual);
             emit_nonlinear_event(
                 problem,
@@ -849,8 +928,10 @@ fn run_newton(
         let mut damping = problem.options.nonlinear.newton_initial_damping;
         let accept_below = residual * problem.options.nonlinear.newton_line_search_accept_ratio;
         let mut accepted = None;
+        let mut attempts = 0;
         let mut best_residual = f64::INFINITY;
         loop {
+            attempts += 1;
             let candidate_az: Vec<f64> = az
                 .iter()
                 .zip(&delta)
@@ -878,7 +959,9 @@ fn run_newton(
             )?;
             if candidate_residual.is_finite() {
                 best_residual = best_residual.min(candidate_residual);
-                if candidate_residual <= accept_below {
+                if candidate_residual <= accept_below
+                    || candidate_residual <= monitor.residual_floor()
+                {
                     accepted = Some((
                         candidate_az,
                         candidate_fields,
@@ -909,6 +992,15 @@ fn run_newton(
                 problem.options.nonlinear.newton_min_damping
             ));
         };
+        monitor.accepted(NewtonStep {
+            iteration: iteration + 1,
+            residual: accepted_residual,
+            damping,
+            attempts,
+            worst: update,
+            fields: &fields,
+            timings: *timings,
+        });
         residual_history.push(accepted_residual);
         emit_nonlinear_event(
             problem,
@@ -928,7 +1020,7 @@ fn run_newton(
         az = candidate_az;
         fields = candidate_fields;
         states = candidate_states;
-        if accepted_residual <= problem.options.nonlinear.tolerance {
+        if monitor.converged(accepted_residual, problem.options.nonlinear.tolerance) {
             return Ok(FieldRun {
                 states,
                 az,
@@ -952,6 +1044,7 @@ fn solve_newton_correction(
     az: &[f64],
     timings: &mut SolveTimings,
     profile: &mut FieldSolveProfile,
+    residual_floor: f64,
 ) -> Result<(Vec<f64>, f64), String> {
     let assembly_start = Instant::now();
     let (mut residual_matrix, mut source) = prepared.assemble(problem, states);
@@ -966,6 +1059,13 @@ fn solve_newton_correction(
         .collect();
     let residual = vector_norm(&correction_rhs) / vector_norm(&source).max(1.0e-30);
 
+    if !residual.is_finite() {
+        return Err("non-finite Newton residual".into());
+    }
+    if residual <= residual_floor {
+        timings.assembly_ms += elapsed_ms(assembly_start);
+        return Ok((vec![0.0; az.len()], residual));
+    }
     let mut tangent = assemble_newton_tangent(problem, prepared, states, fields, az);
     prepared.assert_pattern_identity(&tangent)?;
     prepared.add_boundary_terms(&mut tangent);
@@ -974,33 +1074,9 @@ fn solve_newton_correction(
 
     let linear_start = Instant::now();
     let options = problem.options.linear;
-    let pcg_options = PcgOptions {
-        execution: if options.pcg_parallel {
-            PcgExecution::Parallel
-        } else {
-            PcgExecution::Serial
-        },
-        preconditioner: match options.pcg_preconditioner {
-            PcgPreconditioner::IncompleteCholesky => PcgPreconditionerKind::IncompleteCholesky,
-            PcgPreconditioner::Jacobi => PcgPreconditionerKind::Jacobi,
-        },
-        residual_check_interval: options.pcg_residual_check_interval,
-    };
-    let (delta, pcg) = pcg_solve_with_guess_options_profiled(
-        &tangent,
-        &correction_rhs,
-        options.max_iterations,
-        options.tolerance,
-        None,
-        pcg_options,
-    )?;
-    profile.pcg.add_assign(&pcg);
-    ensure_pcg_converged(
-        &pcg,
-        options.max_iterations,
-        options.tolerance,
-        "Newton tangent",
-    )?;
+    // Use the same requested linear policy and symbolic factorization as the
+    // initial solve. The correction has a zero guess, not the previous A_z.
+    let delta = solve_prepared_linear(prepared, &tangent, &correction_rhs, None, options, profile)?;
     timings.linear_solve_ms += elapsed_ms(linear_start);
     Ok((delta, residual))
 }
@@ -1470,13 +1546,13 @@ fn ensure_pcg_converged(
 }
 
 #[derive(Clone, Copy)]
-struct WorstUpdate {
-    element_id: usize,
-    previous_mu_r: f64,
-    target_mu_r: f64,
-    relaxed_mu_r: f64,
-    raw_residual: f64,
-    residual: f64,
+pub(crate) struct WorstUpdate {
+    pub element_id: usize,
+    pub previous_mu_r: f64,
+    pub target_mu_r: f64,
+    pub relaxed_mu_r: f64,
+    pub raw_residual: f64,
+    pub residual: f64,
 }
 
 fn update_nonlinear_states(
@@ -2301,10 +2377,74 @@ mod tests {
             second.convergence.nonlinear_residual_history
         );
         assert_eq!(first.convergence.nonlinear_algorithm, "newton");
-        assert!(first.profile.pcg.solve_calls > 0);
+        // All Newton corrections must obey the direct policy and reuse
+        // the same symbolic pattern as the initial field solve.
+        assert_eq!(first.profile.pcg.solve_calls, 0);
+        assert!(first.profile.direct_successful_solves > 1);
+        assert_eq!(
+            first.profile.direct_cache_hits + 1,
+            first.profile.direct_successful_solves
+        );
         assert_eq!(first.profile.csr_pattern_builds, 1);
         assert_eq!(first.profile.direct_symbolic_builds, 1);
         assert_eq!(first.profile.direct_pattern_mismatches, 0);
+    }
+
+    #[test]
+    fn newton_pcg_and_direct_agree_and_respect_the_requested_policy() {
+        let mut problem = nonlinear_square_problem();
+        problem.options.nonlinear.algorithm = NonlinearAlgorithm::Newton;
+        problem.options.nonlinear.newton_fallback_to_picard = false;
+        let direct = solve(&problem).unwrap();
+        problem.options.linear.solver = LinearSolver::Pcg;
+        let iterative = solve(&problem).unwrap();
+        assert!(iterative.profile.pcg.solve_calls > 1);
+        assert_eq!(iterative.profile.direct_numeric_factorizations, 0);
+        for (a, b) in direct.az_nodal.iter().zip(iterative.az_nodal) {
+            assert!((a - b).abs() <= 1e-10 * a.abs().max(1.0));
+        }
+    }
+
+    #[test]
+    fn prepared_newton_stage_uses_the_standalone_field_kernel() {
+        let mut problem = nonlinear_square_problem();
+        problem.options.nonlinear.algorithm = NonlinearAlgorithm::Newton;
+        problem.options.nonlinear.newton_fallback_to_picard = false;
+        let expected = solve(&problem).unwrap();
+        let prepared = PreparedFieldSystem::new(&problem.mesh, &problem.boundaries).unwrap();
+        let initial = initial_element_states(&problem);
+        let mut timings = SolveTimings::default();
+        let mut profile = FieldSolveProfile::default();
+        let stage = solve_newton_stage(
+            &problem,
+            &prepared,
+            initial.iter().map(|s| s.mu_r),
+            None,
+            &mut timings,
+            &mut profile,
+            &mut RhsRelative,
+        )
+        .unwrap();
+        assert_eq!(stage.az, expected.az_nodal);
+        assert_eq!(stage.fields, expected.element_fields);
+        assert_eq!(
+            stage.residuals,
+            expected.convergence.nonlinear_residual_history
+        );
+        assert_eq!(
+            profile.direct_successful_solves,
+            expected.profile.direct_successful_solves
+        );
+        assert!(solve_newton_stage(
+            &problem,
+            &prepared,
+            std::iter::empty(),
+            None,
+            &mut timings,
+            &mut profile,
+            &mut RhsRelative,
+        )
+        .is_err());
     }
 
     #[derive(Default)]
