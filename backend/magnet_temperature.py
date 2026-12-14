@@ -95,6 +95,35 @@ def br_scale(grade: str, temperature_C: float) -> float:
     return 1.0 + GRADE_TEMPERATURE[grade].alpha_br_pct_per_K / 100.0 * (temperature_C - REFERENCE_TEMP_C)
 
 
+def solve_magnet_br_scale(config: Any) -> float:
+    """Br the solve uses over the grade's catalogue Br: the one place this is decided.
+
+    The native solver receives it as COILEM_MAGNET_BR_SCALE; the run metadata
+    and the typed geometry take their remanence from it too, so the three
+    cannot disagree. A published reference supplies its own scale. An
+    armature-only field solve zeroes the magnets on top of this, in the adapter.
+    """
+
+    temperature = getattr(getattr(config, "solve_params", None), "magnet_temperature_C", None)
+    if temperature is None:
+        return 1.0
+    if getattr(config, "geometry_reference", None):
+        from backend.reference_models import reference_model
+
+        reference = reference_model(config)
+        scale = getattr(reference, "magnet_br_scale", None)
+        return float(scale(config)) if scale is not None else 1.0
+    return br_scale(config.materials.magnet_grade, float(temperature))
+
+
+def solve_magnet_remanence_t(config: Any) -> float:
+    """Br [T] the solve uses: the catalogue value times ``solve_magnet_br_scale``."""
+
+    from backend.public_material_catalog import MAGNET_SOLVER_INPUTS
+
+    return MAGNET_SOLVER_INPUTS[config.materials.magnet_grade][1] * solve_magnet_br_scale(config)
+
+
 def magnet_temperature_record(config: Any) -> dict[str, Any] | None:
     """Derated magnet values a solve uses, for SolveMetadata; None at the catalogue's 20 °C or for the Prius reference."""
 
@@ -105,14 +134,11 @@ def magnet_temperature_record(config: Any) -> dict[str, Any] | None:
     grade = config.materials.magnet_grade
     if magnet_temperature_unavailable_reason(grade, temperature) is not None:
         return None
-    from backend.public_material_catalog import MAGNET_SOLVER_INPUTS
-
     coefficients = GRADE_TEMPERATURE[grade]
-    br_20 = MAGNET_SOLVER_INPUTS[grade][1]
     delta = float(temperature) - REFERENCE_TEMP_C
     return {
         "magnet_temperature_C": float(temperature),
-        "magnet_remanence_T": br_20 * br_scale(grade, temperature),
+        "magnet_remanence_T": solve_magnet_remanence_t(config),
         "magnet_intrinsic_coercivity_kA_m": coefficients.hcj_20C_kA_m * (1.0 + coefficients.alpha_hcj_pct_per_K / 100.0 * delta),
         "magnet_temperature_status": "experimental",
         "magnet_temperature_status_reason": MAGNET_TEMPERATURE_STATUS_REASON,

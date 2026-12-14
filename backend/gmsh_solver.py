@@ -18,11 +18,12 @@ from backend import solve_profile
 from backend.custom_materials import is_custom_steel_id
 from backend.geometry_drawer import (
     MotorGeometry,
-    compute_3phase_slot_ampere_turns_for_rotor_elec,
     compute_geometry,
 )
-from backend.geometry_ir import GeometryIR, GeometryIRLoop, GeometryIRRegion, build_geometry_ir
-from backend.gmsh_mesh_rotation import coil_side_current_density_a_per_m2, meshed_region_areas_mm2
+from backend.geometry_ir import GeometryIRLoop
+from backend.geometry_ir_motor import GeometryIR, GeometryIRRegion, build_geometry_ir
+from backend.geometry_ir_physics import ExcitationState
+from backend.gmsh_mesh_rotation import meshed_region_areas_mm2
 from backend.models import MotorConfig
 from backend.reference_models import reference_model
 from backend.resources import package_resource
@@ -1290,14 +1291,12 @@ def _build_ir_solve_mesh_artifact(
         _ir_solve_region_kind(region_by_id[region_id])
         for region_id in element_region_ids
     ]
-    magnetization_by_region = {
-        region.region_id: (
-            math.degrees(math.atan2(region.magnetization_xy[1], region.magnetization_xy[0])) % 360.0
-            if region.magnetization_xy is not None
-            else None
-        )
-        for region in ir.regions
-    }
+    magnetization_by_region: dict[str, float | None] = {}
+    for region in ir.regions:
+        magnet = region.resolved_magnet_spec
+        if magnet is not None and magnet.kind != "uniform":
+            raise GmshMeshQAError("The production motor contract requires a uniform direction per magnet")
+        magnetization_by_region[region.region_id] = magnet.angle_deg if magnet is not None else None
     coil_side_area_mm2 = meshed_region_areas_mm2(
         nodes_mm,
         triangles,
@@ -1496,35 +1495,18 @@ def _current_density_by_ir_region(
     coil_side_area_mm2: dict[str, float],
 ) -> dict[str, float]:
     """Each winding region's J: its turn share of the slot's ampere-turns over its meshed area."""
-    pole_pairs = max(1, int(config.rotor.pole_count) // 2)
-    rotor_angle_elec_deg = float(rotor_angle_mech_deg) * pole_pairs
-    ampere_turns = compute_3phase_slot_ampere_turns_for_rotor_elec(
-        config,
-        rotor_angle_elec_deg,
-    )
+    excitation = ExcitationState.from_motor_config(config, rotor_angle_mech_deg)
     out: dict[str, float] = {}
     for region in ir.regions:
-        if region.kind != "SlotWinding" or not region.source_group:
+        if region.kind != "SlotWinding":
             continue
-        parts = region.source_group.split(":")
-        if len(parts) < 3:
-            continue
-        out[region.region_id] = coil_side_current_density_a_per_m2(
-            ampere_turns.get(parts[1], 0.0),
-            parts[2],
-            _coil_side_turn_fraction(config, region.source_group),
-            coil_side_area_mm2.get(region.region_id, 0.0),
+        side = region.resolved_winding_spec
+        if side is None:
+            raise GmshMeshQAError(f"Missing winding assignment for {region.region_id}")
+        out[region.region_id] = excitation.current_density_for_winding(
+            side, area_mm2=coil_side_area_mm2.get(region.region_id, 0.0)
         )
     return out
-
-
-def _coil_side_turn_fraction(config: MotorConfig, source_group: str) -> float:
-    """A split slot's layer holds 1/layers of the slot's turns; a whole-slot winding all of them."""
-
-    parts = source_group.split(":")
-    if len(parts) >= 5 and parts[4].startswith("layer") and parts[4][5:].isdigit():
-        return 1.0 / max(1, int(config.winding.layers))
-    return 1.0
 
 
 def _winding_contract_metadata(
@@ -1554,26 +1536,14 @@ def _winding_contract_metadata(
         # cache rotation and re-bake reuse it.
         metadata["area_mm2"] = float(area_mm2)
 
-    source_group = region.source_group or ""
-    parts = source_group.split(":")
-    slot_index: int | None = None
-    layer_index: int | None = None
-    if len(parts) >= 4 and parts[0] == "winding":
-        metadata["phase"] = parts[1]
-        metadata["direction"] = parts[2]
-        slot_token = parts[3]
-        if slot_token.startswith("slot") and slot_token[4:].isdigit():
-            slot_index = int(slot_token[4:])
-            metadata["slot_index"] = slot_index
-        if len(parts) >= 5:
-            layer_token = parts[4]
-            if layer_token.startswith("layer") and layer_token[5:].isdigit():
-                layer_index = int(layer_token[5:])
-                metadata["layer"] = layer_index
-                metadata["turn_fraction"] = _coil_side_turn_fraction(config, source_group)
-
-    if slot_index is not None and layer_index is None:
-        slot = next((slot for slot in geom.slots if slot.slot_index == slot_index), None)
+    side = region.resolved_winding_spec
+    if side is None:
+        raise GmshMeshQAError(f"Missing winding assignment for {region.region_id}")
+    metadata.update(phase=side.phase, direction=side.direction, slot_index=side.slot_index)
+    if side.turn_fraction != 1.0 or ":layer" in (region.source_group or ""):
+        metadata.update(layer=side.layer, turn_fraction=side.turn_fraction)
+    else:
+        slot = next((slot for slot in geom.slots if slot.slot_index == side.slot_index), None)
         if slot is not None:
             metadata["layer"] = int(getattr(slot, "layer", 1))
 

@@ -34,7 +34,7 @@ use crate::sources::{
     source_phase_currents_for_excitation,
 };
 use crate::sparse::{
-    pcg_solve_with_guess_options_profiled, CooMatrix, ElementCsrAssemblyPattern, PcgExecution,
+    pcg_solve_with_guess_options_profiled, CooMatrix, PcgExecution,
     PcgOptions, PcgPreconditionerKind,
 };
 
@@ -479,10 +479,6 @@ impl SolveMatrixPattern {
 
     fn apply_dirichlet(&self, matrix: &mut crate::sparse::CsrMatrix, rhs: &mut [f64]) {
         self.prepared.apply_dirichlet(matrix, rhs);
-    }
-
-    pub(super) fn csr_pattern(&self) -> &ElementCsrAssemblyPattern {
-        self.prepared.csr_pattern()
     }
 
     fn direct_solve(
@@ -1722,7 +1718,12 @@ fn solve_at_angle(
     let mut last_az: Option<Vec<f64>> = az_warm_start
         .filter(|guess| guess.len() == problem.mesh.nodes.len())
         .map(|guess| guess.to_vec());
-    let linear_policy = resolve_motor_linear_solve_policy();
+    let direct_csr = direct_csr_enabled();
+    let mut linear_policy = resolve_motor_linear_solve_policy();
+    // The direct factorization requires the shared CSR pattern. The generic
+    // kernel also uses sparse storage for PCG when the direct path is off.
+    linear_policy.direct &= direct_csr;
+    let use_newton = nonlinear_enabled && nonlinear_config.solver_kind == NonlinearSolverKind::Newton;
     let field_options = SolveOptions {
         linear: LinearSolveOptions {
             solver: if linear_policy.direct {
@@ -1740,15 +1741,24 @@ fn solve_at_angle(
             max_iterations: if ctx.n_pole_pitches > 1 { 5_000 } else { 2_000 },
         },
         nonlinear: NonlinearSolveOptions {
-            algorithm: NonlinearAlgorithm::Picard,
+            algorithm: if use_newton { NonlinearAlgorithm::Newton } else { NonlinearAlgorithm::Picard },
             max_iterations: nonlinear_config.max_iterations,
-            tolerance: nonlinear_config.convergence_threshold,
+            tolerance: if use_newton {
+                nonlinear_config.newton_convergence_threshold
+            } else {
+                nonlinear_config.convergence_threshold
+            },
             relaxation: nonlinear_config.initial_relaxation,
             mu_r_step_cap: nonlinear_config.mu_rel_step_cap,
-            ..NonlinearSolveOptions::default()
+            newton_initial_damping: nonlinear_config.newton_initial_damping,
+            newton_min_damping: nonlinear_config.newton_min_damping,
+            newton_line_search_shrink: nonlinear_config.newton_line_search_shrink,
+            newton_line_search_accept_ratio: nonlinear_config.newton_line_search_accept_ratio,
+            // The adapter owns continuation and the existing adaptive Picard fallback.
+            newton_fallback_to_picard: false,
         },
     };
-    let neutral_problem = problem.to_field_problem(
+    let mut neutral_problem = problem.to_field_problem(
         &materials,
         motor_boundary_set(&problem.mesh, ctx.n_pole_pitches),
         field_options,
@@ -1765,7 +1775,6 @@ fn solve_at_angle(
     let mut last_fields: Option<Vec<ElementField>> = None;
     let mut solved_with_newton = false;
     let mut solve_profile = solve_profile_enabled().then(SolveProfile::default);
-    let direct_csr = direct_csr_enabled();
     let matrix_pattern = if direct_csr {
         let pattern_start = Instant::now();
         let pattern = SolveMatrixPattern::new(&neutral_problem)?;
@@ -1782,7 +1791,6 @@ fn solve_at_angle(
         .iter()
         .map(|element| element.material_id)
         .collect::<Vec<_>>();
-    drop(neutral_problem);
 
     let SolveProblem {
         mesh: solve_mesh,
@@ -1796,27 +1804,22 @@ fn solve_at_angle(
 
     let mut nonlinear_convergence = NonlinearConvergence::linear();
     let mut newton_fallback = false;
-    if nonlinear_enabled && nonlinear_config.solver_kind == NonlinearSolverKind::Newton {
+    if use_newton {
         eprintln!("  nonlinear_solver: newton requested");
         let plan = resolve_newton_current_plan(&j_z);
-        let attempt = |scales: &[f64], reference_cap: Option<f64>, profile: Option<&mut SolveProfile>| {
+        let mut attempt = |scales: &[f64], reference_cap: Option<f64>, profile: Option<&mut SolveProfile>| {
             run_newton_nonlinear_loop(
+                &mut neutral_problem,
                 &solve_mesh,
-                ctx.n_pole_pitches,
-                config,
-                &nonlinear_curve_ids_by_element,
-                &nonlinear_curves,
                 &nonlinear_material_labels,
                 &j_z,
                 scales,
                 reference_cap,
                 materials.clone(),
-                magnet_fractions.as_deref(),
                 last_az.as_deref(),
                 progress,
                 rotor_angle_rad,
                 nonlinear_config,
-                linear_policy,
                 matrix_pattern.as_ref(),
                 profile,
             )
@@ -1851,6 +1854,7 @@ fn solve_at_angle(
         }
     }
 
+    drop(neutral_problem);
     if !solved_with_newton {
         let output = run_picard_nonlinear_loop(
             &solve_mesh,
@@ -1932,7 +1936,11 @@ fn solve_at_angle(
     let nonlinear_iterations = nonlinear_convergence.iterations;
     let solver_method = if nonlinear_enabled {
         if solved_with_newton {
-            "sparse_pcg_jacobi+damped_newton"
+            if linear_policy.direct {
+                "generic_field+direct_cholesky_with_pcg_fallback+damped_newton"
+            } else {
+                "generic_field+pcg+damped_newton"
+            }
         } else {
             "sparse_pcg_jacobi+picard"
         }

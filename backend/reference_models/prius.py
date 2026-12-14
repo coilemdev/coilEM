@@ -41,8 +41,10 @@ def excitation_sample(config, rotor_electrical_angle_deg, clockwise_positive):
 
 
 def solver_overrides(config, armature_only_field):
+    from backend.magnet_temperature import solve_magnet_br_scale
+
     return {
-        "COILEM_MAGNET_BR_SCALE": "0" if armature_only_field else str(magnet_br_factor(config)),
+        "COILEM_MAGNET_BR_SCALE": "0" if armature_only_field else str(solve_magnet_br_scale(config)),
         "MAGNETO2D_NONLINEAR_TOL": "1e-8",
         "MAGNETO2D_NEWTON_TOL": "1e-9",
         "MAGNETO2D_NONLINEAR_MAX_ITER": str(config.solve_params.max_nonlinear_iterations or 200),
@@ -409,6 +411,7 @@ def model():
         phase_current_convention="pyleecan_d_axis",
         excitation_sample=excitation_sample,
         exact_currents=exact_currents,
+        magnet_br_scale=magnet_br_factor,
         solver_overrides=solver_overrides,
         postprocess_report=postprocess_report,
         owns_flux_linkage=True,

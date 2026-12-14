@@ -160,8 +160,8 @@
     },
     {
       "path": "backend/benchmark_suite/physics.py",
-      "bytes": 4953,
-      "sha256": "11068bf9152ef32444261d24894b4f130cb4c48d713a82fdb3d3c28fa773c8ad"
+      "bytes": 5066,
+      "sha256": "1ccb4f2663c0f5f90e5a80dfdbff9a0939666c278413949a6f365ae08c63369f"
     },
     {
       "path": "backend/benchmark_suite/record.py",
@@ -320,8 +320,8 @@
     },
     {
       "path": "backend/gmsh_solver.py",
-      "bytes": 102497,
-      "sha256": "4df91657b774017a5039d982198d431320375a3b62d00a045f5c97e5b4808bf1"
+      "bytes": 101544,
+      "sha256": "f53059261141936cf7bada4ff418e89f9d7c438b6c6d46f2d5b342d920b1c794"
     },
     {
       "path": "backend/halbach/__init__.py",
@@ -425,13 +425,13 @@
     },
     {
       "path": "backend/magnet_temperature.py",
-      "bytes": 6396,
-      "sha256": "c03844516639014ccf80aa2500ca311cbffc8073e327d21a410cf6334fdcaf0e"
+      "bytes": 7536,
+      "sha256": "4cc972f9d49aa04c3bffe91586636c3389ed2a9361c6d255d0c978ecb121ac92"
     },
     {
       "path": "backend/magneto2d_adapter/__init__.py",
-      "bytes": 79439,
-      "sha256": "f78759b8d8bd935fdf744368405707b04626b20d3f5c8a0c77334ff88e281a48"
+      "bytes": 79415,
+      "sha256": "51531ae50da4a9c42d23f5965be3005f7f4612f6000e322e91c4b04f5adfccd3"
     },
     {
       "path": "backend/magneto2d_adapter/_state.py",
@@ -610,13 +610,13 @@
     },
     {
       "path": "backend/reference_models/__init__.py",
-      "bytes": 3745,
-      "sha256": "6d9e8224d8beb5267292603f0cb94409b33434918d36300bcbe050fb7e0f529d"
+      "bytes": 3956,
+      "sha256": "54139a8d1c84f8385902914495500072c1f00e15cbe2aa7ac9cfb3c71cb6ec5b"
     },
     {
       "path": "backend/reference_models/prius.py",
-      "bytes": 20881,
-      "sha256": "334e1cec53d5a8335ace024fd96023453c4e780f8103ce4fcec77391649ed2d5"
+      "bytes": 20994,
+      "sha256": "c9f6b9985ec26dc4c2fd0cd106cd800beadc913c6e14b4682b0f67d860be7cb6"
     },
     {
       "path": "backend/reference_models/pyleecan_prius_2004.json",
@@ -7730,8 +7730,8 @@
     },
     {
       "path": "solvers/magneto2d/src/field.rs",
-      "bytes": 88924,
-      "sha256": "b17f20a984d78adeeb2989e4a0b3ef6fa7280aa05da4e00cbe508eceee8188a0"
+      "bytes": 99660,
+      "sha256": "d0218f9dfe579b59d13cc5e85bd1896e0daeb2f4ddfbbcbff48702ec40ee9b5f"
     },
     {
       "path": "solvers/magneto2d/src/lib.rs",
@@ -7820,8 +7820,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/mod.rs",
-      "bytes": 156847,
-      "sha256": "631cc479a213440345460b65bb605be5bb2635c1043e32f9722eae4840432a90"
+      "bytes": 157515,
+      "sha256": "82a19ad3107e0976efd5217f8200b275114a6b34ce66f1ac0cfcf2924f9b59be"
     },
     {
       "path": "solvers/magneto2d/src/solve/model/ipm.rs",
@@ -7840,8 +7840,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/newton.rs",
-      "bytes": 31254,
-      "sha256": "448b51881e6f6b289d9841791f0b15a2eb0298b55e3f2e6fcc0afcf18ec1fe0e"
+      "bytes": 13543,
+      "sha256": "29d6660a067239c36120b03aedf1ec9815bfd6b290dcc1ae5bf67dcf81a24c6e"
     },
     {
       "path": "solvers/magneto2d/src/solve/nonlinear.rs",
@@ -8245,8 +8245,8 @@
     },
     {
       "path": "tests/test_prius_convergence_audit.py",
-      "bytes": 6331,
-      "sha256": "e5fcecacf90dd29f825ca00c62d3b847e2bb90117275b1aca849b01b77ef0a1e"
+      "bytes": 6361,
+      "sha256": "b59687dbde3f321751b11106937a923681df4f60db26a3416a561bb933820715"
     },
     {
       "path": "tests/test_public_cancellation.py",
@@ -19805,8 +19805,8 @@
     },
     {
       "path": "backend/sector_geometry.py",
-      "bytes": 66243,
-      "sha256": "8ce9c6fb464a0d63ecb634110a5b95905bdd02267866a2397cb97c90f3c46db3"
+      "bytes": 66790,
+      "sha256": "a7904092b818179f873f14db6a20d3dcb3af5ca2a9aaae1cc12ca538a40810bd"
     },
     {
       "path": "backend/sector_tiling.py",
@@ -21912,6 +21912,26 @@
       "path": "frontend/src/public/workflowStepsShift.ts",
       "bytes": 897,
       "sha256": "087897db74074bc116c2203310276af7762ff58c95463f22138e4a5e3024ee82"
+    },
+    {
+      "path": "backend/geometry_ir_builders.py",
+      "bytes": 70412,
+      "sha256": "b50298449ce7f58a0d5e98ccb3e6cc0d3896a3dfb252690ce0c8577dd561e198"
+    },
+    {
+      "path": "backend/geometry_ir_motor.py",
+      "bytes": 17346,
+      "sha256": "6b444a632392207357f9b9f25d027658d587bcb7460671d669b07ac5a01da65f"
+    },
+    {
+      "path": "backend/geometry_ir_physics.py",
+      "bytes": 23460,
+      "sha256": "351e6774cf6fe3def7ab16174bf9005a706552e882b61e59e98682cad6d02a35"
+    },
+    {
+      "path": "tests/test_geometry_ir_release.py",
+      "bytes": 18077,
+      "sha256": "b4e8a74048633ed257b4300ae73f05a11f04d7e02d9ac821d04fc69d6de4f8cc"
     }
   ],
   "public_patches": [
@@ -53561,6 +53581,120 @@
     },
     {
       "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "solvers/magneto2d/src/field.rs",
+      "source_sha256": "b17f20a984d78adeeb2989e4a0b3ef6fa7280aa05da4e00cbe508eceee8188a0",
+      "reason": "Share the generic Newton field solver with the production motor adapter and honor the selected linear solver."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "631cc479a213440345460b65bb605be5bb2635c1043e32f9722eae4840432a90",
+      "reason": "Share the generic Newton field solver with the production motor adapter and honor the selected linear solver."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
+      "path": "solvers/magneto2d/src/solve/newton.rs",
+      "source_sha256": "448b51881e6f6b289d9841791f0b15a2eb0298b55e3f2e6fcc0afcf18ec1fe0e",
+      "reason": "Share the generic Newton field solver with the production motor adapter and honor the selected linear solver."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "11068bf9152ef32444261d24894b4f130cb4c48d713a82fdb3d3c28fa773c8ad",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "4df91657b774017a5039d982198d431320375a3b62d00a045f5c97e5b4808bf1",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "solvers/magneto2d/src/field.rs",
+      "source_sha256": "1abdda3271355e524f5090d2e3ab626aeaafd11470ae7f0f2de0a9430fc1719d",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "612cc6e3c7f12cbb8206c65768da111fd3d385210f4a972174068e50e5998520",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "solvers/magneto2d/src/solve/newton.rs",
+      "source_sha256": "992fe35d2d716424b9d07cefd110e2fd927b4542d1c5b1b8a6664c2b83240516",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "backend/sector_geometry.py",
+      "source_sha256": "8ce9c6fb464a0d63ecb634110a5b95905bdd02267866a2397cb97c90f3c46db3",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/magnet_temperature.py",
+      "source_sha256": "c03844516639014ccf80aa2500ca311cbffc8073e327d21a410cf6334fdcaf0e",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "f78759b8d8bd935fdf744368405707b04626b20d3f5c8a0c77334ff88e281a48",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/reference_models/__init__.py",
+      "source_sha256": "6d9e8224d8beb5267292603f0cb94409b33434918d36300bcbe050fb7e0f529d",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/reference_models/prius.py",
+      "source_sha256": "334e1cec53d5a8335ace024fd96023453c4e780f8103ce4fcec77391649ed2d5",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "solvers/magneto2d/src/field.rs",
+      "source_sha256": "43e4a25b3f5bd2ccda45578c95077369795836f3712e203f173b4d610123fe77",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "solvers/magneto2d/src/solve/newton.rs",
+      "source_sha256": "8b2037a19699d37508f571fabe2f4b85d9073b4336cdb9a16f7be2405cc0d48f",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "tests/test_prius_convergence_audit.py",
+      "source_sha256": "e5fcecacf90dd29f825ca00c62d3b847e2bb90117275b1aca849b01b77ef0a1e",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "88ac500d368b9541fb8b4636cab6038f4b76b87843a80bba9b9cc778ac19e524",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "4bc7b153b074c6f5fc9c8ded4713c7ecb02545a3c523dbc8fd0a28870837d4fd",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "45118d56bf53a52f43e30f18a494fb9199927e21",
+      "path": "tests/test_geometry_ir_release.py",
+      "source_sha256": "ff17debc2c97f95b8b570145743d2dbe18a8e5c778c9bc906669696cbb158699",
+      "reason": "Derive magnet remanence in one place, keep boundary tags in the geometry builders, let the motor Newton line search judge an unconverged correction and fix lint."
+    },
+    {
+      "base_commit": "b0023d2560637fd7b4fb0793c59d3cc64a619dfb",
       "path": "THIRD_PARTY_NOTICES.md",
       "source_sha256": "27cf9d49b3af5639b12cd2c84eafa0b93ea0afc713bfb776a2e38d86af0637bd",
       "reason": "Stop installing orjson: every release up to 3.13.0 is affected by PYSEC-2026-4403 to 4406; the json fallback is used."
@@ -53588,6 +53722,36 @@
       "path": "tools/verify_snapshot.py",
       "source_sha256": "a76d40d3d276e7e4ddff5b25631b8e601412ccfbafc7f83b06390cc2ed660601",
       "reason": "Stop installing orjson: every release up to 3.13.0 is affected by PYSEC-2026-4403 to 4406; the json fallback is used."
+    },
+    {
+      "base_commit": "f43ccf0746cb6ffb4b1d5363bb847022a2bdcd82",
+      "path": "THIRD_PARTY_NOTICES.md",
+      "source_sha256": "27cf9d49b3af5639b12cd2c84eafa0b93ea0afc713bfb776a2e38d86af0637bd",
+      "reason": "Merge main: stop installing orjson until a fixed release exists."
+    },
+    {
+      "base_commit": "f43ccf0746cb6ffb4b1d5363bb847022a2bdcd82",
+      "path": "requirements.lock",
+      "source_sha256": "cf7a29fd0d1d43a0a4f93ba6bca96f98f33fbe4e1cc8c5258dd3351e7d23b6a9",
+      "reason": "Merge main: stop installing orjson until a fixed release exists."
+    },
+    {
+      "base_commit": "f43ccf0746cb6ffb4b1d5363bb847022a2bdcd82",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "5307876e13998236640db18d6a4d39bda402e67b5563d23391059c461af78da1",
+      "reason": "Merge main: stop installing orjson until a fixed release exists."
+    },
+    {
+      "base_commit": "f43ccf0746cb6ffb4b1d5363bb847022a2bdcd82",
+      "path": "tools/release/policy.py",
+      "source_sha256": "9fafd89b4ac0d4c2ed41689858909fa3458a33c900badbe5af69c13f9be668b9",
+      "reason": "Merge main: stop installing orjson until a fixed release exists."
+    },
+    {
+      "base_commit": "f43ccf0746cb6ffb4b1d5363bb847022a2bdcd82",
+      "path": "tools/verify_snapshot.py",
+      "source_sha256": "a76d40d3d276e7e4ddff5b25631b8e601412ccfbafc7f83b06390cc2ed660601",
+      "reason": "Merge main: stop installing orjson until a fixed release exists."
     }
   ]
 }

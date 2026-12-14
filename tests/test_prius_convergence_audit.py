@@ -10,7 +10,7 @@ from tools.report_prius_benchmark import audit_newton_residual
 def field(rhs=9.57800250145694e-9, initial=0.6774101252594844):
     scaled = rhs / initial
     return {
-        "solver_method": "sparse_pcg_jacobi+damped_newton", "nonlinear_enabled": True,
+        "solver_method": "generic_field+direct_cholesky_with_pcg_fallback+damped_newton", "nonlinear_enabled": True,
         "nonlinear_residual_history": [0.23, scaled],
         "nonlinear_convergence": {
             "method": "newton", "scaled_residual": scaled, "rhs_scaled_residual": rhs,
