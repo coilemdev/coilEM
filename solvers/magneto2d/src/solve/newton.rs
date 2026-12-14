@@ -80,8 +80,7 @@ struct StageMonitor<'a, 'p> {
     reference_cap: Option<f64>,
     first: Option<f64>,
     diagnostics: &'a mut Vec<NonlinearIterationDiagnostic>,
-    attempts: u64,
-    corrections: u64,
+    profile: Option<&'a mut SolveProfile>,
     previous: SolveTimings,
 }
 
@@ -94,7 +93,9 @@ impl StageMonitor<'_, '_> {
 
 impl NewtonMonitor for StageMonitor<'_, '_> {
     fn begin(&mut self, iteration: usize) {
-        self.corrections += 1;
+        if let Some(p) = self.profile.as_deref_mut() {
+            p.newton_correction_calls += 1;
+        }
         emit_angle_solve_context(
             self.progress,
             iteration,
@@ -111,10 +112,43 @@ impl NewtonMonitor for StageMonitor<'_, '_> {
         newton_has_converged(residual, self.reference(), tolerance)
     }
 
+    fn correction_options(&self, mut linear: field::LinearSolveOptions) -> field::LinearSolveOptions {
+        // v0.5.11 allows 5,000 correction iterations even for one pole pitch.
+        linear.max_iterations = 5_000;
+        linear
+    }
+
+    fn linear_work(&mut self, assembly_ms: u64, direct_ms: u64) {
+        if let Some(p) = self.profile.as_deref_mut() {
+            // The generic kernel assembles source and stiffness in one pass.
+            p.linear_stiffness_assembly_ms += assembly_ms;
+            p.direct_csr_refill_ms += assembly_ms;
+            p.direct_cholesky_solve_ms += direct_ms;
+        }
+    }
+
+    fn correction_work(&mut self, residual_ms: u64, tangent_ms: u64) {
+        if let Some(p) = self.profile.as_deref_mut() {
+            p.residual_eval_ms += residual_ms;
+            p.tangent_assembly_ms += tangent_ms;
+            p.direct_csr_refill_ms += tangent_ms;
+        }
+    }
+
+    fn search_work(&mut self, candidates: usize, total_ms: u64, before: SolveTimings, after: SolveTimings) {
+        if let Some(p) = self.profile.as_deref_mut() {
+            p.line_search_candidate_count += candidates as u64;
+            p.line_search_attempt_count += candidates.saturating_sub(1) as u64;
+            p.line_search_total_ms += total_ms;
+            p.line_search_field_compute_ms += after.field_recovery_ms - before.field_recovery_ms;
+            p.line_search_material_update_ms += after.material_update_ms - before.material_update_ms;
+            p.line_search_residual_eval_ms += after.assembly_ms - before.assembly_ms;
+        }
+    }
+
     fn accepted(&mut self, step: NewtonStep<'_>) {
         let opts = &self.problem.options.nonlinear;
         let scaled = initial_scaled_residual(step.residual, self.reference());
-        self.attempts += step.attempts as u64;
         emit_angle_iteration_progress(
             self.progress,
             step.iteration,
@@ -163,7 +197,7 @@ impl NewtonMonitor for StageMonitor<'_, '_> {
             scaled,
             opts.tolerance,
             step.damping,
-            step.attempts,
+            step.backtracks,
         ) {
             self.diagnostics.push(row);
         }
@@ -224,8 +258,7 @@ pub(super) fn run_newton_nonlinear_loop(
             reference_cap,
             first: None,
             diagnostics: &mut diagnostics,
-            attempts: 0,
-            corrections: 0,
+            profile: profile.as_deref_mut(),
             previous: SolveTimings::default(),
         };
         let mut timing = SolveTimings::default();
@@ -239,11 +272,8 @@ pub(super) fn run_newton_nonlinear_loop(
             &mut stats,
             &mut monitor,
         );
-        if let Some(p) = profile.as_deref_mut() {
+        if let Some(p) = monitor.profile.as_deref_mut() {
             p.linear_solve_calls += 1;
-            p.newton_correction_calls += monitor.corrections;
-            p.line_search_attempt_count += monitor.attempts;
-            p.line_search_candidate_count += monitor.attempts;
             p.field_compute_ms += timing.field_recovery_ms;
             p.material_update_ms += timing.material_update_ms;
             p.direct_cholesky_solves += stats.direct_successful_solves;

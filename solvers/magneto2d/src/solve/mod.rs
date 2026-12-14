@@ -1718,7 +1718,11 @@ fn solve_at_angle(
     let mut last_az: Option<Vec<f64>> = az_warm_start
         .filter(|guess| guess.len() == problem.mesh.nodes.len())
         .map(|guess| guess.to_vec());
-    let linear_policy = resolve_motor_linear_solve_policy();
+    let direct_csr = direct_csr_enabled();
+    let mut linear_policy = resolve_motor_linear_solve_policy();
+    // The direct factorization requires the shared CSR pattern. The generic
+    // kernel also uses sparse storage for PCG when the direct path is off.
+    linear_policy.direct &= direct_csr;
     let use_newton = nonlinear_enabled && nonlinear_config.solver_kind == NonlinearSolverKind::Newton;
     let field_options = SolveOptions {
         linear: LinearSolveOptions {
@@ -1771,7 +1775,6 @@ fn solve_at_angle(
     let mut last_fields: Option<Vec<ElementField>> = None;
     let mut solved_with_newton = false;
     let mut solve_profile = solve_profile_enabled().then(SolveProfile::default);
-    let direct_csr = direct_csr_enabled();
     let matrix_pattern = if direct_csr {
         let pattern_start = Instant::now();
         let pattern = SolveMatrixPattern::new(&neutral_problem)?;

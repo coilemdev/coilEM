@@ -1326,7 +1326,11 @@ def _build_with_cuts(
             area += _piece_area(outer, holes)
         pieces_by_region[region.region_id] = tuple(pieces)
         iron_units.extend((region.region_id, index, step) for index, step in enumerate(iron_steps.get(region.region_id, ())))
-        regions.append(replace(region, loops=tuple(loops), area_mm2=area))
+        clipped = replace(region, loops=tuple(loops), area_mm2=area)
+        winding = getattr(region, "winding_spec", None)
+        if winding is not None:
+            clipped = replace(clipped, winding_spec=replace(winding, area_mm2=area))
+        regions.append(clipped)
 
     metadata = dict(ir.metadata)
     metadata.update(
@@ -1550,7 +1554,12 @@ def rotated_sector_ir(sector: SectorIR, angle_rad: float, *, digits: int = 9) ->
         if magnetization is not None:
             mx, my = magnetization
             magnetization = (mx * cos_a - my * sin_a, mx * sin_a + my * cos_a)
-        regions.append(replace(region, loops=tuple(cached(item) for item in region.loops), magnetization_xy=magnetization))
+        turned = replace(region, loops=tuple(cached(item) for item in region.loops), magnetization_xy=magnetization)
+        magnet = getattr(region, "magnet_spec", None)
+        if magnet is not None and magnet.kind == "uniform" and magnetization is not None:
+            direction = math.degrees(math.atan2(magnetization[1], magnetization[0])) % 360.0
+            turned = replace(turned, magnet_spec=replace(magnet, angle_deg=direction))
+        regions.append(turned)
     pairs = tuple(
         replace(
             pair,

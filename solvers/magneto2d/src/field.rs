@@ -789,7 +789,6 @@ fn run_picard(
     ))
 }
 
-#[allow(clippy::too_many_arguments)]
 /// Optional adapter hooks for a continuation stage. The independent field
 /// API uses the RHS-relative residual. A caller can instead normalize it to
 /// the initial nonlinear defect without changing the field equations.
@@ -801,6 +800,12 @@ pub(crate) trait NewtonMonitor {
     fn residual_floor(&self) -> f64 {
         0.0
     }
+    fn correction_options(&self, linear: LinearSolveOptions) -> LinearSolveOptions {
+        linear
+    }
+    fn linear_work(&mut self, _assembly_ms: u64, _direct_ms: u64) {}
+    fn correction_work(&mut self, _residual_ms: u64, _tangent_ms: u64) {}
+    fn search_work(&mut self, _candidates: usize, _total_ms: u64, _before: SolveTimings, _after: SolveTimings) {}
     fn accepted(&mut self, _step: NewtonStep<'_>) {}
 }
 
@@ -811,7 +816,7 @@ pub(crate) struct NewtonStep<'a> {
     pub iteration: usize,
     pub residual: f64,
     pub damping: f64,
-    pub attempts: usize,
+    pub backtracks: usize,
     pub worst: Option<WorstUpdate>,
     pub fields: &'a [ElementField],
     pub timings: SolveTimings,
@@ -858,6 +863,7 @@ pub(crate) struct NewtonStage {
     pub residuals: Vec<f64>,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_newton(
     problem: &MagnetostaticProblem,
     prepared: &PreparedFieldSystem,
@@ -869,6 +875,8 @@ fn run_newton(
     diagnostics: &dyn DiagnosticsSink,
     monitor: &mut dyn NewtonMonitor,
 ) -> Result<FieldRun, String> {
+    let initial_before = *timings;
+    let direct_before = profile.direct_successful_solves;
     let initial = run_linear_field(
         problem,
         prepared,
@@ -877,6 +885,14 @@ fn run_newton(
         timings,
         profile,
     )?;
+    monitor.linear_work(
+        timings.assembly_ms - initial_before.assembly_ms,
+        if profile.direct_successful_solves > direct_before {
+            timings.linear_solve_ms - initial_before.linear_solve_ms
+        } else {
+            0
+        },
+    );
     let mut az = initial.az;
     let mut fields = initial.fields;
     let max_iterations = problem.options.nonlinear.max_iterations;
@@ -897,7 +913,7 @@ fn run_newton(
             &az,
             timings,
             profile,
-            monitor.residual_floor(),
+            monitor,
         )?;
         if monitor.converged(residual, problem.options.nonlinear.tolerance) {
             residual_history.push(residual);
@@ -928,10 +944,12 @@ fn run_newton(
         let mut damping = problem.options.nonlinear.newton_initial_damping;
         let accept_below = residual * problem.options.nonlinear.newton_line_search_accept_ratio;
         let mut accepted = None;
-        let mut attempts = 0;
+        let search_start = Instant::now();
+        let before_search = *timings;
+        let mut candidates = 0;
         let mut best_residual = f64::INFINITY;
         loop {
-            attempts += 1;
+            candidates += 1;
             let candidate_az: Vec<f64> = az
                 .iter()
                 .zip(&delta)
@@ -979,6 +997,8 @@ fn run_newton(
                 .max(problem.options.nonlinear.newton_min_damping);
         }
 
+        // Report failed searches too. The first candidate is not a backtrack.
+        monitor.search_work(candidates, elapsed_ms(search_start), before_search, *timings);
         let Some((
             candidate_az,
             candidate_fields,
@@ -996,7 +1016,7 @@ fn run_newton(
             iteration: iteration + 1,
             residual: accepted_residual,
             damping,
-            attempts,
+            backtracks: candidates - 1,
             worst: update,
             fields: &fields,
             timings: *timings,
@@ -1044,12 +1064,14 @@ fn solve_newton_correction(
     az: &[f64],
     timings: &mut SolveTimings,
     profile: &mut FieldSolveProfile,
-    residual_floor: f64,
+    monitor: &mut dyn NewtonMonitor,
 ) -> Result<(Vec<f64>, f64), String> {
     let assembly_start = Instant::now();
     let (mut residual_matrix, mut source) = prepared.assemble(problem, states);
     prepared.assert_pattern_identity(&residual_matrix)?;
     prepared.apply_boundaries(&mut residual_matrix, &mut source);
+    let refill_ms = elapsed_ms(assembly_start);
+    let residual_start = Instant::now();
     let mut matrix_times_az = vec![0.0; az.len()];
     residual_matrix.mul_vec(az, &mut matrix_times_az);
     let mut correction_rhs: Vec<f64> = source
@@ -1062,10 +1084,14 @@ fn solve_newton_correction(
     if !residual.is_finite() {
         return Err("non-finite Newton residual".into());
     }
-    if residual <= residual_floor {
+    let residual_ms = elapsed_ms(residual_start);
+    if residual <= monitor.residual_floor() {
+        monitor.linear_work(refill_ms, 0);
+        monitor.correction_work(residual_ms, 0);
         timings.assembly_ms += elapsed_ms(assembly_start);
         return Ok((vec![0.0; az.len()], residual));
     }
+    let tangent_start = Instant::now();
     let mut tangent = assemble_newton_tangent(problem, prepared, states, fields, az);
     prepared.assert_pattern_identity(&tangent)?;
     prepared.add_boundary_terms(&mut tangent);
@@ -1073,11 +1099,19 @@ fn solve_newton_correction(
     timings.assembly_ms += elapsed_ms(assembly_start);
 
     let linear_start = Instant::now();
-    let options = problem.options.linear;
+    monitor.correction_work(residual_ms, elapsed_ms(tangent_start));
+    let options = monitor.correction_options(problem.options.linear);
+    let direct_before = profile.direct_successful_solves;
     // Use the same requested linear policy and symbolic factorization as the
     // initial solve. The correction has a zero guess, not the previous A_z.
     let delta = solve_prepared_linear(prepared, &tangent, &correction_rhs, None, options, profile)?;
-    timings.linear_solve_ms += elapsed_ms(linear_start);
+    let solve_ms = elapsed_ms(linear_start);
+    timings.linear_solve_ms += solve_ms;
+    monitor.linear_work(refill_ms, if profile.direct_successful_solves > direct_before {
+        solve_ms
+    } else {
+        0
+    });
     Ok((delta, residual))
 }
 
@@ -2445,6 +2479,51 @@ mod tests {
             &mut RhsRelative,
         )
         .is_err());
+    }
+
+    #[test]
+    fn newton_search_counts_first_try_separately_and_reports_failed_searches() {
+        #[derive(Default)]
+        struct SearchLog {
+            searches: Vec<usize>,
+            backtracks: Vec<usize>,
+        }
+        impl NewtonMonitor for SearchLog {
+            fn search_work(&mut self, count: usize, _: u64, _: SolveTimings, _: SolveTimings) {
+                self.searches.push(count);
+            }
+            fn accepted(&mut self, step: NewtonStep<'_>) {
+                self.backtracks.push(step.backtracks);
+            }
+        }
+        let mut problem = nonlinear_square_problem();
+        problem.options.nonlinear.algorithm = NonlinearAlgorithm::Newton;
+        let prepared = PreparedFieldSystem::new(&problem.mesh, &problem.boundaries).unwrap();
+        let run = |problem: &MagnetostaticProblem, log: &mut SearchLog| {
+            let states = initial_element_states(problem);
+            solve_newton_stage(
+                problem,
+                &prepared,
+                states.iter().map(|s| s.mu_r),
+                None,
+                &mut SolveTimings::default(),
+                &mut FieldSolveProfile::default(),
+                log,
+            )
+        };
+        let mut success = SearchLog::default();
+        run(&problem, &mut success).unwrap();
+        assert!(success.searches.contains(&1));
+        assert_eq!(success.searches.len(), success.backtracks.len());
+        for (candidates, backtracks) in success.searches.iter().zip(&success.backtracks) {
+            assert_eq!(*candidates, backtracks + 1);
+        }
+        problem.options.nonlinear.newton_line_search_accept_ratio = 1e-20;
+        problem.options.nonlinear.newton_min_damping = 1.0;
+        let mut failure = SearchLog::default();
+        assert!(run(&problem, &mut failure).is_err());
+        assert_eq!(failure.searches, [1]);
+        assert!(failure.backtracks.is_empty());
     }
 
     #[derive(Default)]

@@ -160,8 +160,8 @@
     },
     {
       "path": "backend/benchmark_suite/physics.py",
-      "bytes": 4953,
-      "sha256": "11068bf9152ef32444261d24894b4f130cb4c48d713a82fdb3d3c28fa773c8ad"
+      "bytes": 5066,
+      "sha256": "1ccb4f2663c0f5f90e5a80dfdbff9a0939666c278413949a6f365ae08c63369f"
     },
     {
       "path": "backend/benchmark_suite/record.py",
@@ -320,8 +320,8 @@
     },
     {
       "path": "backend/gmsh_solver.py",
-      "bytes": 102497,
-      "sha256": "4df91657b774017a5039d982198d431320375a3b62d00a045f5c97e5b4808bf1"
+      "bytes": 101544,
+      "sha256": "f53059261141936cf7bada4ff418e89f9d7c438b6c6d46f2d5b342d920b1c794"
     },
     {
       "path": "backend/halbach/__init__.py",
@@ -7730,8 +7730,8 @@
     },
     {
       "path": "solvers/magneto2d/src/field.rs",
-      "bytes": 93795,
-      "sha256": "1abdda3271355e524f5090d2e3ab626aeaafd11470ae7f0f2de0a9430fc1719d"
+      "bytes": 97300,
+      "sha256": "43e4a25b3f5bd2ccda45578c95077369795836f3712e203f173b4d610123fe77"
     },
     {
       "path": "solvers/magneto2d/src/lib.rs",
@@ -7820,8 +7820,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/mod.rs",
-      "bytes": 157318,
-      "sha256": "612cc6e3c7f12cbb8206c65768da111fd3d385210f4a972174068e50e5998520"
+      "bytes": 157515,
+      "sha256": "82a19ad3107e0976efd5217f8200b275114a6b34ce66f1ac0cfcf2924f9b59be"
     },
     {
       "path": "solvers/magneto2d/src/solve/model/ipm.rs",
@@ -7840,8 +7840,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/newton.rs",
-      "bytes": 11168,
-      "sha256": "992fe35d2d716424b9d07cefd110e2fd927b4542d1c5b1b8a6664c2b83240516"
+      "bytes": 12587,
+      "sha256": "8b2037a19699d37508f571fabe2f4b85d9073b4336cdb9a16f7be2405cc0d48f"
     },
     {
       "path": "solvers/magneto2d/src/solve/nonlinear.rs",
@@ -19805,8 +19805,8 @@
     },
     {
       "path": "backend/sector_geometry.py",
-      "bytes": 66243,
-      "sha256": "8ce9c6fb464a0d63ecb634110a5b95905bdd02267866a2397cb97c90f3c46db3"
+      "bytes": 66790,
+      "sha256": "a7904092b818179f873f14db6a20d3dcb3af5ca2a9aaae1cc12ca538a40810bd"
     },
     {
       "path": "backend/sector_tiling.py",
@@ -21912,6 +21912,26 @@
       "path": "frontend/src/public/workflowStepsShift.ts",
       "bytes": 897,
       "sha256": "087897db74074bc116c2203310276af7762ff58c95463f22138e4a5e3024ee82"
+    },
+    {
+      "path": "backend/geometry_ir_builders.py",
+      "bytes": 69843,
+      "sha256": "88ac500d368b9541fb8b4636cab6038f4b76b87843a80bba9b9cc778ac19e524"
+    },
+    {
+      "path": "backend/geometry_ir_motor.py",
+      "bytes": 17909,
+      "sha256": "4bc7b153b074c6f5fc9c8ded4713c7ecb02545a3c523dbc8fd0a28870837d4fd"
+    },
+    {
+      "path": "backend/geometry_ir_physics.py",
+      "bytes": 23460,
+      "sha256": "351e6774cf6fe3def7ab16174bf9005a706552e882b61e59e98682cad6d02a35"
+    },
+    {
+      "path": "tests/test_geometry_ir_release.py",
+      "bytes": 15894,
+      "sha256": "ff17debc2c97f95b8b570145743d2dbe18a8e5c778c9bc906669696cbb158699"
     }
   ],
   "public_patches": [
@@ -53576,6 +53596,42 @@
       "path": "solvers/magneto2d/src/solve/newton.rs",
       "source_sha256": "448b51881e6f6b289d9841791f0b15a2eb0298b55e3f2e6fcc0afcf18ec1fe0e",
       "reason": "Share the generic Newton field solver with the production motor adapter and honor the selected linear solver."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "11068bf9152ef32444261d24894b4f130cb4c48d713a82fdb3d3c28fa773c8ad",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "4df91657b774017a5039d982198d431320375a3b62d00a045f5c97e5b4808bf1",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "solvers/magneto2d/src/field.rs",
+      "source_sha256": "1abdda3271355e524f5090d2e3ab626aeaafd11470ae7f0f2de0a9430fc1719d",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "612cc6e3c7f12cbb8206c65768da111fd3d385210f4a972174068e50e5998520",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "solvers/magneto2d/src/solve/newton.rs",
+      "source_sha256": "992fe35d2d716424b9d07cefd110e2fd927b4542d1c5b1b8a6664c2b83240516",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
+    },
+    {
+      "base_commit": "cc337974ce30458710f08633013077f1a5d832fc",
+      "path": "backend/sector_geometry.py",
+      "source_sha256": "8ce9c6fb464a0d63ecb634110a5b95905bdd02267866a2397cb97c90f3c46db3",
+      "reason": "Add typed motor geometry and preserve Newton solver controls and diagnostic counters."
     }
   ]
 }
