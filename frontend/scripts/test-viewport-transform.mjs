@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict';
 import { importTypeScriptModule } from './import-typescript-module.mjs';
 
-const { fitTransform, viewportTransformOrigin, anchoredZoomPan, viewportScaleBar, viewportFrameContains, zoomedSvgViewBox } = await importTypeScriptModule(
+const { fitTransform, pointBounds, viewportTransformOrigin, anchoredZoomPan, viewportScaleBar, viewportFrameContains, zoomedSvgViewBox } = await importTypeScriptModule(
   new URL('../src/public/viewportTransform.ts', import.meta.url),
 );
 const { phaseDriveFrame } = await importTypeScriptModule(new URL('../src/public/phaseDrive.ts', import.meta.url));
 const points = [[-100, -100], [100, 100]];
+// More nodes than the 8p/12s Triangle Very fine mesh. Keep extrema near the
+// end so an implementation that samples a prefix cannot silently clip them.
+const dense = Array(400_000).fill([1, 2]);
+dense.push(...points, [NaN, 1000]);
+assert.deepEqual(pointBounds(dense), { minX: -100, maxX: 100, minY: -100, maxY: 100 });
+assert.equal(pointBounds([[Infinity, 0], [0, NaN]]), null);
+const denseFit = fitTransform(dense, 800, 600);
+const simpleFit = fitTransform(points, 800, 600);
+assert.equal(denseFit.scale, simpleFit.scale);
+for (const point of points) assert.deepEqual(denseFit.map(point), simpleFit.map(point));
 assert.equal(viewportFrameContains({ x: 10, y: 10 }), true);
 const pane = { x: 400, y: 20, width: 600, height: 500 };
 assert.equal(viewportFrameContains({ x: 399, y: 200 }, pane), false);

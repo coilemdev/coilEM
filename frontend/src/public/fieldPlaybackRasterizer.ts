@@ -12,7 +12,8 @@ export enum FieldRasterLayer {
   Heat = 2,
   Mesh = 4,
   Lines = 8,
-  All = Base | Heat | Mesh | Lines,
+  FluxLines = 16,
+  All = Base | Heat | Mesh | Lines | FluxLines,
 }
 
 interface FrameTask {
@@ -165,17 +166,19 @@ export class FieldPlaybackRasterizer {
       };
       const layers = detail ? composition.detail : composition;
       if (!layers) throw new Error('The detailed playback layers are unavailable.');
-      const [base, heat, mesh, lines] = await Promise.all([
+      const [base, heat, mesh, lines, fluxLines] = await Promise.all([
         requestedLayers & FieldRasterLayer.Base ? load(layers.base.artifact_id) : null,
         requestedLayers & FieldRasterLayer.Heat ? load(layers.flux_density.artifact_id) : null,
         layers.mesh && (requestedLayers & FieldRasterLayer.Mesh) ? load(layers.mesh.artifact_id) : null,
         requestedLayers & FieldRasterLayer.Lines ? load(layers.field_lines.artifact_id, source === 'pm') : null,
+        layers.flux_lines && (requestedLayers & FieldRasterLayer.FluxLines) ? load(layers.flux_lines.artifact_id) : null,
       ]);
       return {
         base,
         heat,
         mesh,
         lines,
+        fluxLines,
         pmArrowsTinted,
         viewBox: composition.view_box,
         minB: composition.min_b_t,

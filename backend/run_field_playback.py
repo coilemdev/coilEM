@@ -1,6 +1,6 @@
 """Field playback images for saved runs, drawn from the run's own field frames.
 
-A saved run keeps one compact field frame per rotor position but not the six
+A saved run keeps one compact field frame per rotor position but not the eight
 1536 px playback layers drawn from each, which were more than half of a run.
 Those live in a disposable solve-cache folder per run. A solve saves its run
 before any image is drawn and then starts drawing them there in the
@@ -31,7 +31,7 @@ RUN_PLAYBACK_PREFIX = "playback/"
 PLAYBACK_MODES = frozenset({"resultant_pm", "resultant", "armature"})
 # The compositions each mode draws; one frame's composition plays from these layers.
 MODE_COMPOSITIONS = {"resultant_pm": ("resultant", "pm"), "resultant": ("resultant",), "armature": ("armature",)}
-_PLAYED_LAYERS = ("base", "{composition}_flux", "{composition}_lines")
+_PLAYED_LAYERS = ("base", "{composition}_flux", "{composition}_lines", "{composition}_fluxlines_white")
 # The viewer waits for its frame; a 48-position run redraws in a few seconds.
 RENDER_TIMEOUT_S = 300.0
 _IMAGE_NAME = re.compile(r"^frame_(\d{4})_[a-z_]+\.webp$")

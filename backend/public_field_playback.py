@@ -51,7 +51,9 @@ PLAYBACK_DIRECTION_CUE_LIMIT = 48
 # The contour statistics and direction cues describe every second contour level.
 PLAYBACK_CONTOUR_LEVEL_STRIDE = 2
 # v4 drew small B arrows in the lines layer in place of flux lines; v5 thins them.
-PLAYBACK_RENDERER_REVISION = "medium-b-arrows-mesh-fixed-flux-scale-stator-0p5t-v7"
+# v8 adds a flux-lines layer beside the arrows, so earlier playbacks are drawn again.
+# v9 spaces the flux-line heads across the image instead of by segment count.
+PLAYBACK_RENDERER_REVISION = "medium-b-arrows-mesh-fixed-flux-scale-stator-0p5t-flux-lines-v9"
 # Field arrows: the viewer draws the same ones from an exact frame
 # (frontend/src/public/fieldArrows.ts); tests hold these constants equal. The
 # images carry the Medium spacing; a paused frame draws Low or High itself.
@@ -791,11 +793,42 @@ def field_arrow_layer(plot: dict[str, Any], view_box: tuple[float, float, float,
 # follows. White with a thin dark rim, and a few heads for direction.
 FLUX_LINE_WIDTH_PX = 4
 FLUX_LINE_RIM_PX = 1
-FLUX_LINE_HEAD_EVERY = 48
 FLUX_LINE_HEAD_PX = 13.0
+# Heads sit near the points of a staggered grid with this spacing, as a share of
+# the image's side: at most one per point, and only where a line passes within
+# FLUX_LINE_HEAD_REACH of it (a share of the spacing). Their number then follows
+# the picture and not the mesh, which put a head on every 48th segment and
+# crowded them where the elements are small. The grid is fixed in the image, so
+# the heads stay about where they are from one playback frame to the next.
+FLUX_LINE_HEAD_SPACING_SHARE = 1.0 / 9.0
+FLUX_LINE_HEAD_REACH = 0.35
 FLUX_LINE_MIN_LEVEL_SHARE = 0.03
 _FLUX_LINE_COLOR = (255, 255, 255, 255)
 _FLUX_LINE_RIM_COLOR = (3, 7, 15, 150)
+
+
+def _flux_line_heads(
+    candidates: list[tuple[float, float, float, float]],
+    size_px: int,
+) -> list[tuple[float, float, float, float]]:
+    """The (x, y, ux, uy) segment midpoints that carry a head: the nearest one to each grid point within reach."""
+
+    spacing = size_px * FLUX_LINE_HEAD_SPACING_SHARE
+    reach_squared = (spacing * FLUX_LINE_HEAD_REACH) ** 2
+    nearest: dict[tuple[int, int], tuple[float, tuple[float, float, float, float]]] = {}
+    for candidate in candidates:
+        x, y = candidate[0], candidate[1]
+        row = math.floor(y / spacing)
+        # Every second row is moved half a spacing, so the heads do not line up in columns.
+        shift = spacing / 2.0 if row % 2 else 0.0
+        column = math.floor((x + shift) / spacing)
+        distance_squared = ((column + 0.5) * spacing - shift - x) ** 2 + ((row + 0.5) * spacing - y) ** 2
+        if distance_squared > reach_squared:
+            continue
+        held = nearest.get((row, column))
+        if held is None or distance_squared < held[0]:
+            nearest[(row, column)] = (distance_squared, candidate)
+    return [nearest[key][1] for key in sorted(nearest)]
 
 
 def _render_flux_lines(
@@ -811,7 +844,7 @@ def _render_flux_lines(
     image = image_module.new("RGBA", (size_px, size_px), (0, 0, 0, 0))
     draw = image_draw_module.Draw(image, "RGBA")
     lines: list[tuple[tuple[float, float], tuple[float, float]]] = []
-    heads: list[list[tuple[float, float]]] = []
+    head_candidates: list[tuple[float, float, float, float]] = []
     levels = _contour_levels(plot)
     strongest = max((abs(_finite_number(level.get("level")) or 0.0) for level in levels), default=0.0)
     for level in levels:
@@ -830,22 +863,25 @@ def _render_flux_lines(
             start = point(values[0], values[1])  # type: ignore[arg-type]
             end = point(values[2], values[3])  # type: ignore[arg-type]
             lines.append((start, end))
-            if index % FLUX_LINE_HEAD_EVERY != FLUX_LINE_HEAD_EVERY // 2:
-                continue
             bx = _finite_number(bx_values[index]) if index < len(bx_values) else None
             by = _finite_number(by_values[index]) if index < len(by_values) else None
             magnitude = math.hypot(bx or 0.0, by or 0.0)
             if magnitude <= 0.0:
                 continue
             # Pixels run y down.
-            ux, uy = (bx or 0.0) / magnitude, -(by or 0.0) / magnitude
-            cx, cy = (start[0] + end[0]) / 2.0, (start[1] + end[1]) / 2.0
-            half = FLUX_LINE_HEAD_PX * 0.55
-            heads.append([
-                (cx + ux * FLUX_LINE_HEAD_PX, cy + uy * FLUX_LINE_HEAD_PX),
-                (cx - ux * half - uy * half, cy - uy * half + ux * half),
-                (cx - ux * half + uy * half, cy - uy * half - ux * half),
-            ])
+            head_candidates.append((
+                (start[0] + end[0]) / 2.0, (start[1] + end[1]) / 2.0,
+                (bx or 0.0) / magnitude, -(by or 0.0) / magnitude,
+            ))
+    half = FLUX_LINE_HEAD_PX * 0.55
+    heads = [
+        [
+            (cx + ux * FLUX_LINE_HEAD_PX, cy + uy * FLUX_LINE_HEAD_PX),
+            (cx - ux * half - uy * half, cy - uy * half + ux * half),
+            (cx - ux * half + uy * half, cy - uy * half - ux * half),
+        ]
+        for cx, cy, ux, uy in _flux_line_heads(head_candidates, size_px)
+    ]
     rim_width = FLUX_LINE_WIDTH_PX + 2 * FLUX_LINE_RIM_PX
     for start, end in lines:
         draw.line([start, end], fill=_FLUX_LINE_RIM_COLOR, width=rim_width)
@@ -862,6 +898,9 @@ def _add_flux_line_layer(frame: Any, entry: dict[str, Any], frame_index: int) ->
     from PIL import Image, ImageDraw  # type: ignore
 
     layers = entry["compositions"]["resultant"]["layers"]
+    if "flux_lines" in layers:
+        # The playback already draws this layer for every composition.
+        return
     output_dir = resolve_solve_cache_artifact_id(layers["geometry"]["artifact_id"]).parent
     path = output_dir / f"frame_{frame_index:04d}_resultant_fluxlines_white.webp"
     if path.is_file():
@@ -924,6 +963,8 @@ def _render_composition(
     # The field-arrow layer keeps the "lines" name the playback contract and
     # saved runs use for it.
     lines_path = output_dir / f"frame_{frame_index:04d}_{composition}_lines.webp"
+    # The field as connected lines; the lessons' flux_lines layer uses the same name.
+    flux_lines_path = output_dir / f"frame_{frame_index:04d}_{composition}_fluxlines_white.webp"
     # The PM field's arrows sit between the others' rings, so the Stator + PM
     # view's two sets interleave.
     ring_offset = FIELD_ARROW_RING_OFFSET["pm" if composition == "pm" else "primary"]
@@ -946,18 +987,22 @@ def _render_composition(
         )
         heat_ref = _save_lossless_webp(heat, heat_path)
         lines_ref = _save_webp(lines, lines_path, quality=90)
+        flux_lines = _render_flux_lines(image_module, image_draw_module, plot, point)
+        flux_lines_ref = _save_webp(flux_lines, flux_lines_path, quality=90)
     else:
         # Everything but the pixels: the images are drawn later from the
         # same field frame, under these names (backend/run_field_playback.py).
         min_b, max_b = _heat_range(plot)
         heat_ref = _deferred_image_ref(heat_path)
         lines_ref = _deferred_image_ref(lines_path)
+        flux_lines_ref = _deferred_image_ref(flux_lines_path)
     return {
         "layers": {
             "geometry": base_ref,
             "flux_density": heat_ref,
             "mesh": mesh_ref,
             "field_lines": lines_ref,
+            "flux_lines": flux_lines_ref,
         },
         "vector_cues": _direction_cues(
             plot,
@@ -1011,6 +1056,14 @@ def _layer_catalog() -> list[dict[str, Any]]:
         {
             "id": "mesh",
             "label": "Mesh",
+            "role": "annotations",
+            "media_type": "image/webp",
+            "default_visible": False,
+        },
+        {
+            # Lines of constant A_z: the paths the flux follows.
+            "id": "flux_lines",
+            "label": "Field lines",
             "role": "annotations",
             "media_type": "image/webp",
             "default_visible": False,

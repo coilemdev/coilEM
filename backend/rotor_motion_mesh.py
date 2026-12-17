@@ -4,7 +4,7 @@ The rotor (including magnets and shaft) moves rigidly, the stator stays fixed,
 and only the circular air-gap annulus is triangulated again. The rotor may be
 inside the gap or, for an outer-rotor machine, outside it. Every interface
 node is shared with the original material cells: there are no penalty ties,
-field interpolation, or changes to the loss kernel. Used by the opt-in rotor-loss stage.
+field interpolation, or changes to the loss kernel. Used by the rotor-loss stage and full-circle bread-loaf solves.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import numpy as np
 
 from backend.geometry_drawer import compute_3phase_slot_ampere_turns_for_rotor_elec
 from backend.gmsh_mesh_rotation import rebake_solve_mesh_artifact_currents
-from backend.topology_provenance import build_topology_provenance
+from backend.topology_provenance import SLIDING_AIRGAP, build_topology_provenance
 
 METHOD = "fixed_material_conforming_airgap/v1"
 
@@ -106,7 +106,7 @@ class FixedMaterialRotorMesh:
     is unchanged.
     """
 
-    def __init__(self, artifact, *, angular_divisions=1536, radial_layers=4):
+    def __init__(self, artifact, *, angular_divisions=1536, radial_layers=4, stator_air_radius_mm=None):
         if (isinstance(angular_divisions, bool) or not isinstance(angular_divisions, int) or angular_divisions < 32
                 or isinstance(radial_layers, bool) or not isinstance(radial_layers, int) or radial_layers < 2):
             raise ValueError("air-gap motion needs at least 32 angular divisions and two radial layers")
@@ -136,7 +136,20 @@ class FixedMaterialRotorMesh:
         self.gap_id = gaps[0]
         ids = np.asarray(self.base["element_region_ids"])
         source_nodes, source_triangles = np.asarray(mesh["nodes"]), np.asarray(mesh["triangles"], dtype=int)
-        self.keep = np.flatnonzero(ids != self.gap_id)
+        removed = ids == self.gap_id
+        self.stator_air_radius_mm = stator_air_radius_mm
+        if stator_air_radius_mm is not None:
+            # Keep the mesher's air cells between the stator and this circle. They stay
+            # fixed with the stator, and the rebuilt strip ends on the circle instead.
+            if not self.ri < stator_air_radius_mm < self.ro or len(ids) != len(source_triangles):
+                raise ValueError("the stator air layer must end inside the circular gap")
+            centroid = np.hypot(*source_nodes[source_triangles].mean(axis=1).T)
+            removed &= centroid > stator_air_radius_mm if self.outer_rotor else centroid < stator_air_radius_mm
+            if self.outer_rotor:
+                self.ri = stator_air_radius_mm
+            else:
+                self.ro = stator_air_radius_mm
+        self.keep = np.flatnonzero(~removed)
         if len(ids) != len(source_triangles) or not len(self.keep) or len(self.keep) == len(ids):
             raise ValueError("motion template has missing element regions or air-gap cells")
         moving = np.array([entries[r]["motion_group"] == "rotor" for r in ids[self.keep]])
@@ -176,13 +189,9 @@ class FixedMaterialRotorMesh:
             if len(ring) < 3 or any(tuple(sorted((a, b))) not in boundary for a, b in zip(ring, np.roll(ring, -1))):
                 raise ValueError("air-gap material interface is not a complete polygon ring")
 
-    def at_angle(self, config, mechanical_angle_deg):
-        if not math.isfinite(mechanical_angle_deg):
-            raise ValueError("motion needs a finite unwrapped mechanical angle")
-        if (build_topology_provenance(config)["geometry"] != self.geometry
-                or getattr(config.solve_params, "symmetry", "full") != "full"):
-            raise ValueError("motion template geometry or full-machine request differs")
-        delta = math.radians(math.remainder(mechanical_angle_deg-self.base_angle, 360))
+    method = METHOD
+
+    def _pose(self, delta):
         c, s = math.cos(delta), math.sin(delta)
         rotation = np.array([[c, -s], [s, c]])
         nodes = self.nodes.copy()
@@ -202,6 +211,16 @@ class FixedMaterialRotorMesh:
         rings.append(self.outer)
         nodes = np.concatenate(chunks)
         band = np.concatenate([annular_strip(nodes, inner, outer) for inner, outer in zip(rings, rings[1:])])
+        return nodes, band
+
+    def at_angle(self, config, mechanical_angle_deg):
+        if not math.isfinite(mechanical_angle_deg):
+            raise ValueError("motion needs a finite unwrapped mechanical angle")
+        if (build_topology_provenance(config)["geometry"] != self.geometry
+                or getattr(config.solve_params, "symmetry", "full") != "full"):
+            raise ValueError("motion template geometry or full-machine request differs")
+        delta = math.radians(math.remainder(mechanical_angle_deg-self.base_angle, 360))
+        nodes, band = self._pose(delta)
         triangles = np.concatenate((self.triangles, band))
         qa = validate_conforming_disk(nodes, triangles, self.boundary_nodes, holes=self.holes)
         # Copy only the containers this pose changes; the large lists are replaced below. The
@@ -233,7 +252,8 @@ class FixedMaterialRotorMesh:
                 fill = {"element_region_sources": "conforming_airgap_band",
                         "element_material_sources": "geometry_ir"}.get(name, "none")
                 provenance[name] = [values[i] for i in self.keep]+[fill]*len(band)
-        motion = {"method": METHOD, "template_sha256": self.template_sha256,
+        motion = {"method": self.method, "template_sha256": self.template_sha256,
+                  "stator_air_radius_mm": self.stator_air_radius_mm,
                   "angular_divisions": self.angular_divisions, "radial_layers": self.radial_layers,
                   "fixed_material_cells": len(self.keep), "airgap_cells": len(band), "qa": qa}
         provenance["material_motion_mesh"] = motion
@@ -242,3 +262,111 @@ class FixedMaterialRotorMesh:
             result, phase_ampere_turns=lambda elec: compute_3phase_slot_ampere_turns_for_rotor_elec(config, elec),
             current_angle_elec_deg_for_mech=lambda mech: mech*config.rotor.pole_count/2,
         )
+
+
+def _radial_strip(xy, inner, outer):
+    """Join two concentric polygons by merging their edge normal angles.
+
+    For each directed chord choose the vertex on the opposite ring
+    closest to its normal. Advancing by vertex angle instead biases the
+    diagonals when one side is finer. Resolve simultaneous events inner
+    first, including at the wrap, so each radial edge has two neighbours.
+    """
+    def ordered(ring):
+        a = np.arctan2(xy[ring, 1], xy[ring, 0])
+        order = np.argsort(a)
+        a = a[order]
+        normals = 0.5 * (a + np.r_[a[1:], a[0] + math.tau])
+        # Compare on a common cyclic grid without rounding coordinates.
+        ticks = np.rint(normals * (10**12 / math.tau)).astype(np.int64) % 10**12
+        index = np.argsort(ticks)
+        return ring[order[index]], ticks[index]
+
+    def opposite(vertices, normals, target, side):
+        pos = np.searchsorted(normals, target, side=side)
+        return vertices[pos % len(vertices)]
+
+    i, ai = ordered(inner)
+    o, ao = ordered(outer)
+    return np.vstack([
+        np.column_stack((i, opposite(o, ao, ai, "left"), np.roll(i, -1))),
+        np.column_stack((opposite(i, ai, ao, "right"), o, np.roll(o, -1))),
+    ])
+
+
+def _ring_sizes(density, slots, poles):
+    # Each side repeats at its own physical pitch. Different node counts
+    # distribute diagonal changes around the circumference. Limit coincident
+    # nodes, which otherwise flip at once and produce a spurious torque pulse.
+    target = {"gmsh_coarse": 1152, "gmsh_normal": 2304, "gmsh_fine": 3456,
+              "gmsh_very_fine": 4608}[density]
+    stator = math.ceil(target / slots) * slots
+    rotor = max(1, round(0.87 * target / poles)) * poles
+    return stator, min(
+        (rotor + k * poles for k in range(-3, 4) if 0 < rotor + k * poles != stator),
+        key=lambda n: (math.gcd(n, stator), abs(n - rotor)),
+    )
+
+
+class SlidingAirgapMesh(FixedMaterialRotorMesh):
+    """Two rigid submeshes joined by a single conforming triangular strip.
+
+    Only the strip between the two central rings changes connectivity.
+    Even the transitions to nonuniform material edges remain fixed as
+    rotor vertices cross the angular origin.
+    """
+
+    method = SLIDING_AIRGAP
+
+    def __init__(self, artifact, *, slots, poles, stator_air_radius_mm=None):
+        info = artifact["mesh"]["info"]
+        ns, nr = _ring_sizes(info["mesh_density"], slots, poles)
+        ri, ro = info["airgap_inner_radius_mm"], info["airgap_outer_radius_mm"]
+        if stator_air_radius_mm is not None:
+            # The strip covers only the rotor's side of the split.
+            ri, ro = (stator_air_radius_mm, ro) if info.get("rotor_layout", "inner") == "outer" else (ri, stator_air_radius_mm)
+        width = ro - ri
+        pitch = math.tau * ro / ns
+        # A coarse Triangle preview needs one fixed strip per side plus the
+        # moving seam. Keep both ring pitches and add rows for wider gaps.
+        coarse_triangle = info.get("mesh_source_detail") == "triangle_stator_gmsh_rotor" and info["mesh_density"] == "gmsh_coarse"
+        layers = max(3 if coarse_triangle else 5, min(11, 2 * round(width / (3 * pitch)) + 1))
+        super().__init__(artifact, angular_divisions=ns, radial_layers=layers, stator_air_radius_mm=stator_air_radius_mm)
+        mid = layers // 2
+        chunks, rings = [self.nodes], [self.inner]
+        offset = len(self.nodes)
+        for j in range(1, layers):
+            with_rotor = (j > mid) == self.outer_rotor
+            n = nr if with_rotor else ns
+            radius = self.ri + width * j / layers
+            # Stagger successive rows by half a pitch to avoid a common
+            # diagonal around entire annuli of right triangles.
+            a = math.tau * (np.arange(n) + 0.5 * (j % 2)) / n
+            chunks.append(radius * np.column_stack((np.cos(a), np.sin(a))))
+            rings.append(np.arange(offset, offset + n))
+            offset += n
+        rings.append(self.outer)
+        self.nodes = np.concatenate(chunks)
+        rotating = rings[mid + 1:-1] if self.outer_rotor else rings[1:mid + 1]
+        self.moving_nodes = np.concatenate([self.moving_nodes, *rotating])
+        self.fixed_strips = np.concatenate([
+            _radial_strip(self.nodes, rings[i], rings[i + 1]) for i in range(layers) if i != mid
+        ])
+        self.sliding_rings = rings[mid], rings[mid + 1]
+        self.rotor_divisions = nr
+
+    def _pose(self, delta):
+        c, s = math.cos(delta), math.sin(delta)
+        nodes = self.nodes.copy()
+        nodes[self.moving_nodes] = nodes[self.moving_nodes] @ np.array([[c, s], [-s, c]])
+        seam = _radial_strip(nodes, *self.sliding_rings)
+        return nodes, np.concatenate((self.fixed_strips, seam))
+
+    def at_angle(self, config, mechanical_angle_deg):
+        artifact = super().at_angle(config, mechanical_angle_deg)
+        for record in (artifact["mesh"]["info"], artifact["physics_contract"]["provenance"]):
+            record["material_motion_mesh"].update(
+                rotor_divisions=self.rotor_divisions, stator_divisions=self.angular_divisions,
+                sliding_cells=self.rotor_divisions + self.angular_divisions,
+            )
+        return artifact

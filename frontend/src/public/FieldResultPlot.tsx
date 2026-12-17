@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useMagnifierCanvas, ViewportMagnifier } from './ViewportMagnifier';
+import { pointBounds } from './viewportTransform';
 
 import {
   airgapHarmonic,
@@ -129,6 +130,8 @@ export interface FieldResultRaster {
   mesh?: ImageBitmap | null;
   /** The field-arrow layer: light arrows with a dark rim (older images: flux lines). */
   lines: ImageBitmap | null;
+  /** Lines of constant A_z drawn by the playback; absent for older playbacks. */
+  fluxLines?: ImageBitmap | null;
   /** The PM playback worker has already coloured this image cyan. */
   pmArrowsTinted?: boolean;
   viewBox: string;
@@ -285,14 +288,9 @@ function prepareFieldPlot(plot: PublicFieldLinePlot): PreparedFieldPlot | null {
   const triangles = plot.triangles;
   if (nodes.length === 0 || triangles.length === 0) return null;
 
-  const xValues = nodes.map((node) => node[0]).filter(Number.isFinite);
-  const yValues = nodes.map((node) => node[1]).filter(Number.isFinite);
-  if (xValues.length === 0 || yValues.length === 0) return null;
-
-  const minX = xValues.reduce((minimum, value) => Math.min(minimum, value), Number.POSITIVE_INFINITY);
-  const maxX = xValues.reduce((maximum, value) => Math.max(maximum, value), Number.NEGATIVE_INFINITY);
-  const minY = yValues.reduce((minimum, value) => Math.min(minimum, value), Number.POSITIVE_INFINITY);
-  const maxY = yValues.reduce((maximum, value) => Math.max(maximum, value), Number.NEGATIVE_INFINITY);
+  const bounds = pointBounds(nodes);
+  if (!bounds) return null;
+  const { minX, maxX, minY, maxY } = bounds;
   const width = Math.max(maxX - minX, 1);
   const height = Math.max(maxY - minY, 1);
   const padding = Math.max(width, height) * 0.025;
@@ -1423,6 +1421,9 @@ export function FieldResultPlot({
         );
         drawFluxLineLayers(context, prepared, fluxLineLayers, navigation.scale, pmLines);
         context.restore();
+      } else if (showFluxLines && raster?.fluxLines) {
+        // While playing there is no exact frame: the playback image carries the lines.
+        context.drawImage(raster.fluxLines, x, y, drawSize, drawSize);
       }
       // Arrows come from the exact frame when there is one, else from the
       // playback image, which carries them at the medium spacing.
@@ -1782,7 +1783,7 @@ export function FieldResultPlot({
   const visibleLayerLabel = [
     showHeatmap && hasHeatmap ? 'flux-density heatmap' : null,
     showMesh && hasMesh ? 'solver mesh edges' : null,
-    showFluxLines && fluxLineLayers.length > 0 ? 'magnetic field lines' : null,
+    showFluxLines && (fluxLineLayers.length > 0 || Boolean(raster?.fluxLines)) ? 'magnetic field lines' : null,
     showFieldLines && hasFieldLines ? (overlay ? 'stator field arrows in amber and PM field arrows in cyan' : 'field-direction arrows') : null,
     showMagnets && magnetOverlay.length > 0
       ? magnetReference ? 'dimmed permanent-magnet reference geometry' : 'permanent magnets'

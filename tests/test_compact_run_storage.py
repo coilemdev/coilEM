@@ -391,7 +391,7 @@ def test_a_saved_runs_playback_is_drawn_again_from_its_frames(data_root: Path, m
     assert np.array_equal(np.asarray(Image.open(BytesIO(redrawn.content))), original_pixels)
     # The requested frame is ready first; the rest finish in the background.
     finish_background_images()
-    assert len(list(run_playback_dir(location.project_slug, location.run_id).rglob("*.webp"))) == 12
+    assert len(list(run_playback_dir(location.project_slug, location.run_id).rglob("*.webp"))) == 16
 
     # Once retention has removed its frames, nothing is left to draw from.
     _save(workspace, {"summary": {"avg_torque_Nm": 2.0}, "solve_metadata": {"solver_name": "test"}})
@@ -461,7 +461,7 @@ def test_a_solves_playback_images_are_drawn_after_its_run_is_saved(data_root: Pa
         future.result(timeout=60)
     drawn = sorted(path.name for path in run_playback_dir(location.project_slug, location.run_id).rglob("*.webp"))
     assert drawn == sorted(path.name for path in (eager_cache / "field_playback").rglob("*.webp"))
-    assert len(drawn) == 12
+    assert len(drawn) == 16
 
 
 def test_starting_to_draw_a_run_without_playback_does_nothing(data_root: Path) -> None:
@@ -562,9 +562,9 @@ def test_playback_status_holds_play_until_every_position_is_drawn(data_root: Pat
     assert first.json() == {"frames_total": 2, "frames_drawn": 0, "drawing": True, "ready": False}
     assert status().json()["drawing"] is True and started == [0]
 
-    # A position counts once its base, flux and field-line layers for the viewed composition exist.
+    # A position counts once its base, flux, field-arrow and flux-line layers for the viewed composition exist.
     output.mkdir(parents=True, exist_ok=True)
-    for layer in ("base", "resultant_flux", "resultant_lines"):
+    for layer in ("base", "resultant_flux", "resultant_lines", "resultant_fluxlines_white"):
         (output / f"frame_0000_{layer}.webp").write_bytes(b"RIFF")
     assert status().json()["frames_drawn"] == 1
     assert status("pm").json()["frames_drawn"] == 0
@@ -572,7 +572,7 @@ def test_playback_status_holds_play_until_every_position_is_drawn(data_root: Pat
     # A finished job with positions still missing stops the wait: those draw on request.
     pending.set_result(0)
     assert status().json() == {"frames_total": 2, "frames_drawn": 1, "drawing": False, "ready": False}
-    for layer in ("base", "resultant_flux", "resultant_lines"):
+    for layer in ("base", "resultant_flux", "resultant_lines", "resultant_fluxlines_white"):
         (output / f"frame_0001_{layer}.webp").write_bytes(b"RIFF")
     assert status().json() == {"frames_total": 2, "frames_drawn": 2, "drawing": False, "ready": True}
     assert started == [0]

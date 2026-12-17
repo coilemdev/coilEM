@@ -275,6 +275,10 @@ class ElmerSolver(Solver):
         self._runner.cancel()
 
     def _validate_config(self, config: MotorConfig, solve_mesh_key: str | None) -> None:
+        if config.stator.slot_shape != "parallel_tooth":
+            raise ElmerUnsupportedError("Elmer does not support experimental slot shapes.")
+        if config.rotor.magnet_shape != "arc":
+            raise ElmerUnsupportedError("Elmer does not support flat-backed surface magnets.")
         self.capabilities.require_available()
         if solve_mesh_key:
             raise ElmerUnsupportedError(

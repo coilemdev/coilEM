@@ -10,6 +10,79 @@ const { LOADED_STATOR_FALLBACKS, parseDesignFile, serializeDesignFile } = await 
 );
 const { cloneDefaultConfig } = await importTypeScriptModule(new URL('../src/public/model.ts', import.meta.url));
 const { PYLEECAN_REFERENCE_NOTICE } = await importTypeScriptModule(new URL('../src/public/pyleecanReferenceNotice.ts', import.meta.url));
+const { changeSlotShape, deriveParallelSlot, slotControls } = await importTypeScriptModule(new URL('../src/public/slotShapes.ts', import.meta.url));
+for (const layout of ['inner', 'outer']) {
+  const file = new URL(`../src/public/surfaceExamples/${layout}-bread_loaf.coilem`, import.meta.url);
+  const { config } = parseDesignFile(await readFile(file, 'utf8'));
+  const memory = {};
+  const tooth = changeSlotShape(config, 'constant_width_tooth', memory);
+  assert.equal(tooth.stator.tooth_width_mm, config.stator.tooth_width_mm);
+  tooth.stator.tooth_width_mm = 4.25;
+  const constant = deriveParallelSlot(tooth);
+  const gap = (layout === 'inner' ? constant.stator.ID_mm : constant.stator.OD_mm) / 2;
+  const half = Math.PI / constant.stator.slot_count - constant.stator.slot_opening_mm / (2 * gap);
+  assert.ok(Math.abs(2 * gap * Math.sin(half) - 4.25) < 1e-10);
+  const constantFile = serializeDesignFile(constant, 'parallel tooth');
+  assert.equal(JSON.parse(constantFile).stator.slot_opening_mm, undefined);
+  assert.deepEqual(parseDesignFile(constantFile).config.stator, constant.stator);
+  assert.equal(slotControls(constant).error, '');
+  assert.deepEqual(changeSlotShape(constant, 'parallel_tooth', memory), config);
+  assert.deepEqual(changeSlotShape(config, 'constant_width_tooth', memory), constant);
+  const parallel = changeSlotShape(config, 'parallel_slot', memory);
+  parallel.stator.slot_width_mm = 3.25;
+  const edited = deriveParallelSlot(parallel);
+  assert.equal(slotControls(edited).error, '');
+  const saved = JSON.parse(serializeDesignFile(edited, 'parallel'));
+  assert.equal(saved.stator.slot_width_mm, 3.25);
+  assert.equal(saved.stator.tooth_width_mm, undefined);
+  assert.equal(saved.stator.slot_opening_mm, undefined);
+  assert.deepEqual(parseDesignFile(JSON.stringify(saved)).config.stator, edited.stator);
+  const rounded = changeSlotShape(edited, 'round_bottom', memory);
+  assert.equal(rounded.stator.slot_width_mm, 3.25);
+  assert.equal(slotControls(rounded).error, '');
+  assert.equal(slotControls(rounded).full, 1.625);
+  assert.ok(slotControls(rounded).straight > 0);
+  const fullFile = serializeDesignFile(rounded, 'full U');
+  assert.equal(JSON.parse(fullFile).stator.tooth_width_mm, undefined);
+  assert.equal(JSON.parse(fullFile).stator.slot_opening_mm, undefined);
+  assert.equal(JSON.parse(fullFile).stator.slot_bottom_radius_mm, undefined);
+  assert.deepEqual(parseDesignFile(fullFile).config.stator, rounded.stator);
+  const tapered = changeSlotShape(rounded, 'round_bottom', memory, true);
+  assert.equal(tapered.stator.tooth_width_mm, config.stator.tooth_width_mm);
+  assert.equal(tapered.stator.slot_width_mm, undefined);
+  assert.ok(Math.abs(slotControls(tapered).full - (layout === 'inner' ? 1.870 : 1.429)) < 0.001);
+  assert.deepEqual(parseDesignFile(serializeDesignFile(tapered, 'legacy round')).config.stator, tapered.stator);
+  assert.deepEqual(changeSlotShape(tapered, 'round_bottom', memory, false), rounded);
+  rounded.stator.slot_bottom_radius_mm = 0.7;
+  assert.equal(slotControls(rounded).flat, 1.85);
+  assert.match(slotControls({ ...rounded, stator: { ...rounded.stator, slot_bottom_radius_mm: 2 } }).error, /1.625/);
+  assert.deepEqual(parseDesignFile(serializeDesignFile(rounded, 'custom')).config.stator, rounded.stator);
+  const restored = changeSlotShape(rounded, 'parallel_tooth', memory);
+  assert.deepEqual(restored, config);
+  assert.deepEqual(changeSlotShape(restored, 'parallel_slot', memory), edited);
+  assert.deepEqual(changeSlotShape(edited, 'round_bottom', memory), rounded);
+  assert.throws(() => parseDesignFile(JSON.stringify({ ...saved, stator: { ...saved.stator, slot_bottom_radius_mm: 2 } })));
+  assert.equal(config.rotor_layout ?? 'inner', layout);
+  assert.equal(config.rotor.magnet_shape, 'bread_loaf');
+  assert.equal(config.solve_params.symmetry, 'full');
+  if (layout === 'inner') {
+    assert.equal(config.rotor.ID_mm, null);
+    const example = JSON.parse(await readFile(file, 'utf8'));
+    delete example.rotor.ID_mm;
+    assert.equal(parseDesignFile(JSON.stringify(example)).config.rotor.ID_mm, null);
+  } else {
+    assert.equal(config.rotor.ID_mm, 46.8);
+  }
+}
+const surface = cloneDefaultConfig();
+Object.assign(surface.rotor, { magnet_shape: 'bread_loaf', magnet_edge_thickness_mm: 1.2, magnet_seat: 'flat' });
+const reopenedSurface = parseDesignFile(serializeDesignFile(surface, 'Bread-loaf')).config;
+assert.equal(reopenedSurface.rotor.magnet_shape, 'bread_loaf');
+assert.equal(reopenedSurface.rotor.magnet_edge_thickness_mm, 1.2);
+assert.equal(reopenedSurface.rotor.magnet_seat, 'flat');
+delete surface.rotor.magnet_edge_thickness_mm;
+assert.throws(() => parseDesignFile(serializeDesignFile(surface, 'Incomplete')), /edge thickness/);
+
 const SECTIONS = ['stator', 'rotor', 'winding', 'materials', 'solve_params', 'solve_options'];
 const SHOE_FIELDS = Object.keys(LOADED_STATOR_FALLBACKS);
 
@@ -84,6 +157,14 @@ assert.equal(parseDesignFile(JSON.stringify(flat)).config.rotor.holem50_w0_mm, u
 
 // Mesh build: new designs and files saved before it existed use Precise, the
 // node placement the benchmark measured; a design saved with Fast keeps it.
+const oldMeshDesign = cloneDefaultConfig();
+delete oldMeshDesign.solve_params.mesher;
+assert.equal(parseDesignFile(JSON.stringify(oldMeshDesign)).config.solve_params.mesher, 'gmsh');
+const triangleDesign = cloneDefaultConfig();
+triangleDesign.solve_params.mesher = 'triangle';
+assert.equal(parseDesignFile(serializeDesignFile(triangleDesign, 'Triangle')).config.solve_params.mesher, 'triangle');
+triangleDesign.solve_params.symmetry = 'auto';
+assert.throws(() => parseDesignFile(JSON.stringify(triangleDesign)), /full-circle/);
 assert.equal(cloneDefaultConfig().solve_params.mesh_build, 'precise');
 const beforeMeshBuild = JSON.parse(serializeDesignFile(cloneDefaultConfig(), 'Before mesh build'));
 delete beforeMeshBuild.solve_params.mesh_build;

@@ -246,6 +246,10 @@ def build_network(
 ) -> ThermalNetwork:
     """Reduce exact IR areas to documented rectangular/annular heat paths."""
 
+    if config.stator.slot_shape != "parallel_tooth":
+        raise ValueError("The thermal network does not support experimental slot shapes.")
+    if config.rotor.magnet_shape != "arc":
+        raise ValueError("The thermal network requires concentric arc magnets for SPM heat paths.")
     outer_layout = is_outer_rotor(config)
     if outer_layout and inputs.mount_to_ambient_K_W is None:
         raise ValueError("An outer-rotor estimate needs the mount-to-surroundings resistance")

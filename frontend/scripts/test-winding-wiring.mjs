@@ -1,25 +1,32 @@
 import assert from 'node:assert/strict';
 import { importTypeScriptModule } from './import-typescript-module.mjs';
 
-// The Layout view's parallel-paths wiring: a chain that fits stays one row; a
-// longer one snakes (row 1 left to right, row 2 back), with U-turns at the row
-// ends, the terminal at its start and neutral at its end.
+// The Layout view's wiring: the three phases as chains of coils running down
+// from their leads, joined at a star point (wye) or in a ring through the leads
+// (delta). Side by side while that reads; one under another when it would not.
 const {
-  BRANCH_ROW,
+  BRANCH_GAP,
+  CAPTION_SPACE,
+  CHAIN_DROP,
+  COIL_GAP,
   COIL_H,
   COIL_W,
-  JUMPER,
-  LEAD,
-  MIN_COILS_PER_ROW,
-  RETURN_DROP,
-  TOP_BAND,
+  COLUMNS_SCALE,
+  DELTA_LANE_DROP,
+  DELTA_LANE_GAP,
+  FOLD_GAP,
+  JOIN_DROP,
+  MAX_SCALE,
+  MIN_SCALE,
+  NEUTRAL_DROP,
+  NODE_Y,
+  PHASE_GAP,
+  SIDE_MARGIN,
   TURN_REACH,
-  TURN_ROW,
   branchesForPhase,
-  coilsPerRow,
-  layoutPhaseWiring,
-  rowLengths,
-  wiringWidth,
+  columnLengths,
+  fitWiring,
+  layoutWiring,
 } = await importTypeScriptModule(new URL('../src/public/windingWiring.ts', import.meta.url));
 
 const coils = (count) => Array.from({ length: count }, (_, index) => ({ slot_in: (index * 5) % count, id: index }));
@@ -42,7 +49,27 @@ const ends = (path) => {
   const points = walk(path);
   return { start: points[0], end: points[points.length - 1] };
 };
+/** The straight stretches of a wire, as [x1, y1, x2, y2] with x1 <= x2 and y1 <= y2. */
+const segments = (path) => {
+  const points = walk(path);
+  return points.slice(1)
+    .map(([x, y], index) => [Math.min(points[index][0], x), Math.min(points[index][1], y), Math.max(points[index][0], x), Math.max(points[index][1], y)])
+    .filter(([x1, y1, x2, y2]) => (x1 === x2) !== (y1 === y2));
+};
 const near = (a, b, label) => assert.ok(Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9, `${label}: ${a} != ${b}`);
+/** True when an upright and a level stretch cross away from the ends of both. */
+const crosses = (a, b) => {
+  const upright = a[0] === a[2] ? a : b[0] === b[2] ? b : null;
+  const level = a[1] === a[3] ? a : b[1] === b[3] ? b : null;
+  if (!upright || !level || upright === level) return false;
+  return upright[0] > level[0] && upright[0] < level[2] && level[1] > upright[1] && level[1] < upright[3];
+};
+/** True when a stretch passes through a coil's box, edges aside. */
+const hitsCoil = (segment, coil) => {
+  const [x1, y1, x2, y2] = segment;
+  const left = coil.x - COIL_W / 2;
+  return x2 > left && x1 < left + COIL_W && y2 > coil.y && y1 < coil.y + COIL_H;
+};
 
 // Branches split evenly in slot order; the remainder is left over; 1 path is one chain.
 assert.deepEqual(branchesForPhase(coils(12), 1).map((branch) => branch.length), [12]);
@@ -51,165 +78,322 @@ assert.deepEqual(branchesForPhase(coils(14), 4).map((branch) => branch.length), 
 assert.deepEqual(branchesForPhase(coils(3), 4).map((branch) => branch.length), [1, 1, 1]);
 assert.deepEqual(branchesForPhase(coils(6), 2)[0].map((coil) => coil.slot_in), [0, 1, 2]);
 
-// The fewest rows that fit, as even as they go, longest first.
-assert.deepEqual(rowLengths(12, 7), [6, 6]);
-assert.deepEqual(rowLengths(13, 7), [7, 6]);
-assert.deepEqual(rowLengths(15, 7), [5, 5, 5]);
-assert.deepEqual(rowLengths(4, Infinity), [4]);
-
-// Width: as many coils as fit, never fewer than the minimum, no limit unmeasured.
-assert.equal(coilsPerRow(null), Infinity);
-for (const available of [300, 452, 500, 640, 777, 1150]) {
-  const perRow = coilsPerRow(available);
-  assert.ok(wiringWidth(perRow) <= available, `${available}px: ${perRow} coils fit`);
-  assert.ok(wiringWidth(perRow + 1) > available, `${available}px: one more would not`);
+// A chain folds into an odd number of columns, as even as they go, longest first.
+assert.deepEqual(columnLengths(4, 1), [4]);
+assert.deepEqual(columnLengths(12, 3), [4, 4, 4]);
+assert.deepEqual(columnLengths(13, 3), [5, 4, 4]);
+assert.deepEqual(columnLengths(4, 3), [2, 1, 1]);
+assert.deepEqual(columnLengths(2, 3), [2]);
+assert.deepEqual(columnLengths(6, 9), [2, 1, 1, 1, 1]);
+assert.deepEqual(columnLengths(12, 4), [4, 4, 4]);
+assert.deepEqual(columnLengths(0, 3), []);
+for (let count = 1; count <= 40; count += 1) {
+  for (const folds of [1, 2, 3, 5, 7, 9]) {
+    const lengths = columnLengths(count, folds);
+    assert.equal(lengths.length % 2, 1, `${count} coils in ${folds}: an odd number of columns`);
+    assert.ok(lengths.length <= folds, `${count} coils in ${folds}: no more columns than asked`);
+    assert.equal(lengths.reduce((sum, length) => sum + length, 0), count, `${count} coils in ${folds}: every coil`);
+    assert.ok(lengths.every((length, index) => index === 0 || length <= lengths[index - 1]), `${count} coils in ${folds}: longest first`);
+    assert.ok(lengths[0] - lengths[lengths.length - 1] <= 1, `${count} coils in ${folds}: even`);
+  }
 }
-assert.equal(coilsPerRow(100), MIN_COILS_PER_ROW);
 
-/** Invariants every layout keeps, wrapped or not. */
-function checkLayout(lengths, perRow, label) {
-  const layout = layoutPhaseWiring(lengths, perRow);
-  const all = layout.branches.flatMap((branch) => branch.coils);
-  assert.equal(layout.branches.length, lengths.length, `${label}: one layout per branch`);
-  layout.branches.forEach((branch, index) => {
-    const name = `${label} branch ${index + 1}`;
-    assert.equal(branch.coils.length, lengths[index], `${name}: every coil placed`);
-    assert.ok(branch.coils.every((coil) => coil.x >= layout.chainX && coil.x + COIL_W <= layout.neutralX - LEAD), `${name}: coils between the leads`);
-    // Row 1 left to right, row 2 back, and so on.
-    branch.coils.forEach((coil) => assert.equal(coil.direction, coil.row % 2 === 0 ? 1 : -1, `${name}: rows alternate`));
-    // The terminal lead reaches the first coil, the neutral lead leaves the last.
-    if (branch.coils.length) {
-      const first = branch.coils[0];
-      const last = branch.coils[branch.coils.length - 1];
-      near(ends(branch.leadIn).start, [layout.terminalX, branch.startY], `${name}: starts at the terminal`);
-      near(ends(branch.leadIn).end, [first.x, first.y], `${name}: lead into the first coil`);
-      const exit = last.direction > 0 ? last.x + COIL_W : last.x;
-      near(ends(branch.leadOut).start, [exit, last.y], `${name}: lead out of the last coil`);
-      near(ends(branch.leadOut).end, [branch.neutralSide === 'right' ? layout.neutralX : layout.terminalX, branch.endY], `${name}: ends at neutral`);
-      assert.equal(branch.rows, Math.max(...branch.coils.map((coil) => coil.row)) + 1);
-      assert.ok(branch.coils.filter((coil) => coil.row === 0).length <= Math.max(MIN_COILS_PER_ROW, perRow), `${name}: rows hold no more than fit`);
-      if (branch.returns) {
-        // Ends on the left with a bus to reach: down past its last row and back under it.
-        assert.equal(last.direction, -1, `${name}: only a branch that ends on the left returns`);
-        assert.equal(branch.endY, last.y + RETURN_DROP);
-        assert.ok(branch.endY - COIL_H / 2 > last.y, `${name}: the return runs below the last row's coils`);
-        assert.ok(walk(branch.leadOut).every(([x]) => x >= last.x - TURN_REACH && x <= layout.neutralX), `${name}: the return stays inside the leads`);
-      } else if (branch.coils.length) {
-        assert.equal(branch.endY, last.y);
+/** Invariants every layout keeps, whatever its connection, arrangement and folds. */
+function checkLayout(phaseBranches, connection, folds, arrangement, label) {
+  const layout = layoutWiring(phaseBranches, connection, folds, arrangement);
+  assert.equal(layout.connection, connection);
+  assert.equal(layout.arrangement, arrangement);
+  assert.equal(layout.phases.length, phaseBranches.length, `${label}: one layout per phase`);
+  const allCoils = layout.phases.flatMap((phase) => phase.branches.flatMap((branch) => branch.coils));
+  const inside = ([x, y], what) => assert.ok(x >= 0 && x <= layout.width && y >= 0 && y <= layout.height, `${label}: ${what} inside the drawing (${x}, ${y})`);
+
+  layout.phases.forEach((phase, phaseIndex) => {
+    const counts = phaseBranches[phaseIndex];
+    assert.equal(phase.branches.length, counts.length, `${label}: one chain per branch`);
+    phase.branches.forEach((branch, index) => {
+      const name = `${label} phase ${phaseIndex + 1} branch ${index + 1}`;
+      assert.equal(branch.coils.length, counts[index], `${name}: every coil placed`);
+      assert.equal(branch.columns % 2, 1, `${name}: an odd number of columns`);
+      // Down the first column, up the second, and so on.
+      branch.coils.forEach((coil) => assert.equal(coil.direction, coil.column % 2 === 0 ? 1 : -1, `${name}: columns alternate`));
+      near(ends(branch.leadIn).start, [branch.entryX, phase.nodeY], `${name}: starts at the node level`);
+      near(ends(branch.leadOut).end, [branch.exitX, phase.joinY], `${name}: ends at the rejoin level`);
+      if (branch.coils.length) {
+        const first = branch.coils[0];
+        const last = branch.coils[branch.coils.length - 1];
+        assert.equal(first.row, 0, `${name}: starts at the top`);
+        assert.equal(first.y, phase.nodeY + CHAIN_DROP, `${name}: the first coil hangs a drop below the node`);
+        near(ends(branch.leadIn).end, [first.x, first.y], `${name}: lead into the top of the first coil`);
+        assert.equal(last.direction, 1, `${name}: ends running down`);
+        near(ends(branch.leadOut).start, [last.x, last.y + COIL_H], `${name}: lead out of the bottom of the last coil`);
+        assert.equal(branch.entryX, first.x);
+        assert.equal(branch.exitX, last.x);
+        assert.ok(last.y + COIL_H < phase.joinY, `${name}: the chain ends above the rejoin level`);
       }
-    }
-    // Each join leaves one coil's exit edge and arrives at the next coil's entry edge.
-    branch.joins.forEach((join, joinIndex) => {
-      const from = branch.coils[joinIndex];
-      const to = branch.coils[joinIndex + 1];
-      near(ends(join).start, [from.direction > 0 ? from.x + COIL_W : from.x, from.y], `${name} join ${joinIndex + 1}: leaves its coil`);
-      near(ends(join).end, [to.direction > 0 ? to.x : to.x + COIL_W, to.y], `${name} join ${joinIndex + 1}: reaches the next`);
-      if (from.row !== to.row) {
-        // A U-turn drops one row, straight under, and stays clear of both buses.
-        assert.equal(to.row, from.row + 1, `${name}: U-turns go one row down`);
-        assert.equal(to.x, from.x, `${name}: the next row starts under the last coil`);
-        const points = walk(join);
-        const reach = from.direction > 0 ? Math.max(...points.map(([x]) => x)) : Math.min(...points.map(([x]) => x));
-        assert.equal(reach, from.direction > 0 ? from.x + COIL_W + TURN_REACH : from.x - TURN_REACH, `${name}: the U-turn bulges out past the row end`);
-        assert.ok(points.every(([, y]) => y >= from.y && y <= to.y), `${name}: the U-turn stays between its rows`);
-        assert.ok(reach > layout.terminalX + 12 && reach < layout.neutralX - 12, `${name}: U-turn clear of the buses (${reach})`);
-      }
+      // Each join leaves one coil's exit edge and arrives at the next coil's entry edge.
+      branch.joins.forEach((join, joinIndex) => {
+        const from = branch.coils[joinIndex];
+        const to = branch.coils[joinIndex + 1];
+        near(ends(join).start, [from.x, from.direction > 0 ? from.y + COIL_H : from.y], `${name} join ${joinIndex + 1}: leaves its coil`);
+        if (from.column === to.column) {
+          near(ends(join).end, [to.x, to.direction > 0 ? to.y : to.y + COIL_H], `${name} join ${joinIndex + 1}: reaches the next`);
+          assert.equal(to.row, from.row + from.direction, `${name}: one row on`);
+        } else {
+          // A U-turn joins the same ends of two neighbours on one row: under a
+          // column that ran down, over one that ran up.
+          assert.equal(to.column, from.column + 1, `${name}: U-turns go to the next column`);
+          assert.equal(to.row, from.row, `${name}: the next column starts beside the last coil`);
+          const edge = from.direction > 0 ? from.y + COIL_H : from.y;
+          near(ends(join).end, [to.x, edge], `${name} join ${joinIndex + 1}: reaches the next`);
+          const ys = walk(join).map(([, y]) => y);
+          const reach = from.direction > 0 ? Math.max(...ys) : Math.min(...ys);
+          assert.equal(reach, edge + from.direction * TURN_REACH, `${name}: the U-turn runs just past the coils`);
+          assert.ok(ys.every((y) => (from.direction > 0 ? y >= edge : y <= edge)), `${name}: the U-turn stays clear of its coils`);
+          assert.ok(TURN_REACH < COIL_GAP, 'a U-turn fits in the gap between rows');
+          assert.ok(reach > phase.nodeY && reach < phase.joinY, `${name}: U-turn between the node and rejoin levels`);
+        }
+      });
     });
-    if (index > 0) {
-      assert.ok(branch.startY - layout.branches[index - 1].endY >= BRANCH_ROW, `${name}: below the branch before`);
+
+    // The junctions: a lone chain needs none; several share a bus at each end.
+    const entries = phase.branches.map((branch) => branch.entryX);
+    const exits = phase.branches.map((branch) => branch.exitX);
+    if (counts.length > 1) {
+      assert.ok(phase.splitBus && phase.joinBus && phase.joinNode, `${label}: several chains share their ends`);
+      assert.equal(phase.splitBus.y, phase.nodeY);
+      assert.equal(phase.joinBus.y, phase.joinY);
+      assert.ok(phase.splitBus.x1 <= Math.min(...entries, phase.node.x) && phase.splitBus.x2 >= Math.max(...entries, phase.node.x), `${label}: the split bus reaches every chain and the node`);
+      assert.ok(phase.joinBus.x1 <= Math.min(...exits, phase.joinNode.x) && phase.joinBus.x2 >= Math.max(...exits, phase.joinNode.x), `${label}: the rejoin bus reaches every chain and the tail`);
+      near(ends(phase.tail).start, [phase.joinNode.x, phase.joinY], `${label}: the tail leaves the rejoin bus`);
+    } else {
+      assert.equal(phase.splitBus, null);
+      assert.equal(phase.joinBus, null);
+      assert.equal(phase.joinNode, null);
+      near(ends(phase.tail).start, [exits[0], phase.joinY], `${label}: the tail carries on from the chain`);
+      assert.equal(phase.node.x, entries[0], `${label}: a lone chain hangs from its node`);
     }
+    // The lead runs from the tag's edge to the node, and the current is written by the tag.
+    near(ends(phase.lead).end, [phase.node.x, phase.node.y], `${label}: the lead reaches the node`);
+    assert.equal(phase.node.y, phase.nodeY);
+    inside([phase.tag.x, phase.tag.y], 'tag');
+    inside([phase.current.x, phase.current.y], 'lead current');
+    walk(phase.lead).forEach((point) => inside(point, 'lead'));
+    walk(phase.tail).forEach((point) => inside(point, 'tail'));
   });
-  // No two coils overlap.
-  for (let i = 0; i < all.length; i += 1) {
-    for (let j = i + 1; j < all.length; j += 1) {
-      const apart = Math.abs(all[i].x - all[j].x) >= COIL_W + JUMPER || Math.abs(all[i].y - all[j].y) >= COIL_H + 8;
+
+  // No two coils overlap, and all sit inside the drawing.
+  for (let i = 0; i < allCoils.length; i += 1) {
+    inside([allCoils[i].x - COIL_W / 2, allCoils[i].y], 'coil');
+    inside([allCoils[i].x + COIL_W / 2, allCoils[i].y + COIL_H], 'coil');
+    for (let j = i + 1; j < allCoils.length; j += 1) {
+      const apart = Math.abs(allCoils[i].x - allCoils[j].x) >= COIL_W + FOLD_GAP || Math.abs(allCoils[i].y - allCoils[j].y) >= COIL_H + COIL_GAP;
       assert.ok(apart, `${label}: coils ${i + 1} and ${j + 1} overlap`);
     }
   }
-  // Everything inside the drawing, below the current label band.
-  assert.ok(all.every((coil) => coil.y - COIL_H / 2 >= TOP_BAND && coil.y + COIL_H / 2 <= layout.height), `${label}: inside the drawing`);
-  // With several branches the buses join them, and every branch reaches the neutral bus.
-  if (lengths.length > 1) {
-    assert.ok(layout.branches.every((branch) => branch.neutralSide === 'right'), `${label}: every branch ends at the neutral bus`);
-    assert.ok(layout.branches.every((branch) => branch.returns === (branch.rows % 2 === 0)), `${label}: even-row branches return`);
-    assert.deepEqual(layout.terminalBus, { x: layout.terminalX, y1: layout.branches[0].startY, y2: layout.branches.at(-1).startY });
-    assert.deepEqual(layout.neutralBus, { x: layout.neutralX, y1: layout.branches[0].endY, y2: layout.branches.at(-1).endY });
+
+  // The connection. A wye's tails all end on the star point's bar.
+  const first = layout.phases[0];
+  if (connection === 'wye') {
+    assert.ok(layout.neutral && layout.neutralLabel, `${label}: a wye has a star point`);
+    assert.equal(layout.neutralNodes.length, layout.phases.length);
+    const { x1, y1, x2, y2 } = layout.neutral;
+    assert.ok(x1 === x2 || y1 === y2, `${label}: the star point is one straight bar`);
+    layout.phases.forEach((phase, index) => {
+      const end = ends(phase.tail).end;
+      near(end, [layout.neutralNodes[index].x, layout.neutralNodes[index].y], `${label}: tail ${index + 1} ends on the star point`);
+      assert.ok(end[0] >= Math.min(x1, x2) && end[0] <= Math.max(x1, x2) && end[1] >= Math.min(y1, y2) && end[1] <= Math.max(y1, y2), `${label}: tail ${index + 1} on the bar`);
+      assert.equal(phase.tailLabel, null, `${label}: a wye's tails carry no figure`);
+    });
+    inside([layout.neutralLabel.x, layout.neutralLabel.y], 'N');
   } else {
-    assert.equal(layout.terminalBus, null);
-    assert.equal(layout.neutralBus, null);
-    assert.equal(layout.branches[0].returns, false, `${label}: a lone branch ends where its last row does`);
+    // A delta's tail ends on the next phase's node, the last on the first's:
+    // on the node itself or on the bus that is the same junction.
+    assert.equal(layout.neutral, null);
+    assert.equal(layout.neutralLabel, null);
+    assert.deepEqual(layout.neutralNodes, []);
+    layout.phases.forEach((phase, index) => {
+      const next = layout.phases[(index + 1) % layout.phases.length];
+      const [x, y] = ends(phase.tail).end;
+      assert.equal(y, next.nodeY, `${label}: tail ${index + 1} ends at the next node's level`);
+      const from = next.splitBus ? next.splitBus.x1 : next.node.x;
+      const to = next.splitBus ? next.splitBus.x2 : next.node.x;
+      assert.ok(x >= from && x <= to, `${label}: tail ${index + 1} ends on the next phase's node (${x} in ${from}..${to})`);
+      assert.ok(phase.tailLabel, `${label}: a delta's tail carries its winding's current`);
+      inside([phase.tailLabel.x, phase.tailLabel.y], 'tail current');
+    });
+  }
+  assert.ok(first.node.y >= 0);
+  inside([layout.caption.x, layout.caption.y + 11], 'caption');
+
+  // No tail runs through a coil, and no wire crosses another away from their ends.
+  const wires = layout.phases.flatMap((phase, index) => [
+    { net: `tail ${index + 1}`, parts: segments(phase.tail) },
+    { net: `lead ${index + 1}`, parts: segments(phase.lead) },
+    ...phase.branches.flatMap((branch, branchIndex) => [branch.leadIn, branch.leadOut, ...branch.joins].map((path) => ({ net: `chain ${index + 1}.${branchIndex + 1}`, parts: segments(path) }))),
+    ...[phase.splitBus, phase.joinBus].filter(Boolean).map((bus) => ({ net: `bus ${index + 1}`, parts: [[bus.x1, bus.y, bus.x2, bus.y]] })),
+  ]);
+  if (layout.neutral) {
+    const { x1, y1, x2, y2 } = layout.neutral;
+    wires.push({ net: 'star point', parts: [[Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)]] });
+  }
+  wires.filter((wire) => wire.net.startsWith('tail') || wire.net.startsWith('lead') || wire.net === 'star point').forEach((wire) => {
+    wire.parts.forEach((part) => allCoils.forEach((coil) => assert.ok(!hitsCoil(part, coil), `${label}: ${wire.net} runs through a coil`)));
+  });
+  for (let i = 0; i < wires.length; i += 1) {
+    for (let j = i + 1; j < wires.length; j += 1) {
+      wires[i].parts.forEach((a) => wires[j].parts.forEach((b) => {
+        assert.ok(!crosses(a, b), `${label}: ${wires[i].net} crosses ${wires[j].net} (${a} x ${b})`);
+      }));
+    }
   }
   return layout;
 }
 
-// Short chains look as they always did: SPM 8p/12s, 2 paths (2 coils a branch).
-for (const perRow of [Infinity, coilsPerRow(400), coilsPerRow(1180)]) {
-  const layout = checkLayout([2, 2], perRow, '8p/12s, 2 paths');
-  assert.equal(layout.wrapped, false);
-  assert.equal(layout.width, 46 + LEAD + 2 * COIL_W + JUMPER + LEAD + 16);
-  assert.equal(layout.height, TOP_BAND + 2 * BRANCH_ROW);
-  assert.deepEqual(layout.branches.map((branch) => branch.coils.map((coil) => [coil.x, coil.y])), [
-    [[80, 31], [150, 31]],
-    [[80, 63], [150, 63]],
-  ]);
-  assert.deepEqual(layout.totalCurrentLabel, { x: 46, y: TOP_BAND - 4, anchor: 'middle' });
-  assert.deepEqual(layout.neutralLabel, { x: layout.neutralX, y: TOP_BAND - 4, anchor: 'middle' });
-}
+// A 14-pole 12-slot outrunner, one path: four coils a phase, three columns side by side.
+const outrunner = checkLayout([[4], [4], [4]], 'wye', 1, 'columns', '14p/12s wye');
+assert.equal(outrunner.width, 2 * SIDE_MARGIN + 3 * COIL_W + 2 * PHASE_GAP);
+assert.equal(outrunner.height, NODE_Y + CHAIN_DROP + 4 * (COIL_H + COIL_GAP) - COIL_GAP + JOIN_DROP + NEUTRAL_DROP + CAPTION_SPACE);
+assert.equal(outrunner.folded, false);
+assert.equal(outrunner.rows, 4);
+assert.deepEqual(outrunner.phases[0].branches[0].coils.map((coil) => [coil.x, coil.y]), [[52, 82], [52, 114], [52, 146], [52, 178]]);
+assert.deepEqual(outrunner.phases.map((phase) => phase.node.x), [52, 148, 244]);
+// The star point is one level bar from the first tail to the last.
+assert.deepEqual(outrunner.neutral, { x1: 52, y1: 238, x2: 244, y2: 238 });
+// The same motor as a delta is the same chains with the ring under them.
+const outrunnerDelta = checkLayout([[4], [4], [4]], 'delta', 1, 'columns', '14p/12s delta');
+assert.equal(outrunnerDelta.width, outrunner.width);
+assert.equal(outrunnerDelta.height, 214 + DELTA_LANE_DROP + DELTA_LANE_GAP + CAPTION_SPACE);
+assert.deepEqual(outrunnerDelta.phases[0].branches, outrunner.phases[0].branches);
+// A's tail rises in the gap before B and ends on B's node; C's goes round the left to A's.
+assert.equal(outrunnerDelta.phases[0].tail, `M 52 214 V 228 H ${78 + PHASE_GAP / 2} V ${NODE_Y} H 148`);
+assert.equal(outrunnerDelta.phases[2].tail, `M 244 214 V 240 H ${SIDE_MARGIN - PHASE_GAP / 2} V ${NODE_Y} H 52`);
 
-// SPM 6p/36s, 1 path: 12 coils. Wide enough, one row; in a narrower panel, a snake.
-const wide = checkLayout([12], coilsPerRow(1150), '6p/36s, 1 path, wide');
-assert.equal(wide.wrapped, false);
-assert.equal(wide.width, wiringWidth(12));
+// Two paths: the lead sits over the middle of its two chains, which share a bus at each end.
+const twoPaths = checkLayout([[2, 2], [2, 2], [2, 2]], 'wye', 1, 'columns', '2 paths wye');
+assert.equal(twoPaths.phases[0].node.x, SIDE_MARGIN + COIL_W + BRANCH_GAP / 2);
+assert.deepEqual(twoPaths.phases[0].splitBus, { x1: 52, x2: 124, y: NODE_Y });
+assert.deepEqual(twoPaths.phases[0].joinNode, { x: 88, y: twoPaths.phases[0].joinY });
 
-const available = 640;
-const snake = checkLayout([12], coilsPerRow(available), '6p/36s, 1 path, 640px');
-assert.equal(snake.wrapped, true);
-assert.ok(snake.width <= available, 'the snake fits the panel');
-assert.deepEqual(snake.branches[0].coils.map((coil) => coil.row), [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]);
-const xs = snake.branches[0].coils.map((coil) => coil.x);
-assert.deepEqual(xs.slice(0, 6), [...xs.slice(0, 6)].sort((a, b) => a - b), 'row 1 runs left to right');
-assert.deepEqual(xs.slice(6), [...xs.slice(6)].sort((a, b) => b - a), 'row 2 runs right to left');
-assert.equal(snake.branches[0].coils[1].y - snake.branches[0].coils[0].y, 0);
-assert.equal(snake.branches[0].coils[6].y - snake.branches[0].coils[5].y, TURN_ROW);
-assert.match(snake.branches[0].joins[5], / A /, 'the row end is a U-turn');
-// One branch over two rows ends on the left: N goes in the gutter, under "path 1".
-assert.equal(snake.branches[0].neutralSide, 'left');
-assert.deepEqual(snake.neutralLabel, { x: 38, y: snake.branches[0].endY + 3.5, anchor: 'end' });
+// A long chain folded into three columns ends at the bottom of the third.
+const folded = checkLayout([[12], [12], [12]], 'wye', 3, 'columns', '36 slots folded');
+assert.equal(folded.folded, true);
+assert.equal(folded.rows, 4);
+assert.deepEqual(folded.phases[0].branches[0].coils.map((coil) => [coil.column, coil.row]), [
+  [0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3],
+]);
+assert.equal(folded.phases[0].node.x, folded.phases[0].branches[0].entryX);
+assert.ok(folded.phases[0].branches[0].exitX > folded.phases[0].branches[0].entryX);
 
-// 6p/36s, 2 paths (6 coils a branch): one row each when it fits, a snake each when not.
-const twoWide = checkLayout([6, 6], coilsPerRow(800), '6p/36s, 2 paths, 800px');
-assert.equal(twoWide.wrapped, false);
-const twoNarrow = checkLayout([6, 6], coilsPerRow(420), '6p/36s, 2 paths, 420px');
-assert.equal(twoNarrow.wrapped, true);
-assert.ok(twoNarrow.width <= 420);
-assert.deepEqual(twoNarrow.branches.map((branch) => branch.coils.filter((coil) => coil.row === 0).length), [3, 3], 'as many to a row as fit, evened out');
-assert.deepEqual(twoNarrow.branches.map((branch) => [branch.rows, branch.returns]), [[2, true], [2, true]]);
-assert.ok(twoNarrow.branches[1].startY - BRANCH_ROW >= twoNarrow.branches[0].endY, 'the next branch starts below the return');
-// Wrapped, N sits beside the top of the neutral bus, inside the drawing.
-assert.deepEqual(twoNarrow.neutralLabel, { x: twoNarrow.neutralX + 5, y: twoNarrow.branches[0].endY + 3.5, anchor: 'start' });
-assert.ok(twoNarrow.neutralLabel.x + 6 <= twoNarrow.width, 'N fits the right margin');
-// A lone branch ending on the right: N beside its lead's end.
-const loneOdd = checkLayout([12], coilsPerRow(436 - 30), '6p/36s, 1 path, 436px');
-assert.deepEqual(loneOdd.branches[0].coils.map((coil) => coil.row).join(''), '000011112222');
-assert.deepEqual(loneOdd.neutralLabel, { x: loneOdd.neutralX + 5, y: loneOdd.branches[0].endY + 3.5, anchor: 'start' });
-const threeRows = checkLayout([12, 12], coilsPerRow(420), '12-coil branches, 420px');
-assert.deepEqual(threeRows.branches.map((branch) => [branch.rows, branch.returns]), [[3, false], [3, false]], 'odd rows end on the right, no return');
+// One under another: leads down the left, the star point a rail down the right.
+const stacked = checkLayout([[3, 3, 3, 3], [3, 3, 3, 3], [3, 3, 3, 3]], 'wye', 1, 'rows', '4 paths stacked');
+assert.ok(stacked.neutral.x1 === stacked.neutral.x2 && stacked.neutral.x1 > Math.max(...stacked.phases.map((phase) => phase.right)));
+assert.ok(stacked.phases.every((phase, index) => index === 0 || phase.nodeY > stacked.phases[index - 1].joinY), 'each phase below the one before');
+assert.ok(stacked.phases.every((phase) => phase.tag.x < phase.left), 'tags left of the chains');
+assert.ok(stacked.width < layoutWiring([[3, 3, 3, 3], [3, 3, 3, 3], [3, 3, 3, 3]], 'wye', 1, 'columns').width / 2, 'stacked is the narrower arrangement');
 
-// The uneven case keeps its left-over branch, wrapped like the others.
-const uneven = checkLayout([3, 3, 3, 3, 2], coilsPerRow(250), 'left over');
-assert.deepEqual(uneven.branches.map((branch) => branch.rows), [2, 2, 2, 2, 1]);
-
-// A sweep over sizes and widths keeps the invariants.
-for (const lengths of [[1], [4], [7], [12], [13], [24], [4, 4], [6, 6], [8, 8], [12, 12], [3, 3, 3, 3, 2], [1, 1, 1], [6, 6, 6, 6]]) {
-  for (const width of [null, 260, 330, 420, 520, 640, 760, 900, 1150]) {
-    const layout = checkLayout(lengths, coilsPerRow(width), `${lengths.join('+')} at ${width ?? 'unmeasured'}px`);
-    if (width !== null && width >= wiringWidth(MIN_COILS_PER_ROW)) assert.ok(layout.width <= width, `${lengths.join('+')} at ${width}px: fits`);
+// A sweep over windings, connections, arrangements and folds keeps the invariants.
+const windings = [
+  [[1], [1], [1]],
+  [[2], [2], [2]],
+  [[4], [4], [4]],
+  [[7], [7], [7]],
+  [[12], [12], [12]],
+  [[24], [24], [24]],
+  [[2, 2], [2, 2], [2, 2]],
+  [[6, 6], [6, 6], [6, 6]],
+  [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]],
+  [[3, 3, 3, 3], [3, 3, 3, 3], [3, 3, 3, 3]],
+  [[3, 3, 3, 3, 2], [3, 3, 3, 3, 2], [3, 3, 3, 3, 2]],
+  [[4], [3], [5]],
+  [[0], [0], [0]],
+];
+for (const winding of windings) {
+  for (const connection of ['wye', 'delta']) {
+    for (const arrangement of ['columns', 'rows']) {
+      for (const folds of [1, 3, 5, 9]) {
+        checkLayout(winding, connection, folds, arrangement, `${winding.map((phase) => phase.join('+')).join(' | ')} ${connection} ${arrangement} x${folds}`);
+      }
+    }
   }
 }
 
-// An empty phase still draws a terminal-to-neutral lead.
-const empty = layoutPhaseWiring([0], Infinity);
-assert.equal(empty.branches[0].coils.length, 0);
-near(ends(empty.branches[0].leadOut).end, [empty.neutralX, empty.branches[0].endY], 'empty phase reaches neutral');
+// An empty phase still draws its lead and its tail.
+const empty = layoutWiring([[0], [0], [0]], 'wye');
+assert.equal(empty.phases[0].branches[0].coils.length, 0);
+near(ends(empty.phases[0].branches[0].leadOut).end, [empty.phases[0].branches[0].exitX, empty.phases[0].joinY], 'empty phase reaches the rejoin level');
+
+// Fitting. Unmeasured: side by side, unfolded, at its own size.
+const unmeasured = fitWiring([[4], [4], [4]], 'wye', null);
+assert.equal(unmeasured.scale, 1);
+assert.equal(unmeasured.layout.arrangement, 'columns');
+assert.equal(unmeasured.layout.folded, false);
+// A small drawing in a large panel grows only so far.
+const roomy = fitWiring([[4], [4], [4]], 'wye', { width: 565, height: 560 });
+assert.equal(roomy.scale, MAX_SCALE);
+assert.equal(roomy.layout.arrangement, 'columns');
+// A 12-coil chain in a tall panel stays one chain, scaled to the panel's height.
+const tall = fitWiring([[12], [12], [12]], 'wye', { width: 565, height: 604 });
+assert.equal(tall.layout.folded, false);
+assert.equal(tall.layout.arrangement, 'columns');
+assert.ok(Math.abs(tall.scale - 604 / tall.layout.height) < 1e-9);
+// In a short wide panel it folds instead.
+const short = fitWiring([[12], [12], [12]], 'wye', { width: 700, height: 300 });
+assert.equal(short.layout.folded, true);
+assert.equal(short.layout.arrangement, 'columns');
+// A 24-coil chain folds even in a square panel.
+assert.equal(fitWiring([[24], [24], [24]], 'wye', { width: 480, height: 480 }).layout.folded, true);
+// Twelve chains side by side would be too small to read: the phases go one under another.
+const many = fitWiring([[3, 3, 3, 3], [3, 3, 3, 3], [3, 3, 3, 3]], 'wye', { width: 565, height: 556 });
+assert.equal(many.layout.arrangement, 'rows');
+assert.ok(many.scale >= COLUMNS_SCALE);
+assert.ok(many.layout.width * many.scale <= 565 + 1e-9 && many.layout.height * many.scale <= 556 + 1e-9);
+// With the width for it, the same winding stays side by side.
+assert.equal(fitWiring([[3, 3, 3, 3], [3, 3, 3, 3], [3, 3, 3, 3]], 'wye', { width: 1000, height: 556 }).layout.arrangement, 'columns');
+
+// Too small a panel for any layout to show whole: the drawing scrolls, and it is
+// the one that scrolls down only. A 12-coil chain in a narrow, short panel is
+// three straight chains at the smallest scale, no wider than the panel.
+const cramped = fitWiring([[12], [12], [12]], 'wye', { width: 277, height: 160 });
+assert.equal(cramped.scale, MIN_SCALE);
+assert.equal(cramped.layout.arrangement, 'columns');
+assert.equal(cramped.layout.folded, false);
+assert.ok(cramped.layout.width * cramped.scale <= 277);
+assert.ok(cramped.layout.height * cramped.scale > 160);
+// Wider than tall, the same winding folds to the shortest drawing that still fits the width.
+const wideShort = fitWiring([[12], [12], [12]], 'wye', { width: 664, height: 165 });
+assert.equal(wideShort.scale, MIN_SCALE);
+assert.equal(wideShort.layout.arrangement, 'columns');
+assert.equal(wideShort.layout.folded, true);
+assert.ok(wideShort.layout.width * wideShort.scale <= 664);
+
+// Whatever the panel, the scale keeps to its limits, a drawing that can fit does,
+// side by side is kept whenever it shows large enough, and a drawing that has to
+// scroll scrolls down only wherever some layout is narrow enough for that.
+for (const winding of windings) {
+  for (const connection of ['wye', 'delta']) {
+    for (const [width, height] of [[277, 160], [300, 180], [360, 500], [425, 285], [488, 520], [565, 560], [692, 190], [900, 700], [1200, 300]]) {
+      const label = `${winding.map((phase) => phase.join('+')).join(' | ')} ${connection} in ${width}x${height}`;
+      const { layout, scale } = fitWiring(winding, connection, { width, height });
+      assert.ok(scale >= MIN_SCALE && scale <= MAX_SCALE, `${label}: scale ${scale} within limits`);
+      const candidates = ['columns', 'rows'].flatMap((arrangement) => [1, 3, 5, 7, 9].map((folds) => layoutWiring(winding, connection, folds, arrangement)));
+      const fitOf = (candidate) => Math.min(MAX_SCALE, width / candidate.width, height / candidate.height);
+      const sideBySide = Math.max(...candidates.filter((candidate) => candidate.arrangement === 'columns').map(fitOf));
+      const best = Math.max(...candidates.map(fitOf));
+      if (sideBySide >= COLUMNS_SCALE) assert.equal(layout.arrangement, 'columns', `${label}: side by side while it reads`);
+      if (best >= MIN_SCALE) {
+        // Something shows whole: the drawing fits, as large as any layout can show.
+        assert.ok(layout.width * scale <= width + 1e-6 && layout.height * scale <= height + 1e-6, `${label}: fits its panel`);
+        if (sideBySide < COLUMNS_SCALE) assert.ok(scale >= best - 1e-9, `${label}: as large as any layout shows`);
+      } else {
+        assert.equal(scale, MIN_SCALE, `${label}: a drawing that scrolls is at the smallest scale`);
+        const narrow = candidates.filter((candidate) => candidate.width * MIN_SCALE <= width + 1e-9);
+        if (narrow.length) {
+          assert.ok(layout.width * scale <= width + 1e-6, `${label}: scrolls down only`);
+          assert.ok(layout.height <= Math.min(...narrow.map((candidate) => candidate.height)) + 1e-9, `${label}: the shortest that fits the width`);
+        }
+      }
+    }
+  }
+}
 
 console.log('winding wiring checks passed');

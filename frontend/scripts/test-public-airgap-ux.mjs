@@ -34,6 +34,21 @@ try {
   };
 
   assert.equal(airgap.magneticAirgapMm(spm), 1);
+  for (const outer of [false, true]) {
+    let current = { topology: 'SPM', rotor_layout: outer ? 'outer' : 'inner',
+      stator: { OD_mm: 41.4, ID_mm: 34 },
+      rotor: { OD_mm: outer ? 51.8 : 25, ID_mm: outer ? 46.8 : null,
+        magnet_width_mm: outer ? 6 : 12, magnet_thickness_mm: outer ? 2 : 3 } };
+    const gap = airgap.magneticAirgapMm(current);
+    for (const shape of ['bread_loaf', 'rectangular', 'arc', 'bread_loaf']) {
+      current = airgap.changeSurfaceShape(current, shape);
+      assert.equal(airgap.magneticAirgapMm(current), gap);
+      assert.equal(current.rotor.magnet_edge_thickness_mm, shape === 'bread_loaf' ? 1.2 : undefined);
+      assert.equal(current.rotor.magnet_shape ?? 'arc', shape);
+    }
+    assert.equal(airgap.changeSurfaceShape(current, 'bread_loaf', 1.1).rotor.magnet_edge_thickness_mm, 1.1);
+    assert.equal(airgap.changeTopologyPreservingAirgap(current, 'IPM').rotor.magnet_shape, undefined);
+  }
   assert.equal(airgap.rotorAirgapBoundaryRadiusMm(spm), 59);
 
   const ipm = airgap.changeTopologyPreservingAirgap(spm, 'IPM');

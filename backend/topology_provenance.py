@@ -7,6 +7,7 @@ from typing import Any
 
 from backend.models import MotorConfig
 from backend.reference_models import reference_model
+from backend.solver_environment import solver_setting
 
 # v3: config.materials joined the payload. The solve-mesh artifact's physics
 # contract embeds material KEYS per region (e.g. "magnet:N42",
@@ -73,6 +74,25 @@ def build_topology_geometry_provenance(
         if rotor_outer_radius_mm is not None and magnet_thickness_mm is not None
         else None
     )
+    block = {}
+    if _value(rotor, "magnet_shape", "arc") != "arc":
+        from backend.geometry_shapes import surface_profile
+
+        outer = _value(config, "rotor_layout", "inner") == "outer"
+        profile = surface_profile(
+            outer=outer, radius=_value(rotor, "ID_mm" if outer else "OD_mm") / 2,
+            poles=_value(rotor, "pole_count"), width=_value(rotor, "magnet_width_mm"),
+            thickness=magnet_thickness_mm, shape=_value(rotor, "magnet_shape"),
+            edge=_value(rotor, "magnet_edge_thickness_mm"), seat=_value(rotor, "magnet_seat"),
+        )
+        block = {"magnet_shape": _value(rotor, "magnet_shape"), "magnet_seat": profile.seat,
+                 "magnet_edge_thickness_mm": profile.edge, "rotor_layout": "outer" if outer else "inner",
+                 "seat_radius_mm": profile.back, "iron_radius_mm": profile.iron_radius,
+                 "magnet_envelope_mm": profile.envelope}
+        if not outer or block["magnet_shape"] == "bread_loaf":
+            block["slot_corner_mesh_version"] = 2
+        magnet_outer_radius_mm = profile.iron_radius if outer else profile.envelope
+        block_gap = profile.envelope - _value(stator, "OD_mm") / 2 if outer else stator_inner_radius_mm - profile.envelope
     winding_payload = {
         "type": _value(winding, "type"),
         "turns_per_coil": _value(winding, "turns_per_coil"),
@@ -97,6 +117,9 @@ def build_topology_geometry_provenance(
             "ID_mm": _value(stator, "ID_mm"),
             "slot_count": _value(stator, "slot_count"),
             "stack_length_mm": _value(stator, "stack_length_mm"),
+            **({k: _value(stator, k) for k in ("slot_shape", "slot_width_mm", "slot_bottom_radius_mm")
+                if _value(stator, k) is not None}
+               if _value(stator, "slot_shape", "parallel_tooth") != "parallel_tooth" else {}),
             "slot_opening_mm": _value(stator, "slot_opening_mm"),
             "tooth_width_mm": _value(stator, "tooth_width_mm"),
             "yoke_thickness_mm": _value(stator, "yoke_thickness_mm"),
@@ -105,6 +128,7 @@ def build_topology_geometry_provenance(
             "tooth_shoe_overhang_mm": _value(stator, "tooth_shoe_overhang_mm"),
         },
         "rotor": {
+            **block,
             "OD_mm": _value(rotor, "OD_mm"),
             "ID_mm": _value(rotor, "ID_mm"),
             "pole_count": _value(rotor, "pole_count"),
@@ -137,13 +161,40 @@ def build_topology_geometry_provenance(
                 else None
             ),
             "spm_magnet_outer_radius_mm": magnet_outer_radius_mm,
-            "spm_airgap_mm": (
+            "spm_airgap_mm": block_gap if block else (
                 stator_inner_radius_mm - magnet_outer_radius_mm
                 if stator_inner_radius_mm is not None and magnet_outer_radius_mm is not None
                 else None
             ),
         },
     }
+
+
+# v2: the strip covers only the rotor's side of the gap. The mesher's graded
+# air stays on the stator side, so cached v1 meshes are not interchangeable.
+SLIDING_AIRGAP = "conforming_sliding_airgap/v2"
+
+
+def uses_sliding_airgap(config: MotorConfig | Mapping[str, Any]) -> bool:
+    """Triangle stators require a sliding band. Gmsh keeps its bread-loaf opt-out."""
+    params = _section(config, "solve_params")
+    # A plain dict may leave the mesher out; it is Gmsh then, as in the mesh policy below.
+    mesher = _value(params, "mesher") or "gmsh"
+    if mesher == "triangle":
+        return (
+            _value(config, "topology") == "SPM"
+            and not _value(config, "geometry_reference")
+            and _value(params, "symmetry", "full") == "full"
+            and _value(params, "rotor_rotation_model") == "remesh_per_step"
+        )
+    return (
+        _value(_section(config, "rotor"), "magnet_shape") == "bread_loaf"
+        and _value(config, "topology") == "SPM"
+        and mesher == "gmsh"
+        and _value(params, "symmetry", "full") == "full"
+        and _value(params, "rotor_rotation_model") == "remesh_per_step"
+        and solver_setting("COILEM_SLIDING_AIRGAP", "1") != "0"
+    )
 
 
 def build_mesh_policy_provenance(
@@ -171,6 +222,20 @@ def build_mesh_policy_provenance(
     symmetry = _value(solve_params, "symmetry", "full")
     if symmetry != "full":
         policy["symmetry"] = symmetry
+    if policy["mesher"] == "triangle":
+        from backend.mesh_policy import triangle_mesh_method
+
+        policy["mesh_method"] = triangle_mesh_method(policy["mesh_density"])
+    if uses_sliding_airgap(config):
+        policy["motion_interface"] = SLIDING_AIRGAP
+    # The default drawing adds no key either. The shared builders and the
+    # coordinate grid move mesh nodes, so their meshes must not be reused by a
+    # process drawing the other way (or the reverse) from a shared cache.
+    from backend.geometry_ir_from_config import geometry_drawing_setting  # noqa: PLC0415 - avoids an import cycle
+
+    drawing = geometry_drawing_setting()
+    if drawing:
+        policy["geometry_drawing"] = drawing
     return policy
 
 

@@ -993,6 +993,20 @@ button.landing-motor-type:hover, button.landing-motor-type:focus-visible { backg
 .public-parameter-panel .param-section-label { margin-bottom: 9px; color: var(--text-muted); font: 700 9px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .public-parameter-panel .topology-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .public-parameter-panel .topo-card { position: relative; display: grid; grid-template-columns: 24px 1fr; gap: 7px; min-width: 0; padding: 10px 8px; border: 1px solid var(--border-default); border-radius: 9px; color: var(--text-muted); background: var(--bg-surface-2); text-align: left; cursor: pointer; }
+.surface-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
+.surface-caption { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; color: var(--text-primary); font-size: 12px; }
+.surface-caption small { font-size: 10px; color: var(--text-tertiary); }
+.public-parameter-panel .surface-choices .topo-card { grid-template-columns: 1fr; justify-items: center; padding: 7px 2px; font-size: 11px; gap: 4px; }
+.slot-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.public-parameter-panel .slot-choices .topo-card {
+  grid-template-columns: 32px 1fr; grid-template-rows: auto auto; justify-items: start;
+  gap: 2px 5px; padding: 9px 6px; text-align: left;
+}
+.slot-choices .topo-card svg { grid-row: span 2; align-self: center; }
+.slot-choices .topo-card small { color: var(--text-tertiary); font-size: 9px; font-weight: 500; }
+.slot-choices .topo-card[aria-pressed="true"]:not(:first-of-type) small { color: var(--accent-amber, #f59e0b); }
+.slot-limit { color: var(--accent-amber, #f59e0b); font-size: 12px; line-height: 1.5; margin: 4px 0 10px; }
+.surface-choices .topo-card.active svg { color: var(--accent-amber, #f59e0b); }
 .public-parameter-panel .topo-card.active { border-color: var(--border-accent); color: var(--text-primary); background: linear-gradient(180deg, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0.06)); box-shadow: var(--glow-amber-sm); }
 .public-parameter-panel .topo-icon { display: grid; place-items: center; color: var(--accent-primary); }
 .public-parameter-panel .topo-text { display: flex; min-width: 0; flex-direction: column; }
@@ -2260,7 +2274,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-dock-strip .public-solve-view-switch,
 .public-field-dock-controls .public-field-source-controls { gap: 5px; padding: 0; border: 0; background: transparent; }
 .public-field-dock-controls .public-field-source-controls button,
-.public-field-dock-controls .public-field-layer-controls button { border-color: rgba(148,163,184,.16); border-radius: 999px; background: rgba(10,12,17,.62); box-shadow: none; }
+.public-field-dock-controls .public-field-layer-controls button { border-color: rgba(148,163,184,.16); border-radius: 8px; background: rgba(10,12,17,.62); box-shadow: none; }
 .public-field-dock-controls .public-field-source-controls button strong { font-weight: 600; }
 .public-field-dock-controls .public-field-source-controls button strong,
 .public-field-dock-controls .public-field-layer-controls button { font-family: var(--font-mono); }
@@ -2346,7 +2360,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-field-dock > .public-field-playback { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .public-field-dock-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 7px 7px; border-top: 1px solid var(--border-subtle); }
 .public-field-layer-menu { position: relative; z-index: 50; }
-.public-field-layer-menu > summary { display: grid; min-width: 58px; min-height: 30px; place-items: center; border: 1px solid rgba(148,163,184,.16); border-radius: 999px; color: var(--text-muted); background: rgba(10,12,17,.62); font: 600 10px var(--font-mono); cursor: pointer; list-style: none; }
+.public-field-layer-menu > summary { display: grid; min-width: 58px; min-height: 30px; place-items: center; border: 1px solid rgba(148,163,184,.16); border-radius: 8px; color: var(--text-muted); background: rgba(10,12,17,.62); font: 600 10px var(--font-mono); cursor: pointer; list-style: none; }
 .public-field-layer-menu > summary::-webkit-details-marker { display: none; }
 .public-field-layer-menu[open] > summary { border-color: var(--border-accent); color: var(--text-accent); }
 .public-field-layer-menu > .public-field-layer-controls { position: absolute; z-index: 20; bottom: calc(100% + 8px); left: 0; display: grid; min-width: 172px; padding: 6px; border: 1px solid var(--border-default); border-radius: 9px; background: rgba(10,12,17,.98); box-shadow: var(--shadow-md); }
@@ -3089,17 +3103,19 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 }
 
 /* ── Layout view: the winding as a wiring diagram ─────────────────────────
-   The top half is the stator as a ring of slots with each coil's end turn
-   outside it; the bottom half draws the parallel paths, which the
-   cross-section cannot show (it is pixel-identical for 1, 2 or 4 paths). */
+   One half is the stator as a ring of slots with each coil's end turn outside
+   it; the other draws the three windings as wiring: their parallel paths, which
+   the cross-section cannot show (it is pixel-identical for 1, 2 or 4 paths),
+   and the wye or delta that joins them. */
 .public-winding-layout {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 46px 18px 60px;
-  /* The container does not scroll; the paths section does. */
+  /* The view ends at the controls section's top edge, so the bottom needs only a margin. */
+  padding: 46px 18px 16px;
+  /* The container does not scroll; the wiring's section does. */
   overflow: hidden;
   /* The body below lays out by this view's width, not the window's. */
   container-type: inline-size;
@@ -3180,17 +3196,81 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-winding-layout .wl-ring-marker-cross { fill: none; stroke: #f8fafc; stroke-linecap: round; }
 .public-winding-layout .wl-ring-number { fill: var(--text-muted); font-family: var(--font-mono); font-weight: 700; }
 .public-winding-layout .wl-ring-end-turn { fill: none; stroke-width: 4; stroke-linecap: round; opacity: 0.85; }
-.public-winding-layout .wl-ring-end-turn:hover { stroke-width: 7; opacity: 1; }
+/* A coil in the ring is its end turn and its two slot sides. A click on any of
+   them picks the coil, here and in the wiring; the Highlight control dims the
+   coils it does not keep lit. */
+.public-winding-layout .wl-ring-coil,
+.public-winding-layout .wl-ring-side { cursor: pointer; transition: opacity 120ms ease; }
+.public-winding-layout .wl-ring-end-turn-hit { fill: none; stroke: transparent; stroke-width: 22; pointer-events: stroke; }
+.public-winding-layout .wl-ring-coil:hover .wl-ring-end-turn,
+.public-winding-layout .wl-ring-coil.is-picked .wl-ring-end-turn { stroke-width: 7; opacity: 1; }
+.public-winding-layout .wl-ring-side.is-picked .wl-ring-slot { stroke-width: 4.5; }
+.public-winding-layout .wl-ring-svg .is-dim { opacity: 0.14; }
+/* The picked coil in words, in the ring's corner. */
+.public-winding-layout .wl-picked { display: none; }
+.public-winding-layout .wl-picked.is-picked {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 12px);
+  padding: 5px 5px 5px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  color: var(--text-primary);
+  background: rgba(15, 17, 23, 0.94);
+  box-shadow: var(--shadow-md);
+  font: 600 11px var(--font-mono);
+  cursor: default;
+}
+.public-winding-layout .wl-picked > i { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.public-winding-layout .wl-picked > button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: transparent;
+  font: 500 15px/1 var(--font-ui);
+  cursor: pointer;
+}
+.public-winding-layout .wl-picked > button:hover { color: var(--text-primary); background: rgba(148, 163, 184, 0.12); }
+/* Coil order: a coil's place along its chain, at its end turn, readable over the curves. */
+.public-winding-layout .wl-ring-order {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: rgba(8, 10, 14, 0.9);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+/* Leads: a square where a branch's lead goes in, as the wiring tags a lead; a
+   circle where its far end comes out, to the star point (N) or the next lead. */
+.public-winding-layout .wl-ring-lead { transition: opacity 120ms ease; }
+.public-winding-layout .wl-ring-lead rect,
+.public-winding-layout .wl-ring-lead circle { fill: rgba(8, 10, 14, 0.92); stroke-width: 2.4; }
+.public-winding-layout .wl-ring-lead.is-tail circle { stroke-dasharray: 5 4; }
+.public-winding-layout .wl-ring-lead text { fill: var(--text-secondary); font-family: var(--font-mono); font-weight: 700; }
 
-/* Parallel paths — the part with no equivalent anywhere else in the app. */
+/* The wiring — the part with no equivalent anywhere else in the app. */
 .public-winding-layout .wl-paths {
-  display: grid;
-  /* The bottom half (or the right, side by side), which scrolls when the
-     branches do not fit. min-height: 0 is what lets a grid/flex child scroll. */
+  display: flex;
+  /* The bottom half (or the right, side by side): a heading over the wiring,
+     which takes the rest. min-height: 0 keeps the section to that room; where
+     the wiring cannot be drawn readably in it, the section scrolls down, heading
+     first. */
   flex: 1 1 50%;
+  flex-direction: column;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  align-content: start;
   gap: 8px;
   padding-top: 4px;
   border-top: 1px solid var(--border-subtle);
@@ -3212,6 +3292,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 
 .public-winding-layout .wl-paths-heading {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
@@ -3220,52 +3301,45 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 }
 .public-winding-layout .wl-paths-heading strong { color: var(--text-primary); font-size: 12px; }
 .public-winding-layout .wl-paths-heading span { color: var(--text-muted); font-size: 10px; }
+/* The wiring's room: everything under the heading, and never less than the
+   drawing's height, so a drawing too tall for the section scrolls with it rather
+   than in a box of its own. The drawing is fitted to the room (WindingLayoutView)
+   and centred with auto margins, which also keep its left edge reachable when it
+   is too wide and scrolls sideways here. */
 .public-winding-layout .wl-paths-content {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 16px;
-}
-.public-winding-layout .wl-phase-list {
-  display: grid;
-  /* As wide as its widest wiring. A chain wider than the section wraps into
-     rows (windingWiring.ts), so this scrolls sideways only below the fewest
-     coils a row holds. */
+  flex: 1 0 auto;
   min-width: 0;
-  max-width: 100%;
-  flex: 0 1 auto;
   overflow-x: auto;
-  gap: 8px;
+  overflow-y: hidden;
 }
-.public-winding-layout .wl-phase-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.public-winding-layout .wl-phase-tag {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  place-items: center;
-  border: 1px solid;
-  border-radius: 6px;
-  font: 800 11px var(--font-mono);
-}
-.public-winding-layout .wl-wiring { display: block; overflow: visible; }
-/* Leads, jumpers and the U-turns of a wrapped chain; colour comes from the phase. */
+.public-winding-layout .wl-wiring { display: block; flex: none; margin: auto; overflow: visible; }
+/* Leads, jumpers and the U-turns of a folded chain; colour comes from the phase. */
 .public-winding-layout .wl-wiring-wire { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
 .public-winding-layout .wl-wiring-node { fill: var(--text-secondary); font: 800 9px var(--font-mono); }
+/* A lead's tag, the dots where wires join, and what joins the three phases. */
+.public-winding-layout .wl-wiring-tag { fill: rgba(8, 10, 14, 0.6); stroke-width: 1; }
+.public-winding-layout .wl-wiring-tag-letter { font: 800 11px var(--font-mono); }
+.public-winding-layout .wl-wiring-junction.is-neutral { fill: var(--text-secondary); }
+.public-winding-layout .wl-wiring-neutral { stroke: var(--text-secondary); stroke-width: 2; stroke-linecap: round; }
+.public-winding-layout .wl-wiring-caption { fill: var(--text-secondary); font: 700 9px var(--font-ui); }
+.public-winding-layout .wl-wiring-note { fill: var(--text-muted); font: 500 8px var(--font-ui); }
 .public-winding-layout .wl-wiring-coil { fill: var(--text-primary); font: 700 9px var(--font-mono); }
+/* A coil in the wiring is a button: a click picks it, here and in the ring. */
+.public-winding-layout .wl-wiring-coil-group { cursor: pointer; transition: opacity 120ms ease; }
+.public-winding-layout .wl-wiring-coil-group:focus { outline: none; }
+.public-winding-layout .wl-wiring-coil-box { stroke-width: 1; }
+.public-winding-layout .wl-wiring-coil-group:hover .wl-wiring-coil-box,
+.public-winding-layout .wl-wiring-coil-group:focus-visible .wl-wiring-coil-box { stroke-width: 1.8; }
+.public-winding-layout .wl-wiring-coil-group.is-picked .wl-wiring-coil-box { stroke-width: 2.4; fill-opacity: 1; }
+.public-winding-layout .wl-wiring .is-dim { opacity: 0.2; }
+.public-winding-layout .wl-wiring g { transition: opacity 120ms ease; }
 .public-winding-layout .wl-wiring-label { fill: var(--text-muted); font: 700 7px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .public-winding-layout .wl-wiring-current { fill: var(--text-accent); font: 700 8px var(--font-mono); }
 .public-winding-layout .wl-wiring-current.is-total { fill: var(--text-primary); font-size: 9px; }
 /* Unequal branches do not share current evenly, so the figure is withheld. */
 .public-winding-layout .wl-wiring-current.is-uneven { fill: #f87171; }
-.public-winding-layout .wl-uneven { color: #fecaca; font-size: 10px; }
+.public-winding-layout .wl-uneven { flex: 0 0 auto; color: #fecaca; font-size: 10px; text-align: center; }
 /* "Does the solver use this wiring?" is a question to click: the answer opens
    between the heading and the wiring, pushing it down rather than covering it. */
 .public-winding-layout .wl-paths-help-toggle {
@@ -3277,7 +3351,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
   border-radius: 999px;
   color: #7dd3fc;
   background: rgba(8, 47, 73, 0.24);
-  font: 600 10px var(--font-sans);
+  font: 600 10px var(--font-ui);
   cursor: pointer;
 }
 .public-winding-layout .wl-paths-help-toggle:hover,
@@ -3296,7 +3370,8 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
   font: 800 9px var(--font-mono);
 }
 .public-winding-layout .wl-paths-help {
-  justify-self: center;
+  flex: 0 0 auto;
+  align-self: center;
   max-width: 460px;
   margin: 0;
   padding: 9px 12px;
@@ -5032,7 +5107,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-motor-viewport .viewport-bottom-bar .public-dock-segmented button:hover:not(:disabled) { color: var(--text-secondary); background: rgba(148,163,184,.08); }
 .public-motor-viewport .viewport-bottom-bar .public-dock-segmented button[aria-pressed="true"] { color: var(--text-accent); background: rgba(245,158,11,.14); box-shadow: inset 0 0 0 1px rgba(245,158,11,.32); }
 .public-motor-viewport .viewport-bottom-bar .public-dock-segmented button:disabled { color: var(--text-disabled); background: transparent; cursor: not-allowed; }
-.public-motor-viewport .viewport-bottom-bar button.public-dock-toggle { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 14px; border: 1px solid rgba(148,163,184,.16); border-radius: 999px; color: var(--text-muted); background: rgba(10,12,17,.62); font: 600 13px var(--font-mono); white-space: nowrap; }
+.public-motor-viewport .viewport-bottom-bar button.public-dock-toggle { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 14px; border: 1px solid rgba(148,163,184,.16); border-radius: 8px; color: var(--text-muted); background: rgba(10,12,17,.62); font: 600 13px var(--font-mono); white-space: nowrap; }
 .public-motor-viewport .viewport-bottom-bar button.public-dock-toggle::before { width: 8px; height: 8px; flex: 0 0 8px; border: 1px solid currentColor; border-radius: 50%; content: ''; opacity: .7; }
 .public-motor-viewport .viewport-bottom-bar button.public-dock-toggle:hover { color: var(--text-secondary); background: rgba(148,163,184,.08); }
 .public-motor-viewport .viewport-bottom-bar button.public-dock-toggle[aria-pressed="true"] { border-color: rgba(148,163,184,.26); color: var(--text-secondary); background: rgba(15,17,23,.76); }
@@ -5079,14 +5154,15 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-field-dock .public-field-dock-controls .public-field-source-controls button[aria-pressed="true"] { color: var(--text-accent); background: rgba(245,158,11,.14); box-shadow: inset 0 0 0 1px rgba(245,158,11,.32); }
 .public-field-dock .public-field-dock-controls .public-field-source-pair .is-pm[aria-pressed="true"] { color: #5ed3f3; background: rgba(94,211,243,.12); box-shadow: inset 0 0 0 1px rgba(94,211,243,.32); }
 .public-field-dock .public-field-dock-controls .public-field-source-pair .is-stator[aria-pressed="true"] { color: #ffb547; background: rgba(255,181,71,.12); box-shadow: inset 0 0 0 1px rgba(255,181,71,.32); }
-/* Show: the motor panels' dot toggles, inline or in the narrow-width menu. */
-.public-field-dock .public-field-layer-controls button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid rgba(148,163,184,.16); border-radius: 999px; color: var(--text-muted); background: rgba(10,12,17,.62); font: 600 13px var(--font-mono); white-space: nowrap; }
+/* Show: the motor panels' dot toggles, inline or in the narrow-width menu. Their
+   corners match the transport buttons in the row below. */
+.public-field-dock .public-field-layer-controls button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid rgba(148,163,184,.16); border-radius: 8px; color: var(--text-muted); background: rgba(10,12,17,.62); font: 600 13px var(--font-mono); white-space: nowrap; }
 .public-field-dock .public-field-layer-controls button > i { width: 8px; height: 8px; border: 1px solid currentColor; border-radius: 50%; background: transparent; box-shadow: none; opacity: .7; }
 .public-field-dock .public-field-layer-controls button:hover:not(:disabled) { color: var(--text-secondary); background: rgba(148,163,184,.08); }
 .public-field-dock .public-field-layer-controls button[aria-pressed="true"] { border-color: rgba(148,163,184,.26); color: var(--text-secondary); background: rgba(15,17,23,.76); }
 .public-field-dock .public-field-layer-controls button[aria-pressed="true"] > i { border-color: var(--text-accent); background: var(--text-accent); opacity: 1; }
 .public-field-dock .public-field-layer-controls button:disabled { opacity: .42; cursor: not-allowed; }
-.public-field-dock .public-field-layer-menu > summary { display: inline-flex; min-width: 0; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; font: 600 13px var(--font-mono); }
+.public-field-dock .public-field-layer-menu > summary { display: inline-flex; min-width: 0; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 8px; font: 600 13px var(--font-mono); }
 .public-field-dock .public-field-layer-menu > summary::after { color: var(--text-muted); content: '▾'; font-size: 10px; }
 .public-field-dock .public-field-layer-menu > summary em { color: var(--text-accent); font-size: 11px; font-style: normal; }
 .public-field-dock .public-field-layer-menu > .public-field-layer-controls { gap: 6px; padding: 8px; }
@@ -5410,6 +5486,38 @@ button.performance-tag { cursor: help; }
 .viewport-controls-cad.is-3d > .public-preview-transport { grid-area: 3 / 1; }
 .viewport-controls-cad.is-3d > .public-explode-controls { grid-area: 1 / 2; }
 .public-dock-3d-slot { display: contents; }
+/* Layout: three rows, as on the other tabs: what is lit (with the winding's
+   table at the row's end), what the ring shows, and the winding's figures. A row
+   too long for the dock wraps, and the dock scrolls. */
+.public-dock-layout-slot { display: contents; }
+.public-layout-dock-rows { display: flex; flex: 1 1 100%; flex-direction: column; gap: 8px; min-width: 0; container-type: inline-size; }
+.public-layout-dock-rows > .vc-group { flex-wrap: wrap; row-gap: 6px; min-height: 36px; }
+.public-motor-viewport .viewport-bottom-bar .public-layout-dock-rows > .vc-group > .public-dock-group-label:first-child { min-width: 68px; }
+/* "Path" names the second set of buttons: it wraps with them, and stays where
+   other second labels are dropped. */
+.public-layout-path { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; }
+.public-motor-viewport .viewport-bottom-bar .public-layout-dock-rows .public-layout-path-label { display: inline-block; }
+.public-motor-viewport .viewport-bottom-bar .public-dock-segmented button.public-layout-phase { display: inline-flex; align-items: center; gap: 6px; }
+.public-layout-phase > i { width: 8px; height: 8px; border-radius: 2px; }
+.public-layout-path-select { height: 28px; padding: 0 8px; border: 1px solid rgba(148,163,184,.16); border-radius: 8px; color: var(--text-secondary); background: rgba(10,12,17,.62); font: 600 12px var(--font-ui); }
+/* The hint takes the room left on its row and is cut short before it would wrap;
+   a dock too narrow to show it whole leaves it out. */
+.public-layout-hint { flex: 1 1 0; min-width: 0; margin-left: 10px; overflow: hidden; color: var(--text-muted); font: 500 12px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+/* The table's button: at the first row's end, or after the figures in a narrow dock. */
+.public-layout-export.is-wide { margin-left: auto; }
+.public-motor-viewport .viewport-bottom-bar .viewport-controls button.public-layout-export.is-narrow { display: none; }
+@container (max-width: 820px) {
+  .public-layout-hint { display: none; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls button.public-layout-export.is-wide { display: none; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls button.public-layout-export.is-narrow { display: inline-block; }
+}
+.public-motor-viewport .viewport-bottom-bar .public-layout-dock-rows > .vc-group.public-layout-numbers { column-gap: 16px; }
+.public-layout-number { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; cursor: help; }
+.public-layout-number > em { color: var(--text-muted); font: 500 12px var(--font-ui); font-style: normal; }
+.public-layout-number > b { color: var(--text-primary); font: 600 13px var(--font-mono); }
+.public-layout-number > small { color: var(--text-muted); font: 500 11px var(--font-mono); }
+.public-motor-viewport .viewport-bottom-bar .viewport-controls button.public-layout-export { height: 28px; padding: 0 11px; border: 1px solid rgba(148,163,184,.16); border-radius: 8px; color: var(--text-secondary); background: rgba(10,12,17,.62); font: 600 12px var(--font-ui); cursor: pointer; }
+.public-motor-viewport .viewport-bottom-bar .viewport-controls button.public-layout-export:hover { color: var(--text-primary); background: rgba(148,163,184,.08); }
 /* The part list opens above the dock, so the controls must not clip it while it is open. */
 .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d:has(.public-dock-more[open]) { overflow: visible; }
 .viewport-controls-cad.is-3d .public-dock-peel { grid-area: 2 / 2; }
@@ -5419,7 +5527,7 @@ button.performance-tag { cursor: help; }
 .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d .public-explode-controls > .public-dock-group-label:first-child { min-width: 84px; }
 .public-dock-peel > input { width: 132px; accent-color: #fbbf24; cursor: pointer; }
 .public-dock-peel > output { min-width: 64px; color: var(--text-primary); font-size: 13px; }
-.public-dock-more > summary { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; font: 600 13px var(--font-mono); cursor: pointer; list-style: none; }
+.public-dock-more > summary { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 8px; font: 600 13px var(--font-mono); cursor: pointer; list-style: none; }
 .public-dock-more > summary::after { color: var(--text-muted); content: '▾'; font-size: 10px; }
 .public-dock-more > summary em { color: var(--text-accent); font-size: 11px; font-style: normal; }
 /* The menu opens above the dock, over the foot of the view, not over the row above its button:
@@ -5427,7 +5535,7 @@ button.performance-tag { cursor: help; }
 .public-motor-viewport .viewport-bottom-bar:has(.public-dock-more[open]) { overflow: visible; }
 .public-dock-more { position: static; }
 .public-dock-more > .public-field-layer-controls { bottom: calc(100% + 6px); display: grid; gap: 6px; padding: 8px; }
-.public-dock-more > .public-field-layer-controls > button { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 999px; background: rgba(10, 12, 17, 0.62); color: var(--text-muted); font: 600 13px var(--font-sans, inherit); white-space: nowrap; cursor: pointer; }
+.public-dock-more > .public-field-layer-controls > button { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; background: rgba(10, 12, 17, 0.62); color: var(--text-muted); font: 600 13px var(--font-sans, inherit); white-space: nowrap; cursor: pointer; }
 .public-dock-more > .public-field-layer-controls > button > i { width: 9px; height: 9px; border: 1px solid currentColor; border-radius: 50%; }
 .public-dock-more > .public-field-layer-controls > button[aria-pressed="true"] { color: var(--text-primary); }
 .public-dock-more > .public-field-layer-controls > button[aria-pressed="true"] > i { border-color: #fbbf24; background: #fbbf24; }

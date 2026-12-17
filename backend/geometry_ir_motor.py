@@ -419,12 +419,80 @@ def enrich_geometry_ir_physics(
     return replace(typed, airgap=typed.airgap_spec)
 
 
+GEOMETRY_GRID_DECIMALS = 9
+
+
+def snap_geometry_ir(ir: AnalyticGeometry, decimals: int = GEOMETRY_GRID_DECIMALS) -> AnalyticGeometry:
+    """Round every coordinate, radius, sweep and area to a fixed grid (a billionth of a millimetre).
+
+    Two drawings of the same outline differ in the last bits of their floats, which
+    is enough for the mesher to place a few nodes differently. On the grid they are
+    the same numbers, so they give the same mesh.
+    """
+
+    def value(number: float | None) -> float | None:
+        return None if number is None else round(float(number), decimals) + 0.0
+
+    def point(pt):
+        return None if pt is None else replace(pt, x_mm=value(pt.x_mm), y_mm=value(pt.y_mm))
+
+    regions = []
+    for region in ir.regions:
+        loops = []
+        for loop in region.loops:
+            segments = tuple(
+                replace(seg, start=point(seg.start), end=point(seg.end), center=point(seg.center),
+                        radius_mm=value(seg.radius_mm), sweep_deg=value(seg.sweep_deg))
+                for seg in loop.segments
+            )
+            loops.append(replace(loop, segments=segments, points_mm=tuple(point(pt) for pt in loop.points_mm)))
+        direction = region.magnetization_xy
+        if direction is not None:
+            # A unit vector: twelve places keeps the direction to a billionth of a degree.
+            direction = tuple(round(float(v), 12) + 0.0 for v in direction)
+        regions.append(replace(region, loops=tuple(loops), area_mm2=value(region.area_mm2), magnetization_xy=direction))
+    return replace(ir, regions=tuple(regions))
+
+
 def build_geometry_ir(
     config: MotorConfig,
     *,
     geom: MotorGeometry | None = None,
     rotor_angle_deg: float | None = None,
 ) -> GeometryIR:
-    """Preserve exact production boundaries, including imported references and legacy arcs."""
+    """Preserve exact production boundaries, including imported references and legacy arcs.
+
+    With COILEM_SHARED_GEOMETRY=1 the composable builders draw every design they
+    can; the rest (imported and HoleM50 rotors) keep the drawing below. The switch
+    is off by default because the builders are not qualified for solving yet.
+
+    Either drawing is put on the coordinate grid when the switch is on, or when
+    COILEM_GEOMETRY_GRID=1 asks for it alone: on the grid the two drawings give
+    the same mesh, so that setting is the like-for-like baseline for the switch.
+    """
+    from backend.geometry_ir_from_config import (  # noqa: PLC0415 - the conversion imports this module
+        SharedGeometryUnsupported,
+        build_product_geometry_ir,
+        geometry_grid_enabled,
+        shared_geometry_enabled,
+    )
+
+    if config.rotor.magnet_shape != "arc" or config.stator.slot_shape != "parallel_tooth":
+        from backend.geometry_shapes import require_enabled
+
+        require_enabled(config.rotor.magnet_shape)
+        require_enabled(config.stator.slot_shape)
+        return build_product_geometry_ir(config, geom=geom)
+    if config.solve_params and config.solve_params.mesher == "triangle":
+        # Triangle needs a single shared point for each coincident endpoint.
+        # Use the gridded builders even when legacy Gmsh geometry is selected.
+        return build_product_geometry_ir(config, geom=geom)
+    if shared_geometry_enabled():
+        try:
+            return build_product_geometry_ir(config, geom=geom)
+        except SharedGeometryUnsupported:
+            pass
     analytic = build_analytic_geometry(config, geom=geom, rotor_angle_deg=rotor_angle_deg)
+    if geometry_grid_enabled():
+        analytic = snap_geometry_ir(analytic)
     return enrich_geometry_ir_physics(analytic, config=config)

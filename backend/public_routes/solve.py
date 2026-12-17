@@ -727,6 +727,8 @@ def _validated_solve_request(
     assert solve_params is not None
     elmer_capabilities: ElmerCapabilities | None = None
     if solver_id == "elmer":
+        if solve_params.mesher == "triangle":
+            raise PublicConfigError("Triangle requires Magneto2D.", field="solve_params.mesher")
         elmer_capabilities = discover_elmer()
         if (
             not elmer_capabilities.available

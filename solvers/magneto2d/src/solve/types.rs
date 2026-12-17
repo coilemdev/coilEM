@@ -328,6 +328,8 @@ pub struct ImportedPhysicsMotion {
     pub rotor_angle_mech_deg: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotor_state: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub magnet_shape: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

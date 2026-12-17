@@ -23,7 +23,7 @@ from backend.geometry_drawer import (
     slot_width_at_yoke_mm,
     tooth_width_at_yoke_mm,
 )
-from backend.geometry_ir import build_geometry_ir
+from backend.geometry_ir_motor import build_geometry_ir
 from backend.input_advisories import geometry_input_advisories, geometry_mesh_advisories, vshape_input_facts
 from backend.models import (
     ErrorResponse,
@@ -116,6 +116,8 @@ def generate_preview(config: MotorConfig) -> GeometryPreview:
     rotor_core_outer_r = rotor.OD_mm / 2
     rotor_outer_r = rotor_core_outer_r + (rotor.magnet_thickness_mm if topology == "SPM" else 0.0)
     airgap_mm = outer_rotor_airgap_mm(config) if is_outer_rotor(config) else bore_r - rotor_outer_r
+    if rotor.magnet_shape != "arc":
+        airgap_mm = geom.airgap_mm
     slot_bottom_r = stator_od_r - stator.yoke_thickness_mm
     tooth_pitch_rad = (2 * math.pi) / stator.slot_count
     # Sizes the in/out winding symbols, so it has to be the same slot the drawer
@@ -226,7 +228,33 @@ def generate_preview(config: MotorConfig) -> GeometryPreview:
     # fields say. Kept out of validation_errors on purpose so it cannot stop a solve.
     metadata["interpreted_rotor_inputs"] = vshape_input_facts(config)
     metadata["input_notes"] = geometry_input_advisories(config)
-    warnings = geometry_warnings(config) + geometry_mesh_advisories(config)
+    from backend.geometry_shapes import experimental_warning, profile_for
+
+    warnings = geometry_warnings(config) + geometry_mesh_advisories(config) + experimental_warning(config)
+    if config.stator.slot_shape != "parallel_tooth":
+        metadata["slot_shape"] = config.stator.slot_shape
+    if config.stator.slot_shape == "round_bottom":
+        from backend.geometry_ir_builders import rounded_slot_wall
+        from backend.geometry_ir_from_config import slot_spec_from_config
+
+        wall, centre, limit = rounded_slot_wall(slot_spec_from_config(config), math.tau / config.stator.slot_count)
+        if config.stator.slot_width_mm is not None:
+            start_r, start_angle = wall[-3]
+            metadata["slot_straight_length_mm"] = abs(centre[0] - start_r * math.cos(start_angle))
+            metadata["slot_tangent_radius_mm"] = wall[-2][0]
+            metadata["slot_width_mm"] = config.stator.slot_width_mm
+        metadata["slot_bottom_radius_limit_mm"] = limit
+        metadata["slot_bottom_radius_mm"] = config.stator.slot_bottom_radius_mm or limit
+        metadata["slot_fillet_center_mm"] = list(centre)
+    if rotor.magnet_shape != "arc":
+        profile = profile_for(config)
+        metadata["magnet_shape"] = rotor.magnet_shape
+        metadata["magnet_seat"] = profile.seat
+        metadata["magnet_back_radius_mm"] = profile.back
+        metadata["magnet_iron_radius_mm"] = profile.iron_radius
+        metadata["magnet_envelope_radius_mm"] = profile.envelope
+        if profile.front_radius:
+            metadata["magnet_front_radius_mm"] = profile.front_radius
     if warnings:
         metadata["geometry_warnings"] = warnings
     width_advisory = tooth_width_advisory(config)

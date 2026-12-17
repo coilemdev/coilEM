@@ -35,6 +35,24 @@ export function anchoredZoomPan(pan: ViewportPoint, scale: number, nextScale: nu
   return { x: anchor.x - (anchor.x - pan.x) * ratio, y: anchor.y - (anchor.y - pan.y) * ratio };
 }
 
+/** Dense meshes exceed the JS argument limit if all nodes are spread into Math.min/max. */
+export function pointBounds(points: readonly (readonly number[])[]) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const point of points) {
+    const x = point[0];
+    const y = point[1];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return minX === Infinity ? null : { minX, maxX, minY, maxY };
+}
+
 export function fitTransform(
   points: Array<[number, number]>,
   width: number,
@@ -47,12 +65,7 @@ export function fitTransform(
   rotationRad = 0,
 ): { map: (point: [number, number]) => [number, number]; scale: number } {
   const box = frame ?? { x: 0, y: 0, width, height };
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
+  const { minX, maxX, minY, maxY } = pointBounds(points) ?? { minX: 0, maxX: 0, minY: 0, maxY: 0 };
   const spanX = Math.max(maxX - minX, 1);
   const spanY = Math.max(maxY - minY, 1);
   const padding = Math.min(box.width, box.height) * 0.075;

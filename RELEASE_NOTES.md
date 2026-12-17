@@ -1,8 +1,86 @@
-# coilEM 0.5.11 Developer Preview — release candidate
+# coilEM 0.6.0 Developer Preview — release candidate
 
-This candidate bundles Magneto2D 0.6.0, as 0.5.10 did. Platform wheel acceptance,
-the private release review and publication are pending; see
+This candidate bundles Magneto2D 0.6.0. The solver keeps the version number it
+had in 0.5.11, but its Newton solve is new; see the first item. Platform wheel
+acceptance, the private release review and publication are pending; see
 [release status](PUBLICATION_STATUS.md).
+
+- **One field solver for every motor.** Motor solves now run on the shared
+  Newton field solver, which does not depend on the motor topology. Current
+  continuation, the convergence criteria, the line search controls and the
+  Picard fallback are kept. Newton corrections use the linear solver you
+  selected and reuse the symbolic factorization of the first solve. Design
+  files keep their format and explicit Picard settings still apply. Results
+  can differ from 0.5.11 at convergence-tolerance level.
+- **Shared geometry, off in this release.** One set of composable stator and
+  rotor builders can now draw inner- and outer-rotor SPM, flat IPM and V-shape
+  IPM designs for the mesher and the solver. 0.6.0 still draws every existing
+  design with the same code as 0.5.11. The shared geometry is planned to be
+  turned on in the release after 0.6.0, once it is qualified.
+  `COILEM_SHARED_GEOMETRY=1` turns it on for testing; results made that way
+  are not qualified.
+- **Results say what drew and meshed them.** A Magneto2D run records each
+  shape's id, status and version, whether the product drawing or the shared
+  builders drew it, and the mesher with the version of its sizing rules
+  (`geometry_shapes` in the run's metadata). A reference test fails when an
+  outline or a mesh size changes without its version changing.
+- **Field lines.** **Show → Field lines** draws flux lines over the field in
+  the Solve view, paused and while playing. During playback the arrowheads are
+  spaced across the image, so the lines stay readable. A run saved by an older
+  version may need its playback regenerated before lines show while playing.
+- **A winding layout you can trace.** **Design → Layout** draws the wiring as
+  three phase columns with the wye or delta connection, including a wye's
+  neutral. The controls below it highlight one phase or one parallel path and
+  switch slot numbers, end turns, current direction, coil order and leads on
+  or off. They also give slots per pole per phase, the winding factor with
+  its distribution and pitch parts, the path counts that split the coils
+  evenly and the line-to-line resistance. Click a coil in the ring or in the
+  wiring to trace it in both. **Winding table (.csv)** downloads every coil
+  with its phase, path, slots, layer and turns.
+- **Tooth and slot edits apply as you type.** A tooth or slot dimension
+  applies 0.4 s after the last keystroke, and the drawing follows. Enter,
+  leaving the field and an arrow-key step apply at once; Escape withdraws an
+  edit that is still waiting.
+- **3D coils follow the slot.** The 3D view fits the coil turns to the slot's
+  contour.
+- **Experimental shapes, hidden by default.** Bread-loaf and rectangular
+  surface magnets, solved with a sliding air gap, and three more tooth and
+  slot profiles (constant-width tooth, parallel slot and round-bottom slot)
+  are in the code but not offered. The app shows their pickers, and the
+  backend accepts them, only when it is started with
+  `COILEM_EXPERIMENTAL_SHAPES=1`. They are not qualified, and a design that
+  uses one carries an experimental warning.
+- **Experimental Triangle stator mesher.** Where the optional Triangle package
+  is installed (`pip install "coilem[triangle]"`; it has its own licence), the
+  mesh settings of an SPM design offer **Stator mesher → Triangle
+  (experimental)**. Triangle meshes the stator, Gmsh the rotor, and a sliding
+  air gap joins them across the full motor. Gmsh stays the default and the
+  only qualified mesher.
+- **Smaller changes.** The Show options are square buttons like the other
+  controls, and the field transport row is named **Spin** instead of Play.
+  Design keeps its controls section one height when you switch between
+  Materials and Layout. On macOS a benchmark run that was stopped at the
+  moment a worker finished could end with a cleanup error; the runner now lets
+  that worker finish.
+
+## Known limitations
+
+The shared geometry, the experimental magnet and slot shapes and the Triangle
+stator mesher are not qualified. Elmer runs do not record the shape and mesh
+versions yet. Thermal estimates, the thermally limited torque curve, rotor iron
+loss and iron loss from a fitted loss table remain Experimental. Rotor iron
+loss still uses M350-50A only, and is unavailable on a sector solve
+([#319](https://github.com/coilemdev/coilem/issues/319)).
+**Upgrade and restart** stays off on Windows; there the Update tag gives the
+command to run.
+
+This build has no published benchmark qualification; the published A–F record
+remains protocol 1.10.0, measured at `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`.
+See [Validation](docs/VALIDATION.md#qualification-status).
+
+# coilEM 0.5.11 Developer Preview
+
+Published December 9, 2026 (UTC). This release bundles Magneto2D 0.6.0, as 0.5.10 did.
 
 - **Crash reports you choose to send.** When coilEM hits an error it did not
   expect, it asks whether to send a report to coilem.com. Nothing is sent

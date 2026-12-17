@@ -1,0 +1,358 @@
+{
+  "builders": {
+    "slot:constant_width_tooth": {
+      "drawn": 8,
+      "measure": [
+        248.0,
+        1664.0,
+        53755.972536725276,
+        34405.52346912745,
+        34405.52346912746,
+        13918.428413416603,
+        552.9203070318035
+      ],
+      "sha256": "51b45fb8125272d682c54d0c5d1aeffd03fb4da40bfc6b538727c119a375bed3",
+      "specs": 8,
+      "version": "1"
+    },
+    "slot:open_rectangular": {
+      "drawn": 10,
+      "measure": [
+        736.0,
+        3904.0,
+        157961.26,
+        100320.67028477909,
+        100308.95585870584,
+        18037.801749342503,
+        1332.035285122072
+      ],
+      "sha256": "371267842155cd9848de87865d0acdfcc3f56f4af11e051d39a7b93bb6b0cf30",
+      "specs": 14,
+      "version": "1"
+    },
+    "slot:parallel_slot": {
+      "drawn": 8,
+      "measure": [
+        248.0,
+        1664.0,
+        53344.52450563216,
+        33388.55498836482,
+        33388.55498836483,
+        12023.241816051483,
+        552.9203070318035
+      ],
+      "sha256": "7ffd5c788137ce28353c7a2cd71ef95b314b4ef0c02d51dccc06eb197bded7d5",
+      "specs": 8,
+      "version": "1"
+    },
+    "slot:parallel_tooth": {
+      "drawn": 14,
+      "measure": [
+        746.0,
+        4208.0,
+        132776.12,
+        84493.5584732721,
+        84493.55847327212,
+        26832.042564889507,
+        1570.7963267948962
+      ],
+      "sha256": "5219734aacdf694cb12ea81582b62b7620e94be02a6f08939735b86ddb1f020d",
+      "specs": 14,
+      "version": "1"
+    },
+    "slot:round_bottom": {
+      "drawn": 14,
+      "measure": [
+        1004.0,
+        6650.0,
+        276831.5564553365,
+        175818.50865658774,
+        175711.49885906785,
+        104679.6282939913,
+        1721.5927741672065
+      ],
+      "sha256": "13be9a56cb50b6480004b4aa8f0c7e5a918e26644ac6d0841f125f1714b03022",
+      "specs": 14,
+      "version": "1"
+    },
+    "slot:rounded_slot": {
+      "drawn": 8,
+      "measure": [
+        248.0,
+        1856.0,
+        59686.21896902641,
+        37333.16043774383,
+        37333.160437743834,
+        45533.16197407299,
+        552.9203070318035
+      ],
+      "sha256": "183936ec6bdbb0c0b9cc3b495eff3b4a5b7ad086092d13481ceaca81b42f3ce3",
+      "specs": 8,
+      "version": "1"
+    },
+    "slot:tapered": {
+      "drawn": 8,
+      "measure": [
+        248.0,
+        1664.0,
+        53624.87653215334,
+        33891.31302539127,
+        33891.313025391275,
+        13165.524820020593,
+        552.9203070318035
+      ],
+      "sha256": "5d7ad887bbaf2e2caf8b2880749bcb192a02789e267ad20b0fda23cc1fe936ef",
+      "specs": 8,
+      "version": "1"
+    },
+    "slot:trapezoidal": {
+      "drawn": 14,
+      "measure": [
+        770.0,
+        4604.0,
+        165130.4,
+        105032.0977538873,
+        105052.87991380786,
+        27825.81019553313,
+        1457.698991265664
+      ],
+      "sha256": "5cec4ad6c07f34a0b79c4fe10b742356502ea434146e48d35809e76c97847a77",
+      "specs": 14,
+      "version": "1"
+    }
+  },
+  "geometry_ir_version": "geometry_ir/v0",
+  "mesh": {
+    "counts": {
+      "flat_ipm@coarse": [
+        9374,
+        18654
+      ],
+      "flat_ipm@normal": [
+        16891,
+        33572
+      ],
+      "inner_spm_arc@coarse": [
+        14003,
+        27912
+      ],
+      "inner_spm_arc@normal": [
+        25269,
+        50328
+      ],
+      "outer_spm_arc@coarse": [
+        11428,
+        22584
+      ],
+      "outer_spm_arc@normal": [
+        25104,
+        49812
+      ],
+      "v_ipm@coarse": [
+        50786,
+        101478
+      ],
+      "v_ipm@normal": [
+        62095,
+        123980
+      ]
+    },
+    "gmsh": "4.15.2",
+    "platform": "darwin-arm64-27",
+    "policy": "gmsh-sizing/1"
+  },
+  "platform": "darwin-arm64-27",
+  "product": {
+    "flat_ipm": {
+      "drawing": "analytic",
+      "measure": [
+        68.0,
+        460.0,
+        49544.34041245813,
+        31258.91345097228,
+        31359.025605690244,
+        3239.9999999999995
+      ],
+      "sha256": "32bc07839aef07cfbc07d2b7d75f2418bdaf0f8516da764ccf23d9af54a5df91",
+      "shapes": {
+        "slot": "parallel_tooth@1"
+      }
+    },
+    "inner_spm_arc": {
+      "drawing": "analytic",
+      "measure": [
+        133.0,
+        786.0,
+        24096.0,
+        15317.33960314641,
+        15319.638120037076,
+        3960.0
+      ],
+      "sha256": "6f73445ca02124b5be72cb046674e32f011c0f5928c2980f458152799a6d11d7",
+      "shapes": {
+        "magnet": "arc@1",
+        "slot": "parallel_tooth@1"
+      }
+    },
+    "inner_spm_bread_loaf": {
+      "drawing": "builders",
+      "measure": [
+        36.0,
+        228.0,
+        3870.4555998799215,
+        2471.041961896,
+        2471.041961896,
+        4084.119722304
+      ],
+      "sha256": "88074044f8b92a7bd057db98019bffa63173067ad10c2dfcfc194e8c93f1acd1",
+      "shapes": {
+        "magnet": "bread_loaf@1",
+        "slot": "parallel_tooth@1"
+      }
+    },
+    "inner_spm_bread_loaf_constant_width_tooth": {
+      "drawing": "builders",
+      "measure": [
+        36.0,
+        228.0,
+        3870.455599888348,
+        2478.012653716,
+        2478.012653716,
+        4084.119722304
+      ],
+      "sha256": "425b473002358ea995a0054b92386c176a786415d618e24b72379d1cc39e6c77",
+      "shapes": {
+        "magnet": "bread_loaf@1",
+        "slot": "constant_width_tooth@1"
+      }
+    },
+    "inner_spm_bread_loaf_parallel_slot": {
+      "drawing": "builders",
+      "measure": [
+        36.0,
+        228.0,
+        3870.4555998988435,
+        2462.014813348,
+        2462.014813348,
+        4084.119722304
+      ],
+      "sha256": "0dc53e9fe80a4d7abc9c63e00496406fae7616e9896cc6aa5e400499772f49c9",
+      "shapes": {
+        "magnet": "bread_loaf@1",
+        "slot": "parallel_slot@1"
+      }
+    },
+    "inner_spm_bread_loaf_round_bottom": {
+      "drawing": "builders",
+      "measure": [
+        36.0,
+        252.0,
+        4159.648193118077,
+        2640.45406188,
+        2640.45406188,
+        9556.197890568
+      ],
+      "sha256": "4d7358ec49ccb0f0fe0c24ab8e98aeefad75b236800ba46a0d526d8589e48830",
+      "shapes": {
+        "magnet": "bread_loaf@1",
+        "slot": "round_bottom@1"
+      }
+    },
+    "inner_spm_bread_loaf_round_bottom_u": {
+      "drawing": "builders",
+      "measure": [
+        36.0,
+        252.0,
+        4258.712135685846,
+        2703.32705546,
+        2703.32705546,
+        8187.44827632
+      ],
+      "sha256": "68b3c4927700404ab6ea7d35d1b327abcb11e16025b9dd914bb24a74364e4a13",
+      "shapes": {
+        "magnet": "bread_loaf@1",
+        "slot": "round_bottom@1"
+      }
+    },
+    "inner_spm_rectangular": {
+      "drawing": "builders",
+      "measure": [
+        36.0,
+        228.0,
+        3840.322139714986,
+        2452.121019988,
+        2452.121019988,
+        3512.24392648
+      ],
+      "sha256": "8e5e664dd3a9f725b8fedd95891fce8ec0a63109a9c4167985701e6e00530f51",
+      "shapes": {
+        "magnet": "rectangular@1",
+        "slot": "parallel_tooth@1"
+      }
+    },
+    "outer_spm_arc": {
+      "drawing": "analytic",
+      "measure": [
+        191.0,
+        1424.0,
+        52432.8,
+        33345.13922050533,
+        33345.13922050533,
+        3600.0
+      ],
+      "sha256": "1f5d29f83f2d2f13608017d44160f81db0d306f222f95493e9cd904546277c5b",
+      "shapes": {
+        "magnet": "arc@1",
+        "slot": "parallel_tooth@1"
+      }
+    },
+    "outer_spm_bread_loaf": {
+      "drawing": "builders",
+      "measure": [
+        69.0,
+        520.0,
+        10185.039054896533,
+        6414.560852744,
+        6428.314839196,
+        4794.513374232
+      ],
+      "sha256": "a9b5e9fdafe3863b0a376fa464f2bdac4cbb759dccc64b73c93e1652eab781c5",
+      "shapes": {
+        "magnet": "bread_loaf@1",
+        "slot": "parallel_tooth@1"
+      }
+    },
+    "outer_spm_rectangular": {
+      "drawing": "builders",
+      "measure": [
+        69.0,
+        520.0,
+        10153.337920201013,
+        6393.850017704,
+        6408.617664556,
+        3599.999999972
+      ],
+      "sha256": "c2a2b1a3a494ba84458e8efd5d311aa4e00d2ac5ac55c95e509e82039afd6abf",
+      "shapes": {
+        "magnet": "rectangular@1",
+        "slot": "parallel_tooth@1"
+      }
+    },
+    "v_ipm": {
+      "drawing": "analytic",
+      "measure": [
+        68.0,
+        484.0,
+        23836.91876768349,
+        15021.346400251488,
+        15029.294997493565,
+        3240.0
+      ],
+      "sha256": "f892183a53a24631c4b683b5e52aa13b678c33d68ea7e8794fe04b4856d75236",
+      "shapes": {
+        "slot": "parallel_tooth@1"
+      }
+    }
+  },
+  "schema": "coilem.geometry_reference/v1"
+}

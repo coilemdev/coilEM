@@ -56,20 +56,133 @@ test('winding layout zoom redraws SVG detail and preserves the pointer anchor an
   await expect(svg).toHaveAttribute('viewBox', initialBox!);
 });
 
+test('layout dock highlights, traces and exports the winding', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
+  // The starter motor: 12 slots, 8 poles, a coil on every other tooth, two paths.
+  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await page.getByRole('button', { name: 'Show layout view', exact: true }).click();
+  const view = page.locator('.public-winding-layout');
+  const dock = page.locator('.public-layout-dock-rows');
+  await expect(view.locator('.wl-ring-side')).toHaveCount(12);
+  await expect(view.locator('.wl-ring-coil')).toHaveCount(6);
+  await expect(view.locator('.is-dim')).toHaveCount(0);
+  await expect(dock.getByRole('button', { name: 'Highlight the whole winding', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  // A phase, then one of its paths, stays lit in the ring and the wiring; the rest dims.
+  await dock.getByRole('button', { name: 'Highlight phase A', exact: true }).click();
+  await expect(view.locator('.wl-ring-side.is-dim')).toHaveCount(8);
+  await expect(view.locator('.wl-ring-coil.is-dim')).toHaveCount(4);
+  await expect(view.locator('.wl-wiring-coil-group.is-dim')).toHaveCount(4);
+  await dock.getByRole('button', { name: 'Highlight path 2', exact: true }).click();
+  await expect(view.locator('.wl-ring-side:not(.is-dim)')).toHaveCount(2);
+  await expect(view.locator('.wl-wiring-coil-group:not(.is-dim)')).toHaveCount(1);
+  await expect(view.locator('.wl-wiring-coil-group:not(.is-dim) .wl-wiring-coil')).toHaveText('9–10');
+  await dock.getByRole('button', { name: 'Highlight the whole winding', exact: true }).click();
+  await expect(view.locator('.is-dim')).toHaveCount(0);
+
+  // A coil picked in the wiring is picked in the ring, and named beside it.
+  const coilBox = view.getByRole('button', { name: 'Phase A coil in slots 9 and 10', exact: true });
+  await coilBox.click();
+  await expect(coilBox).toHaveAttribute('aria-pressed', 'true');
+  await expect(view.locator('.wl-ring-coil.is-picked')).toHaveCount(1);
+  await expect(view.locator('.wl-ring-side.is-picked title')).toHaveText([/^Slot 9: phase A/, /^Slot 10: phase A/]);
+  await expect(view.locator('.wl-ring-side.is-dim')).toHaveCount(10);
+  await expect(view.locator('.wl-picked')).toContainText('Phase A · coil 1 of 1 in path 2 · slots 9 → 10 · 15 turns');
+  // A slot side picked in the ring is picked in the wiring. Its marker sits at its centre.
+  const side = view.locator('.wl-ring-side').filter({ has: page.locator('title', { hasText: /^Slot 5: phase C/ }) });
+  const marker = (await side.locator('.wl-ring-marker').first().boundingBox())!;
+  await page.mouse.click(marker.x + marker.width / 2, marker.y + marker.height / 2);
+  await expect(view.getByRole('button', { name: 'Phase C coil in slots 5 and 6', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(coilBox).toHaveAttribute('aria-pressed', 'false');
+  await expect(view.locator('.wl-picked')).toContainText('Phase C · coil 1 of 1 in path 1 · slots 5 → 6');
+  // The keyboard picks a coil too, and the corner's button lets go of it.
+  await coilBox.focus();
+  await page.keyboard.press('Enter');
+  await expect(coilBox).toHaveAttribute('aria-pressed', 'true');
+  await view.getByRole('button', { name: 'Let go of the picked coil', exact: true }).click();
+  await expect(view.locator('.is-dim')).toHaveCount(0);
+  await expect(view.locator('.wl-picked.is-picked')).toHaveCount(0);
+
+  // Show switches the ring's layers.
+  for (const [name, layer, shown] of [
+    ['End turns', '.wl-ring-end-turn', 6],
+    ['Direction', '.wl-ring-marker', 12],
+    ['Slot numbers', '.wl-ring-number', 12],
+  ] as const) {
+    const toggle = dock.getByRole('button', { name, exact: true });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(view.locator(layer)).toHaveCount(shown);
+    await toggle.click();
+    await expect(view.locator(layer)).toHaveCount(0);
+    await toggle.click();
+    await expect(view.locator(layer)).toHaveCount(shown);
+  }
+  await expect(view.locator('.wl-ring-order')).toHaveCount(0);
+  await dock.getByRole('button', { name: 'Coil order', exact: true }).click();
+  await expect(view.locator('.wl-ring-order')).toHaveCount(6);
+  await expect(view.locator('.wl-ring-lead')).toHaveCount(0);
+  await dock.getByRole('button', { name: 'Leads', exact: true }).click();
+  await expect(view.locator('.wl-ring-lead.is-lead')).toHaveCount(6);
+  await expect(view.locator('.wl-ring-lead.is-tail')).toHaveCount(6);
+  await expect(view.locator('.wl-ring-lead.is-lead title').first()).toHaveText('Phase A lead, path 1: into slot 3');
+  await expect(view.locator('.wl-ring-lead.is-tail title').first()).toHaveText('Phase A far end, path 1: out of slot 4 to the star point');
+
+  // The winding's figures, and the winding as a table.
+  const figures = dock.getByRole('group', { name: 'Winding numbers', exact: true }).locator('.public-layout-number');
+  await expect(figures.filter({ hasText: 'Slots/pole/phase' }).locator('b')).toHaveText('0.5');
+  await expect(figures.filter({ hasText: 'k_w' }).locator('b')).toHaveText('0.866');
+  await expect(figures.filter({ hasText: 'k_w' }).locator('small')).toHaveText('= k_d 1.000 × k_p 0.866');
+  await expect(figures.filter({ hasText: 'Even paths' }).locator('b')).toHaveText('1, 2');
+  await expect(figures.filter({ hasText: 'Line-to-line R' }).locator('b')).toHaveText(/Ω$/);
+  const pendingDownload = page.waitForEvent('download');
+  await dock.getByRole('button', { name: 'Winding table (.csv)', exact: true }).click();
+  const download = await pendingDownload;
+  expect(download.suggestedFilename()).toBe('coilem-winding-12s-8p.csv');
+  const table = (await readFile((await download.path())!, 'utf8')).trimEnd().split('\n');
+  expect(table).toEqual([
+    'coil,phase,path,order_in_path,go_slot,return_slot,layer,turns,go_side_current',
+    '2,A,1,1,3,4,1,15,into page',
+    '5,A,2,1,9,10,1,15,into page',
+    '1,B,1,1,1,2,1,15,into page',
+    '4,B,2,1,7,8,1,15,into page',
+    '3,C,1,1,5,6,1,15,into page',
+    '6,C,2,1,11,12,1,15,into page',
+  ]);
+  // The dock's three rows fit the height every Design tab shares.
+  expect(await page.locator('.viewport-bottom-bar').evaluate((bar) => bar.scrollHeight <= bar.clientHeight + 1)).toBe(true);
+});
+
 test('phase chart is a hard boundary for motor drawing, zoom and pan', async ({ page }, info) => {
   await openViewportHarness(page, 'phases');
   const canvas = page.locator('.motor-canvas');
   await expect(canvas).toBeVisible();
   const box = (await canvas.boundingBox())!;
   const frame = await page.evaluate(([w, h]) => (window as any).viewportTest.phaseDriveFrame(w, h), [box.width, box.height]);
-  const hash = async (rect: { x: number; y: number; width: number; height: number }) => canvas.evaluate((c: HTMLCanvasElement, r) => {
-    const data = c.getContext('2d')!.getImageData(Math.ceil(r.x), Math.ceil(r.y), Math.floor(r.width), Math.floor(r.height)).data;
-    let value = 2166136261;
-    for (const byte of data) value = Math.imul(value ^ byte, 16777619);
-    return value >>> 0;
-  }, rect);
+  // Reading the live canvas can switch Chromium to software rasterization on
+  // the next redraw. Compare copies so the measurement leaves rendering alone.
+  const trackChanges = async (rect: { x: number; y: number; width: number; height: number }) => {
+    const diff = await canvas.evaluateHandle((c: HTMLCanvasElement, r) => {
+      const x = Math.ceil(r.x), y = Math.ceil(r.y);
+      const w = Math.floor(r.width), h = Math.floor(r.height);
+      const copy = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
+      copy.globalCompositeOperation = 'copy';
+      const pixels = () => {
+        copy.drawImage(c, x, y, w, h, 0, 0, w, h);
+        return new Uint32Array(copy.getImageData(0, 0, w, h).data.buffer);
+      };
+      const before = pixels();
+      return () => {
+        const after = pixels();
+        let changed = 0;
+        for (let i = 0; i < before.length; i++) if (before[i] !== after[i]) changed++;
+        return changed;
+      };
+    }, rect);
+    return () => diff.evaluate(count => count());
+  };
   const chart = { ...frame.panel, width: frame.panel.width - 30 };
-  const chartBefore = await hash(chart);
+  const chartChanges = await trackChanges(chart);
   const chartPoint = { x: box.x + frame.panel.x + 30, y: box.y + frame.panel.y + 50 };
   const controls = page.locator('.public-viewport-nav-controls');
   await page.mouse.move(chartPoint.x, chartPoint.y);
@@ -79,16 +192,21 @@ test('phase chart is a hard boundary for motor drawing, zoom and pan', async ({ 
   await page.mouse.move(motorPoint.x, motorPoint.y);
   await page.mouse.wheel(0, -Math.log(8) / 0.0012);
   await expect(controls.locator('span[aria-live]')).toHaveText('8x');
+  const panChanges = await trackChanges(frame.motor);
   await page.mouse.down();
   await page.mouse.move(box.x + 10, motorPoint.y + 80, { steps: 10 });
   await page.mouse.up();
-  await expect.poll(() => hash(chart)).toBe(chartBefore);
-  const motorBefore = await hash(frame.motor);
+  await expect.poll(panChanges).toBeGreaterThan(100);
+  // GPU antialiasing can change a single waveform edge pixel after a pan.
+  expect(await chartChanges()).toBeLessThanOrEqual(1);
+  const motorChanges = await trackChanges(frame.motor);
   await page.mouse.move(chartPoint.x, chartPoint.y);
   await page.mouse.down();
   await page.mouse.move(chartPoint.x + 50, chartPoint.y + 50, { steps: 6 });
   await page.mouse.up();
-  expect(await hash(frame.motor)).toBe(motorBefore);
+  // Let a stray drag redraw reach the canvas before checking for movement.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(await motorChanges()).toBe(0);
   await canvas.screenshot({ path: info.outputPath('phase-chart-boundary.png') });
 });
 

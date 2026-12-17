@@ -5,9 +5,14 @@
  * phase colour with its current direction, and every coil's end turn arcing from
  * one side to the other outside the ring. It keeps the cross-section's
  * orientation, so a phase belt sits where it does in the 2D view, and the end
- * turns show how the coils join slots, which the cross-section cannot. Below,
- * parallel paths, which had no representation anywhere in the app (the
- * cross-section is pixel-identical for 1, 2 or 4), are drawn as wiring.
+ * turns show how the coils join slots, which the cross-section cannot. Beside it,
+ * the three windings are drawn as wiring: their parallel paths, which had no
+ * representation anywhere in the app (the cross-section is pixel-identical for
+ * 1, 2 or 4), and the wye or delta that joins the phases.
+ *
+ * The view's controls sit in the motor view's dock (WindingLayoutDock): a phase,
+ * a path or a single coil can be lit in both drawings at once, the ring's layers
+ * switch on and off, and clicking a coil in either drawing picks it in the other.
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,9 +21,12 @@ import type { GeometryPreview, MotorConfig, PublicWindingCoil } from './model';
 import { PUBLIC_PHASE_COLORS, type PublicPhaseId } from './motorPalette';
 import { useViewportNavigation, ViewportNavigationControls } from './ViewportNavigation';
 import {
+  LEAD_MARKER,
   WINDING_RING,
   WINDING_RING_EXTENT,
+  endTurnApex,
   endTurnPath,
+  leadMarkerPositions,
   polar,
   previewSlotAngles,
   slotAngle,
@@ -27,13 +35,30 @@ import {
   slotSidePath,
   type SlotLayerSplit,
 } from './windingRing';
+import { coilsPerPhase } from './toothCoils';
+import { lineCurrentPerWinding, windingConnection, type WindingConnection } from './windingConnection';
+import { DEFAULT_LAYOUT_SHOW, WindingLayoutDock, type WindingLayoutShow, type WindingNumber } from './WindingLayoutDock';
+import { evenPathCounts, formatSlotsPerPolePerPhase, slotsPerPolePerPhase, windingFactorParts } from './windingNumbers';
+import { readWindingResistance, windingReadout } from './windingResistance';
+import {
+  NO_HIGHLIGHT,
+  branchEnds,
+  coilLit,
+  coilPlaces,
+  looseSideLit,
+  sideCoils,
+  validHighlight,
+  windingTable,
+  windingTableCsv,
+  type WindingHighlight,
+} from './windingTrace';
 import {
   COIL_H,
   COIL_W,
-  PHASE_TAG_SPACE,
+  LABEL_DROP,
+  TAG_SIZE,
   branchesForPhase,
-  coilsPerRow,
-  layoutPhaseWiring,
+  fitWiring,
 } from './windingWiring';
 
 const PHASES: PublicPhaseId[] = ['A', 'B', 'C'];
@@ -70,124 +95,222 @@ function CurrentMarker({ x, y, radius, outOfPage, colour }: {
   );
 }
 
-/**
- * One phase drawn as wiring rather than as a list of groups.
- *
- * A branch is a series chain between two junctions — the phase terminal and the
- * star point — and that is the whole difference between 1, 2 and 4 paths: the slots
- * hold exactly the same conductors either way, only the joins move. Listing which
- * coils group together read as sorting; drawing terminal → coil → jumper → coil →
- * neutral shows that a=1 is one long chain and a=4 is four short ones in parallel,
- * and labelling the leads shows the phase current dividing as it goes.
- *
- * A chain longer than the panel is wide wraps like a snake, row after row with a
- * U-turn at each end (see windingWiring.ts), so a=1 on a 36-slot machine is still
- * one chain without running off the side.
- */
-function PhaseWiring({ phase, branches, pathCount, slotLabel, phaseCurrentA, convention, perRow }: {
-  phase: PublicPhaseId;
-  branches: PublicWindingCoil[][];
-  pathCount: number;
-  slotLabel: (slotIndex: number) => number;
-  phaseCurrentA: number | null;
-  convention: 'rms' | 'peak' | 'plateau';
-  /** Coils that fit one row of the panel. */
-  perRow: number;
-}) {
-  const colour = PUBLIC_PHASE_COLORS[phase];
-  const layout = layoutPhaseWiring(branches.map((branch) => branch.length), perRow);
-  const { terminalX, chainX, terminalBus, neutralBus } = layout;
+/** Room kept round the fitted drawing, so it never raises its panel's scrollbars. */
+const WIRING_FIT_MARGIN = 10;
+/** The wiring is fitted to at least this much height; a shorter section scrolls. */
+const WIRING_MIN_ROOM = 180;
 
+/** A current to a tenth of an amp, without the tenth when it is zero. */
+function amps(value: number): string {
+  const tenths = Math.round(value * 10) / 10;
+  return `${Number.isInteger(tenths) ? tenths.toFixed(0) : tenths.toFixed(1)} A`;
+}
+
+/** A count of turns to a tenth, without the tenth when it is zero. */
+function turns(value: number): string {
+  return String(Math.round(value * 10) / 10);
+}
+
+/**
+ * The three windings drawn as wiring rather than as a list of groups.
+ *
+ * Each phase runs down from its lead. A branch is a series chain between two
+ * junctions, and that is the whole difference between 1, 2 and 4 paths: the slots
+ * hold exactly the same conductors either way, only the joins move. Listing which
+ * coils group together read as sorting; drawing lead → coil → jumper → coil → tail
+ * shows that a=1 is one long chain and a=4 is four short ones in parallel, and
+ * labelling the drops shows the winding current dividing as it goes.
+ *
+ * Under the chains is what joins the phases: the star point of a wye, where the
+ * three tails meet inside the motor, or the ring of a delta, where each tail runs
+ * to the next phase's lead so every winding sits between two leads. A delta's
+ * lead therefore joins two windings whose currents are 120° apart, and carries
+ * √3 times either: the drawing writes both winding currents at the lead's node
+ * and the lead's own over its tag, so the three figures can be read together.
+ *
+ * The drawing is scaled to its panel. A chain too tall for it folds into columns,
+ * so a=1 on a 72-slot machine is still one chain, and where three phases side by
+ * side would be too small to read they go one under another (see windingWiring.ts).
+ */
+function WiringDiagram({ phases, pathCount, connection, slotLabel, windingCurrentA, convention, available, isLit, pickedCoil, onPickCoil }: {
+  phases: Array<{ phase: PublicPhaseId; branches: PublicWindingCoil[][] }>;
+  pathCount: number;
+  connection: WindingConnection;
+  slotLabel: (slotIndex: number) => number;
+  /** The current in each winding, as it is entered and solved. */
+  windingCurrentA: number | null;
+  convention: 'rms' | 'peak' | 'plateau';
+  /** The panel's size; unmeasured, the drawing keeps its own. */
+  available: { width: number; height: number } | null;
+  /** Whether the Highlight control keeps a coil lit; the rest is dimmed. */
+  isLit: (coilIndex: number) => boolean;
+  /** The coil picked by a click, by coil_index, and the click itself. */
+  pickedCoil: number | null;
+  onPickCoil: (coilIndex: number) => void;
+}) {
+  const { layout, scale } = fitWiring(
+    phases.map(({ branches }) => branches.map((branch) => branch.length)),
+    connection,
+    available,
+  );
   // What the solver actually does with the path count: divide the branch current.
-  // Only true while the branches match, which is why the uneven case says so
-  // instead of printing a number the machine would not deliver.
-  const evenSplit = branches.length === pathCount;
-  const branchCurrentA = phaseCurrentA !== null ? phaseCurrentA / pathCount : null;
-  const amps = (value: number) => `${value >= 10 ? value.toFixed(0) : value.toFixed(1)} A`;
+  // A lead carries the winding current in a wye and √3 times it in a delta.
+  const branchCurrentA = windingCurrentA !== null ? windingCurrentA / pathCount : null;
+  const leadCurrentA = windingCurrentA !== null ? windingCurrentA * lineCurrentPerWinding(connection) : null;
+  // The drop carries a figure where it differs from the one over the lead.
+  const labelBranchCurrent = branchCurrentA !== null && (pathCount > 1 || connection === 'delta');
+  const delta = connection === 'delta';
+  const describedPhases = phases.map(({ phase, branches }) => (
+    `phase ${phase} ${branches.length} branch${branches.length === 1 ? '' : 'es'} of ${branches.map((branch) => branch.length).join(', ')} coil${branches.length === 1 && branches[0].length === 1 ? '' : 's'}`
+  )).join('; ');
 
   return (
     <svg
-      className={`wl-wiring${layout.wrapped ? ' is-wrapped' : ''}`}
-      width={layout.width}
-      height={layout.height}
+      className={`wl-wiring is-${connection} is-${layout.arrangement}${layout.folded ? ' is-folded' : ''}`}
+      width={layout.width * scale}
+      height={layout.height * scale}
+      viewBox={`0 0 ${layout.width} ${layout.height}`}
       role="img"
-      aria-label={`Phase ${phase}: ${branches.length} branch${branches.length === 1 ? '' : 'es'} between terminal and neutral, ${branches.map((b) => `${b.length} coil${b.length === 1 ? '' : 's'}`).join(', ')}${branchCurrentA !== null && evenSplit ? `, ${amps(branchCurrentA)} per branch` : ''}`}
+      aria-label={`${delta ? 'Delta' : 'Wye'} connection: ${describedPhases}. ${delta ? 'Each winding sits between two leads; there is no neutral.' : 'The three phases join at the star point.'}`}
     >
-      {/* Terminal and neutral buses: the two junctions every branch shares. */}
-      {terminalBus && neutralBus ? (
-        <>
-          <line x1={terminalBus.x} y1={terminalBus.y1} x2={terminalBus.x} y2={terminalBus.y2} stroke={colour} strokeWidth={1.6} />
-          <line x1={neutralBus.x} y1={neutralBus.y1} x2={neutralBus.x} y2={neutralBus.y2} stroke={colour} strokeWidth={1.6} />
-        </>
+      {/* The star point: one bar the three tails end on. */}
+      {layout.neutral ? (
+        <line className="wl-wiring-neutral" x1={layout.neutral.x1} y1={layout.neutral.y1} x2={layout.neutral.x2} y2={layout.neutral.y2} />
       ) : null}
-
-      {/* Phase current in, at the terminal. The phase tag beside the diagram already
-          names the phase, so the terminal carries the current rather than a letter
-          that repeated it and collided with the path label. */}
-      {phaseCurrentA !== null ? (
-        <text x={layout.totalCurrentLabel.x} y={layout.totalCurrentLabel.y} className="wl-wiring-current is-total" textAnchor="middle">
-          {amps(phaseCurrentA)} {convention}
-        </text>
+      {layout.neutralLabel ? (
+        <text x={layout.neutralLabel.x} y={layout.neutralLabel.y} className="wl-wiring-node" textAnchor={layout.neutralLabel.anchor}>N</text>
       ) : null}
-      {/* N at the neutral end: above it on the right, or in the gutter under
-          "path 1" when a lone wrapped branch ends on the left. */}
-      <text x={layout.neutralLabel.x} y={layout.neutralLabel.y} className="wl-wiring-node" textAnchor={layout.neutralLabel.anchor}>N</text>
+      <text x={layout.caption.x} y={layout.caption.y} className="wl-wiring-caption" textAnchor="middle">
+        {delta ? 'Delta: no neutral' : 'Star point (neutral)'}
+      </text>
+      <text x={layout.caption.x} y={layout.caption.y + 11} className="wl-wiring-note" textAnchor="middle">
+        {delta ? 'lead current = √3 × winding current' : 'joined inside the motor'}
+      </text>
 
-      {branches.map((branch, branchIndex) => {
-        const placed = layout.branches[branchIndex];
-        const y = placed.startY;
-        // A group beyond the requested count is the remainder of an uneven split.
-        const leftover = branches.length > pathCount && branchIndex === branches.length - 1;
-        const leadStroke = leftover ? '#f87171' : colour;
+      {phases.map(({ phase, branches }, phaseIndex) => {
+        const colour = PUBLIC_PHASE_COLORS[phase];
+        const placedPhase = layout.phases[phaseIndex];
+        const evenSplit = branches.length === pathCount;
+        // The lead, the junctions and the tail stay lit while any coil of the phase is.
+        const phaseLit = !branches.flat().length || branches.some((branch) => branch.some((coil) => isLit(coil.coil_index)));
         return (
-          <g key={branchIndex}>
-            <path className="wl-wiring-wire" d={placed.leadIn} stroke={leadStroke} strokeDasharray={leftover ? '3 2' : undefined} />
-            {/* Out to neutral; a branch that ends on the left with a bus to reach
-                returns under its last row. */}
-            <path className="wl-wiring-wire" d={placed.leadOut} stroke={leadStroke} strokeDasharray={leftover ? '3 2' : undefined} />
+          <g key={phase}>
+            <g className={phaseLit ? undefined : 'is-dim'}>
+              {/* The current in the lead, over its tag. */}
+              {leadCurrentA !== null ? (
+                <text x={placedPhase.current.x} y={placedPhase.current.y} className="wl-wiring-current is-total" textAnchor={placedPhase.current.anchor}>
+                  {amps(leadCurrentA)} {convention}
+                </text>
+              ) : null}
+              <rect
+                className="wl-wiring-tag"
+                x={placedPhase.tag.x - TAG_SIZE / 2}
+                y={placedPhase.tag.y - TAG_SIZE / 2}
+                width={TAG_SIZE}
+                height={TAG_SIZE}
+                rx={6}
+                stroke={colour}
+              />
+              <text x={placedPhase.tag.x} y={placedPhase.tag.y + 4} className="wl-wiring-tag-letter" fill={colour} textAnchor="middle">{phase}</text>
+              <path className="wl-wiring-wire" d={placedPhase.lead} stroke={colour} />
+              {/* In a delta the tail ends on the next phase's node, in this phase's colour,
+                  and carries this winding's current there: the lead it meets joins two windings. */}
+              <path className="wl-wiring-wire" d={placedPhase.tail} stroke={colour} />
+              {placedPhase.tailLabel && windingCurrentA !== null ? (
+                <text x={placedPhase.tailLabel.x} y={placedPhase.tailLabel.y} className="wl-wiring-current" textAnchor={placedPhase.tailLabel.anchor}>
+                  {amps(windingCurrentA)}
+                </text>
+              ) : null}
+              {/* The junctions a phase's branches share. */}
+              {placedPhase.splitBus ? (
+                <line x1={placedPhase.splitBus.x1} y1={placedPhase.splitBus.y} x2={placedPhase.splitBus.x2} y2={placedPhase.splitBus.y} stroke={colour} strokeWidth={1.6} />
+              ) : null}
+              {placedPhase.joinBus ? (
+                <line x1={placedPhase.joinBus.x1} y1={placedPhase.joinBus.y} x2={placedPhase.joinBus.x2} y2={placedPhase.joinBus.y} stroke={colour} strokeWidth={1.6} />
+              ) : null}
+              {placedPhase.joinNode ? (
+                <circle className="wl-wiring-junction" cx={placedPhase.joinNode.x} cy={placedPhase.joinNode.y} r={2.4} fill={colour} />
+              ) : null}
+              <circle className="wl-wiring-junction" cx={placedPhase.node.x} cy={placedPhase.node.y} r={2.4} fill={colour} />
+              {layout.neutralNodes[phaseIndex] ? (
+                <circle className="wl-wiring-junction is-neutral" cx={layout.neutralNodes[phaseIndex].x} cy={layout.neutralNodes[phaseIndex].y} r={2.6} />
+              ) : null}
+            </g>
 
-            {/* Branch current on the incoming lead. */}
-            {branchCurrentA !== null ? (
-              <text
-                x={(terminalX + chainX) / 2}
-                y={y - 5}
-                className={`wl-wiring-current${leftover || !evenSplit ? ' is-uneven' : ''}`}
-                textAnchor="middle"
-              >
-                {evenSplit ? amps(branchCurrentA) : '?'}
-              </text>
-            ) : null}
-
-            {branch.map((coil, coilIndex) => {
-              const { x, y: coilY } = placed.coils[coilIndex];
+            {branches.map((branch, branchIndex) => {
+              const placed = placedPhase.branches[branchIndex];
+              // A group beyond the requested count is the remainder of an uneven split.
+              const leftover = branches.length > pathCount && branchIndex === branches.length - 1;
+              const leadStroke = leftover ? '#f87171' : colour;
+              const branchLit = !branch.length || branch.some((coil) => isLit(coil.coil_index));
               return (
-                <g key={coil.coil_index}>
-                  {/* The jumper between coils in series — the join that disappears
-                      as paths increase — or, at a row end, the U-turn to the next row. */}
-                  {coilIndex > 0 ? (
-                    <path className="wl-wiring-wire" d={placed.joins[coilIndex - 1]} stroke={colour} />
-                  ) : null}
-                  <rect
-                    x={x}
-                    y={coilY - COIL_H / 2}
-                    width={COIL_W}
-                    height={COIL_H}
-                    rx={4}
-                    fill={`${colour}24`}
-                    stroke={colour}
-                    strokeWidth={1}
-                  />
-                  <text x={x + COIL_W / 2} y={coilY + 3.5} className="wl-wiring-coil" textAnchor="middle">
-                    {slotLabel(coil.slot_in)}&ndash;{slotLabel(coil.slot_out)}
-                  </text>
-                  <title>{`Phase ${phase} coil in slots ${slotLabel(coil.slot_in)} and ${slotLabel(coil.slot_out)}`}</title>
+                <g key={branchIndex}>
+                  <g className={branchLit ? undefined : 'is-dim'}>
+                    <path className="wl-wiring-wire" d={placed.leadIn} stroke={leadStroke} strokeDasharray={leftover ? '3 2' : undefined} />
+                    <path className="wl-wiring-wire" d={placed.leadOut} stroke={leadStroke} strokeDasharray={leftover ? '3 2' : undefined} />
+
+                    {/* Branch current beside the drop into the chain. */}
+                    {labelBranchCurrent && branchCurrentA !== null ? (
+                      <text
+                        x={placed.entryX + 5}
+                        y={placedPhase.nodeY + LABEL_DROP}
+                        className={`wl-wiring-current${leftover || !evenSplit ? ' is-uneven' : ''}`}
+                      >
+                        {evenSplit ? amps(branchCurrentA) : '?'}
+                      </text>
+                    ) : null}
+                    {branches.length > 1 ? (
+                      <text x={placed.entryX - 5} y={placedPhase.nodeY + LABEL_DROP} className="wl-wiring-label" textAnchor="end">
+                        {leftover ? 'left over' : `path ${branchIndex + 1}`}
+                      </text>
+                    ) : null}
+                  </g>
+
+                  {branch.map((coil, coilIndex) => {
+                    const { x, y } = placed.coils[coilIndex];
+                    const picked = pickedCoil === coil.coil_index;
+                    const label = `Phase ${phase} coil in slots ${slotLabel(coil.slot_in)} and ${slotLabel(coil.slot_out)}`;
+                    return (
+                      // A coil is a button: a click picks it here and in the ring.
+                      <g
+                        key={coil.coil_index}
+                        className={`wl-wiring-coil-group${isLit(coil.coil_index) ? '' : ' is-dim'}${picked ? ' is-picked' : ''}`}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={picked}
+                        aria-label={label}
+                        onClick={() => onPickCoil(coil.coil_index)}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter' && event.key !== ' ') return;
+                          event.preventDefault();
+                          onPickCoil(coil.coil_index);
+                        }}
+                      >
+                        {/* The jumper between coils in series — the join that disappears
+                            as paths increase — or, at a column's end, the U-turn to the next. */}
+                        {coilIndex > 0 ? (
+                          <path className="wl-wiring-wire" d={placed.joins[coilIndex - 1]} stroke={colour} />
+                        ) : null}
+                        <rect
+                          className="wl-wiring-coil-box"
+                          x={x - COIL_W / 2}
+                          y={y}
+                          width={COIL_W}
+                          height={COIL_H}
+                          rx={4}
+                          fill={`${colour}24`}
+                          stroke={colour}
+                        />
+                        <text x={x} y={y + COIL_H / 2 + 3.5} className="wl-wiring-coil" textAnchor="middle">
+                          {slotLabel(coil.slot_in)}&ndash;{slotLabel(coil.slot_out)}
+                        </text>
+                        <title>{`${label}. Click to trace it in the ring.`}</title>
+                      </g>
+                    );
+                  })}
                 </g>
               );
             })}
-
-            <text x={terminalX - 8} y={y + 3.5} className="wl-wiring-label" textAnchor="end">
-              {leftover ? 'left over' : `path ${branchIndex + 1}`}
-            </text>
           </g>
         );
       })}
@@ -195,24 +318,29 @@ function PhaseWiring({ phase, branches, pathCount, slotLabel, phaseCurrentA, con
   );
 }
 
-export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
+export function WindingLayoutView({ config, geometry, navigationSlot = null, controlsSlot = null }: {
   config: MotorConfig;
   geometry: GeometryPreview | null;
   /** The bottom bar's zoom slot, where the 2D view puts its controls too. */
   navigationSlot?: HTMLElement | null;
+  /** The dock's controls area, where this view draws its own controls. */
+  controlsSlot?: HTMLElement | null;
 }) {
   // Zoom and pan the ring the way the 2D view zooms the motor: wheel about the
   // pointer, drag once zoomed in, and the same - / + / Fit controls.
   const navigation = useViewportNavigation();
   const slots = geometry?.winding_layout ?? [];
-  // The wiring wraps to the width the paths section has, so follow the panel as
-  // it resizes. Measured before paint, so a long chain never shows unwrapped first.
-  const pathsRef = useRef<HTMLElement | null>(null);
-  const [pathsWidth, setPathsWidth] = useState<number | null>(null);
+  // The wiring is fitted to the room the paths section gives it, so follow the
+  // panel as it resizes. Measured before paint, so it never shows unfitted first.
+  const wiringRef = useRef<HTMLDivElement | null>(null);
+  const [wiringRoom, setWiringRoom] = useState<{ width: number; height: number } | null>(null);
   // What the solver makes of the wiring, behind a question the reader can open,
   // so it never takes the wiring's room unasked.
   const [pathsHelpOpen, setPathsHelpOpen] = useState(false);
   const pathsHelpId = useId();
+  // The dock's choices: what is lit in both drawings, and what the ring shows.
+  const [highlight, setHighlight] = useState<WindingHighlight>(NO_HIGHLIGHT);
+  const [show, setShow] = useState<WindingLayoutShow>(DEFAULT_LAYOUT_SHOW);
   const hasLayout = slots.length > 0;
   const [ringSize, setRingSize] = useState({ width: 1, height: 1 });
   useLayoutEffect(() => {
@@ -228,16 +356,6 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
     observer.observe(ring);
     return () => observer.disconnect();
   }, [hasLayout, navigation.viewportRef]);
-  useLayoutEffect(() => {
-    const section = pathsRef.current;
-    if (!section) return undefined;
-    const measure = () => setPathsWidth(section.clientWidth);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, [hasLayout]);
   const coils = geometry?.winding_coils ?? [];
   const slotCount = config.stator.slot_count;
   const slotAngles = previewSlotAngles(geometry?.regions ?? [], slotCount);
@@ -250,6 +368,29 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
     ? config.solve_params.current_amplitude_A
     : null;
   const currentConvention = config.solve_params?.current_amplitude_convention ?? 'rms';
+  const connection = windingConnection(config);
+  useLayoutEffect(() => {
+    const panel = wiringRef.current;
+    const section = panel?.parentElement;
+    if (!panel || !section) return undefined;
+    const measure = () => {
+      // The room is what the section has under its heading. It is read from the
+      // section, not from the wiring's own box, which is never shorter than the
+      // drawing in it: so a drawing that scrolls does not change its own room.
+      const top = panel.getBoundingClientRect().top - section.getBoundingClientRect().top + section.scrollTop;
+      const width = Math.floor(panel.clientWidth - 2 * WIRING_FIT_MARGIN);
+      const height = Math.floor(Math.max(WIRING_MIN_ROOM, section.clientHeight - top) - 2 * WIRING_FIT_MARGIN);
+      setWiringRoom((room) => (room && room.width === width && room.height === height ? room : { width, height }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(section);
+    observer.observe(panel);
+    return () => observer.disconnect();
+    // The answer, and the note on branches that do not divide evenly, open above
+    // the wiring and take from its room.
+  }, [hasLayout, pathsHelpOpen, pathCount, coils.length]);
 
   if (!hasLayout) {
     return (
@@ -275,8 +416,179 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
   const markerRadius = slotMarkerRadius(slotCount, ringLayers, layerSplit);
   const numberSize = Math.max(12, Math.min(22, ((2 * Math.PI * WINDING_RING.numbers) / slotCount) * 0.42));
   const numberStep = slotCount > 48 ? 2 : 1;
-  // Each wiring sits beside its phase tag, so it has the section's width less the tag.
-  const wiringPerRow = coilsPerRow(pathsWidth === null ? null : pathsWidth - PHASE_TAG_SPACE);
+  const wiringPhases = PHASES.map((phase) => ({
+    phase,
+    branches: branchesForPhase(coils.filter((coil) => coil.phase === phase), pathCount),
+  }));
+  // Where each coil sits in the wiring, and which coil each slot side belongs to:
+  // what ties a coil in the ring to the same coil in the wiring.
+  const places = coilPlaces(wiringPhases, pathCount);
+  const branchCount = Math.max(1, ...wiringPhases.map(({ branches }) => branches.length));
+  const lit = validHighlight(highlight, places, branchCount);
+  const coilByIndex = new Map(coils.map((coil) => [coil.coil_index, coil]));
+  const isLit = (coilIndex: number) => {
+    const coil = coilByIndex.get(coilIndex);
+    return coil ? coilLit(coil, places.get(coilIndex), lit) : false;
+  };
+  const sideOwners = sideCoils(slots, coils);
+  // A click picks a coil in both drawings; a second click on it lets go.
+  const pickCoil = (coilIndex: number) => setHighlight((current) => ({
+    ...current,
+    coil: current.coil === coilIndex ? null : coilIndex,
+  }));
+  // One coil's turns: a phase's series turns over the coils that share them.
+  const turnsOf = (phase: PublicPhaseId) => {
+    const count = coils.filter((coil) => coil.phase === phase).length;
+    return count ? seriesTurnsPerPhase / count : 0;
+  };
+  const pickedCoil = lit.coil !== null ? coilByIndex.get(lit.coil) : undefined;
+  const pickedPlace = pickedCoil ? places.get(pickedCoil.coil_index) : undefined;
+  const pickedText = pickedCoil && pickedPlace
+    ? [
+      `Phase ${pickedCoil.phase}`,
+      `coil ${pickedPlace.order} of ${pickedPlace.of}${branchCount > 1 ? (pickedPlace.leftover ? ' left over' : ` in path ${pickedPlace.branch + 1}`) : ''}`,
+      `slots ${slotLabel(pickedCoil.slot_in)} → ${slotLabel(pickedCoil.slot_out)}`,
+      ...(layerCount > 1 ? [`layer ${pickedCoil.layer}`] : []),
+      `${turns(turnsOf(pickedCoil.phase))} turns`,
+    ].join(' · ')
+    : null;
+  // Coil order: each coil's place along its chain, written at its end turn. Coils
+  // that share an end turn (one a layer in the same two slots) share a label.
+  const orderSize = Math.max(14, numberSize * 1.1);
+  const orderLabels = show.coilOrder
+    ? [...coils.reduce((groups, coil) => {
+      const key = `${coil.slot_in}:${coil.slot_out}`;
+      groups.set(key, [...(groups.get(key) ?? []), coil]);
+      return groups;
+    }, new Map<string, PublicWindingCoil[]>()).entries()].map(([key, group]) => {
+      const orders = group.map((coil) => places.get(coil.coil_index)?.order ?? 0).sort((a, b) => a - b);
+      const place = places.get(group[0].coil_index);
+      const [x, y] = endTurnApex(group[0].slot_in, group[0].slot_out, slotCount, slotAngles);
+      return {
+        key,
+        x,
+        y,
+        text: orders.join('·'),
+        phase: group[0].phase,
+        lit: group.some((coil) => isLit(coil.coil_index)),
+        title: `Phase ${group[0].phase} · coil${orders.length > 1 ? 's' : ''} ${orders.join(' and ')} of ${place?.of ?? orders.length} in series${branchCount > 1 && place ? (place.leftover ? ', left over' : `, path ${place.branch + 1}`) : ''}`,
+      };
+    })
+    : [];
+  // Leads: the slot each branch's lead goes into and the slot its far end comes
+  // out of, inside the bore, each clear of the others.
+  const leadSize = LEAD_MARKER.size;
+  const ends = show.leads ? branchEnds(wiringPhases, pathCount) : [];
+  const endPoints = leadMarkerPositions(ends.flatMap((end) => [end.leadSlot, end.tailSlot]), slotCount, slotAngles);
+  const leadMarkers = ends.flatMap((end, index) => {
+    const branch = wiringPhases.find(({ phase }) => phase === end.phase)?.branches[end.branch] ?? [];
+    const endLit = branch.some((coil) => isLit(coil.coil_index));
+    const which = branchCount > 1 ? (end.leftover ? ', left-over coils' : `, path ${end.branch + 1}`) : '';
+    const nextPhase = PHASES[(PHASES.indexOf(end.phase) + 1) % PHASES.length];
+    const [leadX, leadY] = endPoints[2 * index];
+    const [tailX, tailY] = endPoints[2 * index + 1];
+    return [
+      {
+        key: `lead-${end.phase}-${end.branch}`,
+        x: leadX,
+        y: leadY,
+        kind: 'lead' as const,
+        phase: end.phase,
+        text: end.phase as string,
+        lit: endLit,
+        title: `Phase ${end.phase} lead${which}: into slot ${slotLabel(end.leadSlot)}`,
+      },
+      {
+        key: `tail-${end.phase}-${end.branch}`,
+        x: tailX,
+        y: tailY,
+        kind: 'tail' as const,
+        phase: end.phase,
+        text: connection === 'delta' ? nextPhase as string : 'N',
+        lit: endLit,
+        title: connection === 'delta'
+          ? `Phase ${end.phase} far end${which}: out of slot ${slotLabel(end.tailSlot)}, on to phase ${nextPhase}'s lead`
+          : `Phase ${end.phase} far end${which}: out of slot ${slotLabel(end.tailSlot)} to the star point`,
+      },
+    ];
+  });
+  // The figures a designer reads off the winding, for the dock.
+  const poleCount = config.rotor.pole_count;
+  const q = slotsPerPolePerPhase(slotCount, poleCount);
+  const factorParts = windingFactorParts(
+    windingFactor,
+    typeof metadata.coil_span_slots === 'number' ? metadata.coil_span_slots : null,
+    slotCount,
+    poleCount,
+    typeof metadata.pitch_factor === 'number' ? metadata.pitch_factor : null,
+  );
+  const coilsEachPhase = coilsPerPhase(slotCount, poleCount, config.winding.type, layerCount);
+  const resistanceRecord = readWindingResistance(metadata.winding_resistance);
+  const resistanceRows = resistanceRecord
+    ? windingReadout(resistanceRecord, config.solve_params?.winding_temperature_C ?? 20, connection)
+    : [];
+  const terminalResistance = resistanceRows.find((row) => row.key === 'terminal-resistance');
+  const phaseResistance = resistanceRows.find((row) => row.key === 'resistance');
+  // The dock's row of figures: the ones the header and the wiring do not already
+  // give (turns per path are a chip above; the lead current is on the wiring).
+  const windingNumbers: WindingNumber[] = [
+    ...(q !== null ? [{
+      key: 'q',
+      label: 'Slots/pole/phase',
+      value: formatSlotsPerPolePerPhase(q),
+      hint: `q = ${slotCount} slots ÷ (${poleCount} poles × 3 phases)`,
+    }] : []),
+    ...(windingFactor !== null ? [{
+      key: 'factor',
+      label: 'k_w',
+      value: windingFactor.toFixed(3),
+      note: factorParts ? `= k_d ${factorParts.distribution.toFixed(3)} × k_p ${factorParts.pitch.toFixed(3)}` : undefined,
+      hint: 'Winding factor k_w = k_d × k_p: the share of the turns that links the fundamental flux. k_d is what spreading a phase over several slots costs; k_p is what a coil shorter or longer than a pole pitch costs.',
+    }] : []),
+    {
+      key: 'paths',
+      label: 'Even paths',
+      value: evenPathCounts(coilsEachPhase).join(', '),
+      hint: `Parallel-path counts that give every path the same number of coils: the divisors of the ${coilsEachPhase} coil${coilsEachPhase === 1 ? '' : 's'} per phase.`,
+    },
+    ...(terminalResistance ? [{
+      key: 'resistance',
+      label: 'Line-to-line R',
+      value: terminalResistance.text,
+      note: phaseResistance?.tag,
+      hint: terminalResistance.hint,
+    }] : []),
+  ];
+  const exportTable = () => {
+    const csv = windingTableCsv(windingTable(wiringPhases, pathCount, turnsOf));
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `coilem-winding-${slotCount}s-${poleCount}p.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const unevenPhase = wiringPhases.find(({ branches }) => branches.flat().length % pathCount !== 0);
+  const unevenNote = unevenPhase
+    ? `${unevenPhase.branches.flat().length} coils a phase do not divide into ${pathCount} equal branches`
+    : null;
+  // The heading says in words what the wiring shows: where the current goes in,
+  // how it divides, and what joins the three phases.
+  const branchWords = `${pathCount} branch${pathCount === 1 ? '' : 'es'}`;
+  const perBranch = phaseCurrentA !== null && pathCount > 1 ? ` at ${amps(phaseCurrentA / pathCount)} each` : '';
+  const leadCurrent = phaseCurrentA !== null
+    ? `${amps(phaseCurrentA * lineCurrentPerWinding(connection))} ${currentConvention}`
+    : null;
+  let wiringSummary: string;
+  if (connection === 'delta') {
+    wiringSummary = phaseCurrentA !== null
+      ? `${amps(phaseCurrentA)} ${currentConvention} in each winding${pathCount > 1 ? `, splitting across ${branchWords}${perBranch}` : ''}. Each lead joins two windings whose currents are 120° apart, so it carries √3 × ${amps(phaseCurrentA)} = ${leadCurrent}; there is no neutral`
+      : `Each lead joins two windings${pathCount > 1 ? `, each split into ${branchWords},` : ''} and carries √3 times the current of either; there is no neutral`;
+  } else {
+    wiringSummary = phaseCurrentA !== null
+      ? `${amps(phaseCurrentA)} ${currentConvention} into each lead${pathCount > 1 ? `, splitting across ${branchWords}${perBranch}` : ''}, and joining the other phases at the star point (neutral)`
+      : `Each phase runs from its lead${pathCount > 1 ? `, split into ${branchWords},` : ''} to the star point (neutral)`;
+  }
 
   return (
     <div className="public-winding-layout">
@@ -322,18 +634,25 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
             >
               <circle className="wl-ring-bore" r={WINDING_RING.inner} />
               <circle className="wl-ring-back" r={WINDING_RING.outer} />
-              {coils.map((coil) => (
-                <path
-                  key={coil.coil_index}
-                  className="wl-ring-end-turn"
-                  d={endTurnPath(coil.slot_in, coil.slot_out, slotCount, slotAngles)}
-                  stroke={PUBLIC_PHASE_COLORS[coil.phase]}
-                >
-                  <title>{`Coil ${coil.coil_index + 1} · phase ${coil.phase} · slots ${slotLabel(coil.slot_in)}→${slotLabel(coil.slot_out)}`}</title>
-                </path>
-              ))}
+              {show.endTurns ? coils.map((coil) => {
+                const path = endTurnPath(coil.slot_in, coil.slot_out, slotCount, slotAngles);
+                return (
+                  <g
+                    key={coil.coil_index}
+                    className={`wl-ring-coil${isLit(coil.coil_index) ? '' : ' is-dim'}${lit.coil === coil.coil_index ? ' is-picked' : ''}`}
+                    onClick={() => pickCoil(coil.coil_index)}
+                  >
+                    <path className="wl-ring-end-turn" d={path} stroke={PUBLIC_PHASE_COLORS[coil.phase]} />
+                    {/* A wider, unseen stroke over the thin one, so the end turn is easy to click. */}
+                    <path className="wl-ring-end-turn-hit" d={path} />
+                    <title>{`Coil ${coil.coil_index + 1} · phase ${coil.phase} · slots ${slotLabel(coil.slot_in)}→${slotLabel(coil.slot_out)}`}</title>
+                  </g>
+                );
+              }) : null}
               {Array.from({ length: slotCount }, (_, index) => index).map((slotIndex) => {
-                const sides = slots.filter((slot) => slot.slot_index === slotIndex);
+                const sides = slots
+                  .map((side, sideIndex) => ({ side, sideIndex }))
+                  .filter(({ side }) => side.slot_index === slotIndex);
                 const slotNumber = slotLabel(slotIndex);
                 const [numberX, numberY] = polar(WINDING_RING.numbers, slotAngle(slotIndex, slotCount, slotAngles));
                 return (
@@ -342,15 +661,22 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
                       <path className="wl-ring-slot is-empty" d={slotSidePath(slotIndex, slotCount, 1, 1, null, slotAngles)}>
                         <title>{`Slot ${slotNumber}: no winding`}</title>
                       </path>
-                    ) : sides.map((side) => {
+                    ) : sides.map(({ side, sideIndex }) => {
                       const colour = PUBLIC_PHASE_COLORS[side.phase];
                       const layer = layerSplit ? side.layer : 1;
                       const [markerX, markerY] = slotSideCentre(slotIndex, slotCount, layer, ringLayers, layerSplit, slotAngles);
                       // The solver drives an "in" side at +J, which in the x-y plane is
                       // out of the page; the cross-section marks it ⊙ too.
                       const outOfPage = side.direction === 'in';
+                      // The side is lit with its coil, and a click on it picks that coil.
+                      const owner = sideOwners[sideIndex];
+                      const sideLit = owner !== null ? isLit(owner) : looseSideLit(side, lit);
                       return (
-                        <g key={`${side.layer}-${side.phase}-${side.direction}`}>
+                        <g
+                          key={`${side.layer}-${side.phase}-${side.direction}`}
+                          className={`wl-ring-side${sideLit ? '' : ' is-dim'}${owner !== null && lit.coil === owner ? ' is-picked' : ''}`}
+                          onClick={owner !== null ? () => pickCoil(owner) : undefined}
+                        >
                           <path
                             className="wl-ring-slot"
                             d={slotSidePath(slotIndex, slotCount, layer, ringLayers, layerSplit, slotAngles)}
@@ -360,11 +686,13 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
                             <title>{`Slot ${slotNumber}${layerCount > 1 ? ` layer ${side.layer}` : ''}: phase ${side.phase}, current ${outOfPage ? 'out of' : 'into'} the page`}</title>
                           </path>
                           {/* The cross-section's ⊙ / ⊗, so the two views tie together. */}
-                          <CurrentMarker x={markerX} y={markerY} radius={markerRadius} outOfPage={outOfPage} colour={colour} />
+                          {show.direction ? (
+                            <CurrentMarker x={markerX} y={markerY} radius={markerRadius} outOfPage={outOfPage} colour={colour} />
+                          ) : null}
                         </g>
                       );
                     })}
-                    {slotIndex % numberStep === 0 ? (
+                    {show.slotNumbers && slotIndex % numberStep === 0 ? (
                       <text
                         className="wl-ring-number"
                         x={numberX}
@@ -379,8 +707,82 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
                   </g>
                 );
               })}
+              {orderLabels.map((label) => (
+                <text
+                  key={label.key}
+                  className={`wl-ring-order${label.lit ? '' : ' is-dim'}`}
+                  x={label.x}
+                  y={label.y}
+                  fontSize={orderSize}
+                  fill={PUBLIC_PHASE_COLORS[label.phase]}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {label.text}
+                  <title>{label.title}</title>
+                </text>
+              ))}
+              {leadMarkers.map((marker) => (
+                <g
+                  key={marker.key}
+                  className={`wl-ring-lead is-${marker.kind}${marker.lit ? '' : ' is-dim'}`}
+                  transform={`translate(${marker.x.toFixed(2)} ${marker.y.toFixed(2)})`}
+                >
+                  {marker.kind === 'lead' ? (
+                    <rect
+                      x={-leadSize / 2}
+                      y={-leadSize / 2}
+                      width={leadSize}
+                      height={leadSize}
+                      rx={leadSize * 0.28}
+                      stroke={PUBLIC_PHASE_COLORS[marker.phase]}
+                    />
+                  ) : (
+                    <circle r={leadSize / 2} stroke={PUBLIC_PHASE_COLORS[marker.phase]} />
+                  )}
+                  <text
+                    fontSize={leadSize * 0.6}
+                    fill={marker.kind === 'lead' ? PUBLIC_PHASE_COLORS[marker.phase] : undefined}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                  >
+                    {marker.text}
+                  </text>
+                  <title>{marker.title}</title>
+                </g>
+              ))}
             </svg>
+            {/* The picked coil in words, in the ring's corner, where the click was. */}
+            <div className={`wl-picked${pickedCoil && pickedText ? ' is-picked' : ''}`} aria-live="polite">
+              {pickedCoil && pickedText ? (
+                <>
+                  <i aria-hidden="true" style={{ background: PUBLIC_PHASE_COLORS[pickedCoil.phase] }} />
+                  <span>{pickedText}</span>
+                  <button
+                    type="button"
+                    aria-label="Let go of the picked coil"
+                    title="Let go of the picked coil"
+                    onClick={() => setHighlight((current) => ({ ...current, coil: null }))}
+                  >
+                    ×
+                  </button>
+                </>
+              ) : null}
+            </div>
         </div>
+        {controlsSlot ? createPortal(
+          <WindingLayoutDock
+            highlight={lit}
+            onHighlight={setHighlight}
+            pathCount={pathCount}
+            branchCount={branchCount}
+            show={show}
+            onShow={setShow}
+            numbers={windingNumbers}
+            onExport={exportTable}
+          />,
+          controlsSlot,
+        ) : null}
         {navigationSlot ? createPortal(
           <ViewportNavigationControls
             scale={navigation.scale}
@@ -392,14 +794,10 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
           navigationSlot,
         ) : null}
 
-        <section className="wl-paths" ref={pathsRef} aria-label="Parallel paths per phase">
+        <section className="wl-paths" aria-label="Winding connection and parallel paths">
           <div className="wl-paths-heading">
-            <strong>Parallel paths</strong>
-            <span>
-              {phaseCurrentA !== null
-                ? `${phaseCurrentA} A ${currentConvention} into each phase terminal, splitting across ${pathCount} branch${pathCount === 1 ? '' : 'es'}${pathCount > 1 ? ` at ${(phaseCurrentA / pathCount).toFixed(1)} A each` : ''}, and rejoining at neutral`
-                : `Each phase's coils split into ${pathCount} branch${pathCount === 1 ? '' : 'es'}`}
-            </span>
+            <strong>{connection === 'delta' ? 'Delta connection' : 'Wye connection'}</strong>
+            <span>{wiringSummary}</span>
             <button
               type="button"
               className="wl-paths-help-toggle"
@@ -416,42 +814,27 @@ export function WindingLayoutView({ config, geometry, navigationSlot = null }: {
               <strong>Not directly.</strong> The branches are drawn in slot order, a common
               way to connect them. The solver gives every coil the phase current divided by
               the number of paths, so the number of paths changes the result but which coils
-              share a branch does not. Current circulating between unequal branches is not
-              modeled.
+              share a branch does not. Wye or delta changes only what the leads see: currents
+              are entered and solved per winding. Current circulating between unequal
+              branches, or round a delta, is not modeled.
             </p>
           ) : null}
-          <div className="wl-paths-content">
-            <div className="wl-phase-list">
-              {PHASES.map((phase) => {
-                const phaseCoils = coils.filter((coil) => coil.phase === phase);
-                const branches = branchesForPhase(phaseCoils, pathCount);
-                const uneven = phaseCoils.length % pathCount !== 0;
-                return (
-                  <div className="wl-phase-row" key={phase}>
-                    <span
-                      className="wl-phase-tag"
-                      style={{ borderColor: PUBLIC_PHASE_COLORS[phase], color: PUBLIC_PHASE_COLORS[phase] }}
-                    >
-                      {phase}
-                    </span>
-                    <PhaseWiring
-                      phase={phase}
-                      branches={branches}
-                      pathCount={pathCount}
-                      slotLabel={slotLabel}
-                      phaseCurrentA={phaseCurrentA}
-                      convention={currentConvention}
-                      perRow={wiringPerRow}
-                    />
-                    {uneven ? (
-                      <span className="wl-uneven">
-                        {phaseCoils.length} coils do not divide into {pathCount} equal branches
-                      </span>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
+          {unevenNote ? <span className="wl-uneven">{unevenNote}</span> : null}
+          {/* The wiring fills the room under the heading. Where it cannot be drawn
+              readably there, the section scrolls down to it. */}
+          <div className="wl-paths-content" ref={wiringRef}>
+            <WiringDiagram
+              phases={wiringPhases}
+              pathCount={pathCount}
+              connection={connection}
+              slotLabel={slotLabel}
+              windingCurrentA={phaseCurrentA}
+              convention={currentConvention}
+              available={wiringRoom}
+              isLit={isLit}
+              pickedCoil={lit.coil}
+              onPickCoil={pickCoil}
+            />
           </div>
         </section>
       </div>

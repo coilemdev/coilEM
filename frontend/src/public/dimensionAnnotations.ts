@@ -24,6 +24,8 @@ export type DimensionId =
   | 'tooth-width-at-yoke'
   | 'bore-slot-opening'
   | 'slot-mouth'
+  | 'slot-depth'
+  | 'slot-bottom-radius'
   | 'slot-width-at-yoke'
   | 'yoke-thickness'
   | 'shoe-height'
@@ -125,6 +127,44 @@ const tangentialSpan = (
  * shoes the two are drawn apart: the body opening behind the shoes, where it is, and
  * the mouth between the shoe tips. One line across the shoes would read as the mouth.
  */
+function toothSpan(config: MotorConfig, radius: number, angle: number, width: number) {
+  if (config.stator.slot_shape !== 'constant_width_tooth') return toothWidthArc(radius, angle, width);
+  // This width is the perpendicular distance between flanks, measured on a chord.
+  const arc = 2 * radius * Math.asin(Math.min(1, width / (2 * radius)));
+  return tangentialSpan(radius, angle, arc);
+}
+
+function slotProfileDimension(config: MotorConfig, geometry: GeometryPreview | null, angle: number, yoke: number): DimensionAnnotation[] {
+  const s = config.stator;
+  if (s.slot_shape === 'parallel_slot' && s.slot_width_mm) {
+    const arc = 2 * yoke * Math.asin(s.slot_width_mm / (2 * yoke));
+    return [{ id: 'slot-width-at-yoke', label: 'Slot width', value: `${s.slot_width_mm.toFixed(2)} mm`,
+      dash: [1, 3], shapes: [tangentialSpan(yoke, angle, arc)] }];
+  }
+  const centre = geometry?.metadata.slot_fillet_center_mm;
+  const radius = Number(geometry?.metadata.slot_bottom_radius_mm);
+  if (s.slot_shape !== 'round_bottom' || !Array.isArray(centre) || !(radius > 0)) return [];
+  const [x, y] = centre;
+  const rotate = (u: number): [number, number] => [
+    u * Math.cos(angle) - y * Math.sin(angle), u * Math.sin(angle) + y * Math.cos(angle),
+  ];
+  const outer = config.rotor_layout === 'outer';
+  const result: DimensionAnnotation[] = [{ id: 'slot-bottom-radius', label: 'Bottom radius', value: `${radius.toFixed(3)} mm`, dash: [1, 3],
+    shapes: [{ kind: 'segment', from: rotate(x), to: rotate(x + (outer ? -radius : radius)) }] }];
+  if (s.slot_width_mm != null) {
+    const width = s.slot_width_mm;
+    const bore = (outer ? s.OD_mm : s.ID_mm) / 2;
+    const at = (v: number): [number, number] => [
+      x * Math.cos(angle) - v * Math.sin(angle), x * Math.sin(angle) + v * Math.cos(angle),
+    ];
+    result.unshift({ id: 'slot-width-at-yoke', label: 'Slot width', value: `${width.toFixed(2)} mm`, dash: [1, 3],
+      shapes: [{ kind: 'segment', from: at(-width / 2), to: at(width / 2) }] },
+    { id: 'slot-depth', label: 'Slot depth', value: `${Math.abs(bore - yoke).toFixed(2)} mm`, dash: [4, 2],
+      shapes: [radialSpan(Math.min(bore, yoke), Math.max(bore, yoke), angle)] });
+  }
+  return result;
+}
+
 function slotOpeningAnnotations(
   config: MotorConfig,
   gapRadiusMm: number,
@@ -140,13 +180,15 @@ function slotOpeningAnnotations(
   }
   const shoulderMm = gapRadiusMm + (config.rotor_layout === 'outer' ? -heightMm : heightMm);
   const mouthMm = Math.max(0, s.slot_opening_mm - 2 * overhangMm);
+  const shoulderOpening = s.slot_shape === 'constant_width_tooth'
+    ? shoulderMm * (2 * Math.PI / s.slot_count - 2 * Math.asin(Math.min(1, s.tooth_width_mm / (2 * shoulderMm))))
+    : s.slot_opening_mm * shoulderMm / gapRadiusMm;
   return [{
     id: 'bore-slot-opening',
     label: 'Body opening',
-    value,
+    value: s.slot_shape === 'constant_width_tooth' ? `${shoulderOpening.toFixed(2)} mm` : value,
     dash: [2, 2],
-    // The bodies' edges are radial lines set at the gap radius: keep their angle at the shoulder.
-    shapes: [tangentialSpan(shoulderMm, slotCentreRad, s.slot_opening_mm * shoulderMm / gapRadiusMm)],
+    shapes: [tangentialSpan(shoulderMm, slotCentreRad, shoulderOpening)],
     note: 'the gap between tooth bodies, behind the shoes',
   }, {
     id: 'slot-mouth',
@@ -257,6 +299,13 @@ export function shownWidthMm(valueMm: number, decimals = SHOWN_WIDTH_INPUT_DECIM
 /** The collapsed Advanced Geometry summary: every width to one decimal, as the bore tooth. */
 export function advancedGeometrySummary(config: MotorConfig, widths: Pick<StatorSectionWidths, 'boreToothWidthMm'>): string {
   const mm = (value: number) => shownWidthMm(value, 1).toFixed(1);
+  if (config.stator.slot_shape === 'constant_width_tooth') return `Parallel tooth · ${mm(config.stator.tooth_width_mm)} mm wide`;
+  if (config.stator.slot_shape === 'parallel_slot') return `Parallel slot · ${mm(config.stator.slot_width_mm ?? 0)} mm wide`;
+  if (config.stator.slot_shape === 'round_bottom' && config.stator.slot_width_mm != null) {
+    const depth = (config.stator.OD_mm - config.stator.ID_mm) / 2 - config.stator.yoke_thickness_mm;
+    return `U-shaped · ${mm(config.stator.slot_width_mm)} × ${mm(depth)} mm`;
+  }
+  if (config.stator.slot_shape === 'round_bottom') return `Round bottom · ${config.stator.slot_bottom_radius_mm == null ? 'full round' : 'R ' + mm(config.stator.slot_bottom_radius_mm) + ' mm'}`;
   return `bore tooth ${mm(widths.boreToothWidthMm)} · yoke tooth ${mm(config.stator.tooth_width_mm)} · yoke ${mm(config.stator.yoke_thickness_mm)}`;
 }
 
@@ -291,15 +340,17 @@ export function deriveStatorSectionWidths(
   const toothShoeAdditionMm = config.stator.tooth_shoe_enabled
     ? 2 * Math.max(0, config.stator.tooth_shoe_overhang_mm ?? 0)
     : 0;
-  const fallbackBoreToothMm = Math.max(
+  const constantTooth = config.stator.slot_shape === 'constant_width_tooth';
+  const chord = (r: number, arc: number) => 2 * r * Math.sin(arc / (2 * r));
+  const fallbackBoreToothMm = constantTooth ? chord(boreRadiusMm, borePitchMm - boreOpeningMm + toothShoeAdditionMm) : Math.max(
     0,
     Math.min(borePitchMm, borePitchMm - boreOpeningMm + toothShoeAdditionMm),
   );
   const fallbackSlotAtYokeMm = Math.max(
     0.5,
-    yokePitchMm - config.stator.tooth_width_mm,
+    yokePitchMm - (constantTooth ? 2 * yokeRadiusMm * Math.asin(Math.min(1, config.stator.tooth_width_mm / (2 * yokeRadiusMm))) : config.stator.tooth_width_mm),
   );
-  const fallbackToothAtYokeMm = Math.max(0, yokePitchMm - fallbackSlotAtYokeMm);
+  const fallbackToothAtYokeMm = constantTooth ? config.stator.tooth_width_mm : Math.max(0, yokePitchMm - fallbackSlotAtYokeMm);
   const boreToothWidthMm = metadataWidth(
     geometry,
     'bore_tooth_width_mm',
@@ -313,7 +364,7 @@ export function deriveStatorSectionWidths(
   const slotWidthAtYokeMm = metadataWidth(
     geometry,
     'slot_width_at_yoke_mm',
-    fallbackSlotAtYokeMm,
+    config.stator.slot_width_mm ?? fallbackSlotAtYokeMm,
   );
   return {
     borePitchMm,
@@ -339,11 +390,15 @@ export function buildDimensionAnnotations(
   const boreMm = config.stator.ID_mm / 2;
   const rotorMm = config.rotor.OD_mm / 2;
   const isSpm = config.topology === 'SPM';
+  const seat = typeof metadata.magnet_back_radius_mm === 'number' ? metadata.magnet_back_radius_mm : null;
   const magnetOuterMm = isSpm ? rotorMm + config.rotor.magnet_thickness_mm : rotorMm;
   const airgapMm = typeof metadata.airgap_mm === 'number'
     ? metadata.airgap_mm
     : Math.max(0, boreMm - magnetOuterMm);
 
+  // The first block is on +X. Its centre or either leading corner sets the gap.
+  const gapAngle = seat === null ? deg(20) : seat < rotorMm
+    ? Math.asin(config.rotor.magnet_width_mm / (2 * magnetOuterMm)) : 0;
   const tooth = firstRegionAngles(geometry, (t) => t.includes('tooth'));
   const magnet = firstRegionAngles(geometry, (t) => t.startsWith('magnet_'));
   const statorWidths = deriveStatorSectionWidths(config, geometry);
@@ -378,11 +433,13 @@ export function buildDimensionAnnotations(
       dash: [1, 2],
       // Radially between the magnet face and the bore. About a millimetre, so it
       // is a couple of pixels until zoomed — the highlight is what finds it.
-      shapes: [radialSpan(magnetOuterMm, boreMm, deg(20))],
+      shapes: [radialSpan(magnetOuterMm, boreMm, gapAngle)],
     },
   ];
 
-  if (isSpm && magnet) {
+  if (isSpm && magnet && seat !== null) {
+    addSurfaceDimensions(annotations, config, seat);
+  } else if (isSpm && magnet) {
     annotations.push({
       id: 'magnet-thickness',
       label: 'Magnet t',
@@ -413,24 +470,26 @@ export function buildDimensionAnnotations(
     annotations.push({
       id: 'bore-tooth-width',
       label: 'Bore tooth',
-      value: mm(statorWidths.boreToothWidthMm),
+      value: mm(statorWidths.boreToothWidthMm, config.stator.slot_shape === 'constant_width_tooth' ? 2 : 1),
       dash: [4, 3],
-      shapes: [toothWidthArc(boreMm, tooth.centreRad, statorWidths.boreToothWidthMm)],
-      note: 'controlled by Bore Tooth Width',
+      shapes: [toothSpan(config, boreMm, tooth.centreRad, statorWidths.boreToothWidthMm)],
+      note: config.stator.slot_shape === 'constant_width_tooth' ? 'width at the tooth tip' : 'controlled by Bore Tooth Width',
     });
     annotations.push({
       id: 'tooth-width-at-yoke',
       label: 'Yoke tooth',
       value: mm(statorWidths.toothWidthAtYokeMm, 2),
       dash: [7, 3],
-      shapes: [toothWidthArc(yokeRadiusMm, tooth.centreRad, statorWidths.toothWidthAtYokeMm)],
-      note: 'controlled by Yoke Tooth Width',
+      shapes: [toothSpan(config, Number(geometry?.metadata.slot_tangent_radius_mm ?? yokeRadiusMm), tooth.centreRad, statorWidths.toothWidthAtYokeMm)],
+      note: config.stator.slot_width_mm != null ? 'derived from the slot walls' : config.stator.slot_shape === 'constant_width_tooth' ? 'constant tooth body width' : 'controlled by Yoke Tooth Width',
     });
     annotations.push(...slotOpeningAnnotations(config, boreMm, slotCentreRad, {
       label: 'Bore opening',
       note: 'calculated from bore pitch minus the bore tooth width',
     }));
-    annotations.push({
+    if (config.stator.slot_shape && config.stator.slot_shape !== 'parallel_tooth') {
+      annotations.push(...slotProfileDimension(config, geometry, slotCentreRad, yokeRadiusMm));
+    } else annotations.push({
       id: 'slot-width-at-yoke',
       label: 'Slot at yoke',
       value: mm(statorWidths.slotWidthAtYokeMm),
@@ -463,6 +522,19 @@ export function buildDimensionAnnotations(
   });
 
   return addShoeDimensions(annotations, config, geometry);
+}
+
+/** Measure flat-backed blocks across the seat and along the pole axis. */
+function addSurfaceDimensions(annotations: DimensionAnnotation[], config: MotorConfig, seat: number) {
+  const { magnet_width_mm: width, magnet_thickness_mm: thickness } = config.rotor;
+  const face = seat + (config.rotor_layout === 'outer' ? -thickness : thickness);
+  annotations.push({
+    id: 'magnet-thickness', label: 'Magnet t', value: `${thickness.toFixed(1)} mm`, dash: [3, 2],
+    shapes: [radialSpan(seat, face, 0)],
+  }, {
+    id: 'magnet-width', label: 'Magnet w', value: `${width.toFixed(1)} mm`, dash: [6, 3],
+    shapes: [{ kind: 'segment', from: [seat, -width / 2], to: [seat, width / 2] }],
+  });
 }
 
 /** Measure the actual rectangular slab, along and normal to its long axis. */
@@ -588,7 +660,7 @@ function buildOuterRotorDimensionAnnotations(
       label: 'Airgap',
       value: mm(airgapMm, 2),
       dash: [1, 2],
-      shapes: [radialSpan(gapFaceMm, magnetFaceMm, deg(20))],
+      shapes: [radialSpan(gapFaceMm, magnetFaceMm, typeof metadata.magnet_back_radius_mm === 'number' ? 0 : deg(20))],
     },
   ];
   // The rotor's inner face, where the magnets sit; it must clear the stator OD.
@@ -602,7 +674,9 @@ function buildOuterRotorDimensionAnnotations(
     });
   }
 
-  if (magnet && magnetSeatMm > 0) {
+  if (magnet && typeof metadata.magnet_back_radius_mm === 'number') {
+    addSurfaceDimensions(annotations, config, metadata.magnet_back_radius_mm);
+  } else if (magnet && magnetSeatMm > 0) {
     annotations.push({
       id: 'magnet-thickness',
       label: 'Magnet t',
@@ -633,7 +707,7 @@ function buildOuterRotorDimensionAnnotations(
       label: 'Gap tooth',
       value: mm(statorWidths.boreToothWidthMm, 2),
       dash: [4, 3],
-      shapes: [toothWidthArc(gapFaceMm, tooth.centreRad, statorWidths.boreToothWidthMm)],
+      shapes: [toothSpan(config, gapFaceMm, tooth.centreRad, statorWidths.boreToothWidthMm)],
       note: 'the tooth tip at the air gap',
     });
     annotations.push({
@@ -641,9 +715,10 @@ function buildOuterRotorDimensionAnnotations(
       label: 'Yoke tooth',
       value: mm(statorWidths.toothWidthAtYokeMm, 2),
       dash: [7, 3],
-      shapes: [toothWidthArc(yokeRadiusMm, tooth.centreRad, statorWidths.toothWidthAtYokeMm)],
+      shapes: [toothSpan(config, Number(geometry?.metadata.slot_tangent_radius_mm ?? yokeRadiusMm), tooth.centreRad, statorWidths.toothWidthAtYokeMm)],
       note: 'the tooth body where it meets the yoke',
     });
+    annotations.push(...slotProfileDimension(config, geometry, slotCentreRad, yokeRadiusMm));
     annotations.push(...slotOpeningAnnotations(config, gapFaceMm, slotCentreRad, {
       label: 'Slot opening',
       note: 'the gap between tooth tips at the air gap',

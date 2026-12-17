@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "d151f67dedba6571c02d5a4856497abe5f90f300",
+  "source_commit": "cb544657e48d085225b4a7e675ebd4ff0e4a108b",
   "history_transferred": false,
   "files": [
     {
@@ -45,8 +45,8 @@
     },
     {
       "path": "CITATION.cff",
-      "bytes": 581,
-      "sha256": "6505bd973a7f0b3a7699867cd88f5943019bfaa627606d2fd841a32cb638aaf8"
+      "bytes": 580,
+      "sha256": "dcd49ea865a888e4618030f61c3db8d9fb607dd7bd55fbaebf77f4368ded819f"
     },
     {
       "path": "LICENSE",
@@ -60,18 +60,18 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 10160,
-      "sha256": "2d555d9ce39b66eb4632344d6167478856a25712375b39b4c3d0577c38eebccc"
+      "bytes": 10156,
+      "sha256": "66120c649db6af125448656e211b2590b00296180140137df29cd921655efcec"
     },
     {
       "path": "README.md",
-      "bytes": 10519,
-      "sha256": "06dd3bd404fce1bf70f98774fc230a92f49bf5731e0c6b45434d28d68c87d9f3"
+      "bytes": 10518,
+      "sha256": "e52cc46c541f0c9e742c5fb7f361eaf390235f4ecfc2eb75b56454659ecd28c4"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 51705,
-      "sha256": "0a84c21da315fb42f2ce0dfdd5905bdb63f3e1be06e059d42b4309d316a33035"
+      "bytes": 56608,
+      "sha256": "b0fa058e58634bb8e360ad4b01da1380ce251b85c61053426e83d51c9f5bb3f7"
     },
     {
       "path": "SECURITY.md",
@@ -95,8 +95,8 @@
     },
     {
       "path": "backend/__init__.py",
-      "bytes": 54,
-      "sha256": "0703aff3ac8ce4bca32e83997b436f2fb76665fd5491657b997195c4282aa192"
+      "bytes": 53,
+      "sha256": "ac7dadc1d6db753814a666a5efd9ab92cac35c99a3e035a38a5e1ae19c038358"
     },
     {
       "path": "backend/airgap_sampling.py",
@@ -160,8 +160,8 @@
     },
     {
       "path": "backend/benchmark_suite/physics.py",
-      "bytes": 5066,
-      "sha256": "1ccb4f2663c0f5f90e5a80dfdbff9a0939666c278413949a6f365ae08c63369f"
+      "bytes": 5172,
+      "sha256": "af04ac5c645d67bcad4a2ceac83810a092bfef12a50ca5d93408d40db1988483"
     },
     {
       "path": "backend/benchmark_suite/record.py",
@@ -220,8 +220,8 @@
     },
     {
       "path": "backend/elmer/adapter.py",
-      "bytes": 42371,
-      "sha256": "d5e64956fb0ccace905f4ff2bee2e0c792dee678f09ff7464689f5c53842394b"
+      "bytes": 42662,
+      "sha256": "563a098b91c8ab312de928eb7440e21f52e6d2a096216b2f93c1f42eaf9ef4a7"
     },
     {
       "path": "backend/elmer/capabilities.py",
@@ -295,13 +295,13 @@
     },
     {
       "path": "backend/geometry.py",
-      "bytes": 64404,
-      "sha256": "15fb5f163d83c2f79bce24ae1ea8b7b65fcdd306ba3f2164502f20bbc500d71d"
+      "bytes": 64826,
+      "sha256": "6977d0060a90190a6ec132c647d10d47ba1ff1597b8ad1af1a52d979ee2a45c5"
     },
     {
       "path": "backend/geometry_drawer.py",
-      "bytes": 55926,
-      "sha256": "b6ca5041899c9d48fc49cd73189b7dd89cf4b4f599e69130702bd6a3318a903e"
+      "bytes": 58250,
+      "sha256": "6a18c1c56f8772c10d4da454c5e43920a6ed0e4080429bf23503a1c84e2d309a"
     },
     {
       "path": "backend/geometry_ir.py",
@@ -320,8 +320,8 @@
     },
     {
       "path": "backend/gmsh_solver.py",
-      "bytes": 101544,
-      "sha256": "f53059261141936cf7bada4ff418e89f9d7c438b6c6d46f2d5b342d920b1c794"
+      "bytes": 110331,
+      "sha256": "c0e576314a87262d1fc9499afe7f2f93377f14aac65f8a5912beb88e405cad5a"
     },
     {
       "path": "backend/halbach/__init__.py",
@@ -430,8 +430,8 @@
     },
     {
       "path": "backend/magneto2d_adapter/__init__.py",
-      "bytes": 79415,
-      "sha256": "51531ae50da4a9c42d23f5965be3005f7f4612f6000e322e91c4b04f5adfccd3"
+      "bytes": 79750,
+      "sha256": "4aaf8197e4928222aa38ab17caae19870b87bf0c414f58a18d6313f79ecb41bc"
     },
     {
       "path": "backend/magneto2d_adapter/_state.py",
@@ -470,8 +470,8 @@
     },
     {
       "path": "backend/models/config.py",
-      "bytes": 37273,
-      "sha256": "1ffcaef603dbcb2de80974ea9f4347ceabc85ee00d5e6ed5fbb8cc05d0e27ecc"
+      "bytes": 45375,
+      "sha256": "4868536e342baf72773194fba3fd7a1cec5da87fc8feee8637ebf2cb5bb1fc20"
     },
     {
       "path": "backend/models/errors.py",
@@ -500,8 +500,8 @@
     },
     {
       "path": "backend/models/result.py",
-      "bytes": 9892,
-      "sha256": "271fc78da593f690324fc5c786b7b66a1bf0b8fb04bd07e7cce384b92e395ebb"
+      "bytes": 9953,
+      "sha256": "1afaebbfa3d42d9f75cc8952a248e7617af6d386d458ffa173bd40f54cf74491"
     },
     {
       "path": "backend/models/waveforms.py",
@@ -520,18 +520,18 @@
     },
     {
       "path": "backend/preview.py",
-      "bytes": 41738,
-      "sha256": "0b18942e7797b9861f2f86a62480524f8f37c80a8c21583ebff9ad5f9a0f4f03"
+      "bytes": 43331,
+      "sha256": "c358aba3a6cb10157453b7a7f3496ecea094a49b75be6644a48f3cc9f03639c2"
     },
     {
       "path": "backend/preview_from_ir.py",
-      "bytes": 11203,
-      "sha256": "dcad2fb353bea0b38efec10ca7e59459d83f9830e50b931d10594963ce1dcad2"
+      "bytes": 11329,
+      "sha256": "8228181019b98d2f5e4c4bc3cb65b69c3d2f00e613cdf4777630dbb74c92a613"
     },
     {
       "path": "backend/public_field_playback.py",
-      "bytes": 50311,
-      "sha256": "9db4c30c0baf2c31236946575ec05db91d230e25c005a8ad14b04f5cf0cb9393"
+      "bytes": 53007,
+      "sha256": "29d4488a44a82aac12faaef14ef5e81b13db0da50b55fd679071bdfe31e46281"
     },
     {
       "path": "backend/public_field_playback_contract.py",
@@ -540,8 +540,8 @@
     },
     {
       "path": "backend/public_main.py",
-      "bytes": 17407,
-      "sha256": "68dfdb28d4b2b6818b3cfafcbf9b668b3fb877395c23d2b1226d63f5f7f1f78a"
+      "bytes": 17855,
+      "sha256": "742e616b5f26e9062de0c3a131b399a46b18afeb6651c3e14261c0a300653136"
     },
     {
       "path": "backend/public_material_catalog.py",
@@ -550,13 +550,13 @@
     },
     {
       "path": "backend/public_policy.py",
-      "bytes": 15275,
-      "sha256": "a23f9ef1d673f5404f9a703441f4895187c5cd81ceaa9a85504b4343f086ec6b"
+      "bytes": 15675,
+      "sha256": "fd12f93655cda80b5ee2aaf60a68248969e5df391b6d5214959b6520a7cf50a3"
     },
     {
       "path": "backend/public_report.py",
-      "bytes": 111051,
-      "sha256": "7856972de2cbd21556f286f7eb5f5b41c6432fc9e63e1f535d97b25c1e040b5b"
+      "bytes": 112050,
+      "sha256": "9fc014b184d7197d4a4e47da834aa5bd2cad2675fb32da8c8f135f9e6cf4c5d8"
     },
     {
       "path": "backend/public_routes/__init__.py",
@@ -585,8 +585,8 @@
     },
     {
       "path": "backend/public_routes/solve.py",
-      "bytes": 63281,
-      "sha256": "b8a34cfaa869a0d75b46af74181b97ff2c26a9b3c504dad6dff662ba615ba00f"
+      "bytes": 63424,
+      "sha256": "b1389586632eb9b2f2b7bba42c1b9ce0ddeae28d5ece3b32e17f80a1060880da"
     },
     {
       "path": "backend/public_routes/tutorials.py",
@@ -605,8 +605,8 @@
     },
     {
       "path": "backend/qualification.py",
-      "bytes": 12902,
-      "sha256": "0337382c580a58d77b369d96be76ed2f1b3d70ea1945ae11d6908a56ae95b4af"
+      "bytes": 13311,
+      "sha256": "2e50db575bf8177ededc4cb52e9f14b9cf12d8bfb36cff8585013cbda1b544f9"
     },
     {
       "path": "backend/reference_models/__init__.py",
@@ -630,13 +630,13 @@
     },
     {
       "path": "backend/resources.py",
-      "bytes": 12332,
-      "sha256": "65f9959eb9c45b72eb9405765dfb52714fa8a3080df172115e23be911dc05c46"
+      "bytes": 12449,
+      "sha256": "a1ff6bea1255a3eef6d9ba815f912603cccb5c708f22f0d83b1b4e9b7f66db39"
     },
     {
       "path": "backend/solve_estimate.py",
-      "bytes": 12224,
-      "sha256": "f4a50d0ad9a447ad9009920ac0f65bdec285d7c193e29f71e538051917be2147"
+      "bytes": 12230,
+      "sha256": "3a1d8093886cc78be5805c1574f7426599768016044379998a36f85cca312abf"
     },
     {
       "path": "backend/solve_workspace.py",
@@ -645,8 +645,8 @@
     },
     {
       "path": "backend/solver/__init__.py",
-      "bytes": 183317,
-      "sha256": "2bc1a6827bf1e23fbec590e1ff5e8c47b3471386dc1d04468ff4a0054aa00579"
+      "bytes": 185123,
+      "sha256": "95cb546bb1323c19922e9b7783307fb9a9f2b5f539880da12acc2640e9676839"
     },
     {
       "path": "backend/solver/_helpers.py",
@@ -690,8 +690,8 @@
     },
     {
       "path": "backend/topology_provenance.py",
-      "bytes": 9681,
-      "sha256": "769e8e6019cacf5fed7d01a0c527462dc7f832cd278cc028437c7445b00a0966"
+      "bytes": 13201,
+      "sha256": "e5366c410129f6f2c6a70a41f28aaed57ab06e65034319d2bc29e9d3613f35cc"
     },
     {
       "path": "backend/torque_metrics.py",
@@ -705,8 +705,8 @@
     },
     {
       "path": "backend/winding_resistance.py",
-      "bytes": 11676,
-      "sha256": "8d999cb72a3cb8caaf67b0a5c52188c49c12c52f7580e617836da4c219445440"
+      "bytes": 11682,
+      "sha256": "76fa16b5621c134477835e22271885dd0a54fc5163d6e36b3f0362826fa6edff"
     },
     {
       "path": "backend/winding_utils.py",
@@ -5960,8 +5960,8 @@
     },
     {
       "path": "docs/GETTING_STARTED.md",
-      "bytes": 18363,
-      "sha256": "af6edac4c536e6d44f77edc0327d11a41ec2c081b4508bdbbf49b50f8b8ea7ae"
+      "bytes": 18362,
+      "sha256": "7a4757592d485891f72373445b48804b8498c3c5e5964970ebddb19a5057e918"
     },
     {
       "path": "docs/HALBACH_ARRAY.md",
@@ -6415,13 +6415,13 @@
     },
     {
       "path": "frontend/package-lock.json",
-      "bytes": 64761,
-      "sha256": "fb1597823760317b62a097f405f6d57a7521ee0fdb53c11f5c9850634c8a281a"
+      "bytes": 64759,
+      "sha256": "409d0594600c554a8a6c686fac299698e62337d19a10406454c49cec79090a31"
     },
     {
       "path": "frontend/package.json",
-      "bytes": 5985,
-      "sha256": "b77bce790bf537b64d0b29c2d3785390743e0915c8b35bb94e1c48ab0ea2d63a"
+      "bytes": 6023,
+      "sha256": "84f12f39a56a20090180a48037e3d5daee7ca66fcb7cdc3c2392400759144831"
     },
     {
       "path": "frontend/playwright.public.config.ts",
@@ -6480,8 +6480,8 @@
     },
     {
       "path": "frontend/scripts/test-design-file-defaults.mjs",
-      "bytes": 11012,
-      "sha256": "fe3cf994ac5aa9cf547ebace75877fc9ede999b3dc0476a533e96670f1fe938b"
+      "bytes": 16281,
+      "sha256": "4930c4a9abf626af54d1ea0122de69c9278c9dbc716b7d3a2c822183e9edc647"
     },
     {
       "path": "frontend/scripts/test-dq-view.mjs",
@@ -6570,8 +6570,8 @@
     },
     {
       "path": "frontend/scripts/test-public-airgap-ux.mjs",
-      "bytes": 3254,
-      "sha256": "04c7ef3d37fb92e00032e21185d8b7f517f3ff14c63748309c73b73081bde553"
+      "bytes": 4197,
+      "sha256": "0029da9a8d60569b89745d92ff0b680eb755a3817dc8888b158732b72caf4484"
     },
     {
       "path": "frontend/scripts/test-public-backend-monitor.mjs",
@@ -6590,8 +6590,8 @@
     },
     {
       "path": "frontend/scripts/test-public-ui-contract.mjs",
-      "bytes": 190869,
-      "sha256": "4183a01365bc5f47be03085d6b9591f41b07a9a375095f560e449a4b284dc3fc"
+      "bytes": 203873,
+      "sha256": "ad6364088990812d7f287063dee0ab6475327f639be6fc7fc8110ae530f38a43"
     },
     {
       "path": "frontend/scripts/test-result-summary.mjs",
@@ -6610,8 +6610,8 @@
     },
     {
       "path": "frontend/scripts/test-viewport-transform.mjs",
-      "bytes": 4293,
-      "sha256": "5288c4a00ef4731994688d80c8c48f7779728c90d1af25b9ce5d56f9df70a573"
+      "bytes": 4921,
+      "sha256": "5576993c1a42b1ea60632ea883b65748bbb0f57921ff1d3d37c40bd8f0d30f5d"
     },
     {
       "path": "frontend/scripts/test-winding-resistance.mjs",
@@ -6620,13 +6620,13 @@
     },
     {
       "path": "frontend/scripts/test-winding-ring.mjs",
-      "bytes": 7556,
-      "sha256": "939e1eb9eed1cbb8d1ac8ea6f6f947f9e99d1e0432c7f6f18bf534fb2bf3de4a"
+      "bytes": 10852,
+      "sha256": "9954c6ff5f5eea2b4c0b47dc2bf10c280ba5e5272925fa092bddf9e43692e078"
     },
     {
       "path": "frontend/scripts/test-winding-wiring.mjs",
-      "bytes": 12851,
-      "sha256": "e6e6dad3a1329ffc4ac135318a15acb36d711f378a407698c584f04d273dc143"
+      "bytes": 23717,
+      "sha256": "2ab391f5d02c914c4da88a2cf2839490b93855ecd3136fb23d07f679799c3126"
     },
     {
       "path": "frontend/src/api/projectSchema.ts",
@@ -6935,13 +6935,13 @@
     },
     {
       "path": "frontend/src/components/tutorials/lesson-three-bemf.css",
-      "bytes": 47380,
-      "sha256": "55c9a80e04bf77a9f2747d8cf2620b7e983f7a799fb0e12500a3c8c10f3638f0"
+      "bytes": 47378,
+      "sha256": "28bf2279e9d650a5fb0c5823ea926e980b451354ac04b189a05831884d421b1d"
     },
     {
       "path": "frontend/src/components/tutorials/lesson-two.css",
-      "bytes": 41788,
-      "sha256": "c36ab87140cf82c3619c8f55f8bb77679ef87bba3af22b873eaa6d5db1cea21e"
+      "bytes": 41786,
+      "sha256": "e4dd0df3267b02f8753c400d196debc243fec3c0967e9e402936763a2950e948"
     },
     {
       "path": "frontend/src/components/tutorials/lessonOneOpenAirField.ts",
@@ -7015,8 +7015,8 @@
     },
     {
       "path": "frontend/src/public/App.tsx",
-      "bytes": 87299,
-      "sha256": "72b41d38e05715ea6e16f46afcd1d18883e7419bbeb8d74c28349669e79d9240"
+      "bytes": 91520,
+      "sha256": "383146fa926dedf6cf75604e7d40b1f0d4faa2b61c853894369c7eb1fd54c055"
     },
     {
       "path": "frontend/src/public/BldcTorqueCurrentChart.tsx",
@@ -7030,8 +7030,8 @@
     },
     {
       "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "bytes": 316821,
-      "sha256": "0596bc5ab4fcab2b762f47150b07366ea0b09696ec3afacb3214e6937ef44fa2"
+      "bytes": 332956,
+      "sha256": "e5e5faea2e2a27ff1b24ba95612e8031753e4e14d87a48f066bbb897e8445394"
     },
     {
       "path": "frontend/src/public/CustomSteelImport.tsx",
@@ -7045,8 +7045,8 @@
     },
     {
       "path": "frontend/src/public/FieldResultPlot.tsx",
-      "bytes": 95498,
-      "sha256": "9da09bbb6d16438395f939df450b115d02f91f63124fcc7cf7b7f61c129b6b72"
+      "bytes": 95399,
+      "sha256": "3b67c9b1278a6d6617fefdb0a3aa7fd2eacbbc173f910fda282b7ad81684d501"
     },
     {
       "path": "frontend/src/public/GuidedSetup.tsx",
@@ -7100,8 +7100,8 @@
     },
     {
       "path": "frontend/src/public/PublicMotor3D.tsx",
-      "bytes": 130042,
-      "sha256": "a43b28380b8cd2fad3912fa5ab50d935e28699f67494b560c799968a153eb771"
+      "bytes": 132807,
+      "sha256": "00ada2e703caee7947644506f4257c2f7441a3a381805964f12bb3009c2d3879"
     },
     {
       "path": "frontend/src/public/PublicRunComparison.tsx",
@@ -7130,8 +7130,8 @@
     },
     {
       "path": "frontend/src/public/SolvedFieldViewer.tsx",
-      "bytes": 71746,
-      "sha256": "26120de699f65e92c717d195a5a1c7a2d94975b3f94a674336d69af2abbbc542"
+      "bytes": 72790,
+      "sha256": "4dba06444b67dd8db1c6c1be92ddfd8b13c93bf327e0d23a71d471f76c5866e7"
     },
     {
       "path": "frontend/src/public/ViewportNavigation.tsx",
@@ -7150,8 +7150,8 @@
     },
     {
       "path": "frontend/src/public/WindingLayoutView.tsx",
-      "bytes": 21969,
-      "sha256": "5151a2692c7523b01441270a00d93e6b6b8a991e7907828762cc1f7511126497"
+      "bytes": 42791,
+      "sha256": "c32a208324e7700247fbbed02c367a6e65483c82749389b9fb61be4b056c0f32"
     },
     {
       "path": "frontend/src/public/api.ts",
@@ -7190,8 +7190,8 @@
     },
     {
       "path": "frontend/src/public/coil3d.ts",
-      "bytes": 30016,
-      "sha256": "6ca645c6791a312a77842741d537748294d961476e413fc516f53d2b3b880bb2"
+      "bytes": 32257,
+      "sha256": "1e745363d5393238e9602fb58c6bab306d5d0eaf76aa62a363b3f1cbb5806d84"
     },
     {
       "path": "frontend/src/public/customSteel.css",
@@ -7205,13 +7205,13 @@
     },
     {
       "path": "frontend/src/public/designErrors.ts",
-      "bytes": 9256,
-      "sha256": "01e848742b50e12a8076f7a608ff0b54a93fb046314e284cfa1394f00d8b5099"
+      "bytes": 9907,
+      "sha256": "a7793eac9501bf0e993a8d7c2e0de2f3c8b649604902801a33f5c9d26dfec646"
     },
     {
       "path": "frontend/src/public/designFile.ts",
-      "bytes": 18234,
-      "sha256": "2df9fb3ff6ffbd6b90b4a80b18477ef4eaaf9aad6bcada02dcb2f9289cd474c1"
+      "bytes": 21403,
+      "sha256": "0883d986698eaf92669984a79a764ccd5e6867ec1ea76b35c1e0f37991a2829c"
     },
     {
       "path": "frontend/src/public/designViewMemory.ts",
@@ -7220,13 +7220,13 @@
     },
     {
       "path": "frontend/src/public/solveViewMemory.ts",
-      "bytes": 1367,
-      "sha256": "08b81d9c756ddf6bb5960501b39028b0ef35c26f2edaecdff062925f031288c0"
+      "bytes": 1482,
+      "sha256": "11914194c97711d961f190931405611d4bcb21f8283afc0bdc82a908e6aa8002"
     },
     {
       "path": "frontend/src/public/dimensionAnnotations.ts",
-      "bytes": 26198,
-      "sha256": "19f91f847260ba01abfc0d439921f6d9c5910c6faaeca04b5a702cd87a40d532"
+      "bytes": 31846,
+      "sha256": "e14e57a7e385df80b4738ae3086f5109b3f93262531d309757027b9ee447d88f"
     },
     {
       "path": "frontend/src/public/dqView.ts",
@@ -7295,13 +7295,13 @@
     },
     {
       "path": "frontend/src/public/fieldPlaybackContract.ts",
-      "bytes": 4997,
-      "sha256": "ffa809e41307b02a113b8a57d6ff1640facc414e1f889f7bdf84d6e3c0cb9d75"
+      "bytes": 5359,
+      "sha256": "f16bca91ffa6907be17ae9aaeb148d9e289ec94c28de1b5eba3fe2a188fb6f6d"
     },
     {
       "path": "frontend/src/public/fieldPlaybackRasterizer.ts",
-      "bytes": 8446,
-      "sha256": "bf5af5f054b7a6bfa10f476c3c63465ea619c49181f4dc522ba6c22047f9c370"
+      "bytes": 8628,
+      "sha256": "18d2f0f0e13f7da2e70654d7c5e6a17a9d6d5b72de682cb56407d550396bffdb"
     },
     {
       "path": "frontend/src/public/fieldPlaybackTiming.ts",
@@ -7310,8 +7310,8 @@
     },
     {
       "path": "frontend/src/public/fieldPlaybackWorker.ts",
-      "bytes": 10285,
-      "sha256": "c1733a2405cb86bbfd76ddcea2543ee8ee426bb6b3f229ed591f7d8b2219591b"
+      "bytes": 10156,
+      "sha256": "6e362b1616e43c11514c87bcdf5b4758e41550bfb57132f7b4b63b43c60bb465"
     },
     {
       "path": "frontend/src/public/fieldPositionLink.ts",
@@ -7385,8 +7385,8 @@
     },
     {
       "path": "frontend/src/public/halbach/halbach.css",
-      "bytes": 53187,
-      "sha256": "0c09caabab920b959ec54cc87764db0256e3e1449fa502745de490f0164d99e5"
+      "bytes": 53185,
+      "sha256": "c5fe23c69f45d9c12b26a01f8121ebb09905030d802e4c68e7ae7bf8dcc3bb88"
     },
     {
       "path": "frontend/src/public/halbach/poleRendering.ts",
@@ -7420,8 +7420,8 @@
     },
     {
       "path": "frontend/src/public/magnetCoverage.ts",
-      "bytes": 2106,
-      "sha256": "357460ef77a2bf2dae675c000afa7d784fab8a9e4c07ec67c2d9c796f929b02d"
+      "bytes": 2609,
+      "sha256": "1f6f947634839275af226a94b177ed64edda75a882be7232bc04d772ee465f55"
     },
     {
       "path": "frontend/src/public/magnetPoleFaces.ts",
@@ -7435,8 +7435,8 @@
     },
     {
       "path": "frontend/src/public/main.tsx",
-      "bytes": 1081,
-      "sha256": "ab66f71ab837f8da490d10c5df1c3981b11789853f07449d932fdc01df6494ed"
+      "bytes": 1673,
+      "sha256": "99107644692398b968429c08e52e451a3e709ba26473a34f55dfe21cca1898db"
     },
     {
       "path": "frontend/src/public/mapJob.ts",
@@ -7450,8 +7450,8 @@
     },
     {
       "path": "frontend/src/public/model.ts",
-      "bytes": 26377,
-      "sha256": "ea1ff14da518399c66a07ebedd54f1a4fe710857cef75f60b10a056230bfe2a2"
+      "bytes": 27123,
+      "sha256": "1083896ef490ca78f636160126ffce547ab85f1681aafa0ab220a4d67e0f4321"
     },
     {
       "path": "frontend/src/public/motor3DCamera.ts",
@@ -7465,8 +7465,8 @@
     },
     {
       "path": "frontend/src/public/motorAirgap.ts",
-      "bytes": 5278,
-      "sha256": "37d25fed48d9b3f5fb23896e069a1f88dc441e379115f83b17aab5a6157ef27d"
+      "bytes": 6277,
+      "sha256": "34c04e5ad6915ea386a6d8e6f56e2be414985d23fe166a89cd2a31a71bcd05ca"
     },
     {
       "path": "frontend/src/public/motorPalette.ts",
@@ -7535,8 +7535,8 @@
     },
     {
       "path": "frontend/src/public/styles.css",
-      "bytes": 367677,
-      "sha256": "fbb2c0a0361fbc1c77b57f22604263ef7cab43363aa183dd0a66c031c6e3900e"
+      "bytes": 376336,
+      "sha256": "06e5639388a598440e7ee0a9ce4e3fde9a29516a50709ddb865f5e378fd1ce79"
     },
     {
       "path": "frontend/src/public/toothCoils.ts",
@@ -7565,8 +7565,8 @@
     },
     {
       "path": "frontend/src/public/viewportTransform.ts",
-      "bytes": 3813,
-      "sha256": "9a37172567b855ef3b2000fb5f3bae87431ed4405ac43b8d5a9d5d8d6f56d8d9"
+      "bytes": 4298,
+      "sha256": "f54e9cd0c8fdc27ec6770d26c47405db09431cd089ac1bfe19981950e16f0cff"
     },
     {
       "path": "frontend/src/public/windingResistance.ts",
@@ -7575,13 +7575,13 @@
     },
     {
       "path": "frontend/src/public/windingRing.ts",
-      "bytes": 7344,
-      "sha256": "969934496be982437cfbfd9658aa1e406397d839618e1b7714d1af0d5cf30059"
+      "bytes": 9587,
+      "sha256": "f88eb4ad89ded019f920e7e65a3d302b47ef4ad7745211f1fe450c248a8859b0"
     },
     {
       "path": "frontend/src/public/windingWiring.ts",
-      "bytes": 9560,
-      "sha256": "c73b4b3b5e7139b2f52eb0e6dfb46f4ea295465b53166c204d7e7149cb76e84e"
+      "bytes": 20692,
+      "sha256": "de4d11a54b3d689c72c9c8e207db3d640800bf506e8af9a8a4ec634169967e72"
     },
     {
       "path": "frontend/src/styles/templateselector.css",
@@ -7600,8 +7600,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 194641,
-      "sha256": "2f12ac2572f2b5fbf04fffa1d1b72a1df4971a784d67d436f92c648cb56296e4"
+      "bytes": 202073,
+      "sha256": "29e4c125c546387e59207416d44e7253a3d9ad9687881ee98d763291321ad026"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -7620,8 +7620,8 @@
     },
     {
       "path": "pyproject.toml",
-      "bytes": 1914,
-      "sha256": "fb3d4b6203dc92d1beffc6646a14cc3acccaf6f25e557dd1b28007f3795fcc27"
+      "bytes": 1948,
+      "sha256": "ec6ab89715c0b989ef11a741aaf9603d416245b6f3a6f72df2383236d582dc11"
     },
     {
       "path": "references/benchmark_configs/validation_ipm_10p_v_shape_medium.openem",
@@ -7780,8 +7780,8 @@
     },
     {
       "path": "solvers/magneto2d/src/postprocess/torque/env_flags.rs",
-      "bytes": 14501,
-      "sha256": "5f838a51b6deb4e61f9ea34161d3cbde24bc062cfbdd11aab1dd5c4c0843549a"
+      "bytes": 14729,
+      "sha256": "6cc31f1680896849b04f3b9056a68349cc37174c1f13b180835662d8459dce85"
     },
     {
       "path": "solvers/magneto2d/src/postprocess/torque/localization.rs",
@@ -7805,8 +7805,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/context.rs",
-      "bytes": 8575,
-      "sha256": "48e777b8678dec6cc59b63af46bbe5ef320c6bf5aac84a8dddcfb923723dd9f4"
+      "bytes": 9551,
+      "sha256": "e2ee4451f4159b688915da134da1923720b25dde08619918694d0ff01c8bf4c7"
     },
     {
       "path": "solvers/magneto2d/src/solve/mesh_metadata.rs",
@@ -7820,8 +7820,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/mod.rs",
-      "bytes": 157515,
-      "sha256": "82a19ad3107e0976efd5217f8200b275114a6b34ce66f1ac0cfcf2924f9b59be"
+      "bytes": 158313,
+      "sha256": "bf8de55ab88aea6a862f911a0520a8aa37e3b81a74a060599eb180cbaffdd619"
     },
     {
       "path": "solvers/magneto2d/src/solve/model/ipm.rs",
@@ -7860,13 +7860,13 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/tests.rs",
-      "bytes": 106989,
-      "sha256": "e399014af1800210a6e015934bd9b113acec422d579a4a1d143839ef46f945e4"
+      "bytes": 108488,
+      "sha256": "a3a78fbf385631950ddb3d216b9a9c92f05e9c06b318df0c9d4181c546e541f7"
     },
     {
       "path": "solvers/magneto2d/src/solve/types.rs",
-      "bytes": 16532,
-      "sha256": "9317e59676377aa6142d23ad1a0c88651b420c61e25a5b553dadeef230bc0318"
+      "bytes": 16633,
+      "sha256": "fadabe6ebaaea02219c925791e337d582f6144320a0f2fe18a176dcda63db8fc"
     },
     {
       "path": "solvers/magneto2d/src/sources.rs",
@@ -8260,8 +8260,8 @@
     },
     {
       "path": "tests/test_public_field_playback.py",
-      "bytes": 24636,
-      "sha256": "8df7fad2c55ec759865ec1aa5a51afd93eae036b9fe1463c79c71845901b0643"
+      "bytes": 26885,
+      "sha256": "f7297f38a891d8a80fd2e578e028a7e7a6700255007bfa737ca66b209552a2a8"
     },
     {
       "path": "tests/test_public_phase_drive.py",
@@ -8330,8 +8330,8 @@
     },
     {
       "path": "tests/test_reference_recovery.py",
-      "bytes": 15820,
-      "sha256": "21b4189bcfdcea39cc60118e9f9c0abaf6f8c8fa52afd9886aa507c617b39d6a"
+      "bytes": 16750,
+      "sha256": "f651972d415bd4a15ab6416ea655ca3a76a2f000d139196d56b89c1b0d0f3708"
     },
     {
       "path": "tests/test_reference_runner.py",
@@ -8415,8 +8415,8 @@
     },
     {
       "path": "tests/test_windows_playback_pool.py",
-      "bytes": 4729,
-      "sha256": "72a72eb8f34af191d0a17334ac6908c76159062655fc11e9428783f8c33bff65"
+      "bytes": 4989,
+      "sha256": "34e570ee8f3cbc740b73ba71c03e953a653616d96486d1f5d5ca8ccb81d5fdc4"
     },
     {
       "path": "tools/analyze_benchmark_runtime.py",
@@ -8430,8 +8430,8 @@
     },
     {
       "path": "tools/benchmark_suite/external.py",
-      "bytes": 24709,
-      "sha256": "f4bbf7e3f37d5c7b6e9b3fd6c8149b773b257c9b25a9ffa69254715e0a05672b"
+      "bytes": 25426,
+      "sha256": "c77c827b9ef53c4c54c09751114a882583256b64fe726b09db85f850cf82e4af"
     },
     {
       "path": "tools/benchmark_suite/external_contract.py",
@@ -12280,8 +12280,8 @@
     },
     {
       "path": "tests/test_cogging_pipeline.py",
-      "bytes": 10458,
-      "sha256": "295c5381c9de777751697ca30fdf23de29040b8166f511f7dd246e44034c46b2"
+      "bytes": 10965,
+      "sha256": "9d94b3701cd094aab8aa7f69869b662e16df81564bdd2f9c1eb3db356e5bc883"
     },
     {
       "path": "benchmarks/windows-v051-20261105-a4f9f4d/README.md",
@@ -13000,13 +13000,13 @@
     },
     {
       "path": "backend/rotor_layout.py",
-      "bytes": 1031,
-      "sha256": "0f45b1a64358a34cef1ce8ea3db2524716f10491ee85634108ca726fc1672b27"
+      "bytes": 1220,
+      "sha256": "f8a852e97503653f998ecf3c8be3fdffae6e85598a2bdd96904c1be5ad0a8309"
     },
     {
       "path": "backend/run_field_playback.py",
-      "bytes": 11262,
-      "sha256": "eceedd7d4c560c8aa77ee5de2ef68c95fd9d6c8a7b72105cd06a558605f1e8c0"
+      "bytes": 11297,
+      "sha256": "7ae443caf48bd13820de61a445ccebdc9883ec48830abe0b810aecf03dc3c1c2"
     },
     {
       "path": "benchmarks/abcd-v1.8/README.md",
@@ -13080,8 +13080,8 @@
     },
     {
       "path": "frontend/scripts/test-coil-wiring.mjs",
-      "bytes": 4075,
-      "sha256": "580d7349a3406d4f44f8137e2011d8620e75e4a960c1c453fa1adc85c13a1919"
+      "bytes": 5977,
+      "sha256": "045685b1adb398893744e7a49a6be1e7f9ea69863e904490a5d08566cbdd994b"
     },
     {
       "path": "frontend/scripts/test-example-layouts.mjs",
@@ -13165,8 +13165,8 @@
     },
     {
       "path": "tests/test_compact_run_storage.py",
-      "bytes": 31364,
-      "sha256": "7bb78da940d7e0aa3c71fe6b4c30e358d4f94b286b48790773592198aa25dc05"
+      "bytes": 31434,
+      "sha256": "ab40345f75a7d3e36646c55cd6ad4bec6135d4cc1001f74ae50da4b73cabf562"
     },
     {
       "path": "tests/test_lrk_reference.py",
@@ -17605,13 +17605,13 @@
     },
     {
       "path": "backend/client/_solve.py",
-      "bytes": 37896,
-      "sha256": "b85824fda2d885adc0ec7bf32b902bb0746a199fc8d9ae43d860ff687af4d485"
+      "bytes": 37910,
+      "sha256": "6bf8730bf01fe3ead29cba84e4ac8ea6574866079df8fbc6d73b12d7a5ef4381"
     },
     {
       "path": "backend/input_advisories.py",
-      "bytes": 4571,
-      "sha256": "20e02986ef7500a2ba695d2afc277d9a0e1adde66b859243f7e481774eaac4ca"
+      "bytes": 4873,
+      "sha256": "039d91f13798b4e008cf04f5d0b18ad59674ae06c788e3dffd38706bfc0a00af"
     },
     {
       "path": "backend/rotor_construction_preview.py",
@@ -17670,8 +17670,8 @@
     },
     {
       "path": "frontend/scripts/test-ring-shape.mjs",
-      "bytes": 1145,
-      "sha256": "9ea0ed195817e85412c774b65165c2106b5dc4b4974b1e8e86e3f36d6cc42a9c"
+      "bytes": 4281,
+      "sha256": "f2e894902f7b6aaf4ce02109e57ceaa4f26ad8ca6a442f3ea58b6a41f8c98b8c"
     },
     {
       "path": "frontend/scripts/test-solve-time.mjs",
@@ -17720,13 +17720,13 @@
     },
     {
       "path": "frontend/src/public/progressiveDesign.ts",
-      "bytes": 24804,
-      "sha256": "b759be123634ea266b8c866c1e1ad1aaa3e2fb7c6b38a70ef7bdc777ec4b299e"
+      "bytes": 24845,
+      "sha256": "3324ac7249e567a7d34a751b52c20ca52542e361673bef7095d5da6f9a8752c7"
     },
     {
       "path": "frontend/src/public/ringShape.ts",
-      "bytes": 451,
-      "sha256": "99cdd58592fa6863de50e1bdff8912dd1341900f2f471f8c15000ae362812a4c"
+      "bytes": 3778,
+      "sha256": "2e12fba13c81d0bf7f080a03ff82d1cf47ad3397d361d7a9966ad7a78e42f59d"
     },
     {
       "path": "frontend/src/public/savedRunPlayback.ts",
@@ -17780,8 +17780,8 @@
     },
     {
       "path": "frontend/tests/progressive-design.spec.ts",
-      "bytes": 97165,
-      "sha256": "3152a16aee58d2e788a91091ad74d293f6c5fea23ac7bc05d3df50b6d702338c"
+      "bytes": 100828,
+      "sha256": "41b657cbdd81046a14ed5bbb95f19a3e7dff70b1e54b3d76d42254f50b10443e"
     },
     {
       "path": "frontend/tests/viewport-harness.tsx",
@@ -17825,8 +17825,8 @@
     },
     {
       "path": "tests/test_v_shape_corner_mesh.py",
-      "bytes": 3317,
-      "sha256": "ea3ab8930070fe962da9df87dba140d0411d9e88834c77d5a4bf4874e28b51d9"
+      "bytes": 3368,
+      "sha256": "e2a063e8d36faa0c7fb6fd7c01037a1b557423582a21c6b9afb5451256cb7a5d"
     },
     {
       "path": "tests/test_vshape_mesh_study.py",
@@ -18765,8 +18765,8 @@
     },
     {
       "path": "frontend/src/public/solveProfiles.ts",
-      "bytes": 20076,
-      "sha256": "45a88c101caa8f05f41b66c0d87aa8bd1f70d1c82cbb8d825f44bf0ebd4b5955"
+      "bytes": 20088,
+      "sha256": "757d43c27a6d278b2d8c98132fb5ca57e0adec16dff6c089e74f2e43933de120"
     },
     {
       "path": "frontend/tests/solve-profiles.spec.ts",
@@ -18785,8 +18785,8 @@
     },
     {
       "path": "frontend/src/public/runInputChanges.ts",
-      "bytes": 11401,
-      "sha256": "74726493d8f086d59b4701cc29492a7024b4c1b73cd98669734fb84e4558b372"
+      "bytes": 11441,
+      "sha256": "59b94c2629dfd879aa2180683ddbb402fb82cd4ef4d2df92138c7e12df695f0e"
     },
     {
       "path": "frontend/src/public/multiRunComparison.ts",
@@ -18855,8 +18855,8 @@
     },
     {
       "path": "backend/client/_setups.py",
-      "bytes": 32196,
-      "sha256": "101595b7a04b0733e74e7e951ced387e5506e63a81e5dd19bf4e24ed1479cd13"
+      "bytes": 32207,
+      "sha256": "ea40cf25faa02acc397030ec1877c9ec4deb57966c3e7072f371582e59a387da"
     },
     {
       "path": "backend/client/reference_setups.json",
@@ -18885,8 +18885,8 @@
     },
     {
       "path": "tests/fixtures/run_setup_parity.json",
-      "bytes": 239988,
-      "sha256": "0e2d1c3a4ecb3722e80155a6c0b9583d7f9257b508d00a28fccc4a4580e0db4e"
+      "bytes": 239981,
+      "sha256": "0e9cd54a06c83b112ded45c798e6e9761de0f9bb6932d0d45bf9091d6c57f244"
     },
     {
       "path": "tests/test_cli.py",
@@ -19795,13 +19795,13 @@
     },
     {
       "path": "backend/rotor_loss_solver.py",
-      "bytes": 12788,
-      "sha256": "90e2aa2371f82c3d8afa9cd352690bbf9556cf140aa3bce195fbe00b3cdb4c92"
+      "bytes": 13165,
+      "sha256": "7aa9a1add9327a162d537f1761970677ca921d8c96ebb83e089982928cd5932a"
     },
     {
       "path": "backend/rotor_motion_mesh.py",
-      "bytes": 14739,
-      "sha256": "cab51e264d1297727ddafb98c27926b6282b250066b27c42db8c374c5770e499"
+      "bytes": 21047,
+      "sha256": "6f1fd5a763fcba7a3b8fe65930bcd3cd7aa71115b3f792f98c454b06a69f7479"
     },
     {
       "path": "backend/sector_geometry.py",
@@ -20200,8 +20200,8 @@
     },
     {
       "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
-      "bytes": 16493,
-      "sha256": "766fe074afec24a47ff2d57e8c446380b67e820e72cb8998cef0bb60b55b050c"
+      "bytes": 26650,
+      "sha256": "258ea9086467cb8467423108a5472a9cd33b2e665a73bdb0b51245f87b6719e7"
     },
     {
       "path": "docs/ROTOR_IRON_LOSS.md",
@@ -20520,8 +20520,8 @@
     },
     {
       "path": "backend/thermal_network.py",
-      "bytes": 31662,
-      "sha256": "04d6791e95bf138a5f5e8bb955b0c18c32d89abb739c0d0709b49e1ca21b667d"
+      "bytes": 31949,
+      "sha256": "44943855b521f087eab6e6113c3383aedb3394ced707323862e231e51b0d28b1"
     },
     {
       "path": "backend/thermal_rating.py",
@@ -21115,8 +21115,8 @@
     },
     {
       "path": "tests/test_private_evidence.py",
-      "bytes": 8918,
-      "sha256": "51a751436e6ca7b1640275c4a8f70dd33dcf41ed33d4882f97deb8c8f8ff5f8d"
+      "bytes": 11316,
+      "sha256": "0ed72697f6d29de1f0f5d6709566450b3e8446d9ca333db92b8906756823f8e6"
     },
     {
       "path": "tests/test_public_tree.py",
@@ -21125,8 +21125,8 @@
     },
     {
       "path": "tools/release/private_evidence.py",
-      "bytes": 7105,
-      "sha256": "f84993b61047739b0e39ede8e203d3240d4cc4c93fa6f6dd45c581267132cb25"
+      "bytes": 7691,
+      "sha256": "7b9465d677bf15bb58c8820be28bb74201c2595aa76d1e3e6422c1cd09f28090"
     },
     {
       "path": "tools/release/public_tree.py",
@@ -21915,13 +21915,13 @@
     },
     {
       "path": "backend/geometry_ir_builders.py",
-      "bytes": 70412,
-      "sha256": "b50298449ce7f58a0d5e98ccb3e6cc0d3896a3dfb252690ce0c8577dd561e198"
+      "bytes": 103404,
+      "sha256": "42983ab95f6c0513598a012919abd66e5f8318c17dbdee88199fa91d167dd809"
     },
     {
       "path": "backend/geometry_ir_motor.py",
-      "bytes": 17346,
-      "sha256": "6b444a632392207357f9b9f25d027658d587bcb7460671d669b07ac5a01da65f"
+      "bytes": 20539,
+      "sha256": "9996e9c843e4703bbf9ba718a97f83156f0078e77768ef91fbf9edd404904b9f"
     },
     {
       "path": "backend/geometry_ir_physics.py",
@@ -21932,6 +21932,206 @@
       "path": "tests/test_geometry_ir_release.py",
       "bytes": 18077,
       "sha256": "b4e8a74048633ed257b4300ae73f05a11f04d7e02d9ac821d04fc69d6de4f8cc"
+    },
+    {
+      "path": "backend/geometry_ir_from_config.py",
+      "bytes": 31061,
+      "sha256": "372ba6b1e8b83939747b05542040e6153fb24b65813613b5487bd51e16dc3f7f"
+    },
+    {
+      "path": "tests/test_shared_geometry.py",
+      "bytes": 10512,
+      "sha256": "35bd880c6fcaa4f2d466b5a6b62d30c7c00eb0511230438acfad28c13626dd6f"
+    },
+    {
+      "path": "tools/compare_shared_geometry.py",
+      "bytes": 14583,
+      "sha256": "2eb947f66cc119c6e173b27d1d33b6c62fa76d912435723303c1a286afe0fa20"
+    },
+    {
+      "path": "backend/geometry_shapes.py",
+      "bytes": 6177,
+      "sha256": "dd47703c201f163bf573b7135f0487082be167f5c46c6f982688df0a2eea6d20"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/README.md",
+      "bytes": 8677,
+      "sha256": "227f0e6da20154e54ddc9d8ee54406ef72f69e6af6dcdf5343bd4ceb69280e32"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/spec.json",
+      "bytes": 525,
+      "sha256": "f29ec65e2cf84f13d510842f2e53f9dc229ec717cae6d2f69967964745ea2819"
+    },
+    {
+      "path": "tests/test_surface_shapes.py",
+      "bytes": 21165,
+      "sha256": "48ecee0c9beacf137301def8646c88abc141931b9bc18cad99ed19805f58c531"
+    },
+    {
+      "path": "tools/shape_benchmark.py",
+      "bytes": 9410,
+      "sha256": "0715e5a4b2fe9645faacb060ec49624a2c5095e1a299f9dd64efc06214b80140"
+    },
+    {
+      "path": "tools/shape_losses.py",
+      "bytes": 6752,
+      "sha256": "661e5833f398013e4eba418a979363ebb868c1bce3cd0204754634a37316cc33"
+    },
+    {
+      "path": "tools/shape_score.py",
+      "bytes": 13527,
+      "sha256": "340e30098a40d13d6434c9abbc0b3627f521d31d496a26d9d4797208a0a6af94"
+    },
+    {
+      "path": "tests/test_sliding_airgap.py",
+      "bytes": 6896,
+      "sha256": "436bde0bbe5b3991321b6ee983ab391082e3b4f5106aa2c159d973b1ed2e6302"
+    },
+    {
+      "path": "frontend/src/public/surfaceExamples/inner-bread_loaf.coilem",
+      "bytes": 2278,
+      "sha256": "abf91e9ce7d37159011f2a67ff8146e31590af3071d2214977e1d3a46bf5701d"
+    },
+    {
+      "path": "frontend/src/public/surfaceExamples/outer-bread_loaf.coilem",
+      "bytes": 2772,
+      "sha256": "d93cf1a79a8b30e02dc5db21cc57062296aba8c3e6dc550e27027261a4796a75"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/I1.coilem",
+      "bytes": 2921,
+      "sha256": "af75f8f01b73d1428b083c030b28371b9edcffdec0e2c17b1f03f0f9e82e82d3"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/I2.coilem",
+      "bytes": 2921,
+      "sha256": "3c45b45cbb138fbe1407c42442d7016bb112c944967b10eb092ffb4e9c31e9c8"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/I3.coilem",
+      "bytes": 2920,
+      "sha256": "8113248ac689e39eb16721a4b0037f4503307e77bc0b857722a1e522ac8a735c"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/I4.coilem",
+      "bytes": 2922,
+      "sha256": "c446b279177a8c6e4ec49342c5f695dc68b701553a8896e5aa8c81f96907db34"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/I5.coilem",
+      "bytes": 2921,
+      "sha256": "09ab308d2f29acb6a603db85b37c398a4032d8a5d74312ca56030ec50222fad0"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/I6.coilem",
+      "bytes": 2922,
+      "sha256": "8a0741261836e5e97574913d8de84dae57ef41cbf208fd04aefdad2d6a71e8ae"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/O1.coilem",
+      "bytes": 3113,
+      "sha256": "8c4e5c3c61ac02319e77972c5b24c1b606750844f24b2b1ad192aed418dbc942"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/O2.coilem",
+      "bytes": 3113,
+      "sha256": "53fa4517f331651702c93c7e35c9abbda0e3802f9cdaee1f99fadb80d4b0fcd6"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/O3.coilem",
+      "bytes": 3111,
+      "sha256": "8ad6dfafba32fcf11bd8ec1d2ec706624dbeed58c3b88e7ad76806f5f8fc54df"
+    },
+    {
+      "path": "benchmarks/shapes-v1.0/bread-loaf/O4.coilem",
+      "bytes": 3113,
+      "sha256": "2c5508c3a2299a5941b5fcce0064d206beb6ce0a304e6d33609a3148a8ec22dd"
+    },
+    {
+      "path": "tools/shape_replay.py",
+      "bytes": 15038,
+      "sha256": "f68dd86db3cac21db4bcfa8cb5955504fd2078bb3c322b1fde1dae2505094156"
+    },
+    {
+      "path": "frontend/src/public/slotShapes.ts",
+      "bytes": 7713,
+      "sha256": "a9e6b07d0c0d047dbb67fc19bfc8b4938c44f6ba43b2aedffd7d3b4d55c16651"
+    },
+    {
+      "path": "tests/test_slot_shapes.py",
+      "bytes": 12533,
+      "sha256": "7a453cef5b36e77279c8bed55d8924158386646272233d1db39f5c55be1a9cbb"
+    },
+    {
+      "path": "backend/triangle_stator.py",
+      "bytes": 12984,
+      "sha256": "b12cf0cddf11a1fa7bb85c106da6f14d8532ceb013282f81f030745cbe4b86df"
+    },
+    {
+      "path": "tests/test_triangle_stator.py",
+      "bytes": 12199,
+      "sha256": "e9a2db8d3f580545ccce3d5462ecf76c561fdeb76cf5c8868c6b9b9cf44ed688"
+    },
+    {
+      "path": "backend/mesh_policy.py",
+      "bytes": 952,
+      "sha256": "e70b2ea85a3ebf3c0258ba285543877810a35f2ac54755c35a6a67f6ff75e997"
+    },
+    {
+      "path": "tests/fixtures/dataset_stator_specs.json",
+      "bytes": 10503,
+      "sha256": "32a1bb342f389bbaee06672869eaee32fa190e5a9b6b3808d25a16290f2d3a4e"
+    },
+    {
+      "path": "tests/fixtures/geometry_reference.json",
+      "bytes": 8508,
+      "sha256": "444b455f534ee90718beb13a83a8be9df662d7381a0fefa0736b9b413f7434f5"
+    },
+    {
+      "path": "tests/test_experimental_shapes_switch.py",
+      "bytes": 1730,
+      "sha256": "4a079b735537bd4b85297c09b3c6837a0985c41c72b31df86d0dc8bc1f295579"
+    },
+    {
+      "path": "tests/test_geometry_reference.py",
+      "bytes": 6631,
+      "sha256": "cafe8fce64150d4e6a88c44f72cc3d8404d0338d448768952fd62f0fe4224df6"
+    },
+    {
+      "path": "tools/refresh_geometry_reference.py",
+      "bytes": 9853,
+      "sha256": "8c1fa03a1bc5a76b347869e41965a43101200fbcfa362d87f7728a6d7c14da83"
+    },
+    {
+      "path": "backend/sample_stamp.py",
+      "bytes": 13750,
+      "sha256": "2b453b0e72b302b2ab67d75f1b21a21b8c0a0aaf2240377d2aff28d7643440b4"
+    },
+    {
+      "path": "tests/test_sample_stamp.py",
+      "bytes": 6596,
+      "sha256": "32b446f70f4ac33a3e51ec9a3fa9cf7f8bd8a9ad8fab04881de95a1582e29ecb"
+    },
+    {
+      "path": "frontend/scripts/test-winding-trace.mjs",
+      "bytes": 16125,
+      "sha256": "26674a6a57b2fee07c861169b58fb90afc5bf83c55b22df332443e1bdd45c186"
+    },
+    {
+      "path": "frontend/src/public/WindingLayoutDock.tsx",
+      "bytes": 8589,
+      "sha256": "b7fcdede48a41158ab09da0e4a6863252b212cb38b0eccd47906017eea9af5ef"
+    },
+    {
+      "path": "frontend/src/public/windingNumbers.ts",
+      "bytes": 2834,
+      "sha256": "ecfc671526ff8056900fa3bd305106dab34f23637e0493b1adda85d8b3a2b0e4"
+    },
+    {
+      "path": "frontend/src/public/windingTrace.ts",
+      "bytes": 9295,
+      "sha256": "f093bfa180a0ef8db705aa9ac4d05d5fbd6cdebdfb52d1cdc652c961ab7c3dc0"
     }
   ],
   "public_patches": [
@@ -53752,6 +53952,2052 @@
       "path": "tools/verify_snapshot.py",
       "source_sha256": "a76d40d3d276e7e4ddff5b25631b8e601412ccfbafc7f83b06390cc2ed660601",
       "reason": "Merge main: stop installing orjson until a fixed release exists."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "b50298449ce7f58a0d5e98ccb3e6cc0d3896a3dfb252690ce0c8577dd561e198",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "55eefa8f352dfcd1967acf0728e2f5c53bb746d7",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "6b444a632392207357f9b9f25d027658d587bcb7460671d669b07ac5a01da65f",
+      "reason": "Off-by-default switch that draws designs with the shared geometry builders"
+    },
+    {
+      "base_commit": "55eefa8f352dfcd1967acf0728e2f5c53bb746d7",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "345ace0284d2e5cd8cb5e294b9be66984abc999158adb6c0511e68ec989743d1",
+      "reason": "Off-by-default switch that draws designs with the shared geometry builders"
+    },
+    {
+      "base_commit": "55eefa8f352dfcd1967acf0728e2f5c53bb746d7",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "b0c35d23885588f09f8dd59cab973228bab16d98cd2bb63a6daeae8f953591ae",
+      "reason": "Off-by-default switch that draws designs with the shared geometry builders"
+    },
+    {
+      "base_commit": "119da0561920d7c5eaca072727d1c4ccf70f38c3",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "f53059261141936cf7bada4ff418e89f9d7c438b6c6d46f2d5b342d920b1c794",
+      "reason": "Mesh a turned rotor with the shared geometry switch on"
+    },
+    {
+      "base_commit": "119da0561920d7c5eaca072727d1c4ccf70f38c3",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "f61586e0f4aa1f6d6d4e7e03b4d20d7de7c312c89c695e31183e216610668627",
+      "reason": "Mesh a turned rotor with the shared geometry switch on"
+    },
+    {
+      "base_commit": "119da0561920d7c5eaca072727d1c4ccf70f38c3",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "6b2d8a7efae4ccafc9e09ee2ff1c90757085a4b038dee0bb74832ce893b6f5a6",
+      "reason": "Mesh a turned rotor with the shared geometry switch on"
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "1ccb4f2663c0f5f90e5a80dfdbff9a0939666c278413949a6f365ae08c63369f",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/elmer/adapter.py",
+      "source_sha256": "d5e64956fb0ccace905f4ff2bee2e0c792dee678f09ff7464689f5c53842394b",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/geometry.py",
+      "source_sha256": "15fb5f163d83c2f79bce24ae1ea8b7b65fcdd306ba3f2164502f20bbc500d71d",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/geometry_drawer.py",
+      "source_sha256": "b6ca5041899c9d48fc49cd73189b7dd89cf4b4f599e69130702bd6a3318a903e",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "c6c6fb33ffdda116252b2926eeccacd139f4bea3ccd3b4df2c9a79dedf1bbbd6",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "51531ae50da4a9c42d23f5965be3005f7f4612f6000e322e91c4b04f5adfccd3",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/models/config.py",
+      "source_sha256": "1ffcaef603dbcb2de80974ea9f4347ceabc85ee00d5e6ed5fbb8cc05d0e27ecc",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/models/result.py",
+      "source_sha256": "271fc78da593f690324fc5c786b7b66a1bf0b8fb04bd07e7cce384b92e395ebb",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/preview.py",
+      "source_sha256": "0b18942e7797b9861f2f86a62480524f8f37c80a8c21583ebff9ad5f9a0f4f03",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/preview_from_ir.py",
+      "source_sha256": "dcad2fb353bea0b38efec10ca7e59459d83f9830e50b931d10594963ce1dcad2",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/public_report.py",
+      "source_sha256": "7856972de2cbd21556f286f7eb5f5b41c6432fc9e63e1f535d97b25c1e040b5b",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/qualification.py",
+      "source_sha256": "0337382c580a58d77b369d96be76ed2f1b3d70ea1945ae11d6908a56ae95b4af",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/resources.py",
+      "source_sha256": "65f9959eb9c45b72eb9405765dfb52714fa8a3080df172115e23be911dc05c46",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "f4a50d0ad9a447ad9009920ac0f65bdec285d7c193e29f71e538051917be2147",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "2bc1a6827bf1e23fbec590e1ff5e8c47b3471386dc1d04468ff4a0054aa00579",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "769e8e6019cacf5fed7d01a0c527462dc7f832cd278cc028437c7445b00a0966",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/winding_resistance.py",
+      "source_sha256": "8d999cb72a3cb8caaf67b0a5c52188c49c12c52f7580e617836da4c219445440",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "solvers/magneto2d/src/solve/context.rs",
+      "source_sha256": "48e777b8678dec6cc59b63af46bbe5ef320c6bf5aac84a8dddcfb923723dd9f4",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "solvers/magneto2d/src/solve/tests.rs",
+      "source_sha256": "e399014af1800210a6e015934bd9b113acec422d579a4a1d143839ef46f945e4",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "solvers/magneto2d/src/solve/types.rs",
+      "source_sha256": "9317e59676377aa6142d23ad1a0c88651b420c61e25a5b553dadeef230bc0318",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/rotor_layout.py",
+      "source_sha256": "0f45b1a64358a34cef1ce8ea3db2524716f10491ee85634108ca726fc1672b27",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/input_advisories.py",
+      "source_sha256": "20e02986ef7500a2ba695d2afc277d9a0e1adde66b859243f7e481774eaac4ca",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "766fe074afec24a47ff2d57e8c446380b67e820e72cb8998cef0bb60b55b050c",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/thermal_network.py",
+      "source_sha256": "04d6791e95bf138a5f5e8bb955b0c18c32d89abb739c0d0709b49e1ca21b667d",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "tests/test_private_evidence.py",
+      "source_sha256": "51a751436e6ca7b1640275c4a8f70dd33dcf41ed33d4882f97deb8c8f8ff5f8d",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "tools/release/private_evidence.py",
+      "source_sha256": "f84993b61047739b0e39ede8e203d3240d4cc4c93fa6f6dd45c581267132cb25",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "9cd814252e591b9f14bba64b898893871184378e9e8606772e6e7852605e5af7",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "0a690ef6cd16722de32a407f575b35a7d335f64f1f792b940da0bbaa6469d6c0",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "f7e6085f71ddfde2157f44abe0342d42009be8c0eb58e8ef6cc03fb77422ade1",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/public_main.py",
+      "source_sha256": "68dfdb28d4b2b6818b3cfafcbf9b668b3fb877395c23d2b1226d63f5f7f1f78a",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "fe3cf994ac5aa9cf547ebace75877fc9ede999b3dc0476a533e96670f1fe938b",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/scripts/test-public-airgap-ux.mjs",
+      "source_sha256": "04c7ef3d37fb92e00032e21185d8b7f517f3ff14c63748309c73b73081bde553",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "72b41d38e05715ea6e16f46afcd1d18883e7419bbeb8d74c28349669e79d9240",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "0596bc5ab4fcab2b762f47150b07366ea0b09696ec3afacb3214e6937ef44fa2",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/PublicMotor3D.tsx",
+      "source_sha256": "a43b28380b8cd2fad3912fa5ab50d935e28699f67494b560c799968a153eb771",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "2df9fb3ff6ffbd6b90b4a80b18477ef4eaaf9aad6bcada02dcb2f9289cd474c1",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/dimensionAnnotations.ts",
+      "source_sha256": "19f91f847260ba01abfc0d439921f6d9c5910c6faaeca04b5a702cd87a40d532",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/magnetCoverage.ts",
+      "source_sha256": "357460ef77a2bf2dae675c000afa7d784fab8a9e4c07ec67c2d9c796f929b02d",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "ea1ff14da518399c66a07ebedd54f1a4fe710857cef75f60b10a056230bfe2a2",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/motorAirgap.ts",
+      "source_sha256": "37d25fed48d9b3f5fb23896e069a1f88dc441e379115f83b17aab5a6157ef27d",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "fbb2c0a0361fbc1c77b57f22604263ef7cab43363aa183dd0a66c031c6e3900e",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/scripts/test-ring-shape.mjs",
+      "source_sha256": "9ea0ed195817e85412c774b65165c2106b5dc4b4974b1e8e86e3f36d6cc42a9c",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/ringShape.ts",
+      "source_sha256": "99cdd58592fa6863de50e1bdff8912dd1341900f2f471f8c15000ae362812a4c",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "01e848742b50e12a8076f7a608ff0b54a93fb046314e284cfa1394f00d8b5099",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "solvers/magneto2d/src/postprocess/torque/env_flags.rs",
+      "source_sha256": "5f838a51b6deb4e61f9ea34161d3cbde24bc062cfbdd11aab1dd5c4c0843549a",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "82a19ad3107e0976efd5217f8200b275114a6b34ce66f1ac0cfcf2924f9b59be",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "tests/test_cogging_pipeline.py",
+      "source_sha256": "295c5381c9de777751697ca30fdf23de29040b8166f511f7dd246e44034c46b2",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "backend/rotor_motion_mesh.py",
+      "source_sha256": "cab51e264d1297727ddafb98c27926b6282b250066b27c42db8c374c5770e499",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "4183a01365bc5f47be03085d6b9591f41b07a9a375095f560e449a4b284dc3fc",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "f91ee28087c1ac88a3d5a065cf3672a060ddb99e",
+      "path": "frontend/src/public/main.tsx",
+      "source_sha256": "ab66f71ab837f8da490d10c5df1c3981b11789853f07449d932fdc01df6494ed",
+      "reason": "Add opt-in surface magnets with shared geometry, a sliding air-gap interface and private FEMM 5 validation."
+    },
+    {
+      "base_commit": "78dbac3cb2ad5152bd69cac9eab7ce668ae544ca",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "dd34a7080ac7d39ce7cab22d83d6f9d93eeee6596e6c5f831ac5d01ec9c948a2",
+      "reason": "Keep graded stator-side air in the sliding gap and grade the cogging replay against FEMM's own uncertainty"
+    },
+    {
+      "base_commit": "78dbac3cb2ad5152bd69cac9eab7ce668ae544ca",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "dc4816e793544da492c8bcfc7fafa6de11320cb2d010fbd7d3a40a209cde63ea",
+      "reason": "Keep graded stator-side air in the sliding gap and grade the cogging replay against FEMM's own uncertainty"
+    },
+    {
+      "base_commit": "78dbac3cb2ad5152bd69cac9eab7ce668ae544ca",
+      "path": "backend/rotor_motion_mesh.py",
+      "source_sha256": "991c7db0d714bf9a07711ed4f1a505bfadf243d1ebcc00b62c321fac3c73b133",
+      "reason": "Keep graded stator-side air in the sliding gap and grade the cogging replay against FEMM's own uncertainty"
+    },
+    {
+      "base_commit": "78dbac3cb2ad5152bd69cac9eab7ce668ae544ca",
+      "path": "benchmarks/shapes-v1.0/README.md",
+      "source_sha256": "5a160018b9d99d27bb715107134bd021b6e2ad6fb9dbf16447561514e01d1066",
+      "reason": "Keep graded stator-side air in the sliding gap and grade the cogging replay against FEMM's own uncertainty"
+    },
+    {
+      "base_commit": "78dbac3cb2ad5152bd69cac9eab7ce668ae544ca",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "037bcd794a4d42ae1c1330727bdb69c383d4573a843a0cc1bedcddfd4f73b308",
+      "reason": "Keep graded stator-side air in the sliding gap and grade the cogging replay against FEMM's own uncertainty"
+    },
+    {
+      "base_commit": "78dbac3cb2ad5152bd69cac9eab7ce668ae544ca",
+      "path": "tests/test_sliding_airgap.py",
+      "source_sha256": "3caffd107359c11637bfc2eefc97459a7278370442efacac45c139bd89dd3d60",
+      "reason": "Keep graded stator-side air in the sliding gap and grade the cogging replay against FEMM's own uncertainty"
+    },
+    {
+      "base_commit": "78dbac3cb2ad5152bd69cac9eab7ce668ae544ca",
+      "path": "tools/shape_replay.py",
+      "source_sha256": "7aa563a2dd8d8aebd4630102dda81e94c729b9dd7a79ff5e5b7e19c0786803cc",
+      "reason": "Keep graded stator-side air in the sliding gap and grade the cogging replay against FEMM's own uncertainty"
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/elmer/adapter.py",
+      "source_sha256": "28980f4f126c49a73f2b64bc724310ebc92c030d25d7a772f31bcabffc55f9a7",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/geometry_drawer.py",
+      "source_sha256": "948fb3b80bdd5369cd72a18ee600b3467f37c985c037631a46642b601d03c4cd",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "4f8ba0ee0f4ecf34695f6f486d4da51a5c1ba2ce7ac8a2c4f71994b9260e8177",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/models/config.py",
+      "source_sha256": "344cb16dd3bfb3385ddd7dba632b9e2496a08d05c422f91912fde197e2a49ea2",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/preview.py",
+      "source_sha256": "ef41c92f9979ccc8d20d375e578afd2aea93ecff76a5f4097c50863c2b274e05",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/public_main.py",
+      "source_sha256": "dc4e6d15900445ad7dcc0f7cf908c62857b221fe2b8f1df3c160ca7b2ffa90e0",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/public_report.py",
+      "source_sha256": "2962404841207e674a95cc5510372a81929d1d52332eada17930ac20a2f81c71",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/resources.py",
+      "source_sha256": "13048437da1561dcf1740a96bd2c32ee12f294be8d485005e801476b133b907c",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "827dc9f80c3f2c4ac4d3327a19544ffffae11b668b01f756be960d2fd3ff9894",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "71c863fe8112106454cfac1dfec6391d6359563f328a7265bb42d098b947998a",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "6245fc324286822817a48d3f1117225d7d9082d9881b6b7d3012d8e140adcca8",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "4aef5e8eb41c059c1fbe637159ddc3027298e2f12f1758cca5dfa19e90e093df",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/PublicMotor3D.tsx",
+      "source_sha256": "b754ac176ff822d0348f6e77c77c3f8f8eab35e6ab2839619928a8260a10db35",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "88b224bbbaa368266f7534c7f0d48a987a8b57d0248e35717dd17fbf413ef8d2",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "e8e3980e873dd11600a7978e7fae45ec6a42bca15cc2c418bd68b6a4af33757b",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/dimensionAnnotations.ts",
+      "source_sha256": "a44de6b920adc2ce604bd48ed890ffb30a79d98319c66dc2afc5ea7950fe6524",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "596ac15cd2eceef570bc08c67ad8f3e35ad14ec3c5f9ce61559c0358b63dffd3",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "605d92b20c857c929f24e4d150c8d5f9aadf288ec84978258c99bd84fc8557ae",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/scripts/test-ring-shape.mjs",
+      "source_sha256": "6f14bfa642f4b81287ffa21f8b299cf80d9a710ec8fdcc55cc65f12a373f8692",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/progressiveDesign.ts",
+      "source_sha256": "b759be123634ea266b8c866c1e1ad1aaa3e2fb7c6b38a70ef7bdc777ec4b299e",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "frontend/src/public/ringShape.ts",
+      "source_sha256": "c6d66feb9fe40631a1d93c91f6345841baadbe6ba063924e82ed9688e5177f1f",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "fbaa5faf5c61b0b39ee30cb331a4a8f31c99df71af415e9e2ecd9dee12f32a28",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/thermal_network.py",
+      "source_sha256": "5329c13923645692a22507a3b3d83debf8f61a0d935709b24b45790ff87fe5a8",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "c130de0470c0cdf2c0921221bbab099c999ff7665b6075f25777b0ddde0e35d6",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "9afeb9b44a9978757419b9411cf5d2451ddb32da",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "60b665184b16603fe7dea51d2aab7e945efe799dda902ada7ce4284d819ca6ba",
+      "reason": "Add opt-in parallel slots and rounded slot bottoms with shared geometry and design controls."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "backend/geometry_drawer.py",
+      "source_sha256": "b3d2cc58b21ebbfb048c6c05c2fd9595ca21bffc630a972e9e642a6889d1e64a",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "backend/models/config.py",
+      "source_sha256": "8539b8d7f20c178e9f6892a143ab2f380e2bc53763983a5eb39ac006a06d7eb6",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "backend/public_report.py",
+      "source_sha256": "2bc9f2686a2070bfbf25c87484275252d1bfc1f9b3b60ce55923db7d080f6ae7",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "backend/resources.py",
+      "source_sha256": "9c0ca9972370e193f4dacd963f5e8fb77aa587a536e2358a8fa164a0f655a698",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "0d2decd9ffdd9d41c0a9698abb469edaf70bea668c4bed5872669dc8bc93911e",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "0d926078ef0a2af7cc1e3ecfe91dea397aa926cef70bcbc15b5ad3b75edb9147",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "7e6b1a1af985e1c0c5594e521235090e260b62f79456c2c10dfaedabfe1b4a0d",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "f1311c0ae2bac8c9fbfa200ff50c42cfb26f36fb73db042c2fd8a8ee4c5a96f5",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "6b8325ca7d3598b24b305124cb41670ef6c7501f485355703e4587f503e390d3",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/dimensionAnnotations.ts",
+      "source_sha256": "3ef79a1fc7afd5e54a9f675fcf0420daf6c3ab8e220e24da99e9a5a44fddb64f",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "32178d57052d0224c8025538cf4525371949aa92244a4c7bc88789764c3adbbe",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "fcdd033b9896440b8819c2fa1a9a8bb7496c124f167e41cb4f786c9b2fa3b74c",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "2fb7ba62a4730bcfae886ec5954054925b68d73ad423f14099c5b89a64c9083c",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "a0ffddc04df458b3cb22ac9b1229e4973f041d43ad130f3585c21fb5eadfd9ca",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "781580d12fa57fd23d590803e96713f1b6a3d7d2a9794285cb12484fee9a416a",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "frontend/src/public/slotShapes.ts",
+      "source_sha256": "e2b59cff433b98b5b62d07e7b45691f5a8afd65c09fe77a47df93dba74dd8495",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "efcaef8b04dc0f10d09279190e1362fca18bd0a4",
+      "path": "tests/test_slot_shapes.py",
+      "source_sha256": "0cd1b8d6eef1dfac9fbb256d2bdd2f8f6bca1d83cbb7f0a56f0e60a2259007e0",
+      "reason": "Distinguish legacy tapered teeth from opt-in constant-width teeth in the four-shape stator picker."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "backend/geometry_drawer.py",
+      "source_sha256": "4db38cc5e3320dcb0f5ee5c53385533bd45da6d6e4cc17a1d09b240e7c415f13",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "backend/models/config.py",
+      "source_sha256": "f65297c83b3c731b878751bc6a6942d8465063e036aa10e2e2e677ce875be0d1",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "backend/preview.py",
+      "source_sha256": "431d072c1ce8d0c2fc331ccdc230afeb1f2858835a5b19dfeb0da24c5f83f239",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "backend/resources.py",
+      "source_sha256": "8daaaac8bc8e22b6d21518c5c15ad839666e8a190d875ccc6f1ef6bd72902274",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "ac99348219006adfa3210f93c6c1f426483abdc1eccbaf44b05ce73d67dca339",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "2bc66f3929d9a41458653cdef583a3517b5e210959c8f9c6276424bea93aff1e",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "aecf3ff6f06fdaff2bda4d733f2e3bc93930efb154118971952b1a018e268c6f",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "cf62246c6046729b9fbda9c19ef60886865d90a2534573e370185e8c1ede6da8",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "frontend/src/public/dimensionAnnotations.ts",
+      "source_sha256": "e1bf1ce886eacd455f7713f1779c6a5e67acfed695e2766c5b69f0c39dd4df06",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "f1318c9e2f482e5bf0679d5ae9796a7227e0f8cf895ae1e25d25fd7f043a4e83",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "2209ad5fcfc66c53644d451474d9be84cb3f8486996726ab310de9311dabb8b6",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "frontend/src/public/slotShapes.ts",
+      "source_sha256": "7200fd6481c8666f4ed4ef60e5bcdf94854a087a164376569bebd0181862c3b6",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "tests/test_slot_shapes.py",
+      "source_sha256": "769e5c17d6e46e37676074cd1e879bd06b8ddaef24ac0ac33c04aa1299eeaa4e",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "69d0f1d2319cde028e883f7f00c1bba9f103fdd3",
+      "path": "backend/geometry.py",
+      "source_sha256": "6e953d69542cb309177dbd645564530ae257795b234ff56a3822c4f4d3605a88",
+      "reason": "Default round bottoms to U-shaped slots with parallel walls and width, depth and radius controls."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "69f8c76594958f5355911cc51523a5f369728f622299fc28b6cc50e18bdbdc57",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "279fbe415e81da3d9b09515b024cc4c450810062279db23bf7bf4585a4079376",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "d526b1b1952deab814ffc945c42a62dac818728267f05326d2a6886b225b67d5",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/src/public/PublicMotor3D.tsx",
+      "source_sha256": "013022f2337b48fcd75721a8db39d2525f7a6b018e139c96ba2d4af46914bea6",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/src/public/coil3d.ts",
+      "source_sha256": "6ca645c6791a312a77842741d537748294d961476e413fc516f53d2b3b880bb2",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/scripts/test-coil-wiring.mjs",
+      "source_sha256": "580d7349a3406d4f44f8137e2011d8620e75e4a960c1c453fa1adc85c13a1919",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/scripts/test-ring-shape.mjs",
+      "source_sha256": "2d286872126e56d8ed74ce894c77650f03331960fb55cf68cd0aa7133bbd2240",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "18ac92e8687ff65b4333bb434f3eed7a219ff55d",
+      "path": "frontend/src/public/ringShape.ts",
+      "source_sha256": "78177e359597bd85174011016762fd21bd552ce1eecd72a2cdf13996093ef241",
+      "reason": "Draw fitted 3D windings on the additional slot profiles and refresh geometry on valid slot edits."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/public_field_playback.py",
+      "source_sha256": "9db4c30c0baf2c31236946575ec05db91d230e25c005a8ad14b04f5cf0cb9393",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "4183a01365bc5f47be03085d6b9591f41b07a9a375095f560e449a4b284dc3fc",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/FieldResultPlot.tsx",
+      "source_sha256": "9da09bbb6d16438395f939df450b115d02f91f63124fcc7cf7b7f61c129b6b72",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/SolvedFieldViewer.tsx",
+      "source_sha256": "26120de699f65e92c717d195a5a1c7a2d94975b3f94a674336d69af2abbbc542",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/solveViewMemory.ts",
+      "source_sha256": "08b81d9c756ddf6bb5960501b39028b0ef35c26f2edaecdff062925f031288c0",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/fieldPlaybackContract.ts",
+      "source_sha256": "ffa809e41307b02a113b8a57d6ff1640facc414e1f889f7bdf84d6e3c0cb9d75",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/fieldPlaybackRasterizer.ts",
+      "source_sha256": "bf5af5f054b7a6bfa10f476c3c63465ea619c49181f4dc522ba6c22047f9c370",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "ea1ff14da518399c66a07ebedd54f1a4fe710857cef75f60b10a056230bfe2a2",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/test_public_field_playback.py",
+      "source_sha256": "8df7fad2c55ec759865ec1aa5a51afd93eae036b9fe1463c79c71845901b0643",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/run_field_playback.py",
+      "source_sha256": "eceedd7d4c560c8aa77ee5de2ef68c95fd9d6c8a7b72105cd06a558605f1e8c0",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/test_compact_run_storage.py",
+      "source_sha256": "7bb78da940d7e0aa3c71fe6b4c30e358d4f94b286b48790773592198aa25dc05",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "6b371c952c09eede38d7a5d2ecf31c5375e7c11dd0e611290d48da3c9947ad83",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "6b629701372532ec53606e69840e24c98e917199ecd58415821f40936b22ae1d",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/models/config.py",
+      "source_sha256": "02e26b28d6767ecc87c20b2020e37d43a49ae754efb2328d14ddef229b09df3e",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/public_field_playback.py",
+      "source_sha256": "9db4c30c0baf2c31236946575ec05db91d230e25c005a8ad14b04f5cf0cb9393",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/public_policy.py",
+      "source_sha256": "a23f9ef1d673f5404f9a703441f4895187c5cd81ceaa9a85504b4343f086ec6b",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "b8a34cfaa869a0d75b46af74181b97ff2c26a9b3c504dad6dff662ba615ba00f",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/qualification.py",
+      "source_sha256": "098b8d0b1f50448458b4de3f6d11d5be30681bc0fbafd6ea9a34ee671db1eb23",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "381ac90d78ebe67cf7f14a0db885873bb58966220bbdfaaa20f1e4314fc67b36",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "1aad2e7965daf067b4ffccbbe3dfc1150f7a774ad21235625caab6c33352f2f5",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "521df3370bf8694131ad783bd2923fc459ccd257f6e7468fda82dbf21cbbc5f3",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "9f14ff548ba4168363cc043c769cb7386071a47e24bcf90006a22c676d47016f",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/scripts/test-viewport-transform.mjs",
+      "source_sha256": "5288c4a00ef4731994688d80c8c48f7779728c90d1af25b9ce5d56f9df70a573",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "10451a85224e3c97f0e74a15a9469691194e51d37d9e39524fcbd008dd888847",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "51bc8d5bf266ae70004f3b557d8e8d901fe447995e1b1877467612034f644644",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/FieldResultPlot.tsx",
+      "source_sha256": "9da09bbb6d16438395f939df450b115d02f91f63124fcc7cf7b7f61c129b6b72",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/SolvedFieldViewer.tsx",
+      "source_sha256": "26120de699f65e92c717d195a5a1c7a2d94975b3f94a674336d69af2abbbc542",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "2cb2adb9cf2bddd2ccbee10916b3b66f7720dbe0aa72621b7d73a9e0841c45b0",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/solveViewMemory.ts",
+      "source_sha256": "08b81d9c756ddf6bb5960501b39028b0ef35c26f2edaecdff062925f031288c0",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/fieldPlaybackContract.ts",
+      "source_sha256": "ffa809e41307b02a113b8a57d6ff1640facc414e1f889f7bdf84d6e3c0cb9d75",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/fieldPlaybackRasterizer.ts",
+      "source_sha256": "bf5af5f054b7a6bfa10f476c3c63465ea619c49181f4dc522ba6c22047f9c370",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/fieldPlaybackWorker.ts",
+      "source_sha256": "c1733a2405cb86bbfd76ddcea2543ee8ee426bb6b3f229ed591f7d8b2219591b",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "227266be3961f3d769bd801690854bf9f723cbcd249e0853d7af3683427cf98d",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/viewportTransform.ts",
+      "source_sha256": "9a37172567b855ef3b2000fb5f3bae87431ed4405ac43b8d5a9d5d8d6f56d8d9",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "pyproject.toml",
+      "source_sha256": "fb3d4b6203dc92d1beffc6646a14cc3acccaf6f25e557dd1b28007f3795fcc27",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "tests/test_public_field_playback.py",
+      "source_sha256": "8df7fad2c55ec759865ec1aa5a51afd93eae036b9fe1463c79c71845901b0643",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/run_field_playback.py",
+      "source_sha256": "eceedd7d4c560c8aa77ee5de2ef68c95fd9d6c8a7b72105cd06a558605f1e8c0",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "tests/test_compact_run_storage.py",
+      "source_sha256": "7bb78da940d7e0aa3c71fe6b4c30e358d4f94b286b48790773592198aa25dc05",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "b85824fda2d885adc0ec7bf32b902bb0746a199fc8d9ae43d860ff687af4d485",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "45a88c101caa8f05f41b66c0d87aa8bd1f70d1c82cbb8d825f44bf0ebd4b5955",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "frontend/src/public/runInputChanges.ts",
+      "source_sha256": "74726493d8f086d59b4701cc29492a7024b4c1b73cd98669734fb84e4558b372",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "101595b7a04b0733e74e7e951ced387e5506e63a81e5dd19bf4e24ed1479cd13",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/rotor_loss_solver.py",
+      "source_sha256": "90e2aa2371f82c3d8afa9cd352690bbf9556cf140aa3bce195fbe00b3cdb4c92",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/rotor_motion_mesh.py",
+      "source_sha256": "672fb1904e182d7890b68cd1c399aef192431baa16ddde3080d83187618bf3f0",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "dba0ce220d944c2df782e9c42c7a0e3484f0d3e9d0ac1d86d3e05852d6bfeabd",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "3f78d88cd7d664aa75679276cc32d4c62b1624b9",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "87659d875e8482d050b2027eed3aba8d8237b41f34dc9206ee885cc1700392fe",
+      "reason": "Integrate Triangle mesh sizing and convergence with field-line playback for the v0.6.0 release branch."
+    },
+    {
+      "base_commit": "be8a8bf7ca120f5ebf81dd497a7e2e2eac496625",
+      "path": "backend/resources.py",
+      "source_sha256": "72bdd5c565c88b24611103342d4a5b8a7289285f0168a51fafe4f18c117a7aea",
+      "reason": "Include the existing Triangle default-geometry review in the package data checksum. All frozen A-F measurements and inputs are unchanged."
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "CITATION.cff",
+      "source_sha256": "6505bd973a7f0b3a7699867cd88f5943019bfaa627606d2fd841a32cb638aaf8",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "README.md",
+      "source_sha256": "06dd3bd404fce1bf70f98774fc230a92f49bf5731e0c6b45434d28d68c87d9f3",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "backend/__init__.py",
+      "source_sha256": "0703aff3ac8ce4bca32e83997b436f2fb76665fd5491657b997195c4282aa192",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "f9f8fc7c6085fd385b2047655b252e0951052c5f41e0160c8addb658db2bb786",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "cde8c3136e393214138a4abf169994fa776073025e3d2fd82f7f87b15631be44",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "af6edac4c536e6d44f77edc0327d11a41ec2c081b4508bdbbf49b50f8b8ea7ae",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "fb1597823760317b62a097f405f6d57a7521ee0fdb53c11f5c9850634c8a281a",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "frontend/package.json",
+      "source_sha256": "b77bce790bf537b64d0b29c2d3785390743e0915c8b35bb94e1c48ab0ea2d63a",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "72e57c2283d59329b9e71e5ee52feb4553741de53fa455cae23cf5ce162bf631",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "369124955dc9c48050e0d762ab438d09e1dcdd48aa2ef35dd0820c4ad88bf9c0",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "tests/test_windows_playback_pool.py",
+      "source_sha256": "72a72eb8f34af191d0a17334ac6908c76159062655fc11e9428783f8c33bff65",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "tests/test_v_shape_corner_mesh.py",
+      "source_sha256": "ea3ab8930070fe962da9df87dba140d0411d9e88834c77d5a4bf4874e28b51d9",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "d991f50b3079dd9d37df62165d2e317bbeaec6dfc6e5695dae7c2eb387c8ce2f",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "f4ee825b9e8d955523eaa4862d13cfd60537c60d8d502503dfe62fba941e23c3",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "a1b63328571e67992ea58888ecc2e3ae5239662b74b694995407e8b507a95fa6",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "tools/shape_score.py",
+      "source_sha256": "b2d213978018fa11664e099e12a6acbc5114de40c324ad60711537c1ca895fa3",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "cd243ec09317db180becd1235c8677d20e5b53ca",
+      "path": "tests/test_slot_shapes.py",
+      "source_sha256": "9dd4f4f35f4defb46a870c3d61498de044e3f0e31933b08a75f7902eaf937a80",
+      "reason": "v0.6.0: one drawing per slot-shape id, version stamps for shapes and mesh sizing, geometry reference check, version 0.6.0, and stale tests updated for the magnet edge field and flux-line layers"
+    },
+    {
+      "base_commit": "4059eff081cf951092610d0a89b3fef872a71dc9",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "08e7d0c281d10c0a82a65f959e54cf8ac320723de398cacc4829ece5bb92cb00",
+      "reason": "Sample stamp for collected data, and the geometry setting in the mesh cache key (#127)"
+    },
+    {
+      "base_commit": "4059eff081cf951092610d0a89b3fef872a71dc9",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "53ebd978971b4d6a60d83aced593a6eec079443e64b73adff273f3b3474ac319",
+      "reason": "Sample stamp for collected data, and the geometry setting in the mesh cache key (#127)"
+    },
+    {
+      "base_commit": "4059eff081cf951092610d0a89b3fef872a71dc9",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "9aabdeb9a3260e365bc1cc3a2b5579fe95c7623a249dcd61e28a6c8fa1b8c8b8",
+      "reason": "Sample stamp for collected data, and the geometry setting in the mesh cache key (#127)"
+    },
+    {
+      "base_commit": "e864172eaeadaa849ce8dede4572978f27e064af",
+      "path": "backend/sample_stamp.py",
+      "source_sha256": "477058f345b101c18d4ad59be011baaa594604ad48ca67daf06a6be51f5e8bf1",
+      "reason": "The sample stamp records the drawing and mesh versions that solve metadata stores"
+    },
+    {
+      "base_commit": "e864172eaeadaa849ce8dede4572978f27e064af",
+      "path": "tests/test_sample_stamp.py",
+      "source_sha256": "a56d0e4ca9ce1617f10fa90182727d2b71f74530a7fe7543f9e8e646cbd77d8c",
+      "reason": "The sample stamp records the drawing and mesh versions that solve metadata stores"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "backend/public_main.py",
+      "source_sha256": "edce87c6426dfecbbb47e25e3c6c6cc346cfb17cb4c1832f9d7043499871c679",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "a4430c9021c9bf3295825e514daae0685433d00db056ce95bd06e0d083dae5e5",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "03f9440a05e19274f5896d9e1c4a8e5131eeabe93c463d1cd0a0913dfdc1df9f",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "9650bd1c594a2eeacbfd966b903290e034e1e268becdc7c54770543e16de9b0d",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "3458a9cf84c57750dae96ba3cd864e8ded648d21addac62b109c383281236aff",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "292486f595b8bde4eb8b8162989fd455b1c0cbee5588f5d7751edffaae714aa7",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "frontend/tests/progressive-design.spec.ts",
+      "source_sha256": "3152a16aee58d2e788a91091ad74d293f6c5fea23ac7bc05d3df50b6d702338c",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "0e2d1c3a4ecb3722e80155a6c0b9583d7f9257b508d00a28fccc4a4580e0db4e",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tests/test_private_evidence.py",
+      "source_sha256": "e08a12b841a1535905b35560047d4fd2c94f37a717edf1444eb3f6d904bc5041",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tools/release/private_evidence.py",
+      "source_sha256": "02737f9485adf5a02cb94d3a67be7bfd9e3e4b1c55fb8b483b392f26900272c6",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tests/test_sliding_airgap.py",
+      "source_sha256": "52050f07b2bcb0197cc0181ea41ea2aa67cafa869210a9c981e5e7eb3339341e",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tests/fixtures/geometry_reference.json",
+      "source_sha256": "7f41c2a7d7bad5e02d24dad005d14c57312da7bd8fbe25529f981d8ac7ecf078",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tests/test_experimental_shapes_switch.py",
+      "source_sha256": "5960c8961f3c0d3e3da47e6340f79da932cf4e00a44fcde4857fbff24e0c325a",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tests/test_geometry_reference.py",
+      "source_sha256": "5ffee72352475f7a8d97cb61d9d1cf4c83d8744cf7bf8ada1b228aad52d3faf4",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "0811739db4bc52b8bdcc7882e6827108a59919fc",
+      "path": "tools/refresh_geometry_reference.py",
+      "source_sha256": "425bc37c9121a33ca3ecd45e5f0f94c6a7f36f872088910fe9d58bc9a9f25ba6",
+      "reason": "Fix the public CI gates and review findings for 0.6.0: classify the shape suite inputs, refresh the run-setup fixture, offer Triangle only where installed, make the geometry reference portable, default the mesher in the sliding-gap check and add a wait before live tooth edits apply"
+    },
+    {
+      "base_commit": "c74c5df419323477b9f7e6ff11ef3e6f855a7507",
+      "path": "benchmarks/shapes-v1.0/README.md",
+      "source_sha256": "dff0c7c4f066bac557f8df66b6df834a14821e5c65f0c2be85b3bb86c5619e9a",
+      "reason": "Keep the FEMM 5 shape reference tools out of the 0.6.0 tree: remove tools/femm_reference5 and tools/shape_reference.py, and have the FEMM lanes of the shape tools say so"
+    },
+    {
+      "base_commit": "c74c5df419323477b9f7e6ff11ef3e6f855a7507",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "42984b1d0cc41fad544248cb8a603355548d8eb5efa45b48971a0ad7c939a9e8",
+      "reason": "Keep the FEMM 5 shape reference tools out of the 0.6.0 tree: remove tools/femm_reference5 and tools/shape_reference.py, and have the FEMM lanes of the shape tools say so"
+    },
+    {
+      "base_commit": "c74c5df419323477b9f7e6ff11ef3e6f855a7507",
+      "path": "tools/shape_benchmark.py",
+      "source_sha256": "0b0a8ea657b3689255e4cfc97b18b9fc25986244b4aad1697c633084690adbfc",
+      "reason": "Keep the FEMM 5 shape reference tools out of the 0.6.0 tree: remove tools/femm_reference5 and tools/shape_reference.py, and have the FEMM lanes of the shape tools say so"
+    },
+    {
+      "base_commit": "c74c5df419323477b9f7e6ff11ef3e6f855a7507",
+      "path": "tools/shape_score.py",
+      "source_sha256": "82b9e04724157b9e95dd219cc98208057dfe10dfda027130c563f21346708d3f",
+      "reason": "Keep the FEMM 5 shape reference tools out of the 0.6.0 tree: remove tools/femm_reference5 and tools/shape_reference.py, and have the FEMM lanes of the shape tools say so"
+    },
+    {
+      "base_commit": "c74c5df419323477b9f7e6ff11ef3e6f855a7507",
+      "path": "tools/shape_replay.py",
+      "source_sha256": "c672c4b5d59b4a2846be4924487009379a41518b666b04529a7ae93747872933",
+      "reason": "Keep the FEMM 5 shape reference tools out of the 0.6.0 tree: remove tools/femm_reference5 and tools/shape_reference.py, and have the FEMM lanes of the shape tools say so"
+    },
+    {
+      "base_commit": "1c0d89fe887ac50460e0961aa18ca0ef88119195",
+      "path": "tests/test_reference_recovery.py",
+      "source_sha256": "21b4189bcfdcea39cc60118e9f9c0abaf6f8c8fa52afd9886aa507c617b39d6a",
+      "reason": "Let a benchmark worker that is exiting finish before its refused stop signal counts as a cleanup error"
+    },
+    {
+      "base_commit": "1c0d89fe887ac50460e0961aa18ca0ef88119195",
+      "path": "tools/benchmark_suite/external.py",
+      "source_sha256": "f4bbf7e3f37d5c7b6e9b3fd6c8149b773b257c9b25a9ffa69254715e0a05672b",
+      "reason": "Let a benchmark worker that is exiting finish before its refused stop signal counts as a cleanup error"
+    },
+    {
+      "base_commit": "8937760644c014951e956dac5389a1e247367b6c",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "c915b275441e9fd26a285a84b71bae412626d7890084ad28867fa889b9c00b03",
+      "reason": "Arrow-key steps on tooth and slot fields apply at once"
+    },
+    {
+      "base_commit": "8937760644c014951e956dac5389a1e247367b6c",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "5d32a062c99065f44af014a342a7f8fb8627a1bc941c58fd8d80ac1275602f82",
+      "reason": "Arrow-key steps on tooth and slot fields apply at once"
+    },
+    {
+      "base_commit": "8937760644c014951e956dac5389a1e247367b6c",
+      "path": "frontend/tests/progressive-design.spec.ts",
+      "source_sha256": "a25eb3c49f0a714d0482f33067f03efcdacf7bc36fb00617b7973c380c25974f",
+      "reason": "Arrow-key steps on tooth and slot fields apply at once"
+    },
+    {
+      "base_commit": "94903cb183b6ed765f2c59620282b719cadfa920",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "2f12ac2572f2b5fbf04fffa1d1b72a1df4971a784d67d436f92c648cb56296e4",
+      "reason": "Measure phase chart isolation on a copy of the canvas and verify that motor panning still works."
+    },
+    {
+      "base_commit": "2e1c46cba180a5f124115e841093b9bce4347270",
+      "path": "backend/public_field_playback.py",
+      "source_sha256": "4b811b2ff14f5ba3a945b351a7bd1c40763e5150008c5cd76c158f8b650719db",
+      "reason": "Space playback flux-line heads across the image"
+    },
+    {
+      "base_commit": "2e1c46cba180a5f124115e841093b9bce4347270",
+      "path": "tests/test_public_field_playback.py",
+      "source_sha256": "36a96f0cbcf42cd46dce2364694f9043c05d063fcecf4838c483d1fda2597a6b",
+      "reason": "Space playback flux-line heads across the image"
+    },
+    {
+      "base_commit": "7bcb49a8a452a7ed3823afb212c5872cc3071a61",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "a94a1d7c74f61801af6708c7fc942173fca63363e7c624b317970f3973d6d43b",
+      "reason": "Square off the Show options and name the field transport row Spin"
+    },
+    {
+      "base_commit": "7bcb49a8a452a7ed3823afb212c5872cc3071a61",
+      "path": "frontend/src/components/tutorials/lesson-three-bemf.css",
+      "source_sha256": "55c9a80e04bf77a9f2747d8cf2620b7e983f7a799fb0e12500a3c8c10f3638f0",
+      "reason": "Square off the Show options and name the field transport row Spin"
+    },
+    {
+      "base_commit": "7bcb49a8a452a7ed3823afb212c5872cc3071a61",
+      "path": "frontend/src/components/tutorials/lesson-two.css",
+      "source_sha256": "c36ab87140cf82c3619c8f55f8bb77679ef87bba3af22b873eaa6d5db1cea21e",
+      "reason": "Square off the Show options and name the field transport row Spin"
+    },
+    {
+      "base_commit": "7bcb49a8a452a7ed3823afb212c5872cc3071a61",
+      "path": "frontend/src/public/SolvedFieldViewer.tsx",
+      "source_sha256": "178fe0072fc19e40162f934b8234977d5ab1c4b5687189f92bf4039980e71ed9",
+      "reason": "Square off the Show options and name the field transport row Spin"
+    },
+    {
+      "base_commit": "7bcb49a8a452a7ed3823afb212c5872cc3071a61",
+      "path": "frontend/src/public/halbach/halbach.css",
+      "source_sha256": "0c09caabab920b959ec54cc87764db0256e3e1449fa502745de490f0164d99e5",
+      "reason": "Square off the Show options and name the field transport row Spin"
+    },
+    {
+      "base_commit": "7bcb49a8a452a7ed3823afb212c5872cc3071a61",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "06b7c88c821edad8b609a623f22d9d68f335b3b6838a80f14a938a21e635d476",
+      "reason": "Square off the Show options and name the field transport row Spin"
+    },
+    {
+      "base_commit": "7fcb00a08592de0fe040294815ccdbfdd2551d21",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "5b36c7c01dae814261850dc553fd701371ffb5fb8e72f58e6d6dfa718ed9e9a4",
+      "reason": "Layout view wiring diagram with wye and delta connection; Design dock keeps one height"
+    },
+    {
+      "base_commit": "7fcb00a08592de0fe040294815ccdbfdd2551d21",
+      "path": "frontend/scripts/test-winding-wiring.mjs",
+      "source_sha256": "e6e6dad3a1329ffc4ac135318a15acb36d711f378a407698c584f04d273dc143",
+      "reason": "Layout view wiring diagram with wye and delta connection; Design dock keeps one height"
+    },
+    {
+      "base_commit": "7fcb00a08592de0fe040294815ccdbfdd2551d21",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "2d8b1d8968eb196afdf878ee771ad0de7a9480cb61b8ad333778bbc7eb82f447",
+      "reason": "Layout view wiring diagram with wye and delta connection; Design dock keeps one height"
+    },
+    {
+      "base_commit": "7fcb00a08592de0fe040294815ccdbfdd2551d21",
+      "path": "frontend/src/public/WindingLayoutView.tsx",
+      "source_sha256": "5151a2692c7523b01441270a00d93e6b6b8a991e7907828762cc1f7511126497",
+      "reason": "Layout view wiring diagram with wye and delta connection; Design dock keeps one height"
+    },
+    {
+      "base_commit": "7fcb00a08592de0fe040294815ccdbfdd2551d21",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "d22c84d3d981b230cd0ec60d15d729b1e62d49a5c428e65b3150ac48723fd225",
+      "reason": "Layout view wiring diagram with wye and delta connection; Design dock keeps one height"
+    },
+    {
+      "base_commit": "7fcb00a08592de0fe040294815ccdbfdd2551d21",
+      "path": "frontend/src/public/windingWiring.ts",
+      "source_sha256": "c73b4b3b5e7139b2f52eb0e6dfb46f4ea295465b53166c204d7e7149cb76e84e",
+      "reason": "Layout view wiring diagram with wye and delta connection; Design dock keeps one height"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/package.json",
+      "source_sha256": "b268b779d74a480f7dcffbded89ff3ed9256b90e8bbcd72bf45bbaea2f3e5c35",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "5d6a0d3b0b8201d9d7c6788d18b21accde354a5ee5e79fd60b7090b2f4927990",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/scripts/test-winding-ring.mjs",
+      "source_sha256": "939e1eb9eed1cbb8d1ac8ea6f6f947f9e99d1e0432c7f6f18bf534fb2bf3de4a",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "7845ebb091b72c366c88a0ea3bf889a6cc8cc4225f6d2cf6ebdf43aeeabfe918",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/src/public/WindingLayoutView.tsx",
+      "source_sha256": "9071de4ab51b86f9cec5192cdf102f2db8812197c93fea1eec4ed2301cf6157a",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "2cfef1b5f186a41a3d082c5d3a29884c28fd71cfdee35667762e5518174c56b3",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/src/public/windingRing.ts",
+      "source_sha256": "969934496be982437cfbfd9658aa1e406397d839618e1b7714d1af0d5cf30059",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "19b999c80d4ffdee0dcdfc3e6a21ca6ddf72d1dd",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "31d95c59b827de58fceb915b222409cca901ce20d683b5c2794c55dd96f97116",
+      "reason": "Layout dock controls: highlight, show, winding figures and winding table"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "2d555d9ce39b66eb4632344d6167478856a25712375b39b4c3d0577c38eebccc",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "0a84c21da315fb42f2ce0dfdd5905bdb63f3e1be06e059d42b4309d316a33035",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "1f143a85051d8a5b73b3318f6243ddfc7b2b2d111d5d483f7ab57de864fd5a2c",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "770f3f082c6b12279aa5ca7c26612f57770b56946a2f3ef6f12ffb965a187790",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "benchmarks/shapes-v1.0/README.md",
+      "source_sha256": "645d9537b19c87e3e60bccf1d43034577c6230a81a0aaa8bbf03ffda12ca3dd1",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "1f3ac4d6c4773038c9107dce0fa2acafd02ed0a81fa5d9cb4274cf802ee0c977",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "tools/shape_benchmark.py",
+      "source_sha256": "adc54725538cacae7f8d91c68c3c22ff7f7986c824f8f7a0b76e5c7980e7691e",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "tools/shape_losses.py",
+      "source_sha256": "d5ea50a5810a1ba4020d6513e1d912a45703b298088f9fb904d00782c8ef9747",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "tools/shape_score.py",
+      "source_sha256": "5d15e17a42e67c2bc398ae97364a390f8af3ee8c6a00728db218228c5644aa33",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "tools/shape_replay.py",
+      "source_sha256": "b456f597cf3c850cc35ad9c632206b313e9983f8d849e50d07e136dad2553d17",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "tests/test_geometry_reference.py",
+      "source_sha256": "283da9b126f02f28b5adc744cc3c1c2e50156e7beea99b420737fbab1f979133",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "e425b4d882fbc74336713751acff18316171e165",
+      "path": "backend/sample_stamp.py",
+      "source_sha256": "445aa4d18d899a1a69748d9f6c5d602f18b09ab1a9ce3f8fc92a581a9835ca86",
+      "reason": "Describe 0.6.0 in the release notes and status; reword shape suite files for the public tree"
+    },
+    {
+      "base_commit": "67281dceb168e8537fc928912dfc9d65eae42c10",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "d9b08d239fb4937a7497673f0910271899090b65f3d2d126438d285b037d2262",
+      "reason": "Release notes: say that the bundled solver's Newton solve changed under the same version number"
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "CITATION.cff",
+      "source_sha256": "6505bd973a7f0b3a7699867cd88f5943019bfaa627606d2fd841a32cb638aaf8",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "2d555d9ce39b66eb4632344d6167478856a25712375b39b4c3d0577c38eebccc",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "README.md",
+      "source_sha256": "06dd3bd404fce1bf70f98774fc230a92f49bf5731e0c6b45434d28d68c87d9f3",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "0a84c21da315fb42f2ce0dfdd5905bdb63f3e1be06e059d42b4309d316a33035",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/__init__.py",
+      "source_sha256": "0703aff3ac8ce4bca32e83997b436f2fb76665fd5491657b997195c4282aa192",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "1ccb4f2663c0f5f90e5a80dfdbff9a0939666c278413949a6f365ae08c63369f",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/elmer/adapter.py",
+      "source_sha256": "d5e64956fb0ccace905f4ff2bee2e0c792dee678f09ff7464689f5c53842394b",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/geometry.py",
+      "source_sha256": "15fb5f163d83c2f79bce24ae1ea8b7b65fcdd306ba3f2164502f20bbc500d71d",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/geometry_drawer.py",
+      "source_sha256": "b6ca5041899c9d48fc49cd73189b7dd89cf4b4f599e69130702bd6a3318a903e",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "f53059261141936cf7bada4ff418e89f9d7c438b6c6d46f2d5b342d920b1c794",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "51531ae50da4a9c42d23f5965be3005f7f4612f6000e322e91c4b04f5adfccd3",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/models/config.py",
+      "source_sha256": "1ffcaef603dbcb2de80974ea9f4347ceabc85ee00d5e6ed5fbb8cc05d0e27ecc",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/models/result.py",
+      "source_sha256": "271fc78da593f690324fc5c786b7b66a1bf0b8fb04bd07e7cce384b92e395ebb",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/preview.py",
+      "source_sha256": "0b18942e7797b9861f2f86a62480524f8f37c80a8c21583ebff9ad5f9a0f4f03",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/preview_from_ir.py",
+      "source_sha256": "dcad2fb353bea0b38efec10ca7e59459d83f9830e50b931d10594963ce1dcad2",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/public_main.py",
+      "source_sha256": "68dfdb28d4b2b6818b3cfafcbf9b668b3fb877395c23d2b1226d63f5f7f1f78a",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/public_policy.py",
+      "source_sha256": "a23f9ef1d673f5404f9a703441f4895187c5cd81ceaa9a85504b4343f086ec6b",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/public_report.py",
+      "source_sha256": "7856972de2cbd21556f286f7eb5f5b41c6432fc9e63e1f535d97b25c1e040b5b",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "b8a34cfaa869a0d75b46af74181b97ff2c26a9b3c504dad6dff662ba615ba00f",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/qualification.py",
+      "source_sha256": "0337382c580a58d77b369d96be76ed2f1b3d70ea1945ae11d6908a56ae95b4af",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/resources.py",
+      "source_sha256": "65f9959eb9c45b72eb9405765dfb52714fa8a3080df172115e23be911dc05c46",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "f4a50d0ad9a447ad9009920ac0f65bdec285d7c193e29f71e538051917be2147",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "2bc1a6827bf1e23fbec590e1ff5e8c47b3471386dc1d04468ff4a0054aa00579",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "769e8e6019cacf5fed7d01a0c527462dc7f832cd278cc028437c7445b00a0966",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/winding_resistance.py",
+      "source_sha256": "8d999cb72a3cb8caaf67b0a5c52188c49c12c52f7580e617836da4c219445440",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "af6edac4c536e6d44f77edc0327d11a41ec2c081b4508bdbbf49b50f8b8ea7ae",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "fb1597823760317b62a097f405f6d57a7521ee0fdb53c11f5c9850634c8a281a",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/package.json",
+      "source_sha256": "b77bce790bf537b64d0b29c2d3785390743e0915c8b35bb94e1c48ab0ea2d63a",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "fe3cf994ac5aa9cf547ebace75877fc9ede999b3dc0476a533e96670f1fe938b",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-public-airgap-ux.mjs",
+      "source_sha256": "04c7ef3d37fb92e00032e21185d8b7f517f3ff14c63748309c73b73081bde553",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-viewport-transform.mjs",
+      "source_sha256": "5288c4a00ef4731994688d80c8c48f7779728c90d1af25b9ce5d56f9df70a573",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-winding-ring.mjs",
+      "source_sha256": "939e1eb9eed1cbb8d1ac8ea6f6f947f9e99d1e0432c7f6f18bf534fb2bf3de4a",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-winding-wiring.mjs",
+      "source_sha256": "e6e6dad3a1329ffc4ac135318a15acb36d711f378a407698c584f04d273dc143",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/components/tutorials/lesson-three-bemf.css",
+      "source_sha256": "55c9a80e04bf77a9f2747d8cf2620b7e983f7a799fb0e12500a3c8c10f3638f0",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/components/tutorials/lesson-two.css",
+      "source_sha256": "c36ab87140cf82c3619c8f55f8bb77679ef87bba3af22b873eaa6d5db1cea21e",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "72b41d38e05715ea6e16f46afcd1d18883e7419bbeb8d74c28349669e79d9240",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "0596bc5ab4fcab2b762f47150b07366ea0b09696ec3afacb3214e6937ef44fa2",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/PublicMotor3D.tsx",
+      "source_sha256": "a43b28380b8cd2fad3912fa5ab50d935e28699f67494b560c799968a153eb771",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/WindingLayoutView.tsx",
+      "source_sha256": "5151a2692c7523b01441270a00d93e6b6b8a991e7907828762cc1f7511126497",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/coil3d.ts",
+      "source_sha256": "6ca645c6791a312a77842741d537748294d961476e413fc516f53d2b3b880bb2",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "01e848742b50e12a8076f7a608ff0b54a93fb046314e284cfa1394f00d8b5099",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "2df9fb3ff6ffbd6b90b4a80b18477ef4eaaf9aad6bcada02dcb2f9289cd474c1",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/dimensionAnnotations.ts",
+      "source_sha256": "19f91f847260ba01abfc0d439921f6d9c5910c6faaeca04b5a702cd87a40d532",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/fieldPlaybackWorker.ts",
+      "source_sha256": "c1733a2405cb86bbfd76ddcea2543ee8ee426bb6b3f229ed591f7d8b2219591b",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/halbach/halbach.css",
+      "source_sha256": "0c09caabab920b959ec54cc87764db0256e3e1449fa502745de490f0164d99e5",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/magnetCoverage.ts",
+      "source_sha256": "357460ef77a2bf2dae675c000afa7d784fab8a9e4c07ec67c2d9c796f929b02d",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/main.tsx",
+      "source_sha256": "ab66f71ab837f8da490d10c5df1c3981b11789853f07449d932fdc01df6494ed",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/motorAirgap.ts",
+      "source_sha256": "37d25fed48d9b3f5fb23896e069a1f88dc441e379115f83b17aab5a6157ef27d",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "fbb2c0a0361fbc1c77b57f22604263ef7cab43363aa183dd0a66c031c6e3900e",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/viewportTransform.ts",
+      "source_sha256": "9a37172567b855ef3b2000fb5f3bae87431ed4405ac43b8d5a9d5d8d6f56d8d9",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/windingRing.ts",
+      "source_sha256": "969934496be982437cfbfd9658aa1e406397d839618e1b7714d1af0d5cf30059",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/windingWiring.ts",
+      "source_sha256": "c73b4b3b5e7139b2f52eb0e6dfb46f4ea295465b53166c204d7e7149cb76e84e",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "2f12ac2572f2b5fbf04fffa1d1b72a1df4971a784d67d436f92c648cb56296e4",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "pyproject.toml",
+      "source_sha256": "fb3d4b6203dc92d1beffc6646a14cc3acccaf6f25e557dd1b28007f3795fcc27",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "solvers/magneto2d/src/postprocess/torque/env_flags.rs",
+      "source_sha256": "5f838a51b6deb4e61f9ea34161d3cbde24bc062cfbdd11aab1dd5c4c0843549a",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "solvers/magneto2d/src/solve/context.rs",
+      "source_sha256": "48e777b8678dec6cc59b63af46bbe5ef320c6bf5aac84a8dddcfb923723dd9f4",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "82a19ad3107e0976efd5217f8200b275114a6b34ce66f1ac0cfcf2924f9b59be",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "solvers/magneto2d/src/solve/tests.rs",
+      "source_sha256": "e399014af1800210a6e015934bd9b113acec422d579a4a1d143839ef46f945e4",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "solvers/magneto2d/src/solve/types.rs",
+      "source_sha256": "9317e59676377aa6142d23ad1a0c88651b420c61e25a5b553dadeef230bc0318",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/test_reference_recovery.py",
+      "source_sha256": "21b4189bcfdcea39cc60118e9f9c0abaf6f8c8fa52afd9886aa507c617b39d6a",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/test_windows_playback_pool.py",
+      "source_sha256": "72a72eb8f34af191d0a17334ac6908c76159062655fc11e9428783f8c33bff65",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tools/benchmark_suite/external.py",
+      "source_sha256": "f4bbf7e3f37d5c7b6e9b3fd6c8149b773b257c9b25a9ffa69254715e0a05672b",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/test_cogging_pipeline.py",
+      "source_sha256": "295c5381c9de777751697ca30fdf23de29040b8166f511f7dd246e44034c46b2",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/rotor_layout.py",
+      "source_sha256": "0f45b1a64358a34cef1ce8ea3db2524716f10491ee85634108ca726fc1672b27",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-coil-wiring.mjs",
+      "source_sha256": "580d7349a3406d4f44f8137e2011d8620e75e4a960c1c453fa1adc85c13a1919",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "b85824fda2d885adc0ec7bf32b902bb0746a199fc8d9ae43d860ff687af4d485",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/input_advisories.py",
+      "source_sha256": "20e02986ef7500a2ba695d2afc277d9a0e1adde66b859243f7e481774eaac4ca",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/scripts/test-ring-shape.mjs",
+      "source_sha256": "9ea0ed195817e85412c774b65165c2106b5dc4b4974b1e8e86e3f36d6cc42a9c",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/progressiveDesign.ts",
+      "source_sha256": "b759be123634ea266b8c866c1e1ad1aaa3e2fb7c6b38a70ef7bdc777ec4b299e",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/ringShape.ts",
+      "source_sha256": "99cdd58592fa6863de50e1bdff8912dd1341900f2f471f8c15000ae362812a4c",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/tests/progressive-design.spec.ts",
+      "source_sha256": "3152a16aee58d2e788a91091ad74d293f6c5fea23ac7bc05d3df50b6d702338c",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/test_v_shape_corner_mesh.py",
+      "source_sha256": "ea3ab8930070fe962da9df87dba140d0411d9e88834c77d5a4bf4874e28b51d9",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "45a88c101caa8f05f41b66c0d87aa8bd1f70d1c82cbb8d825f44bf0ebd4b5955",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "frontend/src/public/runInputChanges.ts",
+      "source_sha256": "74726493d8f086d59b4701cc29492a7024b4c1b73cd98669734fb84e4558b372",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "101595b7a04b0733e74e7e951ced387e5506e63a81e5dd19bf4e24ed1479cd13",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "0e2d1c3a4ecb3722e80155a6c0b9583d7f9257b508d00a28fccc4a4580e0db4e",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/rotor_loss_solver.py",
+      "source_sha256": "90e2aa2371f82c3d8afa9cd352690bbf9556cf140aa3bce195fbe00b3cdb4c92",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/rotor_motion_mesh.py",
+      "source_sha256": "cab51e264d1297727ddafb98c27926b6282b250066b27c42db8c374c5770e499",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "766fe074afec24a47ff2d57e8c446380b67e820e72cb8998cef0bb60b55b050c",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/thermal_network.py",
+      "source_sha256": "04d6791e95bf138a5f5e8bb955b0c18c32d89abb739c0d0709b49e1ca21b667d",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tests/test_private_evidence.py",
+      "source_sha256": "51a751436e6ca7b1640275c4a8f70dd33dcf41ed33d4882f97deb8c8f8ff5f8d",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "tools/release/private_evidence.py",
+      "source_sha256": "f84993b61047739b0e39ede8e203d3240d4cc4c93fa6f6dd45c581267132cb25",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "879933ff51b3f849122b970f083e9751ff638bf7",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "6b444a632392207357f9b9f25d027658d587bcb7460671d669b07ac5a01da65f",
+      "reason": "coilEM 0.6.0 public export of private commit cb544657e48d085225b4a7e675ebd4ff0e4a108b; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 from backend import resources
 from tools import verify_snapshot
@@ -64,9 +69,15 @@ def test_generated_records_are_private_and_their_definitions_public() -> None:
         "benchmarks/thermal-v0.6/analytical-fixtures.json",
         "benchmarks/thermal-v0.6/ANALYTICAL_PROTOCOL.md",
         "benchmarks/thermal-v0.6/published/ornl-tm-2005-33.json",
+        "benchmarks/shapes-v1.0/spec.json",
+        "benchmarks/shapes-v1.0/bread-loaf/I1.coilem",
     ):
         assert private_evidence.is_public_definition(path), path
         assert not private_evidence.is_private(path), path
+    # The shape suite's replay inputs are named one by one: a new design or a result is unclassified.
+    for path in ("benchmarks/shapes-v1.0/bread-loaf/I7.coilem", "benchmarks/shapes-v1.0/results.json",
+                 "benchmarks/shapes-v1.0/bread-loaf/I1.json"):
+        assert private_evidence.unclassified([path]) == [path]
     # One segment per star: a deeper file is not silently covered by a top-level pattern.
     assert private_evidence.unclassified(["benchmarks/thermal-v0.6/extra/a-results.json"]) == ["benchmarks/thermal-v0.6/extra/a-results.json"]
     assert private_evidence.is_private("benchmarks\\h-v1.0\\results\\coilem.json")
@@ -74,9 +85,11 @@ def test_generated_records_are_private_and_their_definitions_public() -> None:
 
 def test_only_the_declared_evidence_roots_can_hold_private_files() -> None:
     # Widening this is a deliberate decision: nothing else in the public tree may ever be filtered.
+    assert private_evidence.is_private("benchmarks/private-runs/example/record.json")
     assert private_evidence.EVIDENCE_ROOTS == (
+        "benchmarks/private-runs",
         "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
-        "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs")
+        "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0")
     # The hardware comparisons already on public main stay public.
     for path in ("tests/test_loss_phase_g.py", "tests/_private_evidence.py", "tests/private_records_other/test_a.py",
                  "tests/fixtures/private_records/a.json", "tools/release/disclosure_fingerprints.json",
@@ -90,6 +103,32 @@ def test_only_the_declared_evidence_roots_can_hold_private_files() -> None:
         assert not private_evidence.in_evidence_root(path), path
     # Every file a private record test needs to run beside it is private with it.
     assert private_evidence.unclassified(["tests/private_records/data/case.json", "tests/private_records/conftest.py"]) == []
+
+
+def test_the_public_ci_gate_accepts_every_benchmark_file_changed_since_the_frozen_record() -> None:
+    """The check of ci.yml's ``qualification evidence required`` job, on what a public export would hold.
+
+    A benchmark folder added without a classification passes every private check and
+    fails that job in the public repository, so it is caught here first.
+    """
+    workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    script = workflow[workflow.index("Check the frozen public A-F records and package inputs"):]
+    script = script[:script.index("\n          PY\n")]
+    frozen = re.search(r'frozen = "([0-9a-f]{40})"', script).group(1)
+    git = shutil.which("git")
+    if git is None or not (REPO_ROOT / ".git").exists():
+        pytest.skip("needs the git history")
+    if subprocess.run([git, "-C", str(REPO_ROOT), "cat-file", "-e", frozen + "^{commit}"],
+                      capture_output=True, check=False).returncode:
+        pytest.skip("the frozen public record's commit is not in this checkout")
+    changed = subprocess.check_output(
+        [git, "-C", str(REPO_ROOT), "diff", "--name-only", "--no-renames", frozen, "--",
+         "benchmarks", "docs/benchmarks", "docs/qualification"], text=True).splitlines()
+    allowed = set(resources.benchmark_data_files(REPO_ROOT)) | set(re.findall(r'"(benchmarks/[^"]+\.md)"', script))
+    # The export leaves private evidence out, so the public job never sees it.
+    unexpected = sorted(path for path in set(changed) - allowed
+                        if not private_evidence.is_public_definition(path) and not private_evidence.is_private(path))
+    assert unexpected == [], "classify these in tools/release/private_evidence.py: " + ", ".join(unexpected)
 
 
 def test_the_public_a_to_f_record_and_its_qualification_evidence_are_never_private() -> None:

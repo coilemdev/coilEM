@@ -24,6 +24,7 @@ Homepage = "https://coilem.com"
 Repository = "https://github.com/coilemdev/coilem"
 
 [project.optional-dependencies]
+triangle = ["triangle==20250106"]
 dev = [
     "httpx>=0.24.0,<1",
     "pypdf>=5,<7",

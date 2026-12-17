@@ -136,6 +136,7 @@ function closeRaster(raster: FieldResultRaster): void {
   raster.heat?.close();
   raster.mesh?.close();
   raster.lines?.close();
+  raster.fluxLines?.close();
 }
 
 // Drop the oldest rasters beyond the limit, keeping the ones on screen or about
@@ -271,10 +272,14 @@ export function SolvedFieldViewer({
   const [showHeatmap, setShowHeatmap] = useState(solveViewMemory.field.showHeatmap);
   const [showMesh, setShowMesh] = useState(solveViewMemory.field.showMesh);
   const [showFieldLines, setShowFieldLines] = useState(solveViewMemory.field.showFieldLines);
+  const [showFluxLines, setShowFluxLines] = useState(solveViewMemory.field.showFluxLines);
+  // One field's lines at a time: with PM and Stator both shown they would cross.
+  const fluxLinesShown = showFluxLines && !overlayActive;
   const primaryLayers = FieldRasterLayer.Base
     | (showHeatmap && !overlayActive ? FieldRasterLayer.Heat : 0)
     | (showMesh ? FieldRasterLayer.Mesh : 0)
-    | (showFieldLines ? FieldRasterLayer.Lines : 0);
+    | (showFieldLines ? FieldRasterLayer.Lines : 0)
+    | (fluxLinesShown ? FieldRasterLayer.FluxLines : 0);
   const overlayLayers = showFieldLines ? FieldRasterLayer.Lines : 0;
   const [showMagnets, setShowMagnets] = useState(solveViewMemory.field.showMagnets);
   const [magnifier, setMagnifier] = useState(solveViewMemory.field.magnifier);
@@ -293,8 +298,8 @@ export function SolvedFieldViewer({
   const playbackRpmRef = useRef(playbackRpm);
   playbackRpmRef.current = playbackRpm;
   useEffect(() => {
-    solveViewMemory.field = { showHeatmap, showMesh, magnifier, showFieldLines, showMagnets, showAirgap, showPoleLabels, showToothPoles, showPhases, showCoilColors, fieldLineDensity, playbackRpm };
-  }, [showHeatmap, showMesh, magnifier, showFieldLines, showMagnets, showAirgap, showPoleLabels, showToothPoles, showPhases, showCoilColors, fieldLineDensity, playbackRpm]);
+    solveViewMemory.field = { showHeatmap, showMesh, magnifier, showFieldLines, showFluxLines, showMagnets, showAirgap, showPoleLabels, showToothPoles, showPhases, showCoilColors, fieldLineDensity, playbackRpm };
+  }, [showHeatmap, showMesh, magnifier, showFieldLines, showFluxLines, showMagnets, showAirgap, showPoleLabels, showToothPoles, showPhases, showCoilColors, fieldLineDensity, playbackRpm]);
   const playbackElectricalAngleRef = useRef(0);
   const [playbackWaiting, setPlaybackWaiting] = useState(false);
   const [frameCache, setFrameCache] = useState<Record<string, PublicFieldLinePlot>>({});
@@ -582,7 +587,7 @@ export function SolvedFieldViewer({
     IDLE_BUFFER_FRAMES,
     publicFieldPlaybackBufferFrames(playbackRpm),
   );
-  const fastPmArrows = view === 'pm' && showFieldLines && !showHeatmap && !showMesh
+  const fastPmArrows = view === 'pm' && showFieldLines && !showHeatmap && !showMesh && !fluxLinesShown
     && !playbackSpan.windowed && Boolean(descriptor?.playback_frame?.compositions.pm)
     && !pmPlaybackLimited;
   const playbackStride = playbackFrameStride(
@@ -1394,6 +1399,7 @@ export function SolvedFieldViewer({
               showHeatmap={showHeatmap && !overlayActive}
               showMesh={showMesh}
               showFieldLines={showFieldLines}
+              showFluxLines={fluxLinesShown}
               fieldLineDensity={displayedDensity}
               colorRangeMode={colorRangeMode}
               // The stator-only field has its own fixed scale; it is a few tenths of a tesla (#348).
@@ -1474,6 +1480,16 @@ export function SolvedFieldViewer({
               {showFieldLines && renderDensityControl()}
               <button
                 type="button"
+                aria-pressed={fluxLinesShown}
+                disabled={overlayActive}
+                title={overlayActive
+                  ? 'Off while PM and Stator are both shown: pick one field to draw its lines'
+                  : 'Lines of constant A_z: the paths the flux follows'}
+                onClick={() => setShowFluxLines((value) => !value)}
+                aria-label="Field lines"
+              ><i aria-hidden="true" /><span className="public-field-text-long">Field lines</span><span className="public-field-text-short" aria-hidden="true">Lines</span></button>
+              <button
+                type="button"
                 aria-pressed={showPhases && Boolean(phaseCycle)}
                 disabled={!phaseCycle}
                 title={phaseCycle
@@ -1492,7 +1508,7 @@ export function SolvedFieldViewer({
           </div>
         </div>
         <div className="public-field-playback">
-          <span className="public-field-playback-label" aria-hidden="true">Play</span>
+          <span className="public-field-playback-label" aria-hidden="true">Spin</span>
           <button
             className="public-field-transport-play"
             type="button"

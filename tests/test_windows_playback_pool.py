@@ -88,7 +88,10 @@ def test_playback_worker_preserves_decoded_layers_and_joins(monkeypatch, tmp_pat
     assert actual["index"] == expected["index"] and actual["coordinate"] == expected["coordinate"]
     assert actual["compositions"].keys() == expected["compositions"].keys()
     images = [p for p in parent_dir.iterdir() if p.suffix in (".png", ".webp")]
-    assert len(images) == 6
+    # Per composition: the heat map, the field-line contours and the connected flux lines.
+    assert sorted(p.name for p in images if "fluxlines_white" in p.name) == [
+        "frame_0000_pm_fluxlines_white.webp", "frame_0000_resultant_fluxlines_white.webp"]
+    assert len(images) == 8
     for left in images:
         with Image.open(left) as a, Image.open(worker_dir / left.name) as b:
             aa, bb = a.convert("RGBA"), b.convert("RGBA")

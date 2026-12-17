@@ -1438,6 +1438,16 @@ fn outer_dirichlet_boundary_nodes_excludes_rotor_inner_bore() {
     };
 
     assert_eq!(outer_dirichlet_boundary_nodes(&mesh), vec![2, 3]);
+
+    let mut imported = mesh;
+    imported.info.mesh_source = Some(crate::mesh::MeshSource::Gmsh);
+    assert_eq!(outer_dirichlet_boundary_nodes(&imported), vec![2, 3]);
+    // A midpoint on a one-degree boundary chord lies below nominal OD.
+    let radius = 0.108 * 0.5_f64.to_radians().cos();
+    imported.nodes.push([radius, 0.0]);
+    imported.info.num_nodes += 1;
+    imported.boundary_nodes = vec![2, 3, 5];
+    assert_eq!(outer_dirichlet_boundary_nodes(&imported), vec![2, 3, 5]);
 }
 
 #[test]
@@ -1694,6 +1704,27 @@ fn single_angle_imported_mesh_bypasses_removed_remesh_generation() {
         !rotor_baked_in_mesh,
         "imported meshes remain fixed inputs and are not regenerated"
     );
+}
+
+#[test]
+fn flat_backed_spm_uses_only_the_baked_mesh_angle() {
+    let config = spm_8p12s_remesh_config();
+    for shape in ["bread_loaf", "rectangular"] {
+        let mut artifact = imported_contract_artifact(
+            vec![Region::Airgap],
+            vec!["airgap"],
+            serde_json::json!([{"id":"airgap","kind":"Airgap","material":"air"}]),
+        );
+        let contract = artifact.physics_contract.as_mut().unwrap();
+        contract.motion.as_mut().unwrap().magnet_shape = Some(shape.to_string());
+        let (_, baked) =
+            single_angle_context_artifact(&config, 0.0, Some(artifact.clone())).unwrap();
+        assert!(baked);
+        assert!(single_angle_context_artifact(&config, 0.1, Some(artifact.clone())).is_err());
+        let contract = artifact.physics_contract.as_mut().unwrap();
+        contract.motion.as_mut().unwrap().rotor_state = Some("fixed_mesh_retagged".to_string());
+        assert!(single_angle_context_artifact(&config, 0.0, Some(artifact)).is_err());
+    }
 }
 
 #[test]

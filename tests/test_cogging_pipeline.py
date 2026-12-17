@@ -194,3 +194,12 @@ def test_a_run_with_a_loaded_sweep_keeps_its_own_field_frames(pipeline, monkeypa
     report = _held_sweep_report(monkeypatch)
     run()
     assert 'field_line_frames' not in report
+
+def test_sliding_cogging_preserves_stator_and_declares_shared_endpoints(pipeline, monkeypatch):
+    config, built, _, run = pipeline
+    config.rotor.pole_count = 4
+    monkeypatch.setattr(solver, 'uses_sliding_airgap', lambda c: True)
+    monkeypatch.setattr(solver, 'gmsh_mesh_reuse_enabled', lambda: True)
+    monkeypatch.setattr(solver, 'slot_congruence_groups', lambda *args: pytest.fail('would rotate the stator'))
+    assert run()['cogging_endpoints_independent'] is False
+    assert len(built) > 1

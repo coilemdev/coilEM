@@ -124,6 +124,10 @@ const windingLayoutSource = await readFile(
   path.join(frontendRoot, 'src/public/WindingLayoutView.tsx'),
   'utf8',
 );
+const windingLayoutDockSource = await readFile(
+  path.join(frontendRoot, 'src/public/WindingLayoutDock.tsx'),
+  'utf8',
+);
 const viteSource = await readFile(path.join(frontendRoot, 'vite.public.config.ts'), 'utf8');
 
 assert.match(appSource, /previewRequestId/);
@@ -445,6 +449,18 @@ const solveTimeCardSource = await readFile(path.join(frontendRoot, 'src/public/S
 assert.match(solveTimeCardSource, /This breakdown is the operating-point solve\. The torque–speed map took a further \{map\}/);
 assert.match(workspaceSource, /aria-label="Example designs"/);
 assert.match(workspaceSource, /examplesByLayout\(publicExampleOptions\(experimentalRotors, 'motor'\)\)\.map/);
+// New magnet and slot shapes stay hidden unless the backend runs with COILEM_EXPERIMENTAL_SHAPES=1.
+assert.match(appSource, /slotShapes: \(capabilities as PublicJson\)\.experimental_slot_shapes === true/);
+assert.match(appSource, /surfaceMagnets: \(capabilities as PublicJson\)\.experimental_surface_magnets === true/);
+// The Triangle stator mesher is offered only where the backend reports the optional package.
+assert.match(appSource, /triangleMesher: \(capabilities as PublicJson\)\.triangle_mesher === true/);
+assert.match(workspaceSource, /selectedSolver !== 'elmer' && experimentalRotors\?\.triangleMesher\) \|\| triangleStator\) && \(\s*<div className="public-mesh-build" role="group" aria-label="Stator mesher">/);
+assert.equal(workspaceSource.split('aria-label="Stator mesher"').length - 1, 1);
+assert.match(workspaceSource, /experimentalRotors\?\.slotShapes && \(\s*<div className="surface-choices slot-choices" role="group" aria-label="Slot shape">/);
+assert.match(workspaceSource, /experimentalRotors\?\.surfaceMagnets && \(\s*<div className="surface-choices" role="group" aria-label="Surface magnet shape">/);
+assert.equal((workspaceSource.match(/aria-label="Slot shape"/g) ?? []).length, 1);
+assert.equal((workspaceSource.match(/aria-label="Surface magnet shape"/g) ?? []).length, 1);
+
 // Each group lists inrunners and outrunners side by side (test-example-layouts checks the declarations).
 assert.match(exampleDesignsSource, /export function examplesByLayout/);
 assert.match(workspaceSource, /className="public-project-example-layout-label" role="presentation">\{group\.label\}/);
@@ -840,18 +856,84 @@ assert.doesNotMatch(windingLayoutSource, /side\.direction === 'out' \? '⊙'/);
 // The ring zooms and pans like the 2D view, with its controls in the same bottom-bar slot.
 assert.match(windingLayoutSource, /const navigation = useViewportNavigation\(\);/);
 assert.match(windingLayoutSource, /createPortal\(\s*<ViewportNavigationControls/);
-assert.match(workspaceSource, /<WindingLayoutView config=\{config\} geometry=\{geometry \?\? null\} navigationSlot=\{navigationSlot\} \/>/);
-assert.match(windingLayoutSource, /Parallel paths/);
-// A long chain wraps like a snake to the width the paths section has, measured
-// before paint and followed as the panel resizes; the layout itself is checked in
-// test-winding-wiring.mjs.
+assert.match(workspaceSource, /<WindingLayoutView config=\{config\} geometry=\{geometry \?\? null\} navigationSlot=\{navigationSlot\} controlsSlot=\{dockLayoutSlot\} \/>/);
+// The Layout tab has its own controls in the dock, drawn by the view into a slot
+// there as the 3D view's are: what is lit (a phase, a path), what the ring shows,
+// and the winding's figures, with the winding as a table to download.
+assert.match(workspaceSource, /const \[dockLayoutSlot, setDockLayoutSlot\] = useState<HTMLElement \| null>\(null\);/);
+assert.match(workspaceSource, /\{showWindingLayout && <span className="public-dock-layout-slot" ref=\{setDockLayoutSlot\} \/>\}/);
+assert.match(styleSource, /\.public-dock-layout-slot \{ display: contents; \}/);
+assert.match(windingLayoutSource, /controlsSlot \? createPortal\(\s*<WindingLayoutDock/);
+assert.match(windingLayoutDockSource, /role="group" aria-label="Highlight a phase or a path"/);
+assert.match(windingLayoutDockSource, /aria-label=\{`Highlight phase \$\{phase\}`\}\s*aria-pressed=\{highlight\.coil === null && highlight\.phase === phase\}/);
+assert.match(windingLayoutDockSource, /role="group" aria-label="What the ring shows"/);
+for (const label of ['Slot numbers', 'End turns', 'Direction', 'Coil order', 'Leads']) {
+  assert.match(windingLayoutDockSource, new RegExp(`label: '${label}'`), `Layout dock toggle: ${label}`);
+}
+// The ring opens as it was before the dock had controls: numbers, end turns and
+// direction on; the coil order and the lead slots are asked for.
+assert.match(windingLayoutDockSource, /slotNumbers: true,\s*endTurns: true,\s*direction: true,\s*coilOrder: false,\s*leads: false,/);
+assert.match(windingLayoutDockSource, /className="public-dock-toggle"\s*aria-pressed=\{show\[key\]\}/);
+assert.match(windingLayoutDockSource, /role="group" aria-label="Winding numbers"/);
+assert.match(windingLayoutDockSource, /Winding table \(\.csv\)/);
+// Paths are buttons while there are few, and a list beyond that.
+assert.match(windingLayoutDockSource, /branchCount <= MAX_PATH_BUTTONS \? \(/);
+assert.match(windingLayoutDockSource, /<select\s*className="public-layout-path-select"\s*aria-label="Highlight a path"/);
+// A dock too narrow for the first row's end shows the table's button after the figures.
+assert.match(styleSource, /\.public-layout-dock-rows \{[^}]*container-type: inline-size;/);
+assert.match(styleSource, /@container \(max-width: 820px\) \{\s*\.public-layout-hint \{ display: none; \}[^@]*button\.public-layout-export\.is-wide \{ display: none; \}[^@]*button\.public-layout-export\.is-narrow \{ display: inline-block; \}\s*\}/);
+// A click on a coil picks it in both drawings: a slot side or an end turn in the
+// ring (the end turn through a wider, unseen stroke), a box in the wiring, which
+// is a button for the keyboard too. The picked coil is named in the ring's corner.
+assert.match(windingLayoutSource, /className=\{`wl-ring-coil\$\{isLit\(coil\.coil_index\) \? '' : ' is-dim'\}\$\{lit\.coil === coil\.coil_index \? ' is-picked' : ''\}`\}\s*onClick=\{\(\) => pickCoil\(coil\.coil_index\)\}/);
+assert.match(windingLayoutSource, /<path className="wl-ring-end-turn-hit" d=\{path\} \/>/);
+assert.match(styleSource, /\.wl-ring-end-turn-hit \{ fill: none; stroke: transparent; stroke-width: 22; pointer-events: stroke; \}/);
+assert.match(windingLayoutSource, /const sideOwners = sideCoils\(slots, coils\);/);
+assert.match(windingLayoutSource, /onClick=\{owner !== null \? \(\) => pickCoil\(owner\) : undefined\}/);
+assert.match(windingLayoutSource, /role="button"\s*tabIndex=\{0\}\s*aria-pressed=\{picked\}\s*aria-label=\{label\}\s*onClick=\{\(\) => onPickCoil\(coil\.coil_index\)\}/);
+assert.match(windingLayoutSource, /if \(event\.key !== 'Enter' && event\.key !== ' '\) return;/);
+assert.match(windingLayoutSource, /<div className=\{`wl-picked\$\{pickedCoil && pickedText \? ' is-picked' : ''\}`\} aria-live="polite">/);
+assert.match(windingLayoutSource, /aria-label="Let go of the picked coil"/);
+// A path or coil the winding no longer has drops out of the highlight.
+assert.match(windingLayoutSource, /const lit = validHighlight\(highlight, places, branchCount\);/);
+// What is not lit is dimmed, not hidden, in both drawings.
+assert.match(styleSource, /\.wl-ring-svg \.is-dim \{ opacity: 0\.14; \}/);
+assert.match(styleSource, /\.wl-wiring \.is-dim \{ opacity: 0\.2; \}/);
+// The Show toggles switch the ring's layers.
+assert.match(windingLayoutSource, /\{show\.endTurns \? coils\.map\(/);
+assert.match(windingLayoutSource, /\{show\.direction \? \(\s*<CurrentMarker/);
+assert.match(windingLayoutSource, /\{show\.slotNumbers && slotIndex % numberStep === 0 \? \(/);
+assert.match(windingLayoutSource, /const orderLabels = show\.coilOrder\s*\?/);
+assert.match(windingLayoutSource, /const ends = show\.leads \? branchEnds\(wiringPhases, pathCount\) : \[\];/);
+// The table is built from the wiring's own branches, so it winds what is drawn.
+assert.match(windingLayoutSource, /windingTableCsv\(windingTable\(wiringPhases, pathCount, turnsOf\)\)/);
+assert.match(windingLayoutSource, /link\.download = `coilem-winding-\$\{slotCount\}s-\$\{poleCount\}p\.csv`;/);
+// The wiring is one drawing: the three phases as chains of coils from their leads,
+// joined as the winding's connection joins them, a wye at its star point (N) and
+// a delta in a ring through the leads. It is fitted to the room its panel has,
+// measured before paint and followed as the panel resizes; the layout itself is
+// checked in test-winding-wiring.mjs.
 assert.match(windingLayoutSource, /from '\.\/windingWiring'/);
-assert.match(windingLayoutSource, /const layout = layoutPhaseWiring\(branches\.map\(\(branch\) => branch\.length\), perRow\);/);
-assert.match(windingLayoutSource, /<section className="wl-paths" ref=\{pathsRef\}/);
+assert.match(windingLayoutSource, /const connection = windingConnection\(config\);/);
+assert.match(windingLayoutSource, /<section className="wl-paths" aria-label="Winding connection and parallel paths">/);
+assert.match(windingLayoutSource, /<strong>\{connection === 'delta' \? 'Delta connection' : 'Wye connection'\}<\/strong>/);
+assert.match(windingLayoutSource, /const \{ layout, scale \} = fitWiring\(/);
+assert.match(windingLayoutSource, /<div className="wl-paths-content" ref=\{wiringRef\}>\s*<WiringDiagram/);
+assert.match(windingLayoutSource, /available=\{wiringRoom\}/);
 assert.match(windingLayoutSource, /useLayoutEffect\(\(\) => \{[\s\S]*?new ResizeObserver\(measure\)[\s\S]*?observer\.disconnect\(\)/);
-assert.match(windingLayoutSource, /coilsPerRow\(pathsWidth === null \? null : pathsWidth - PHASE_TAG_SPACE\)/);
+assert.match(windingLayoutSource, /className=\{`wl-wiring is-\$\{connection\} is-\$\{layout\.arrangement\}/);
 assert.match(windingLayoutSource, /d=\{placed\.joins\[coilIndex - 1\]\}/);
 assert.match(windingLayoutSource, /textAnchor=\{layout\.neutralLabel\.anchor\}>N</);
+assert.match(windingLayoutSource, /<line className="wl-wiring-neutral"/);
+// A delta's lead joins two windings, so it carries √3 times the current of
+// either: the lead's figure sits over its tag, each winding's where its tail
+// arrives, and the heading and the caption state the rule.
+assert.match(windingLayoutSource, /const leadCurrentA = windingCurrentA !== null \? windingCurrentA \* lineCurrentPerWinding\(connection\) : null;/);
+assert.match(windingLayoutSource, /\{placedPhase\.tailLabel && windingCurrentA !== null \? \(/);
+assert.match(windingLayoutSource, /lead current = √3 × winding current/);
+assert.match(windingLayoutSource, /Each lead joins two windings whose currents are 120° apart, so it carries √3 × /);
+assert.match(windingLayoutSource, /joining the other phases at the star point \(neutral\)/);
+assert.match(windingLayoutSource, /Wye or delta changes only what the leads see/);
 assert.match(windingLayoutSource, /\{leftover \? 'left over' : `path \$\{branchIndex \+ 1\}`\}/);
 assert.match(windingLayoutSource, /\{slotLabel\(coil\.slot_in\)\}&ndash;\{slotLabel\(coil\.slot_out\)\}/);
 assert.match(workspaceSource, /public-component-detail-card/);
@@ -884,6 +966,8 @@ assert.match(workspaceSource, /recommended: true/);
 assert.match(workspaceSource, /meshLabel: 'Coarse mesh'/);
 assert.match(workspaceSource, /meshLabel: 'Medium mesh'/);
 assert.match(workspaceSource, /meshLabel: 'Fine mesh'/);
+assert.ok(workspaceSource.includes('const planSummary = [planLabel, `${meshDensityLabel} mesh`'),
+  'Accuracy plan summary follows the active density after a manual mesh override');
 assert.match(workspaceSource, /onSolveSettingChange\('current_amplitude_A', value\)/);
 assert.match(workspaceSource, /onSolveSettingChange\('rated_speed_rpm', value\)/);
 assert.match(workspaceSource, /public-advanced-section public-advanced-mesh-section/);
@@ -1010,6 +1094,12 @@ assert.match(workspaceSource, /onDoubleClick=\{\(\) => setDockUserHeight\(null\)
 assert.match(workspaceSource, /const dockHeight = dockUserHeight \?\? dockFitHeight;/);
 // The dock keeps one height across the view tabs: the tallest fit seen at the current width.
 assert.match(workspaceSource, /fits\.heights\[viewportMode\] = clampDockHeight\(/);
+// Design's section is never shorter than its tallest tab, so Materials and Layout,
+// which have fewer controls, do not shrink it before the taller tabs are seen.
+assert.match(workspaceSource, /const VIEWPORT_DOCK_DESIGN_HEIGHT = 186;/);
+assert.match(workspaceSource, /const designDock = !dockStrip && mode === 'geometry';/);
+assert.match(workspaceSource, /const floor = designDock \? clampDockHeight\(VIEWPORT_DOCK_DESIGN_HEIGHT\) : 0;\s*setDockFitHeight\(Math\.max\(floor, \.\.\.Object\.values\(fits\.heights\)\)\);/);
+assert.match(styleSource, /--solve-dock-height: max\(var\(--viewport-dock-height\), 186px\);/);
 // Tutorial lessons share one shell (components/tutorials/lab): three docked
 // cards and a canvas dock, as in the motor workspace. A migrated lesson has no
 // drawers of its own. Every lesson and the chapter capstone uses it.
@@ -1050,7 +1140,7 @@ for (const lessonFile of [
 assert.match(workspaceSource, /solveViewMemory\.stage\.mesh === mesh && solveViewMemory\.stage\.result === result/);
 assert.match(workspaceSource, /solveViewMemory\.stage = \{ result, mesh, solveView, meshDisplayMode, showMeshEdges \};/);
 assert.match(solvedFieldSource, /useState\(solveViewMemory\.field\.showMesh\)/);
-assert.match(solvedFieldSource, /solveViewMemory\.field = \{ showHeatmap, showMesh, magnifier, showFieldLines, showMagnets, showAirgap, showPoleLabels, showToothPoles, showPhases, showCoilColors, fieldLineDensity, playbackRpm \};/);
+assert.match(solvedFieldSource, /solveViewMemory\.field = \{ showHeatmap, showMesh, magnifier, showFieldLines, showFluxLines, showMagnets, showAirgap, showPoleLabels, showToothPoles, showPhases, showCoilColors, fieldLineDensity, playbackRpm \};/);
 // Phases sits in Show after the arrow density: the coils by phase, which way
 // their current flows at the shown position, and the solver's A / B / C currents.
 assert.match(solvedFieldSource, /\{showFieldLines && renderDensityControl\(\)\}\s*<button[\s\S]*?aria-pressed=\{showPhases && Boolean\(phaseCycle\)\}[\s\S]*?aria-label="Phases"/);
@@ -1073,7 +1163,7 @@ assert.match(phaseDrivePanelSource, /export function drawCurrentMarker\(/);
 assert.doesNotMatch(fieldResultSource, /FieldPhaseReadout/);
 assert.match(styleSource, /\.public-field-result > \.public-field-drive-panel \{ position: absolute; inset: 0;[^}]*pointer-events: none; \}/);
 assert.doesNotMatch(workspaceSource, /Preparing mesh|native Gmsh mesh/);
-assert.match(workspaceSource, /setDockFitHeight\(Math\.max\(\.\.\.Object\.values\(fits\.heights\)\)\)/);
+assert.match(workspaceSource, /setDockFitHeight\(Math\.max\(floor, \.\.\.Object\.values\(fits\.heights\)\)\)/);
 // Every bottom panel opens with a title bar of one level of tabs: the Solve
 // page's Geometry / Mesh / Field solution, or Design's motor views. Its right
 // end is the same everywhere: readout, zoom, fullscreen.
@@ -1098,6 +1188,13 @@ assert.match(solvedFieldSource, /<div className="public-dock-strip-end">\s*\{\(v
 assert.match(styleSource, /\.public-field-dock \{ border: 0; border-top: 1px solid var\(--border-default\); border-radius: 0;/);
 assert.match(styleSource, /\.public-field-dock \.public-field-dock-controls \.public-field-source-controls \{ display: inline-flex;[^}]*border-radius: 10px;/);
 assert.match(styleSource, /\.public-field-dock \.public-field-layer-controls button \{[^}]*min-height: 36px;[^}]*font: 600 13px var\(--font-mono\);/);
+// Show options are rectangles with the transport buttons' corners, in the motor panels and the field panel,
+// and the field panel calls its transport row Spin as the motor panels do.
+assert.match(styleSource, /\.viewport-bottom-bar button\.public-dock-toggle \{[^}]*border-radius: 8px;/);
+assert.match(styleSource, /\.public-field-dock \.public-field-layer-controls button \{[^}]*border-radius: 8px;/);
+assert.match(styleSource, /\.public-field-dock \.public-field-layer-menu > summary \{[^}]*border-radius: 8px;/);
+assert.match(styleSource, /\.public-dock-more > summary \{[^}]*border-radius: 8px;/);
+assert.match(solvedFieldSource, /<span className="public-field-playback-label" aria-hidden="true">Spin<\/span>/);
 assert.doesNotMatch(styleSource, /public-field-density-control/);
 // The field panel reads in working order: title bar, then what the field
 // shows, then playback. Flux density and field arrows stay in view with arrow
@@ -1106,6 +1203,14 @@ assert.doesNotMatch(styleSource, /public-field-density-control/);
 assert.match(solvedFieldSource, /<div className="public-field-dock">\s*<div className="public-dock-strip">[\s\S]*?<div className="public-field-dock-controls" role="toolbar" aria-label="Field display">[\s\S]*?<div className="public-field-playback">/);
 assert.match(solvedFieldSource, /aria-label="Field solution overlays">\s*<button[\s\S]*?aria-label="Flux density"[\s\S]*?<\/button>\s*<button[\s\S]*?aria-label="Field arrows"[\s\S]*?<\/button>\s*\{showFieldLines && renderDensityControl\(\)\}/);
 assert.match(solvedFieldSource, /<span className="public-field-text-long">Field arrows<\/span><span className="public-field-text-short" aria-hidden="true">Arrows<\/span>/);
+// Field lines (constant A_z) follow the arrow density and come before Phases. They
+// draw from the exact frame when paused and from the playback image while playing,
+// and are off while PM and Stator are both shown.
+assert.match(solvedFieldSource, /\{showFieldLines && renderDensityControl\(\)\}\s*<button\s+type="button"\s+aria-pressed=\{fluxLinesShown\}\s+disabled=\{overlayActive\}[\s\S]*?aria-label="Field lines"[\s\S]*?<\/button>\s*<button[\s\S]*?aria-label="Phases"/);
+assert.match(solvedFieldSource, /<span className="public-field-text-long">Field lines<\/span><span className="public-field-text-short" aria-hidden="true">Lines<\/span>/);
+assert.match(solvedFieldSource, /\| \(fluxLinesShown \? FieldRasterLayer\.FluxLines : 0\)/);
+assert.match(solvedFieldSource, /showFluxLines=\{fluxLinesShown\}/);
+assert.match(fieldResultSource, /\} else if \(showFluxLines && raster\?\.fluxLines\) \{\s*\/\/[^\n]*\n\s*context\.drawImage\(raster\.fluxLines, x, y, drawSize, drawSize\);/);
 // The field panel stays two lines (controls, then playback): narrower panels
 // tighten the controls, then shorten the two toggles and the readout.
 assert.match(solvedFieldSource, /<span className="public-field-text-long">Flux density<\/span><span className="public-field-text-short" aria-hidden="true">Flux<\/span>/);
@@ -1586,13 +1691,23 @@ assert.match(styleSource, /\.public-winding-layout \.wl-ring \{ flex: 1 1 50%; m
 assert.match(windingLayoutSource, /<div className="wl-body">\s*\{\/\* The stator as a ring/);
 assert.match(styleSource, /\.public-winding-layout \{[^}]*container-type: inline-size;/);
 assert.match(styleSource, /@container \(min-width: 720px\) \{\s*\.public-winding-layout \.wl-body \{ flex-direction: row; \}[\s\S]*?\.public-winding-layout \.wl-paths \{[^}]*border-left: 1px solid var\(--border-subtle\);/);
-// The wiring column is as wide as its wiring; the solver note opens above it, never on it.
-assert.match(styleSource, /\.public-winding-layout \.wl-phase-list \{[^}]*flex: 0 1 auto;[^}]*overflow-x: auto;/);
+// The wiring takes the room under its heading, centred in it. Where it cannot be
+// drawn readably there, the section scrolls down to it; the solver note opens
+// above it, never on it.
+assert.match(styleSource, /\.public-winding-layout \.wl-paths \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*overflow-x: hidden;\s*overflow-y: auto;/);
+assert.match(styleSource, /\.public-winding-layout \.wl-paths-content \{[^}]*flex: 1 0 auto;[^}]*overflow-x: auto;\s*overflow-y: hidden;/);
+// The room is read from the section, so a drawing that scrolls does not change
+// its own room, and is never taken as less than a readable minimum.
+assert.match(windingLayoutSource, /const top = panel\.getBoundingClientRect\(\)\.top - section\.getBoundingClientRect\(\)\.top \+ section\.scrollTop;/);
+assert.match(windingLayoutSource, /Math\.max\(WIRING_MIN_ROOM, section\.clientHeight - top\) - 2 \* WIRING_FIT_MARGIN/);
+assert.match(windingLayoutSource, /observer\.observe\(section\);\s*observer\.observe\(panel\);/);
+assert.match(windingLayoutSource, /\{unevenNote \? <span className="wl-uneven">\{unevenNote\}<\/span> : null\}\s*\{\/\* The wiring fills the room under the heading/);
+assert.match(styleSource, /\.public-winding-layout \.wl-wiring \{ display: block; flex: none; margin: auto; overflow: visible; \}/);
+assert.doesNotMatch(styleSource, /\.wl-phase-list|\.wl-phase-row|\.wl-phase-tag/);
 assert.match(styleSource, /\.public-winding-layout \.wl-chips \{[^}]*flex: 1 0 100%;[^}]*flex-wrap: nowrap;/);
-assert.match(styleSource, /\.public-winding-layout \.wl-paths-content \{[^}]*flex-wrap: wrap;/);
-assert.match(styleSource, /\.public-winding-layout \.wl-paths-help \{[^}]*justify-self: center;[^}]*max-width: 460px;/);
+assert.match(styleSource, /\.public-winding-layout \.wl-paths-help \{[^}]*align-self: center;[^}]*max-width: 460px;/);
+assert.match(styleSource, /\.public-winding-layout \.wl-paths-help-toggle \{[^}]*font: 600 10px var\(--font-ui\);/);
 assert.doesNotMatch(styleSource, /\.wl-paths-info/);
-assert.match(styleSource, /\.public-winding-layout \.wl-phase-row \{[^}]*justify-content: center;/);
 assert.match(styleSource, /\.public-winding-layout \.wl-wiring-wire \{ fill: none;/);
 assert.match(playbackRasterizerSource, /navigator\.hardwareConcurrency/);
 assert.match(playbackRasterizerSource, /new Worker\(new URL\('\.\/fieldPlaybackWorker\.ts'/);
@@ -1769,7 +1884,7 @@ assert.doesNotMatch(styleSource, /100vh - 78px\)\); min-height: 0; background: v
 assert.doesNotMatch(workspaceSource, /Loopback API · no account required/);
 assert.match(appSource, /issue\.suggestion/);
 assert.match(workspaceSource, /connectionStatus === 'checking'/);
-assert.match(appSource, /const \[showLanding, setShowLanding\] = useState\(!initialNewDesign\)/);
+assert.match(appSource, /const \[showLanding, setShowLanding\] = useState\(!initialNewDesign && !initialExample\)/);
 assert.match(appSource, /<PublicLanding/);
 assert.match(appSource, /const \[blankDesign, setBlankDesign\] = useState\(initialNewDesign\)/);
 assert.match(appSource, /setDesignName\('New Design'\)/);
@@ -1782,6 +1897,19 @@ assert.match(workspaceSource, /solveAvailable=\{!props\.blankDesign && buildComp
 assert.match(workspaceSource, /const \[draftValue, setDraftValue\] = useState\(\(\) => unset \? '' : String\(value\)\)/);
 assert.match(workspaceSource, /onBlur=\{\(\) => \{ commitDraft\(\); fieldFocus\?\.setField\(null\); \}\}/);
 assert.match(workspaceSource, /event\.key === 'Enter'/);
+// Tooth and slot edits apply after a short pause, at once on Enter or blur, and Escape withdraws a waiting edit.
+assert.match(workspaceSource, /export const LIVE_EDIT_DELAY_MS = 400;/);
+assert.match(workspaceSource, /if \(draftError\(text\)\) cancelLive\(\); else scheduleLive\(parsed\);/);
+assert.match(workspaceSource, /window\.setTimeout\(\(\) => \{\s*pendingLive\.current = null;\s*onChangeRef\.current\(next\);\s*\}, LIVE_EDIT_DELAY_MS\)/);
+assert.match(workspaceSource, /if \(liveSlot\) \{\s*if \(!flushLive\(\)\) setDraftValue\(String\(value\)\);/);
+assert.match(workspaceSource, /cancelDraft\.current = true;\s*cancelLive\(\);/);
+// An arrow-key step does not wait: it starts from a typed entry that is still waiting, withdraws it and applies.
+assert.match(workspaceSource, /const from = pendingLive\.current\?\.value \?\? value;\s*cancelLive\(\);\s*const next = from \+ \(event\.key === 'ArrowUp' \? step : -step\);/);
+assert.match(workspaceSource, /setDraftValue\(String\(bounded\)\);\s*if \(!Object\.is\(bounded, value\)\) onChange\(bounded\);\s*\} else if \(event\.key === 'Enter'\)/);
+assert.match(workspaceSource, /liveSlot && \(event\.key === 'ArrowUp' \|\| event\.key === 'ArrowDown'\)/);
+assert.match(appSource, /immediateSlotEdit\.current === geometryConfig\.stator[\s\S]*?refreshGeometry\(geometryConfig, false\)[\s\S]*?return undefined;[\s\S]*?window\.setTimeout/);
+assert.match(motorThreeSource, /slotWindow = slotted \? windingWindow\(/);
+assert.match(motorThreeSource, /slotHalfWidth: slotWindow\?\.halfWidth/);
 assert.doesNotMatch(workspaceSource, /onChange=\{\(event\) => onChange\(Number\(event\.target\.value\)\)\}/);
 assert.match(landingSource, /LandingWorkflowHero/);
 if (templateSelectorSource !== null) {

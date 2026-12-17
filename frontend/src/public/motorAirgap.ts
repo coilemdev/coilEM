@@ -40,6 +40,31 @@ export function magneticAirgapMm(config: MotorConfig): number {
   return Math.max(0, config.stator.ID_mm / 2 - rotorAirgapBoundaryRadiusMm(config));
 }
 
+/** The solver fits the new surface against the existing swept envelope.
+ * Keep all diameters, width and centre thickness unchanged. */
+export function changeSurfaceShape(
+  config: MotorConfig,
+  shape: NonNullable<MotorConfig['rotor']['magnet_shape']>,
+  lastEdge?: number,
+): MotorConfig {
+  const rotor = { ...config.rotor };
+  delete rotor.magnet_edge_thickness_mm;
+  if (shape === 'arc') {
+    delete rotor.magnet_shape;
+    delete rotor.magnet_seat;
+  } else {
+    rotor.magnet_shape = shape;
+    if (shape === 'bread_loaf') {
+      const t = rotor.magnet_thickness_mm;
+      const w = rotor.magnet_width_mm;
+      const edge = lastEdge ?? config.rotor.magnet_edge_thickness_mm;
+      rotor.magnet_edge_thickness_mm = edge && edge > 0 && edge < t && t - edge < w / 2
+        ? edge : Number(Math.max(t * (config.rotor_layout === 'outer' ? 0.6 : 0.4), t - w * 0.4).toFixed(6));
+    }
+  }
+  return { ...config, rotor };
+}
+
 /**
  * Change topology without silently converting a practical SPM clearance into
  * an oversized IPM clearance (or vice versa).
@@ -49,6 +74,7 @@ export function changeTopologyPreservingAirgap(
   topology: Topology,
 ): MotorConfig {
   if (topology === config.topology) return config;
+  if (topology !== 'SPM') config = changeSurfaceShape(config, 'arc');
   const airgapMm = magneticAirgapMm(config);
   const desiredBoundaryOdMm = config.stator.ID_mm - 2 * airgapMm;
   const maximumBoundaryOdMm = Math.min(

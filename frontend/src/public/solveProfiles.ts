@@ -16,7 +16,7 @@ type Parameters = MotorConfig['solve_params'];
 const ENUMS = {
   current_amplitude_convention: ['rms', 'peak', 'plateau'], excitation_mode: ['sinusoidal', 'ideal_six_step_120'],
   phase_connection: ['wye'], solve_quality: ['quick', 'standard', 'fine', 'custom'],
-  mesh_density: ['coarse', 'normal', 'fine', 'very_fine'], mesh_source: ['native'], mesher: ['gmsh'],
+  mesh_density: ['coarse', 'normal', 'fine', 'very_fine'], mesh_source: ['native'], mesher: ['gmsh', 'triangle'],
   mesh_build: ['precise', 'fast'], symmetry: ['full', 'auto'], rotor_rotation_model: ['remesh_per_step'], torque_method: ['contour', 'arkkio', 'weighted_stress'],
   nonlinear_solver: ['picard', 'newton'], linear_solver_preconditioner: ['direct', 'ic0', 'jacobi'],
 } as const satisfies { [K in keyof Parameters]?: readonly Parameters[K][] };

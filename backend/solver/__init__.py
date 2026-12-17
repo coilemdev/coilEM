@@ -101,7 +101,7 @@ from backend.sweep_planning import (
     full_cycle_back_emf_angle_grid as shared_full_cycle_back_emf_angle_grid,
 )
 from backend.sweep_planning import is_uniform_full_cycle_grid, no_load_field_frame_angles
-from backend.topology_provenance import build_mesh_signature_payload, build_topology_geometry_provenance
+from backend.topology_provenance import build_mesh_signature_payload, build_topology_geometry_provenance, uses_sliding_airgap
 from backend.torque_metrics import torque_at_q_axis_nm as _torque_at_q_axis_nm
 from backend.winding_resistance import winding_resistance
 
@@ -989,7 +989,7 @@ def _config_with_gmsh_remesh_per_step(config: MotorConfig) -> MotorConfig:
     if (
         topology == "SPM"
         or mesh_source != "native"
-        or mesher != "gmsh"
+        or mesher not in {"gmsh", "triangle"}
         or rotor_rotation_model == "remesh_per_step"
     ):
         return config
@@ -1041,6 +1041,15 @@ def _gmsh_imported_mesh_pipeline_enabled(producer: _MeshProducer, total_jobs: in
     if _env_bool("COILEM_MAGNETO2D_BATCH_IMPORTED_MESH") is True:
         return False
     return True
+
+
+def _wait_for_mesh_capacity(futures, workers, check_cancelled):
+    """Bound queued sliding meshes while completed reports await reduction."""
+    pending = {future for future in futures if not future.done()}
+    while len(pending) >= workers:
+        if check_cancelled is not None:
+            check_cancelled()
+        _, pending = wait(pending, timeout=0.1, return_when=FIRST_COMPLETED)
 
 
 def _gmsh_pipeline_worker_count(
@@ -1347,7 +1356,10 @@ def _solve_with_per_angle_producer_meshes(
     # Cogging gets its own grid, one cogging period (#185): the Back-EMF grid
     # is too coarse for it. Positions both grids share are solved once.
     cogging_angles_elec_deg = _cogging_angle_grid(config) if opts.cogging_torque else []
-    cogging_endpoints_independent = True
+    # The field solves are independent, but a shared material mesh cannot
+    # measure independent endpoint remeshing noise.
+    sliding = producer.source == "gmsh" and uses_sliding_airgap(config)
+    cogging_endpoints_independent = not sliding
     run_no_load = bool(no_load_angles_elec_deg)
     no_load_stage = "noload_sweep" if run_no_load else "magneto2d_cogging"
     no_load_timing_label = "No-load field solve" if run_no_load else "Cogging field solve"
@@ -1524,6 +1536,7 @@ def _solve_with_per_angle_producer_meshes(
         if (
             producer.source == "gmsh"
             and not config.geometry_reference
+            and not sliding
             and gmsh_mesh_reuse_enabled()
             and (opts.back_emf or opts.thd_analysis)
             and len(angles_elec_deg) > 1
@@ -1560,6 +1573,11 @@ def _solve_with_per_angle_producer_meshes(
             "COILEM_MAGNETO2D_GMSH_SOLVE_WORKERS",
             len(angles_elec_deg) + len(no_load_solve_angles),
         )
+        # Triangle rotates one template. Multiple producers duplicate the same
+        # template and keep the full mesh for every pose in completed futures.
+        triangle_sliding = sliding and config.solve_params.mesher == "triangle"
+        if triangle_sliding:
+            producer_workers = 1
         subprocess_workers = _per_angle_subprocess_workers(solve_workers)
         loaded_solve_config = _config_with_magneto2d_workers(
             excitation_config,
@@ -1697,7 +1715,9 @@ def _solve_with_per_angle_producer_meshes(
         # synthesized in handle_group_mesh_ready.
         derived_jobs_by_base_key: dict[int, list[tuple[dict[str, Any], int]]] = {}
         producer_jobs = mesh_jobs
-        if producer.source == "gmsh" and not config.geometry_reference and gmsh_mesh_reuse_enabled() and len(mesh_jobs) > 1:
+        # Whole-mesh rotation would also rotate the stationary triangulation.
+        if (producer.source == "gmsh" and not config.geometry_reference and not sliding
+                and gmsh_mesh_reuse_enabled() and len(mesh_jobs) > 1):
             congruence_groups = slot_congruence_groups(
                 mesh_jobs, config.stator.slot_count
             )
@@ -1740,7 +1760,9 @@ def _solve_with_per_angle_producer_meshes(
         # for this config before use.
         cache_scope: str | None = None
         cached_base_artifacts: dict[int, dict[str, Any]] | None = None
-        if producer.source == "gmsh" and _angle_mesh_cache_enabled():
+        # The sliding template already caches the material mesh. A second
+        # deep copy per angle can exhaust memory on distributed windings.
+        if producer.source == "gmsh" and not triangle_sliding and _angle_mesh_cache_enabled():
             cache_scope = _angle_mesh_cache_scope_key(
                 config,
                 clockwise_positive=clockwise_positive,
@@ -2059,6 +2081,8 @@ def _solve_with_per_angle_producer_meshes(
                 run_mesh_groups(solve_pool, None)
             else:
                 for job in producer_jobs:
+                    if triangle_sliding:
+                        _wait_for_mesh_capacity(solve_futures, solve_workers, check_cancelled)
                     mesh_started = time.perf_counter()
                     solve_mesh_artifact, generation_time_ms = producer.build(
                         excitation_config,
@@ -3432,6 +3456,9 @@ class Magneto2DSolver(Solver):
 
         mesh_source_val = getattr(config.solve_params, "mesh_source", "native")
         mesh_source_detail = mesh_info.get("mesh_source_detail") if isinstance(mesh_info, dict) else None
+        if getattr(solve_params, "mesher", None) == "triangle":
+            # The native per-angle report omits Python-only mesh annotations.
+            mesh_source_detail = "triangle_stator_gmsh_rotor"
         geometry_ir_version = mesh_info.get("geometry_ir_version") if isinstance(mesh_info, dict) else None
         physics_contract_version = None
         region_source = "native_generated_mesh"
@@ -3493,11 +3520,13 @@ class Magneto2DSolver(Solver):
             except Exception:
                 pass
 
+        from backend.geometry_shapes import experimental_warning, shape_metadata
         from backend.solver.convergence import convergence_fields
 
         convergence_result, convergence_metadata = convergence_fields(sweep)
         result = SolveResult(
             **convergence_result,
+            warnings=experimental_warning(config),
             summary=SolveSummary(
                 avg_torque_Nm=avg_torque_nm if torque_requested else None,
                 avg_torque_energy_fd_Nm=_torque_in_ui_direction(
@@ -3598,6 +3627,7 @@ class Magneto2DSolver(Solver):
             slot_excitation_frames=slot_excitation_frames,
             iron_loss_density=iron_loss_density,
             solve_metadata=SolveMetadata(
+                geometry_shapes=shape_metadata(config),
                 solver_name="magneto2d-rust-0.6.0",
                 reference_model=(
                     {"geometry_reference": config.geometry_reference, "case_id": config.reference_case,
@@ -3934,7 +3964,7 @@ class Magneto2DSolver(Solver):
             mesh_source = getattr(solve_params, "mesh_source", "native")
             mesher = getattr(solve_params, "mesher", "gmsh")
             uses_remesh_per_step = getattr(solve_params, "rotor_rotation_model", "fixed_mesh") == "remesh_per_step"
-            per_angle_gmsh_mesh = mesh_source == "native" and mesher == "gmsh" and uses_remesh_per_step
+            per_angle_gmsh_mesh = mesh_source == "native" and mesher in {"gmsh", "triangle"} and uses_remesh_per_step
             solve_mesh_artifact = None if uses_remesh_per_step else get_cached_solve_mesh_artifact(solve_mesh_key, config)
             if per_angle_gmsh_mesh:
                 sweep_report, single_report = self._solve_with_per_angle_gmsh_meshes(
@@ -3968,7 +3998,7 @@ class Magneto2DSolver(Solver):
                     solve_mesh_artifact=solve_mesh_artifact if isinstance(solve_mesh_artifact, dict) else None,
                     solve_mesh_key=solve_mesh_key,
                 )
-            if mesh_source == "native" and mesher == "gmsh" and solve_mesh_artifact is None:
+            if mesh_source == "native" and mesher in {"gmsh", "triangle"} and solve_mesh_artifact is None:
                 gmsh_start = time.perf_counter()
                 gmsh_mesh = run_gmsh_mesh_preview(config)
                 _emit_solver_timing(

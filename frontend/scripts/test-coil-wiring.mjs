@@ -14,7 +14,7 @@ for (const specifier of ['three/examples/jsm/utils/BufferGeometryUtils.js', 'thr
   output = output.split(`'${specifier}'`).join(`'${resolved}'`).split(`"${specifier}"`).join(`"${resolved}"`);
 }
 const THREE = await import('three');
-const { buildConcentratedCoil, buildWindingHarness } = await import(
+const { buildConcentratedCoil, buildDistributedCoil, buildWindingHarness } = await import(
   `data:text/javascript;base64,${Buffer.from(output, 'utf8').toString('base64')}`
 );
 
@@ -80,4 +80,39 @@ for (const phase of ['A', 'B', 'C']) {
 assert.ok(harness.neutralGeometry, 'the three phase ends meet at a star point');
 assert.ok(harness.terminalGeometry, 'the drive leads land on a terminal block');
 
+// Slot zero is centred on +X. Check full turns through the stack, including
+// both sides of a tooth, for both rotor arrangements and short rounded slots.
+for (const outer of [false, true]) {
+  const slotWindow = { start: 17.7, end: 20.1, halfWidth: 1.15 };
+  const mid = (slotWindow.start + slotWindow.end) / 2;
+  const bore = outer ? slotWindow.end : slotWindow.start;
+  const yoke = outer ? slotWindow.start : slotWindow.end;
+  const tooth = buildConcentratedCoil({
+    slotWindow, boreRadius: slotWindow.start, yokeInnerRadius: slotWindow.end,
+    toothHalfAngleInnerRad: 0.18, toothHalfAngleOuterRad: 0.2, slotPitchRad: slotPitch,
+    stackLength: 40, turnsPerCoil: 10, handWound: { strands: 10, irregularity: 0.14, endTurnRoundness: 0.5 },
+  });
+  const spanning = buildDistributedCoil({
+    slotInAngle: 0, slotOutAngle: slotPitch * 3, inBand: [mid, yoke], outBand: [bore, mid],
+    slotHalfAngle: 0.1, slotHalfWidth: slotWindow.halfWidth, stackHalf: 20, yokeSide: outer ? -1 : 1,
+    turns: 10, maxStrands: 24, yokeRoom: 2, turnDiameter: 0.85,
+  });
+  for (const model of [tooth, spanning]) {
+    const points = vertices(model.geometry);
+    assert.equal(model.strandCount, 10);
+    assert.ok(points.some(p => p.z > 20.2) && points.some(p => p.z < -20.2));
+    const inside = points.filter(p => Math.abs(p.z) < 18);
+    assert.ok(inside.length > 0);
+    for (const p of inside) {
+      const angle = Math.atan2(p.y, p.x) + (model === tooth ? slotPitch / 2 : 0);
+      const delta = angle - Math.round(angle / slotPitch) * slotPitch;
+      const r = Math.hypot(p.x, p.y);
+      const x = r * Math.cos(delta);
+      assert.ok(x >= slotWindow.start && x <= slotWindow.end, 'clears the shoe and base');
+      assert.ok(Math.abs(r * Math.sin(delta)) <= slotWindow.halfWidth, 'clears the slot walls');
+    }
+    model.geometry.dispose();
+  }
+  tooth.linerGeometry.dispose();
+}
 console.log('coil wiring checks passed');
