@@ -99,6 +99,40 @@ def test_samples_from_different_code_are_not_pooled():
     assert comparable(stamp, other_solver) == ["solver"]
 
 
+def test_samples_made_with_different_process_settings_are_not_pooled(monkeypatch):
+    """A numerical switch set in one run only changes the labels with identical code, so it is a reason by name."""
+    switch = "COILEM_MAGNETO2D_WEIGHTED_STRESS_ELEMENT_B"
+    for name in process_settings():  # whatever the test run itself has set
+        monkeypatch.delenv(name)
+    plain = sample_stamp(_design(SPM))
+    assert plain["environment"]["settings"] == {}
+    monkeypatch.setenv(switch, "1")
+    switched = sample_stamp(_design(SPM))
+    assert comparable(plain, switched) == [f"settings: {switch}"]
+    assert comparable(switched, plain) == [f"settings: {switch}"]
+    monkeypatch.setenv(switch, "0")
+    assert comparable(switched, sample_stamp(_design(SPM))) == [f"settings: {switch}"]
+    # A stamp written without the settings table is not taken to match one that has a switch set.
+    without = json.loads(json.dumps(plain))
+    del without["environment"]["settings"]
+    assert comparable(without, plain) == []
+    assert comparable(without, switched) == [f"settings: {switch}"]
+
+
+def test_settings_that_are_compared_elsewhere_are_not_reasons_twice(monkeypatch):
+    """The geometry switches count as the drawing they select, and a build commit as the sources it names."""
+    for name in ("COILEM_GEOMETRY_GRID", "COILEM_BUILD_COMMIT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
+    one = sample_stamp(_design(SPM))
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "true")
+    monkeypatch.setenv("COILEM_GEOMETRY_GRID", "1")
+    monkeypatch.setenv("COILEM_BUILD_COMMIT", "0" * 40)
+    other = sample_stamp(_design(SPM))
+    assert other["environment"]["settings"] != one["environment"]["settings"]
+    assert comparable(one, other) == []
+
+
 def test_settings_record_switches_but_not_places(monkeypatch):
     monkeypatch.setenv("COILEM_MAGNETO2D_NATIVE_DISTRIBUTED", "1")
     monkeypatch.setenv("COILEM_SOLVE_CACHE_ROOT", "/somewhere/private")

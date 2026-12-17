@@ -317,7 +317,12 @@ def comparable(first: dict[str, Any], second: dict[str, Any]) -> list[str]:
 
     Geometry, materials and loss coefficients differ between designs on purpose and
     are not compared here; what must match is how each design was turned into labels.
+    A process setting that differs is named: a numerical switch set in one run only
+    changes the result without changing any code. The geometry switches are compared
+    as the drawing they select, and the build commit as the sources it names.
     """
+    from backend.geometry_ir_from_config import GEOMETRY_GRID_ENV, SHARED_GEOMETRY_ENV  # noqa: PLC0415
+
     reasons = []
     if first.get("schema") != second.get("schema"):
         reasons.append("stamp schema")
@@ -325,6 +330,11 @@ def comparable(first: dict[str, Any], second: dict[str, Any]) -> list[str]:
     for key in ("coilem_version", "solver", "geometry_drawing", "drawing_versions"):
         if a.get(key) != b.get(key):
             reasons.append(key)
+    set_a, set_b = a.get("settings") or {}, b.get("settings") or {}
+    compared_elsewhere = {SHARED_GEOMETRY_ENV, GEOMETRY_GRID_ENV, "COILEM_BUILD_COMMIT"}
+    differing = sorted(name for name in (set_a.keys() | set_b.keys()) - compared_elsewhere if set_a.get(name) != set_b.get(name))
+    if differing:
+        reasons.append("settings: " + ", ".join(differing))
     sa, sb = a.get("source", {}), b.get("source", {})
     if sa.get("backend_sha256") != sb.get("backend_sha256"):
         reasons.append("backend sources")
