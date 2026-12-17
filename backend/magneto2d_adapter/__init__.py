@@ -536,6 +536,10 @@ def get_magneto2d_support_error(config: MotorConfig) -> str | None:
     non_spm_error = _non_spm_import_lane_error(config)
     if non_spm_error is not None:
         return non_spm_error
+    if config.rotor.magnet_shape != "arc" and (
+        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in {"gmsh", "triangle"}
+    ):
+        return "Flat-backed surface magnets require Gmsh and rotor_rotation_model='remesh_per_step'."
     if is_outer_rotor(config) and config.solve_params.rotor_rotation_model != "remesh_per_step":
         # The fixed-mesh lane re-tags magnets in a band outside an inner rotor.
         return "Outer-rotor designs require rotor_rotation_model='remesh_per_step'."
@@ -1155,7 +1159,7 @@ def run_magneto2d_report(
     mesh_source = str(_solve_param_value(config, "mesh_source", "native") or "native")
     if (
         sweep
-        and mesher_choice == "gmsh"
+        and mesher_choice in {"gmsh", "triangle"}
         and _topology_label(config) == "SPM"
         and mesh_source == "native"
     ):
@@ -1177,7 +1181,7 @@ def run_magneto2d_report(
         )
     if (
         mesh_source == "native"
-        and mesher_choice in {None, "gmsh"}
+        and mesher_choice in {None, "gmsh", "triangle"}
         and solve_mesh_artifact is None
     ):
         gmsh_preview = run_gmsh_mesh_preview(
@@ -1831,9 +1835,9 @@ def run_magneto2d_mesh_preview(
             "Magneto2D mesh preview only generates native Gmsh meshes. "
             "Only solve_params.mesh_source='native' is supported."
         )
-    if mesher_choice not in {None, "gmsh"}:
+    if mesher_choice not in {None, "gmsh", "triangle"}:
         raise Magneto2DUnsupportedError(
-            "Magneto2D mesh preview only supports the backend Gmsh mesher; "
+            "Magneto2D mesh preview requires a supported backend mesher; "
             "legacy Rust native mesh preview has been removed."
         )
     if _topology_label(config) != "SPM" and mesher_choice != "gmsh":
@@ -1841,7 +1845,7 @@ def run_magneto2d_mesh_preview(
             "Magneto2D generated mesh preview requires the Gmsh mesher."
         )
     payload = build_magneto2d_payload(config)
-    if mesher_choice == "gmsh":
+    if mesher_choice in {"gmsh", "triangle"}:
         report = run_gmsh_mesh_preview(config, rotor_angle_deg=rotor_angle_deg)
         solve_mesh_artifact = report.pop("solve_mesh_artifact", None)
         if isinstance(solve_mesh_artifact, dict):

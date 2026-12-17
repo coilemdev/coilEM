@@ -37,6 +37,10 @@ export function applyPublicSolverSettings(config: MotorConfig): MotorConfig {
 export type PublicSolverId = 'magneto2d' | 'elmer';
 
 export interface PublicExperimentalRotorCapability {
+  slotShapes?: boolean;
+  surfaceMagnets?: boolean;
+  /** The backend has the optional Triangle package, so the Triangle stator mesher can be offered. */
+  triangleMesher?: boolean;
   enabled: boolean;
   families: IpMTopology[];
   switch: string;
@@ -86,6 +90,10 @@ export interface MotorConfig {
     ID_mm: number;
     slot_count: number;
     stack_length_mm: number;
+    // The legacy parallel_tooth id has independently editable bore and yoke widths.
+    slot_shape?: 'parallel_tooth' | 'constant_width_tooth' | 'parallel_slot' | 'round_bottom';
+    slot_width_mm?: number;
+    slot_bottom_radius_mm?: number;
     slot_opening_mm: number;
     tooth_width_mm: number;
     yoke_thickness_mm: number;
@@ -98,6 +106,9 @@ export interface MotorConfig {
     ID_mm: number | null;
     magnet_thickness_mm: number;
     magnet_width_mm: number;
+    magnet_shape?: 'arc' | 'bread_loaf' | 'rectangular';
+    magnet_edge_thickness_mm?: number;
+    magnet_seat?: 'flat' | 'round';
     pole_count: number;
     magnet_embrace: number;
     bridge_thickness_mm: number;
@@ -135,7 +146,7 @@ export interface MotorConfig {
     rotor_step_deg: number;
     mesh_density: MeshDensity;
     mesh_source: 'native';
-    mesher: 'gmsh';
+    mesher: 'gmsh' | 'triangle';
     corner_refinement: boolean;
     mesh_build: MeshBuild;
     symmetry: SolveSymmetry;
@@ -371,11 +382,14 @@ export interface PublicFieldPlaybackComposition {
   flux_density: PublicFieldPlaybackArtifact;
   mesh?: PublicFieldPlaybackArtifact;
   field_lines: PublicFieldPlaybackArtifact;
+  /** Lines of constant A_z; absent in playbacks drawn before this layer existed. */
+  flux_lines?: PublicFieldPlaybackArtifact;
   detail?: {
     base: PublicFieldPlaybackArtifact;
     flux_density: PublicFieldPlaybackArtifact;
     mesh?: PublicFieldPlaybackArtifact;
     field_lines: PublicFieldPlaybackArtifact;
+    flux_lines?: PublicFieldPlaybackArtifact;
   };
   view_box: string;
   min_b_t: number;

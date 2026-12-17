@@ -111,6 +111,21 @@ def exited_process_group(pgid):
     return True
 
 
+# A worker that finishes while it is being stopped refuses the signal a moment
+# before its exit can be collected. This is how long that moment may last.
+EXIT_SETTLE_S = 1.0
+
+
+def _settles(exited):
+    """Whether ``exited()`` becomes true within EXIT_SETTLE_S."""
+    deadline = time.monotonic() + EXIT_SETTLE_S
+    while not exited():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.02)
+    return True
+
+
 def signal_worker_group(process, sig):
     try:
         os.killpg(process.pid, sig)
@@ -119,8 +134,10 @@ def signal_worker_group(process, sig):
     except PermissionError:
         # Darwin can return EPERM for a group containing only the just-exited
         # leader's zombie. Reap it, then retry: a live or inaccessible child
-        # must still surface its real permission error.
-        if process.poll() is None:
+        # must still surface its real permission error. The refusal can come
+        # just before the exit is collectable, so a leader counts as live only
+        # when it is still running after EXIT_SETTLE_S.
+        if not _settles(lambda: process.poll() is not None):
             raise
         try:
             os.killpg(process.pid, sig)
@@ -129,7 +146,8 @@ def signal_worker_group(process, sig):
         except PermissionError:
             # Orphaned zombie children can outlive the reaped leader until
             # launchd reaps them. They cannot be signalled or do more work.
-            if sys.platform != "darwin" or not exited_process_group(process.pid):
+            # One that is still exiting gets the same moment to finish.
+            if sys.platform != "darwin" or not _settles(lambda: exited_process_group(process.pid)):
                 raise
 
 

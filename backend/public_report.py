@@ -783,6 +783,7 @@ _STATOR_SETTINGS = (
     "ID_mm",
     "slot_count",
     "stack_length_mm",
+    "slot_shape", "slot_shape_status", "slot_width_mm", "slot_bottom_radius_mm",
     "slot_opening_mm",
     "tooth_width_mm",
     "yoke_thickness_mm",
@@ -791,7 +792,8 @@ _STATOR_SETTINGS = (
     "tooth_shoe_overhang_mm",
 )
 _TOOTH_SHOE_SETTINGS = frozenset({"tooth_shoe_height_mm", "tooth_shoe_overhang_mm"})
-_ROTOR_SETTINGS = ("pole_count", "OD_mm", "ID_mm", "magnet_thickness_mm", "magnet_width_mm", "magnet_embrace")
+_ROTOR_SETTINGS = ("pole_count", "OD_mm", "ID_mm", "magnet_shape", "magnet_seat", "magnet_thickness_mm",
+                   "magnet_edge_thickness_mm", "magnet_width_mm", "magnet_embrace")
 # Pocket settings each IPM rotor type builds its geometry from (backend/geometry_drawer.py).
 _IPM_ROTOR_SETTINGS = {
     "flat_buried": (
@@ -950,7 +952,21 @@ def _design_setting_groups(config: Mapping[str, Any]) -> list[tuple[str, list[tu
     solve_params = _mapping(config.get("solve_params"))
 
     stator_omit = set() if stator.get("tooth_shoe_enabled") else set(_TOOTH_SHOE_SETTINGS)
+    if stator.get("slot_shape") in {"constant_width_tooth", "parallel_slot", "round_bottom"}:
+        from backend.geometry_shapes import SHAPES
+
+        stator = dict(stator)
+        stator["slot_shape_status"] = SHAPES[stator["slot_shape"]].status
+        if stator["slot_shape"] == "round_bottom" and stator.get("slot_bottom_radius_mm") is None:
+            stator["slot_bottom_radius_mm"] = "Full round"
     rotor_order: list[str] = list(_ROTOR_SETTINGS)
+    if rotor.get("magnet_shape") in {"bread_loaf", "rectangular"}:
+        from backend.geometry_shapes import SHAPES
+
+        rotor = dict(rotor)
+        rotor["magnet_seat"] = rotor.get("magnet_seat") or ("round" if config.get("rotor_layout") == "outer" else "flat")
+        rotor["magnet_shape_status"] = SHAPES[rotor["magnet_shape"]].status
+        rotor_order.insert(rotor_order.index("magnet_shape")+1, "magnet_shape_status")
     rotor_type = rotor.get("ipm_topology")
     if config.get("topology") == "IPM":
         rotor_order.append("ipm_topology")

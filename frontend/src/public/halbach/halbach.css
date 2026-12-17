@@ -1611,7 +1611,7 @@ button.halbach-dock-toggle {
   height: 36px;
   padding: 0 14px;
   border: 1px solid rgba(148, 163, 184, .16);
-  border-radius: 999px;
+  border-radius: 8px;
   color: var(--text-muted, #8792a2);
   background: rgba(10, 12, 17, .62);
   font: 600 13px var(--font-ui, Inter, sans-serif);

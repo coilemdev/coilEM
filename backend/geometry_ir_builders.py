@@ -1,7 +1,7 @@
 """Compose generic radial stators with surface, flat or single-V magnet rotors.
 
 These builders accept component dimensions directly. Saved MotorConfig designs
-use the original analytic boundaries in geometry_ir, including legacy arcs.
+can use the shared builders via geometry_ir_from_config.
 Both produce the same typed regions and physical metadata.
 """
 
@@ -18,9 +18,11 @@ from backend.geometry_ir import (
     GeometryIRPoint,
     GeometryIRSegment,
     _circle_loop,
+    _equal_area_radius,
     _loop_area_mm2,
     _point,
     _polygon_loop,
+    _wall_angle_at_radius,
 )
 from backend.geometry_ir_motor import GeometryIR, GeometryIRRegion
 from backend.geometry_ir_physics import (
@@ -31,6 +33,7 @@ from backend.geometry_ir_physics import (
     default_magnet_br_and_mur,
     magnet_grade_from_key,
 )
+from backend.geometry_shapes import SurfaceProfile, surface_profile
 from backend.winding_utils import (
     concentrated_slot_layer_assignments,
     distributed_slot_layer_assignments,
@@ -38,7 +41,12 @@ from backend.winding_utils import (
 
 _TWO_PI = 2.0 * math.pi
 
-SlotShape = Literal["parallel_tooth", "trapezoidal", "open_rectangular", "round_bottom"]
+SlotShape = Literal[
+    # Dataset vocabulary, drawn as on main (see LEGACY_SLOT_SHAPES).
+    "parallel_tooth", "trapezoidal", "open_rectangular", "round_bottom",
+    # Product slot shapes (geometry_ir_from_config.PRODUCT_SLOT_BUILDER_NAMES).
+    "tapered", "constant_width_tooth", "parallel_slot", "rounded_slot",
+]
 LayerSplitMode = Literal["radial", "side_by_side"]
 RotorLayout = Literal["inner", "outer"]
 
@@ -123,7 +131,9 @@ class GenericStatorSpec:
     slot_shape: SlotShape = "parallel_tooth"
     slot_opening_mm: float = 3.0
     tooth_shoe_height_mm: float = 1.5
-    slot_bottom_radius_mm: float | None = None  # used when slot_shape == "round_bottom"
+    slot_width_mm: float | None = None
+    slot_bottom_radius_mm: float | None = None  # used by "round_bottom" and "rounded_slot"
+    tooth_shoe_overhang_mm: float = 0.0  # used when slot_shape == "tapered": how far each shoe tip overhangs the tooth
     layers: int = 2
     layer_split_mode: LayerSplitMode = "radial"
     turns_per_coil: int = 12
@@ -134,6 +144,9 @@ class GenericStatorSpec:
     steel_material_id: str = "M350-50A"
     steel_bh_sha256: str | None = None
     stack_length_mm: float = 60.0
+    # Outer rotor only: draw the hole inside the stator as an air region. Without it
+    # the hub bore is the edge of the model, where the field boundary condition applies.
+    hub_bore_air: bool = True
 
     @property
     def bore_radius_mm(self) -> float:
@@ -219,6 +232,412 @@ def _loop_from_segments(loop_id: str, kind: str, segs: Sequence[GeometryIRSegmen
     return GeometryIRLoop(loop_id=loop_id, kind=kind, segments=tuple(segs), points_mm=pts)
 
 
+def _tapered_slot_ends(spec: GenericStatorSpec, slot_pitch_rad: float) -> tuple[float, float, float]:
+    """(half angle at the bore, half angle at the yoke face, yoke-face radius) of a tapered slot."""
+    r_bore = spec.bore_radius_mm
+    if spec.rotor_layout == "inner":
+        r_back = spec.outer_radius_mm - spec.yoke_thickness_mm
+    else:
+        r_back = spec.inner_radius_mm + spec.yoke_thickness_mm
+    limit = 0.48 * slot_pitch_rad
+    # 0.5 mm is the narrowest slot body the design-file drawing emits.
+    body_width = max(0.5, slot_pitch_rad * r_back - spec.tooth_width_mm)
+    return min(limit, 0.5 * spec.slot_opening_mm / r_bore), min(limit, 0.5 * body_width / r_back), r_back
+
+
+def _winding_by_slot(spec: GenericStatorSpec, pole_count: int) -> dict[int, list[CoilSideAssignment]]:
+    """The coil sides of every slot in layer order, from the given table or the built-in generator."""
+    q_s = spec.slot_count
+    if spec.winding_table is not None:
+        winding_entries = spec.winding_table
+    else:
+        winding_entries = generate_three_phase_winding(
+            q_s,
+            pole_count,
+            layers=spec.layers,
+            coil_pitch_slots=spec.coil_pitch_slots,
+            turns_per_coil=spec.turns_per_coil,
+            parallel_paths=spec.parallel_paths,
+            winding_type=spec.winding_type,
+        )
+    by_slot: dict[int, list[CoilSideAssignment]] = {s: [] for s in range(q_s)}
+    for entry in winding_entries:
+        if not 0 <= entry.slot_index < q_s:
+            raise ValueError(f"Invalid winding slot {entry.slot_index}")
+        if (entry.phase not in ("A", "B", "C") or entry.direction not in ("in", "out")
+                or entry.turns_per_coil <= 0 or entry.parallel_paths <= 0 or not 0 < entry.turn_fraction <= 1):
+            raise ValueError(f"Invalid winding in slot {entry.slot_index}")
+        by_slot[entry.slot_index].append(entry)
+    for slot, entries in by_slot.items():
+        entries.sort(key=lambda e: e.layer)
+        if [e.layer for e in entries] != list(range(1, spec.layers + 1)):
+            raise ValueError(f"Missing or duplicate winding layer in slot {slot}")
+        if not math.isclose(sum(e.turn_fraction for e in entries), 1.0):
+            raise ValueError(f"Turn fractions in slot {slot} must sum to one")
+    return by_slot
+
+
+SlotWall = tuple[tuple[float, float], ...]
+
+
+def tapered_slot_wall(spec: GenericStatorSpec, slot_pitch_rad: float) -> SlotWall:
+    """Wall of the design-file slot as (radius, half angle from the slot centre), air gap first.
+
+    Without a shoe the wall is one straight line from the mouth to the yoke face.
+    A shoe adds a tip that is ``tooth_shoe_overhang_mm`` wider than the tooth on each
+    side, a radial ledge ``tooth_shoe_height_mm`` deep and a step back to the tooth body.
+
+    Any tooth style is one of these walls: a new style adds a function like this one
+    and nothing else in the stator needs to know about it.
+    """
+    mouth_half, back_half, r_back = _tapered_slot_ends(spec, slot_pitch_rad)
+    r_bore = spec.bore_radius_mm
+    if spec.tooth_shoe_height_mm <= 1.0e-9:
+        return ((r_bore, mouth_half), (r_back, back_half))
+    inward = 1.0 if r_back > r_bore else -1.0
+    r_shoulder = r_bore + inward * spec.tooth_shoe_height_mm
+    r_shoulder = min(r_shoulder, r_back - 1.0e-6) if inward > 0 else max(r_shoulder, r_back + 1.0e-6)
+    fraction = max(0.0, min(1.0, (r_shoulder - r_bore) / (r_back - r_bore)))
+    half_pitch = 0.5 * slot_pitch_rad
+    tooth_bore_half = half_pitch - mouth_half
+    tooth_shoulder_half = tooth_bore_half + fraction * ((half_pitch - back_half) - tooth_bore_half)
+    tip_half = min(tooth_bore_half + spec.tooth_shoe_overhang_mm / r_bore, max(tooth_shoulder_half, half_pitch - 1.0e-9))
+    return ((r_bore, half_pitch - tip_half), (r_shoulder, half_pitch - tip_half),
+            (r_shoulder, half_pitch - tooth_shoulder_half), (r_back, back_half))
+
+
+def parallel_tooth_wall(spec: GenericStatorSpec, pitch: float) -> SlotWall:
+    """Offset each flank from the adjacent tooth axis by half the tooth width."""
+    bore = spec.bore_radius_mm
+    _, _, back = _tapered_slot_ends(spec, pitch)
+    half = spec.tooth_width_mm / 2
+    if not 0 < half < min(bore, back) * math.sin(pitch / 2):
+        raise ValueError("Tooth width must be positive and leave room for a slot.")
+
+    def body(r):
+        return pitch / 2 - math.asin(half / r)
+
+    overhang = spec.tooth_shoe_overhang_mm
+    if spec.tooth_shoe_height_mm <= 0 or overhang <= 0:
+        return ((bore, body(bore)), (back, body(back)))
+    if spec.tooth_shoe_height_mm >= abs(back - bore):
+        raise ValueError("Shoe height must be less than the slot depth.")
+    shoulder = bore + math.copysign(spec.tooth_shoe_height_mm, back - bore)
+    return ((bore, body(bore) - overhang / bore), (shoulder, body(shoulder) - overhang / shoulder),
+            (shoulder, body(shoulder)), (back, body(back)))
+
+
+def parallel_slot_wall(spec: GenericStatorSpec, pitch: float) -> SlotWall:
+    """Both walls are straight, at constant transverse distance from the slot axis."""
+    bore = spec.bore_radius_mm
+    _, _, back = _tapered_slot_ends(spec, pitch)
+    half = (spec.slot_width_mm or 0.0) / 2
+    if not 0 < half < min(bore, back) * math.sin(pitch / 2):
+        raise ValueError("Slot width must be positive and leave room for a tooth.")
+    if spec.tooth_shoe_height_mm <= 0 or spec.tooth_shoe_overhang_mm <= 0:
+        return ((bore, math.asin(half / bore)), (back, math.asin(half / back)))
+    shoulder = bore + math.copysign(spec.tooth_shoe_height_mm, back - bore)
+    tip = math.asin(half / bore) - spec.tooth_shoe_overhang_mm / bore
+    if tip <= 0 or spec.tooth_shoe_height_mm >= abs(back - bore):
+        raise ValueError("Reduce shoe height or overhang to keep the slot open.")
+    return ((bore, tip), (shoulder, math.asin(bore * math.sin(tip) / shoulder)),
+            (shoulder, math.asin(half / shoulder)), (back, math.asin(half / back)))
+
+
+def _u_slot_wall(spec: GenericStatorSpec, pitch: float) -> tuple[SlotWall, tuple[float, float], float]:
+    """Parallel sides ending in two tangent quadrants, mirrored about the slot axis."""
+    wall = parallel_slot_wall(spec, pitch)
+    half = spec.slot_width_mm / 2
+    radius = half if spec.slot_bottom_radius_mm is None else spec.slot_bottom_radius_mm
+    if not 0 < radius <= half:
+        raise ValueError(f"Bottom radius must be positive and at most half the slot width ({half:g} mm).")
+    outer = spec.rotor_layout == "outer"
+    back = wall[-1][0]
+    cy = half - radius
+    # Keep the minimum iron thickness even with a flat between the fillets.
+    # For an inrunner the farthest point lies on the fillet, not on the flat.
+    cx = back + radius if outer else math.sqrt((back - radius)**2 - cy**2)
+    x_back = cx - radius if outer else cx + radius
+    start = _point(*wall[-2])
+    straight = (start.x_mm - cx) if outer else (cx - start.x_mm)
+    if straight <= 1e-6:
+        raise ValueError("The slot bottom reaches the mouth or shoe. Increase slot depth, reduce shoe height "
+                         "or choose a smaller bottom radius.")
+    tangent = (math.hypot(cx, half), math.atan2(half, cx))
+    bottom = (math.hypot(x_back, cy), math.atan2(cy, x_back))
+    return (*wall[:-1], tangent, bottom), (cx, cy), half
+
+
+def rounded_slot_wall(spec: GenericStatorSpec, pitch: float) -> tuple[SlotWall, tuple[float, float], float]:
+    """Fillet the straight body against a transverse back, in slot-local coordinates.
+
+    The back replaces the default yoke arc with an equal-area flat, so the
+    slot area converges to the default as the radius tends to zero. A full
+    round is where the two reflected fillet centres coincide.
+    """
+    # Previously saved tapered slots have two independent tooth dimensions
+    # and no slot_width_mm. Preserve their geometry exactly.
+    if spec.slot_width_mm is not None:
+        return _u_slot_wall(spec, pitch)
+    wall = tapered_slot_wall(spec, pitch)
+    start, end = (_point(r, h) for r, h in wall[-2:])
+    sign = -1 if spec.rotor_layout == "outer" else 1
+    if sign * (end.x_mm - start.x_mm) <= 1e-6:
+        raise ValueError("Round bottom needs more slot depth. Reduce the yoke or shoe height.")
+    slope = (end.y_mm - start.y_mm) / (end.x_mm - start.x_mm)
+    # Moving the chord by z adds 2*y*z + slope*z². Equate that to
+    # the circular segment and use the cancellation-safe quadratic root.
+    back, angle = wall[-1]
+    segment = back**2 * (angle - math.sin(angle) * math.cos(angle))
+    discriminant = end.y_mm**2 + slope * segment
+    if discriminant <= 0:
+        raise ValueError("Reduce the tooth width to leave room for the slot bottom.")
+    x_back = end.x_mm + segment / (end.y_mm + math.sqrt(discriminant))
+    norm = math.hypot(1, slope)
+    factor = norm + sign * slope
+    limit = (start.y_mm + slope * (x_back - start.x_mm)) / factor
+    radius = spec.slot_bottom_radius_mm if spec.slot_bottom_radius_mm is not None else limit
+    if not 0 < radius <= limit + 1e-9:
+        raise ValueError(f"Slot bottom radius must be positive and at most {limit:.6g} mm (full round).")
+    radius = min(radius, limit)
+    cx, cy = x_back - sign * radius, (limit - radius) * factor
+    tx, ty = cx - slope * radius / norm, cy + radius / norm
+    available = sign * (x_back - start.x_mm) * norm / factor
+    if sign * (tx - start.x_mm) <= 1e-6:
+        raise ValueError(f"Slot bottom radius must be below {available:.6g} mm to clear the mouth or shoe.")
+    tangent = (math.hypot(tx, ty), math.atan2(ty, tx))
+    bottom = (math.hypot(x_back, cy), math.atan2(cy, x_back))
+    if (sign < 0 and x_back <= spec.inner_radius_mm) or (
+        sign > 0 and math.hypot(cx, cy) + radius >= spec.outer_radius_mm
+    ):
+        raise ValueError("Increase yoke thickness to keep the round bottom inside the stator.")
+    return (*wall[:-1], tangent, bottom), (cx, cy), limit
+
+
+@dataclass(frozen=True)
+class WallVertex:
+    """Polar vertex with optional incoming arc centre in the slot's local frame."""
+    radius: float
+    angle: float
+    centre: GeometryIRPoint | None = None
+
+    @property
+    def point(self):
+        return _point(self.radius, self.angle)
+
+
+def _wall_edge(a: WallVertex, b: WallVertex, reverse: bool = False):
+    start, end = (b.point, a.point) if reverse else (a.point, b.point)
+    if b.centre is None:
+        return GeometryIRSegment("line", start, end)
+    c = b.centre
+    radius = math.hypot(start.x_mm-c.x_mm, start.y_mm-c.y_mm)
+    if not math.isclose(radius, math.hypot(end.x_mm-c.x_mm, end.y_mm-c.y_mm), abs_tol=1e-9):
+        raise ValueError("Wall arc endpoints must be equidistant from the centre.")
+    return _arc_between_with_center(start, end, c, radius)
+
+
+def _wall_loop(loop_id: str, kind: str, left: Sequence[WallVertex], right: Sequence[WallVertex],
+               *, flat_back: bool = False) -> GeometryIRLoop:
+    """Traverse from the smaller radius, reversing incoming arcs with their edges."""
+    outer = left[0].radius > left[-1].radius
+
+    def along(wall, reverse):
+        pairs = list(zip(wall, wall[1:]))
+        for a, b in reversed(pairs) if reverse else pairs:
+            yield _wall_edge(a, b, reverse)
+
+    first, last = (-1, 0) if outer else (0, -1)
+    def across(a, b, index):
+        if flat_back and index == -1:
+            return GeometryIRSegment("line", a[index].point, b[index].point)
+        return _seg_arc_origin(a[index].point, b[index].point, a[index].radius)
+
+    edges = [
+        across(left, right, first),
+        *along(right, outer),
+        across(right, left, last),
+        *along(left, not outer),
+    ]
+    return _loop_from_segments(loop_id, kind, [
+        e for e in edges if math.hypot(e.start.x_mm-e.end.x_mm, e.start.y_mm-e.end.y_mm) > 1e-9
+    ])
+
+
+def _build_wall_stator_regions(spec: GenericStatorSpec, wall: SlotWall, *, pole_count: int,
+                               arc_centres: dict[int, tuple[float, float]] | None = None,
+                               ) -> tuple[list[GeometryIRRegion], list[float]]:
+    """Stator from one slot wall: coil sides fill the slot from the air gap to the yoke face."""
+    q_s = spec.slot_count
+    slot_pitch = _TWO_PI / q_s
+    is_outer = spec.rotor_layout == "outer"
+    r_bore, r_back = wall[0][0], wall[-1][0]
+    r_ext = spec.inner_radius_mm if is_outer else spec.outer_radius_mm
+    depth = spec.outer_radius_mm - spec.inner_radius_mm - spec.yoke_thickness_mm
+    if depth <= 1.0 or abs(r_ext - r_back) <= 0.0:
+        raise ValueError("Insufficient slot depth or yoke thickness")
+    rounded = spec.slot_shape == "rounded_slot"
+    if any(not 1.0e-4 < half < 0.5 * slot_pitch for _r, half in (wall[:-1] if rounded else wall)):
+        raise ValueError("Infeasible stator slot geometry")
+    by_slot = _winding_by_slot(spec, pole_count)
+    side_by_side = spec.layers == 2 and spec.layer_split_mode == "side_by_side"
+    if spec.layers > 2 or (spec.layers == 2 and not side_by_side and spec.layer_split_mode != "radial"):
+        raise ValueError("This slot supports one layer or two layers split radially or side by side")
+
+    arcs = arc_centres or {}
+    if any(i <= 0 or i >= len(wall) for i in arcs):
+        raise ValueError("Each wall arc needs the index of its ending vertex.")
+    walls = [WallVertex(r, h, GeometryIRPoint(*arcs[i]) if i in arcs else None)
+             for i, (r, h) in enumerate(wall)]
+
+    def sides_of(centre: float, points: Sequence[WallVertex]):
+        def side(sign):
+            return [WallVertex(v.radius, centre + sign*v.angle,
+                               _local_to_global_pt(v.centre.x_mm, sign*v.centre.y_mm, centre) if v.centre else None)
+                    for v in points]
+        return side(-1), side(1)
+
+    split_index = None
+    if spec.layers == 2 and not side_by_side:
+        def area(points):
+            return _loop_area_mm2(_wall_loop("probe", "slot_winding", *sides_of(0.0, points),
+                                             flat_back=rounded and points[-1] is walls[-1]))
+
+        target = 0.5 * area(walls)
+        # Preserve the historical straight-body calculation exactly. An arc
+        # can sit beyond the split or itself be cut by the equal-area radius.
+        split_index = len(walls) - 1
+        piecewise = bool(arcs) or spec.slot_shape in ("parallel_slot", "constant_width_tooth")
+        if piecewise:
+            split_index = next(i for i in range(1, len(walls)) if area(walls[:i+1]) >= target)
+        start, end = walls[split_index-1:split_index+1]
+
+        def wall_at(t: float) -> WallVertex:
+            if end.centre:
+                arc = _wall_edge(start, end)
+                c = end.centre
+                x, y = _rot_xy(arc.start.x_mm-c.x_mm, arc.start.y_mm-c.y_mm, t*math.radians(arc.sweep_deg))
+                x, y = x+c.x_mm, y+c.y_mm
+                return WallVertex(math.hypot(x, y), math.atan2(y, x), c)
+            radius = start.radius + t * (end.radius - start.radius)
+            angle = _wall_angle_at_radius(start.radius, start.angle, end.radius, end.angle, radius)
+            return WallVertex(radius, abs(angle))
+
+        def bore_side_area(t: float) -> float:
+            return area([*walls[:split_index], wall_at(t)])
+
+        low = 1.0e-3 if len(wall) > 2 and not piecewise else 0.0
+        t_split = _equal_area_radius(bore_side_area, low, 1.0-low, target)
+        walls.insert(split_index, wall_at(t_split))
+
+    steel = SteelMaterialSpec(material_id=spec.steel_material_id, role="stator", bh_curve_sha256=spec.steel_bh_sha256)
+    regions: list[GeometryIRRegion] = []
+    bore_angles: list[float] = []
+    back_angles: list[float] = []
+
+    def coil_side(slot: int, side: CoilSideAssignment, loop: GeometryIRLoop, layered: bool) -> GeometryIRRegion:
+        area = _loop_area_mm2(loop)
+        suffix = f"_layer{side.layer}" if layered else ""
+        return GeometryIRRegion(
+            region_id=f"slot_winding_{slot}{suffix}",
+            kind="SlotWinding",
+            material_key="copper",
+            motion_group="stationary",
+            loops=(loop,),
+            area_mm2=area,
+            source_group=f"winding:{side.phase}:{side.direction}:slot{slot}" + (f":layer{side.layer}" if layered else ""),
+            medium="winding",
+            winding_spec=WindingRegionSpec(
+                slot_index=slot, layer=side.layer, phase=side.phase, direction=side.direction,
+                turn_fraction=side.turn_fraction, turns_per_coil=side.turns_per_coil,
+                parallel_paths=side.parallel_paths, area_mm2=area,
+            ),
+        )
+
+    for s in range(q_s):
+        centre = s * slot_pitch
+        left, right = sides_of(centre, walls)
+        bore_angles.extend((left[0].angle, right[0].angle))
+        back_angles.extend((left[-1].angle, right[-1].angle))
+        sides = by_slot[s]
+        if side_by_side:
+            bore_angles.append(centre)
+            back_angles.append(centre)
+            middle = [WallVertex(r_bore, centre), WallVertex(walls[-1].point.x_mm if rounded else r_back, centre)]
+            regions.append(coil_side(s, sides[0], _wall_loop(f"slot_{s}_layer_{sides[0].layer}", "slot_winding",
+                                                             left, middle, flat_back=rounded), True))
+            regions.append(coil_side(s, sides[1], _wall_loop(f"slot_{s}_layer_{sides[1].layer}", "slot_winding",
+                                                             middle, right, flat_back=rounded), True))
+        elif split_index is not None:
+            regions.append(coil_side(s, sides[0], _wall_loop(f"slot_{s}_layer_{sides[0].layer}", "slot_winding",
+                                                             left[:split_index + 1], right[:split_index + 1]), True))
+            regions.append(coil_side(s, sides[1], _wall_loop(f"slot_{s}_layer_{sides[1].layer}", "slot_winding",
+                                                             left[split_index:], right[split_index:], flat_back=rounded), True))
+        else:
+            regions.append(coil_side(s, sides[0], _wall_loop(f"slot_{s}_layer_{sides[0].layer}", "slot_winding",
+                                                             left, right, flat_back=rounded), False))
+
+    # At a fillet the tooth ends at the tangent. The yoke shares the rest
+    # of the slot boundary, including any winding division through the arc.
+    heel = next(i for i, v in enumerate(walls) if v.centre) - 1 if rounded else len(walls) - 1
+    face_edges = []
+    for s in range(q_s):
+        # Tooth s sits between slot s and slot s + 1 and reuses their wall points.
+        _left, own_right = sides_of(s * slot_pitch, walls)
+        next_left, _right = sides_of((s + 1) * slot_pitch, walls)
+        loop = _wall_loop(f"stator_tooth_{s}_outer", "stator_tooth", own_right[:heel+1], next_left[:heel+1])
+        if rounded:
+            for a, b in zip(_left[heel:], _left[heel+1:]):
+                face_edges.append(_wall_edge(a, b))
+            if walls[-1].angle > 1e-10:
+                bridge = [_left[-1].point, own_right[-1].point]
+                if side_by_side:
+                    bridge.insert(1, _point(walls[-1].point.x_mm, s * slot_pitch))
+                face_edges.extend(GeometryIRSegment("line", a, b) for a, b in zip(bridge, bridge[1:]))
+            for i in range(len(walls) - 1, heel, -1):
+                face_edges.append(_wall_edge(own_right[i-1], own_right[i], True))
+            face_edges.append(_seg_arc_origin(own_right[heel].point, next_left[heel].point, walls[heel].radius))
+        regions.append(GeometryIRRegion(
+            region_id=f"stator_tooth_{s}", kind="StatorTooth", material_key=f"steel:{spec.steel_material_id}",
+            motion_group="stationary", loops=(loop,), area_mm2=_loop_area_mm2(loop), medium="steel", steel_spec=steel,
+        ))
+
+    if rounded:
+        face_loop = _loop_from_segments("stator_yoke_face", "stator_yoke", face_edges)
+        yoke_area = abs(math.pi * r_ext**2 - _loop_area_mm2(face_loop))
+    else:
+        face_loop = _circle_loop_at_angles("stator_yoke_face", r_back, back_angles)
+        yoke_area = math.pi * abs(r_ext**2 - r_back**2)
+    # An outer rotor's hub bore is a field boundary, as in the production geometry.
+    ext_loop = _circle_loop("stator_yoke_ext", r_ext, OUTER_ROTOR_DIRICHLET_TAG if is_outer else None)
+    regions.append(GeometryIRRegion(
+        region_id="stator_yoke", kind="StatorYoke", material_key=f"steel:{spec.steel_material_id}",
+        motion_group="stationary", loops=(face_loop, ext_loop) if is_outer else (ext_loop, face_loop),
+        area_mm2=yoke_area, medium="steel", steel_spec=steel,
+    ))
+    return regions, bore_angles
+
+
+# Builder slot names as main drew them before v0.6.0. Stored specs use these
+# names, so each must keep drawing exactly this stator: a stored spec has to
+# reproduce its design. Product slot shapes use their own names below.
+LEGACY_SLOT_SHAPES = ("parallel_tooth", "trapezoidal", "open_rectangular", "round_bottom")
+
+# Version of each builder drawing. Bump an entry when that name draws a different
+# outline for the same spec, so labels drawn before and after never share a version.
+# tests/fixtures/geometry_reference.json pins each version's outlines.
+DRAWING_VERSIONS = {
+    "slot:parallel_tooth": "1",
+    "slot:trapezoidal": "1",
+    "slot:open_rectangular": "1",
+    "slot:round_bottom": "1",
+    "slot:tapered": "1",
+    "slot:constant_width_tooth": "1",
+    "slot:parallel_slot": "1",
+    "slot:rounded_slot": "1",
+}
+
+
 def _slot_half_angle_at_radius(
     spec: GenericStatorSpec,
     r_mm: float,
@@ -245,7 +664,7 @@ def _slot_half_angle_at_radius(
     return slot_half
 
 
-def build_generic_stator_regions(
+def _build_legacy_stator_regions(
     spec: GenericStatorSpec,
     *,
     pole_count: int,
@@ -740,6 +1159,38 @@ def _circumcircle_3pts(
     return (cx, cy, r)
 
 
+def build_generic_stator_regions(
+    spec: GenericStatorSpec,
+    *,
+    pole_count: int,
+) -> tuple[list[GeometryIRRegion], list[float]]:
+    """Build watertight stator iron, winding, and slot-opening air regions.
+
+    Returns ``(regions, bore_boundary_angles_rad)`` where ``bore_boundary_angles_rad``
+    lists every vertex angle on the stator bore circle so the sliding ``Airgap`` loop
+    can share exact vertices with every tooth tip and slot opening for Gmsh conformance.
+    """
+    q_s = spec.slot_count
+    if q_s < 3 or spec.layers < 1 or spec.stack_length_mm <= 0:
+        raise ValueError("A stator requires at least three slots, a winding layer and positive stack length")
+    if spec.rotor_layout not in ("inner", "outer"):
+        raise ValueError("Unsupported rotor layout")
+    if spec.layer_split_mode != "radial" and not (spec.layers == 2 and spec.layer_split_mode == "side_by_side"):
+        raise ValueError("Side-by-side splitting requires exactly two layers")
+    if spec.slot_shape == "constant_width_tooth":
+        return _build_wall_stator_regions(spec, parallel_tooth_wall(spec, _TWO_PI / q_s), pole_count=pole_count)
+    if spec.slot_shape == "parallel_slot":
+        return _build_wall_stator_regions(spec, parallel_slot_wall(spec, _TWO_PI / q_s), pole_count=pole_count)
+    if spec.slot_shape == "rounded_slot":
+        wall, centre, _ = rounded_slot_wall(spec, _TWO_PI / q_s)
+        return _build_wall_stator_regions(spec, wall, pole_count=pole_count, arc_centres={len(wall)-1: centre})
+    if spec.slot_shape == "tapered":
+        return _build_wall_stator_regions(spec, tapered_slot_wall(spec, _TWO_PI / q_s), pole_count=pole_count)
+    if spec.slot_shape in LEGACY_SLOT_SHAPES:
+        return _build_legacy_stator_regions(spec, pole_count=pole_count)
+    raise ValueError("Unsupported slot shape")
+
+
 def _arc_between_with_center(
     p0: GeometryIRPoint,
     p1: GeometryIRPoint,
@@ -796,9 +1247,26 @@ class SpmRotorSpec:
     steel_material_id: str = "M350-50A"
     steel_bh_sha256: str | None = None
     shaft_is_steel: bool = False
+    magnet_shape: Literal["arc", "rectangular", "bread_loaf"] = "arc"
+    magnet_width_mm: float | None = None
+    magnet_edge_thickness_mm: float | None = None
+    magnet_seat: Literal["flat", "round"] | None = None
+
+    def surface(self) -> SurfaceProfile:
+        outer = self.rotor_layout == "outer"
+        t = self.magnet_thickness_mm
+        radius = self.inner_radius_mm + t if outer else self.outer_radius_mm - t
+        mid = radius + (-0.5 if outer else 0.5) * t
+        return surface_profile(outer=outer, radius=radius, poles=self.pole_count,
+                               width=self.magnet_width_mm if self.magnet_width_mm is not None else
+                               mid * _TWO_PI * self.pole_arc_ratio / self.pole_count,
+                               thickness=t, shape=self.magnet_shape, edge=self.magnet_edge_thickness_mm,
+                               seat=self.magnet_seat)
 
     @property
     def airgap_facing_radius_mm(self) -> float:
+        if self.magnet_shape != "arc":
+            return self.surface().interface
         return self.outer_radius_mm if self.rotor_layout == "inner" else self.inner_radius_mm
 
 
@@ -813,6 +1281,9 @@ class FlatIpmRotorSpec:
     magnet_thickness_mm: float = 4.5
     magnet_center_radius_mm: float = 42.0
     pocket_extension_mm: float = 3.0
+    # When set, the pocket is the magnet outline grown by this clearance on all four
+    # sides (the design-file pocket) instead of the two end pockets.
+    pocket_clearance_mm: float | None = None
     magnet_grade: str = "N42"
     br_t: float | None = None
     mu_r: float | None = None
@@ -840,6 +1311,12 @@ class VLayerSpec:
     center_post_mm: float = 2.0  # iron rib width between inner tips of V legs
     pocket_inner_mm: float = 1.5
     pocket_outer_mm: float = 2.5
+    # When set, each leg's pocket is its outline grown by this clearance on all four
+    # sides (the design-file pocket) instead of the two end pockets.
+    pocket_clearance_mm: float | None = None
+    # Distance of each leg's centre from the pole's d-axis. None places the legs so
+    # their pockets leave center_post_mm of iron between them.
+    leg_offset_mm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -941,6 +1418,22 @@ def _assert_inside_annulus(
             )
 
 
+def _clearance_pocket_region(region_id: str, loop_id: str, pocket_pts, magnet_loop: GeometryIRLoop,
+                             ) -> tuple[GeometryIRLoop, GeometryIRRegion]:
+    """Air pocket that surrounds one magnet: the pocket outline with the magnet as its hole."""
+    pocket_lp = _polygon_loop(loop_id, pocket_pts)
+    return pocket_lp, GeometryIRRegion(
+        region_id=region_id,
+        kind="MagnetPocketAir",
+        material_key="air",
+        motion_group="rotor",
+        loops=(pocket_lp, magnet_loop),
+        area_mm2=max(0.0, _loop_area_mm2(pocket_lp) - _loop_area_mm2(magnet_loop)),
+        medium="air",
+        air_role="pocket_air",
+    )
+
+
 def _build_flat_bar_with_pockets_in_pole(
     *,
     pole_idx: int,
@@ -956,6 +1449,7 @@ def _build_flat_bar_with_pockets_in_pole(
     mu_r: float,
     grade: str,
     prefix: str,
+    pocket_clearance_mm: float | None = None,
 ) -> tuple[GeometryIRLoop, list[GeometryIRRegion]]:
     """Build one tangential buried bar magnet flanked by left/right air pockets.
 
@@ -999,6 +1493,16 @@ def _build_flat_bar_with_pockets_in_pole(
         magnet_spec=m_spec,
     )
 
+    if pocket_clearance_mm is not None:
+        if pocket_clearance_mm <= 1.0e-9:
+            return m_loop, [m_reg]
+        c = pocket_clearance_mm
+        pocket_pts = _ensure_ccw([_rot_xy(x, y, pole_angle) for x, y in
+                                  ((r_in - c, -hw - c), (r_out + c, -hw - c), (r_out + c, hw + c), (r_in - c, hw + c))])
+        _assert_inside_annulus(pocket_pts, r_shaft, r_od, f"{prefix}_pocket_{pole_idx}")
+        pocket_lp, pocket_reg = _clearance_pocket_region(f"{prefix}_pocket_{pole_idx}", f"{prefix}_hole_{pole_idx}",
+                                                         pocket_pts, m_loop)
+        return pocket_lp, [m_reg, pocket_reg]
     if pe <= 1.0e-4:
         return m_loop, [m_reg]
 
@@ -1102,8 +1606,12 @@ def _build_v_layer_in_pole(
         # Inner end of inner pocket along u is at -(hw + pi_ext); corner closest to d-axis has
         # y = cy - (hw + pi_ext)*uy + ht*vy  (if side_sgn > 0, vy < 0 so +ht*vy moves closer to y=0)
         # Solve cy so min(|y|) == half_post:
-        y_offset_min = (hw + pi_ext) * abs(uy) + ht * abs(vy)
-        cy = side_sgn * (half_post + y_offset_min)
+        clearance = layer.pocket_clearance_mm
+        if clearance is not None:
+            y_offset_min = (hw + clearance) * abs(uy) + (ht + clearance) * abs(vy)
+        else:
+            y_offset_min = (hw + pi_ext) * abs(uy) + ht * abs(vy)
+        cy = side_sgn * (half_post + y_offset_min if layer.leg_offset_mm is None else layer.leg_offset_mm)
         cx = layer.radial_center_mm
 
         # Local corners of magnet along (u, v)
@@ -1139,6 +1647,18 @@ def _build_v_layer_in_pole(
             magnet_spec=m_spec,
         )
         regs.append(m_reg)
+        if clearance is not None:
+            if clearance <= 1.0e-9:
+                holes.append(m_lp)
+                continue
+            pocket_pts = _ensure_ccw([_pt(-hw - clearance, -ht - clearance), _pt(hw + clearance, -ht - clearance),
+                                      _pt(hw + clearance, ht + clearance), _pt(-hw - clearance, ht + clearance)])
+            _assert_inside_annulus(pocket_pts, r_shaft, r_od, f"{prefix}_hole_{pole_idx}_{side_idx}")
+            pocket_lp, pocket_reg = _clearance_pocket_region(
+                f"{prefix}_pocket_{pole_idx}_{side_idx}", f"{prefix}_hole_{pole_idx}_{side_idx}", pocket_pts, m_lp)
+            regs.append(pocket_reg)
+            holes.append(pocket_lp)
+            continue
 
         # Build composite hole and end pockets sharing exact magnet end edges
         # Traverse CCW around (u, v): bottom edge v=-ht from -hw to +hw, outer pocket, top edge v=+ht from +hw to -hw, inner pocket
@@ -1212,6 +1732,85 @@ def _make_shaft_region(r_shaft: float, *, shaft_is_steel: bool, steel_id: str, s
     )
 
 
+def _block_loop_area(loop: GeometryIRLoop) -> float:
+    """Chord polygon plus circular segments, stable even for a very shallow crown."""
+    total = 0.0
+    for edge in loop.segments:
+        a, b = edge.start, edge.end
+        total += a.x_mm*b.y_mm - b.x_mm*a.y_mm
+        if edge.kind == "arc":
+            angle = math.radians(edge.sweep_deg)
+            segment = (angle**3 * (1/6 - angle**2/120 + angle**4/5040)
+                       if abs(angle) < 0.01 else angle - math.sin(angle))
+            total += edge.radius_mm**2 * segment
+    return abs(total) / 2
+
+
+def _block_pole(spec: SpmRotorSpec, profile: SurfaceProfile, pole: int,
+                iron: list[GeometryIRSegment], regions: list[GeometryIRRegion]) -> GeometryIRLoop:
+    """Draw one block and the air up to the circular sliding interface.
+
+    Split at pole boundaries. Both adjacent materials reuse each edge, including
+    the two halves of the tangent seat on a round inner rotor.
+    """
+    outer = spec.rotor_layout == "outer"
+    sign = -1 if outer else 1
+    pitch = _TWO_PI / spec.pole_count
+    angle = pole * pitch
+    x, h, radius = profile.back, profile.half_width, profile.iron_radius
+
+    def point(u, v):
+        return _local_to_global_pt(u, v, angle)
+
+    def line(a, b):
+        return GeometryIRSegment("line", a, b)
+
+    def air(name, edges):
+        loop = _loop_from_segments(name + "_outer", "air", edges)
+        regions.append(GeometryIRRegion(
+            region_id=name, kind="MagnetPocketAir", material_key="air", motion_group="rotor",
+            loops=(loop,), area_mm2=_block_loop_area(loop), medium="air",
+            air_role="pocket_air" if name.startswith("seat_") else "interpole_air",
+        ))
+
+    left, right = point(x, -h), point(x, h)
+    a, b = point(x + sign * profile.edge, -h), point(x + sign * profile.edge, h)
+    face = [line(left, a)]
+    if profile.front_radius is None:
+        face.append(line(a, b))
+    else:
+        r = profile.front_radius
+        centre = point(x + sign * (spec.magnet_thickness_mm - r), 0)
+        face.append(_arc_between_with_center(a, b, centre, r))
+    face.append(line(b, right))
+    lo, hi = angle - pitch / 2, angle + pitch / 2
+    start, end = _point(radius, lo), _point(radius, hi)
+    back = [line(right, left)]
+    air_face = face
+    if profile.seat == "round" and not outer:
+        middle = point(x, 0)
+        back = [line(right, middle), line(middle, left)]
+        half = math.atan2(h, x)
+        seat_left, seat_right = _point(radius, angle - half), _point(radius, angle + half)
+        seat = [_seg_arc_origin(seat_left, middle, radius), _seg_arc_origin(middle, seat_right, radius)]
+        air(f"seat_{pole}_left", [seat[0], back[1], line(left, seat_left)])
+        air(f"seat_{pole}_right", [seat[1], line(seat_right, right), back[0]])
+        air_face = [line(seat_left, left), *face, line(right, seat_right)]
+    else:
+        seat_left, seat_right = left, right
+        seat = [line(seat_left, seat_right)]
+        if profile.seat == "round":
+            seat = [_seg_arc_origin(seat_left, seat_right, radius)]
+            air(f"seat_{pole}", [seat[0], back[0]])
+    leading, trailing = _seg_arc_origin(start, seat_left, radius), _seg_arc_origin(seat_right, end, radius)
+    iron.extend([leading, *seat, trailing])
+    gap = profile.interface
+    p, q, m = _point(gap, lo), _point(gap, hi), _point(gap, angle)
+    air(f"interpole_air_{pole}", [leading, *air_face, trailing, line(end, q),
+                                 _seg_arc_origin(q, m, gap), _seg_arc_origin(m, p, gap), line(p, start)])
+    return _loop_from_segments(f"magnet_{pole}_outer", spec.magnet_shape, [*face, *back])
+
+
 def build_generic_rotor_regions(
     spec: GenericRotorSpec,
 ) -> tuple[list[GeometryIRRegion], list[float], str, str | None]:
@@ -1258,6 +1857,15 @@ def build_generic_rotor_regions(
         if not 0.0 < arc_ratio <= 1.0:
             raise ValueError("Magnet pole arc ratio must be in (0, 1]")
 
+        if spec.magnet_shape == "arc" and (spec.magnet_seat is not None or spec.magnet_edge_thickness_mm is not None):
+            raise ValueError("Arc magnets do not use a seat or edge thickness.")
+        profile = spec.surface() if spec.magnet_shape != "arc" else None
+        iron: list[GeometryIRSegment] = []
+        if profile and is_outer and r_od <= profile.iron_radius + 1:
+            raise ValueError("Leave over 1 mm of rotor iron behind magnet corners.")
+        if profile and not is_outer and profile.back <= r_shaft + 1:
+            raise ValueError("Magnet seat cuts through the rotor iron or shaft.")
+
         # Partition magnet ring into magnet arcs (+ interpole air arcs if arc_ratio < 1)
         mag_idx = 0
         for p in range(p_count):
@@ -1270,19 +1878,24 @@ def build_generic_rotor_regions(
             a0 = a_start_pole
             a1 = a0 + seg_span
             a_mid = 0.5 * (a0 + a1)
-            ag_angles.extend((a0, a1))
-            yoke_angles.extend((a0, a1))
+            if profile:
+                ag_angles.extend((pole_ang - 0.5 * pole_pitch, pole_ang))
+                lp = _block_pole(spec, profile, p, iron, regions)
+                area = _block_loop_area(lp)
+            else:
+                ag_angles.extend((a0, a1))
+                yoke_angles.extend((a0, a1))
 
-            p_in0, p_in1 = _point(r_mag_in, a0), _point(r_mag_in, a1)
-            p_out0, p_out1 = _point(r_mag_out, a0), _point(r_mag_out, a1)
-            segs = [
-                _seg_arc_origin(p_in0, p_in1, r_mag_in),
-                GeometryIRSegment("line", p_in1, p_out1),
-                _seg_arc_origin(p_out1, p_out0, r_mag_out),
-                GeometryIRSegment("line", p_out0, p_in0),
-            ]
-            lp = _loop_from_segments(f"magnet_{mag_idx}_outer", "arc_band", segs)
-            area = 0.5 * (r_mag_out**2 - r_mag_in**2) * seg_span
+                p_in0, p_in1 = _point(r_mag_in, a0), _point(r_mag_in, a1)
+                p_out0, p_out1 = _point(r_mag_out, a0), _point(r_mag_out, a1)
+                segs = [
+                    _seg_arc_origin(p_in0, p_in1, r_mag_in),
+                    GeometryIRSegment("line", p_in1, p_out1),
+                    _seg_arc_origin(p_out1, p_out0, r_mag_out),
+                    GeometryIRSegment("line", p_out0, p_in0),
+                ]
+                lp = _loop_from_segments(f"magnet_{mag_idx}_outer", "arc_band", segs)
+                area = 0.5 * (r_mag_out**2 - r_mag_in**2) * seg_span
 
             # Exact MagnetizationModel
             radial_sign = -1 if is_outer else +1
@@ -1326,7 +1939,7 @@ def build_generic_rotor_regions(
             mag_idx += 1
 
             # Interpole air gap between pole p and pole (p + 1) % P
-            if arc_ratio < 1.0:
+            if not profile and arc_ratio < 1.0:
                 gap_a0 = pole_ang + 0.5 * full_span
                 gap_a1 = (p + 1) * pole_pitch - 0.5 * full_span
                 p_in0, p_in1 = _point(r_mag_in, gap_a0), _point(r_mag_in, gap_a1)
@@ -1353,7 +1966,8 @@ def build_generic_rotor_regions(
 
         # Rotor back iron (+ shaft for inner-rotor)
         if not is_outer:
-            yoke_outer = _circle_loop_at_angles("rotor_core_outer", r_mag_in, yoke_angles)
+            yoke_outer = (_loop_from_segments("rotor_core_outer", "seat", iron) if profile else
+                          _circle_loop_at_angles("rotor_core_outer", r_mag_in, yoke_angles))
             shaft_loop = _circle_loop("rotor_core_shaft_hole", r_shaft)
             regions.append(
                 GeometryIRRegion(
@@ -1362,7 +1976,8 @@ def build_generic_rotor_regions(
                     material_key=f"steel:{spec.steel_material_id}",
                     motion_group="rotor",
                     loops=(yoke_outer, shaft_loop),
-                    area_mm2=math.pi * (r_mag_in**2 - r_shaft**2),
+                    area_mm2=(_loop_area_mm2(yoke_outer) - math.pi * r_shaft**2 if profile else
+                              math.pi * (r_mag_in**2 - r_shaft**2)),
                     medium="steel",
                     steel_spec=steel_spec,
                 )
@@ -1377,7 +1992,8 @@ def build_generic_rotor_regions(
             )
         else:
             yoke_outer = _circle_loop("rotor_core_outer", spec.outer_radius_mm, OUTER_ROTOR_DIRICHLET_TAG)
-            yoke_inner = _circle_loop_at_angles("rotor_core_inner", r_mag_out, yoke_angles)
+            yoke_inner = (_loop_from_segments("rotor_core_inner", "seat", iron) if profile else
+                          _circle_loop_at_angles("rotor_core_inner", r_mag_out, yoke_angles))
             regions.append(
                 GeometryIRRegion(
                     region_id="rotor_core",
@@ -1385,7 +2001,8 @@ def build_generic_rotor_regions(
                     material_key=f"steel:{spec.steel_material_id}",
                     motion_group="rotor",
                     loops=(yoke_outer, yoke_inner),
-                    area_mm2=math.pi * (spec.outer_radius_mm**2 - r_mag_out**2),
+                    area_mm2=(math.pi * spec.outer_radius_mm**2 - _loop_area_mm2(yoke_inner) if profile else
+                              math.pi * (spec.outer_radius_mm**2 - r_mag_out**2)),
                     medium="steel",
                     steel_spec=steel_spec,
                 )
@@ -1419,6 +2036,7 @@ def build_generic_rotor_regions(
                 width_mm=spec.magnet_width_mm,
                 thickness_mm=spec.magnet_thickness_mm,
                 pocket_ext_mm=spec.pocket_extension_mm,
+                pocket_clearance_mm=spec.pocket_clearance_mm,
                 r_shaft=r_shaft,
                 r_od=r_od,
                 br_t=br_t,
@@ -1562,7 +2180,7 @@ def compose_radial_motor_ir(
 
     # For outer-rotor, also emit an inner shaft air bore inside stator ID if inner_radius_mm > 0
     extra_regions: list[GeometryIRRegion] = []
-    if is_outer and stator.inner_radius_mm > 0.1:
+    if is_outer and stator.hub_bore_air and stator.inner_radius_mm > 0.1:
         bore_lp = _circle_loop("stator_inner_bore", stator.inner_radius_mm)
         extra_regions.append(
             GeometryIRRegion(

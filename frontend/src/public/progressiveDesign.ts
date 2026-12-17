@@ -50,7 +50,7 @@ export function shoeOverhangLimitNotice(config: MotorConfig): string | null {
 export function revealEditedPart(parts: BuiltParts, section: string, field: string): BuiltParts {
   if (section === 'stator') {
     if (field === 'slot_count') return { ...parts, stator: true, slots: true };
-    if (/tooth|slot_opening/.test(field)) return { ...parts, stator: true, slots: true, teeth: true };
+    if (/tooth|slot_opening|slot_shape|slot_width|slot_bottom_radius/.test(field)) return { ...parts, stator: true, slots: true, teeth: true };
     return { ...parts, stator: true };
   }
   // Choosing an IPM layout doesn't confirm its hidden rotor dimensions.

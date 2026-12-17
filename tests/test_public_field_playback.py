@@ -88,7 +88,7 @@ def test_hybrid_raster_manifest_keeps_numerical_frames_for_exact_zoom_detail(
     assert manifest is not None
     assert manifest["schema_version"] == "coilem.field_playback.v2"
     assert manifest["encoding"] == "layered-raster-v1"
-    assert manifest["renderer_revision"] == "medium-b-arrows-mesh-fixed-flux-scale-stator-0p5t-v7"
+    assert manifest["renderer_revision"] == "medium-b-arrows-mesh-fixed-flux-scale-stator-0p5t-flux-lines-v9"
     assert manifest["width_px"] == 1536
     assert manifest["height_px"] == 1536
     assert "detail_width_px" not in manifest
@@ -117,7 +117,7 @@ def test_hybrid_raster_manifest_keeps_numerical_frames_for_exact_zoom_detail(
         cache_dir / "field_playback" / "resultant_pm" / "manifest.json"
     ).is_file()
     assert len(list((cache_dir / "field_playback").rglob("*.png"))) == 0
-    assert len(list((cache_dir / "field_playback").rglob("*.webp"))) == 12
+    assert len(list((cache_dir / "field_playback").rglob("*.webp"))) == 16
     assert manifest["numerical_snapshots"] == [
         {
             "artifact_id": "source-0",
@@ -157,6 +157,7 @@ def test_hybrid_raster_manifest_keeps_numerical_frames_for_exact_zoom_detail(
             "flux_density": ("WEBP", "image/webp"),
             "mesh": ("WEBP", "image/webp"),
             "field_lines": ("WEBP", "image/webp"),
+            "flux_lines": ("WEBP", "image/webp"),
         }
         for layer, (image_format, media_type) in expected_formats.items():
             assert composition["layers"][layer]["media_type"] == media_type
@@ -603,3 +604,45 @@ def test_heat_layer_keeps_the_data_range_but_colours_by_the_fixed_scale() -> Non
     assert public_field_playback._HEAT_COLORS[2] in colors
     # A per-frame scale would have made 0.5 T the bottom colour.
     assert public_field_playback._HEAT_COLORS[0] not in colors
+
+
+def test_flux_line_heads_follow_the_picture_and_not_the_mesh() -> None:
+    size = 900
+    spacing = size * public_field_playback.FLUX_LINE_HEAD_SPACING_SHARE
+    assert spacing == pytest.approx(100.0)
+
+    def line(y: float, pieces: int) -> list[tuple[float, float, float, float]]:
+        """One straight line across the image, cut into ``pieces`` segments."""
+        return [((index + 0.5) * size / pieces, y, 1.0, 0.0) for index in range(pieces)]
+
+    # A hundred times more segments, as on a finer mesh, carry the same heads.
+    coarse = public_field_playback._flux_line_heads(line(450.0, 90), size)
+    fine = public_field_playback._flux_line_heads(line(450.0, 9000), size)
+    assert len(coarse) == len(fine) == 9
+    for head, column in zip(fine, range(9), strict=True):
+        assert head[0] == pytest.approx((column + 0.5) * spacing, abs=0.1)
+        assert head[2:] == (1.0, 0.0)
+    # Every second row is moved half a spacing.
+    shifted = public_field_playback._flux_line_heads(line(550.0, 9000), size)
+    assert [round(head[0] / spacing, 1) for head in shifted] == [float(column) for column in range(10)]
+    # A line that passes between the grid points carries none.
+    assert public_field_playback._flux_line_heads(line(400.0, 9000), size) == []
+
+
+def test_flux_line_heads_keep_apart_however_many_segments_there_are() -> None:
+    size = public_field_playback.PLAYBACK_SIZE_PX
+    spacing = size * public_field_playback.FLUX_LINE_HEAD_SPACING_SHARE
+    # Segment midpoints all over the image, far denser than the grid.
+    candidates = [
+        ((7919 * index) % size + 0.5, (104729 * index) % size + 0.5, 0.0, 1.0)
+        for index in range(20000)
+    ]
+    heads = public_field_playback._flux_line_heads(candidates, size)
+    assert 60 <= len(heads) <= 100
+    apart = spacing * (1.0 - 2.0 * public_field_playback.FLUX_LINE_HEAD_REACH)
+    assert min(
+        math.hypot(first[0] - second[0], first[1] - second[1])
+        for index, first in enumerate(heads) for second in heads[index + 1:]
+    ) >= apart - 1e-9
+    # The same segments in another order carry the same heads.
+    assert public_field_playback._flux_line_heads(candidates[::-1], size) == heads

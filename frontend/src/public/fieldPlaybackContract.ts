@@ -64,20 +64,24 @@ function normalizeV2Visual(
   const scalarId = layerIdForRole(layers, 'scalar');
   const contoursId = layerIdForRole(layers, 'contours');
   const meshId = layers.find((layer) => layer.id === 'mesh')?.id ?? null;
+  const fluxLinesId = layers.find((layer) => layer.id === 'flux_lines')?.id ?? null;
   const base = geometryId ? visual.layers[geometryId] : null;
   const fluxDensity = scalarId ? visual.layers[scalarId] : null;
   const fieldLines = contoursId ? visual.layers[contoursId] : null;
   const mesh = meshId ? visual.layers[meshId] : null;
+  const fluxLines = fluxLinesId ? visual.layers[fluxLinesId] : null;
   const detailBase = geometryId ? visual.detail_layers?.[geometryId] : null;
   const detailFluxDensity = scalarId ? visual.detail_layers?.[scalarId] : null;
   const detailFieldLines = contoursId ? visual.detail_layers?.[contoursId] : null;
   const detailMesh = meshId ? visual.detail_layers?.[meshId] : null;
+  const detailFluxLines = fluxLinesId ? visual.detail_layers?.[fluxLinesId] : null;
   if (!base || !fluxDensity || !fieldLines) return null;
   return {
     base,
     flux_density: fluxDensity,
     ...(mesh ? { mesh } : {}),
     field_lines: fieldLines,
+    ...(fluxLines ? { flux_lines: fluxLines } : {}),
     ...(detailBase && detailFluxDensity && detailFieldLines
       ? {
         detail: {
@@ -85,6 +89,7 @@ function normalizeV2Visual(
           flux_density: detailFluxDensity,
           ...(detailMesh ? { mesh: detailMesh } : {}),
           field_lines: detailFieldLines,
+          ...(detailFluxLines ? { flux_lines: detailFluxLines } : {}),
         },
       }
       : {}),

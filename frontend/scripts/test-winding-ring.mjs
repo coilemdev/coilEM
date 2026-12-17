@@ -5,10 +5,13 @@ import { importTypeScriptModule } from './import-typescript-module.mjs';
 // The Layout view's ring: slots in the cross-section's orientation, end turns
 // outside the stator the short way round, two-layer slots split as the geometry does.
 const {
+  LEAD_MARKER,
   WINDING_RING,
   WINDING_RING_EXTENT,
   coilSpanSlots,
+  endTurnApex,
   endTurnPath,
+  leadMarkerPositions,
   polar,
   previewSlotAngles,
   slotAngle,
@@ -123,3 +126,52 @@ close(previewSlotAngles([a, b], 1)[0], Math.atan2(2, 5), 'area-weighted layers')
 close(previewSlotAngles([{...a, points: [...a.points].reverse()}, b], 1)[0], Math.atan2(2, 5), 'vertex order');
 assert.deepEqual(previewSlotAngles([], 12), Array.from({length: 12}, (_, i) => slotAngle(i, 12)));
 console.log('actual Prius slot geometry checks passed');
+
+// A coil-order label sits outside the top of its coil's end turn, on the middle
+// of its span, and inside the viewBox even for the widest span.
+for (const [slotIn, slotOut, slotCount] of [[0, 1, 12], [0, 6, 36], [33, 3, 36], [0, 18, 36], [0, 6, 12], [5, 4, 12]]) {
+  const label = `apex ${slotIn}->${slotOut} of ${slotCount}`;
+  const apex = endTurnApex(slotIn, slotOut, slotCount);
+  const curveTop = Math.max(...points(endTurnPath(slotIn, slotOut, slotCount)).map(radius));
+  assert.ok(Math.abs(apex[0]) <= WINDING_RING_EXTENT && Math.abs(apex[1]) <= WINDING_RING_EXTENT, `${label}: fits the viewBox`);
+  assert.ok(radius(apex) > WINDING_RING.endTurn, `${label}: outside the ring`);
+  assert.ok(radius(apex) >= Math.min(curveTop, WINDING_RING_EXTENT - 16) - 0.02, `${label}: at or beyond the curve's top`);
+  const a0 = slotAngle(slotIn, slotCount);
+  const target = slotAngle(slotOut, slotCount);
+  const middle = a0 + Math.atan2(Math.sin(target - a0), Math.cos(target - a0)) / 2;
+  close(Math.cos(angleOf(apex) - middle), 1, `${label}: on the middle of the span`, 1e-9);
+}
+
+// Lead markers sit inside the slot numbers at their slots' angles, and step
+// towards the centre so no two overlap: two in one slot, or in neighbouring slots
+// of a ring with many.
+assert.ok(LEAD_MARKER.radius + LEAD_MARKER.size / 2 < WINDING_RING.numbers - 11, 'markers clear the slot numbers');
+const apart = (positions) => positions.every((a, i) => positions.every((b, j) => (
+  i === j || Math.hypot(a[0] - b[0], a[1] - b[1]) >= LEAD_MARKER.size + LEAD_MARKER.clearance - 1e-9
+)));
+{
+  const [first, second, third] = leadMarkerPositions([0, 0, 0], 12);
+  close(radius(first), LEAD_MARKER.radius, 'the first marker is outermost');
+  close(radius(second), LEAD_MARKER.radius - LEAD_MARKER.step, 'a second in the slot steps in');
+  close(radius(third), LEAD_MARKER.radius - 2 * LEAD_MARKER.step, 'a third steps in again');
+  close(angleOf(second), slotAngle(0, 12), 'at its slot\'s angle');
+}
+// Twelve slots have room for a marker a slot on one ring.
+assert.ok(leadMarkerPositions([2, 3, 8, 9, 0, 1, 6, 7, 4, 5, 10, 11], 12).every((p) => Math.abs(radius(p) - LEAD_MARKER.radius) < 1e-9));
+// Thirty-six do not: neighbours step in.
+{
+  const positions = leadMarkerPositions([0, 31, 4, 35, 8, 3], 36);
+  assert.ok(apart(positions), '36 slots, one path: no two overlap');
+  close(radius(positions[4]), LEAD_MARKER.radius, 'a marker with free neighbours stays outermost');
+  assert.ok(radius(positions[5]) < LEAD_MARKER.radius, 'slot 4 steps in beside slot 5');
+}
+for (const [slotCount, step] of [[36, 2], [48, 3], [72, 4], [12, 1]]) {
+  const slots = Array.from({ length: 18 }, (_, i) => (i * step + (i % 2)) % slotCount);
+  const positions = leadMarkerPositions(slots, slotCount);
+  assert.equal(positions.length, slots.length);
+  assert.ok(apart(positions), `${slotCount} slots, 18 markers: no two overlap`);
+  assert.ok(positions.every((p) => radius(p) >= LEAD_MARKER.innermost - 1e-9 && radius(p) <= LEAD_MARKER.radius + 1e-9));
+}
+// The actual slot angles are used where the preview gives them.
+close(angleOf(leadMarkerPositions([1], 12, [0, 0.5])[0]), 0.5, 'a marker follows the drawn slot');
+console.log('end-turn label and lead marker checks passed');

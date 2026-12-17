@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
 from backend.geometry_drawer import compute_geometry
-from backend.geometry_ir import build_geometry_ir
+from backend.geometry_ir_motor import build_geometry_ir
 from backend.gmsh_mesh_rotation import full_cycle_congruent_bases, gmsh_mesh_reuse_enabled, slot_congruence_groups
 from backend.magneto2d_adapter import get_cached_solve_mesh_artifact
 from backend.models import MotorConfig

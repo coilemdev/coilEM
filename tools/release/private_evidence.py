@@ -44,9 +44,10 @@ from collections.abc import Iterable
 from functools import lru_cache
 
 # Benchmarks registered after the public A-F record, the private tests of their records,
-# the N5065 hardware comparison and the geometry renewal proof records. Only files here can be private.
-EVIDENCE_ROOTS = ("benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
-                  "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs")
+# the N5065 hardware comparison, the geometry renewal proof records and the surface-magnet
+# development suite. Only files here can be private.
+EVIDENCE_ROOTS = ("benchmarks/private-runs", "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
+                  "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0")
 
 # Generated measurements. ``*`` matches within one path segment, ``**`` any depth.
 PRIVATE = (
@@ -86,6 +87,7 @@ PRIVATE = (
     # Before and after hash records of the config, geometry and mesh of the reviewed
     # cogging cases, one folder per reference bundle, named by geometry-renewals.json.
     "benchmarks/geometry-renewal-proofs/**",
+    "benchmarks/private-runs/**",
 )
 
 # Definitions and inputs that any tool needs to run the benchmarks.
@@ -107,6 +109,12 @@ PUBLIC = (
     "benchmarks/thermal-v0.6/BENCH_PROTOCOL.md",
     "benchmarks/thermal-v0.6/FEMM_REQUEST.md",
     "benchmarks/thermal-v0.6/published/**",
+    # Surface-magnet development suite: its README, specification and the ten named
+    # replay designs. Its results are not stored here, and any other file added to the
+    # folder, a new design included, has to be classified before it passes.
+    "benchmarks/shapes-v1.0/README.md",
+    "benchmarks/shapes-v1.0/spec.json",
+    *(f"benchmarks/shapes-v1.0/bread-loaf/{name}.coilem" for name in ("I1", "I2", "I3", "I4", "I5", "I6", "O1", "O2", "O3", "O4")),
 )
 
 PRIVATE_NOTE = "kept in the private repository"

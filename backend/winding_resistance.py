@@ -42,7 +42,7 @@ import re
 from dataclasses import dataclass
 from typing import Sequence
 
-from backend.geometry_ir import GeometryIR, build_geometry_ir
+from backend.geometry_ir_motor import GeometryIR, build_geometry_ir
 from backend.geometry_ir_tessellation import polygon_centroid, tessellate_ir_region
 from backend.models import MotorConfig, WindingCoil
 from backend.models.performance import (

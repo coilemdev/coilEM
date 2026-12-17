@@ -39,6 +39,12 @@ def drawn_magnet_coverage(config: MotorConfig) -> float | None:
         return None
     if config.topology == "IPM" and rotor.ipm_topology != "flat_buried":
         return None
+    if rotor.magnet_shape != "arc":
+        from backend.geometry_shapes import profile_for
+
+        profile = profile_for(config)
+        radius = profile.back - (profile.edge if config.rotor_layout == "outer" else 0)
+        return math.atan2(profile.half_width, radius) * rotor.pole_count / math.pi
     pole_pitch_mm = 2 * math.pi * magnet_radial_center_mm(config) / rotor.pole_count
     return rotor.magnet_width_mm / pole_pitch_mm if pole_pitch_mm > 0 else None
 

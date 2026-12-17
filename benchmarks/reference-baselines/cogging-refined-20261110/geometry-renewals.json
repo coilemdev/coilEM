@@ -216,6 +216,213 @@
           "old_graph_projection_differences": 0
         }
       }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "1ffcaef603dbcb2de80974ea9f4347ceabc85ee00d5e6ed5fbb8cc05d0e27ecc",
+      "renewed_sha256": "344cb16dd3bfb3385ddd7dba632b9e2496a08d05c422f91912fde197e2a49ea2",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-14",
+      "change": "Optional surface profiles and slot design fields. Default profiles retain the original drawing and file format.",
+      "method": "Compared default configuration, full geometry IR and zero-angle Gmsh mesh hashes with tools/rotor_default_geometry_proof.py against f91ee280 in the same environment. All three registered fixtures match exactly. This review covers only those unchanged defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/geometry_drawer.py",
+      "reviewed_sha256": "b6ca5041899c9d48fc49cd73189b7dd89cf4b4f599e69130702bd6a3318a903e",
+      "renewed_sha256": "948fb3b80bdd5369cd72a18ee600b3467f37c985c037631a46642b601d03c4cd",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-14",
+      "change": "Optional surface profiles and slot design fields. Default profiles retain the original drawing and file format.",
+      "method": "Compared default configuration, full geometry IR and zero-angle Gmsh mesh hashes with tools/rotor_default_geometry_proof.py against f91ee280 in the same environment. All three registered fixtures match exactly. This review covers only those unchanged defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "344cb16dd3bfb3385ddd7dba632b9e2496a08d05c422f91912fde197e2a49ea2",
+      "renewed_sha256": "8539b8d7f20c178e9f6892a143ab2f380e2bc53763983a5eb39ac006a06d7eb6",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-15",
+      "change": "Optional parallel and round-bottom slot geometry for parametric stators.",
+      "method": "Compared tools/rotor_default_geometry_proof.py against 9afeb9b4 in the same environment. All three registered default fixtures retained identical input, config, full geometry IR and zero-angle Gmsh mesh hashes. This review only covers those defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/geometry_drawer.py",
+      "reviewed_sha256": "948fb3b80bdd5369cd72a18ee600b3467f37c985c037631a46642b601d03c4cd",
+      "renewed_sha256": "b3d2cc58b21ebbfb048c6c05c2fd9595ca21bffc630a972e9e642a6889d1e64a",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-15",
+      "change": "Optional parallel and round-bottom slot geometry for parametric stators.",
+      "method": "Compared tools/rotor_default_geometry_proof.py against 9afeb9b4 in the same environment. All three registered default fixtures retained identical input, config, full geometry IR and zero-angle Gmsh mesh hashes. This review only covers those defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "8539b8d7f20c178e9f6892a143ab2f380e2bc53763983a5eb39ac006a06d7eb6",
+      "renewed_sha256": "f65297c83b3c731b878751bc6a6942d8465063e036aa10e2e2e677ce875be0d1",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-15",
+      "change": "Add opt-in constant-width teeth. The original tapered design remains the default.",
+      "method": "Compared tools/rotor_default_geometry_proof.py against 9afeb9b4 in the same environment. All three registered default fixtures retained identical input, config, full geometry IR and zero-angle Gmsh mesh hashes. This review only covers those defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/geometry_drawer.py",
+      "reviewed_sha256": "b3d2cc58b21ebbfb048c6c05c2fd9595ca21bffc630a972e9e642a6889d1e64a",
+      "renewed_sha256": "4db38cc5e3320dcb0f5ee5c53385533bd45da6d6e4cc17a1d09b240e7c415f13",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-15",
+      "change": "Add opt-in constant-width teeth. The original tapered design remains the default.",
+      "method": "Compared tools/rotor_default_geometry_proof.py against 9afeb9b4 in the same environment. All three registered default fixtures retained identical input, config, full geometry IR and zero-angle Gmsh mesh hashes. This review only covers those defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "f65297c83b3c731b878751bc6a6942d8465063e036aa10e2e2e677ce875be0d1",
+      "renewed_sha256": "02e26b28d6767ecc87c20b2020e37d43a49ae754efb2328d14ddef229b09df3e",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-15",
+      "change": "Add parallel walls with a semicircular or filleted bottom to the experimental round-bottom slot.",
+      "method": "Compared tools/rotor_default_geometry_proof.py against 9afeb9b4 in the same environment. All three registered default fixtures retained identical input, config, full geometry IR and zero-angle Gmsh mesh hashes. This review only covers those defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/geometry_drawer.py",
+      "reviewed_sha256": "4db38cc5e3320dcb0f5ee5c53385533bd45da6d6e4cc17a1d09b240e7c415f13",
+      "renewed_sha256": "6a18c1c56f8772c10d4da454c5e43920a6ed0e4080429bf23503a1c84e2d309a",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-15",
+      "change": "Add parallel walls with a semicircular or filleted bottom to the experimental round-bottom slot.",
+      "method": "Compared tools/rotor_default_geometry_proof.py against 9afeb9b4 in the same environment. All three registered default fixtures retained identical input, config, full geometry IR and zero-angle Gmsh mesh hashes. This review only covers those defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "02e26b28d6767ecc87c20b2020e37d43a49ae754efb2328d14ddef229b09df3e",
+      "renewed_sha256": "4868536e342baf72773194fba3fd7a1cec5da87fc8feee8637ebf2cb5bb1fc20",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-15",
+      "change": "Allow an optional experimental Triangle stator for full-circle SPM motors.",
+      "method": "Ran tools/rotor_default_geometry_proof.py on 3f78d88c and the local candidate in the same environment. All three registered defaults matched exactly for fixture bytes, config, full geometry IR and zero-angle Gmsh solve mesh. This covers only the unchanged Gmsh defaults.",
+      "reviewer": {
+        "name": "Codex"
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
     }
   ]
 }

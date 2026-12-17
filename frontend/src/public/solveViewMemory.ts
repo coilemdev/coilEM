@@ -27,6 +27,8 @@ export const solveViewMemory = {
     showMesh: true,
     magnifier: true,
     showFieldLines: false,
+    // Lines of constant A_z, the paths the flux follows (showFieldLines is the arrows).
+    showFluxLines: false,
     showMagnets: false,
     showAirgap: false,
     showPoleLabels: false,

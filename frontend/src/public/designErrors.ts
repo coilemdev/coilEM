@@ -94,10 +94,13 @@ export function designErrorText(error: PublicApiError, config: MotorConfig): str
 /** Keep request/schema identifiers out of field guidance and Design Health. */
 export function humanizeGeometryMessage(message: string): string {
   const labels: Record<string, string> = {
+    magnet_shape: 'Magnet shape', magnet_edge_thickness_mm: 'Edge thickness', bread_loaf: 'Bread-loaf',
     magnet_embrace: 'Saved magnet coverage', v_depth_mm: 'V Depth', v_angle_deg: 'V Angle', magnet_width_mm: 'Magnet Width',
     magnet_thickness_mm: 'Magnet Thick.', inner_web_thickness_mm: 'Inner Web',
     outer_bridge_thickness_mm: 'Minimum Outer Bridge', bridge_thickness_mm: 'Outer Bridge',
     pocket_clearance_mm: 'Pocket Clearance', side_bridge_thickness_mm: 'Side Bridge',
+    parallel_slot: 'Parallel slot', round_bottom: 'Round bottom', parallel_tooth: 'Tapered tooth', constant_width_tooth: 'Parallel tooth',
+    slot_shape: 'Slot shape', slot_width_mm: 'Slot Width', slot_bottom_radius_mm: 'Bottom Radius',
     tooth_width_mm: 'Yoke Tooth Width', slot_opening_mm: 'Tooth Body Opening',
     yoke_thickness_mm: 'Yoke Thickness', pole_count: 'Pole Count', slot_count: 'Slot Count',
   };
@@ -118,6 +121,9 @@ export function humanizeGeometryMessage(message: string): string {
 
 // Fields whose control sits outside the section their config group suggests.
 const SECTION_BY_FIELD: Record<string, PublicParameterSection> = {
+  'stator.slot_shape': 'advanced',
+  'stator.slot_width_mm': 'advanced',
+  'stator.slot_bottom_radius_mm': 'advanced',
   'stator.slot_opening_mm': 'advanced',
   'stator.tooth_shoe_enabled': 'advanced',
   'stator.tooth_shoe_height_mm': 'advanced',
@@ -133,6 +139,8 @@ export function enteredGeometryError(field: string | null | undefined, message: 
     'stator.ID_mm': ['stator', 'Bore Diameter (ID)'],
     // Backend slot-count faults describe winding balance, not invalid iron.
     'stator.yoke_thickness_mm': ['stator', 'Yoke Thickness'],
+    'stator.slot_width_mm': ['advanced', 'Slot Width'],
+    'stator.slot_bottom_radius_mm': ['advanced', 'Bottom Radius'],
     'stator.slot_opening_mm': ['advanced', 'Bore Tooth Width'],
     'stator.tooth_width_mm': ['advanced', 'Yoke Tooth Width'],
     'stator.tooth_shoe_height_mm': ['advanced', 'Shoe Height'],
@@ -140,6 +148,7 @@ export function enteredGeometryError(field: string | null | undefined, message: 
     'rotor.OD_mm': ['rotor', 'Rotor OD'],
     'rotor.magnet_thickness_mm': ['rotor', 'Magnet Thick.'],
     'rotor.magnet_width_mm': ['rotor', 'Magnet Width'],
+    'rotor.magnet_edge_thickness_mm': ['rotor', 'Edge thickness'],
     'rotor.v_depth_mm': ['rotor', 'V Depth'],
     'rotor.v_angle_deg': ['rotor', 'V Angle'],
     'rotor.outer_bridge_thickness_mm': ['rotor', 'Minimum Outer Bridge'],

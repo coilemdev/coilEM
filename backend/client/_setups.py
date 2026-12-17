@@ -85,7 +85,7 @@ ENUMS: dict[str, tuple[str, ...]] = {
     "solve_quality": ("quick", "standard", "fine", "custom"),
     "mesh_density": ("coarse", "normal", "fine", "very_fine"),
     "mesh_source": ("native",),
-    "mesher": ("gmsh",),
+    "mesher": ("gmsh", "triangle"),
     "mesh_build": ("precise", "fast"),
     "symmetry": ("full", "auto"),
     "rotor_rotation_model": ("remesh_per_step",),

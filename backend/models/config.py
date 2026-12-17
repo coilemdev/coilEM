@@ -1,5 +1,6 @@
 """Data contracts for motor configuration. """
 
+import math
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_serializer, model_validator
@@ -54,6 +55,33 @@ class StatorConfig(BaseModel):
         ..., ge=2, le=450,
         description="Inner diameter in mm: the bore of an inner-rotor stator, or the hub bore of an outer-rotor stator",
     )
+    slot_shape: Literal["parallel_tooth", "constant_width_tooth", "parallel_slot", "round_bottom"] = "parallel_tooth"
+    slot_width_mm: float | None = Field(None, gt=0)
+    slot_bottom_radius_mm: float | None = Field(None, gt=0)
+
+    @model_validator(mode="after")
+    def check_slot_shape(self):
+        from backend.geometry_shapes import require_enabled
+
+        require_enabled(self.slot_shape)
+        if self.slot_shape not in ("parallel_slot", "round_bottom") and self.slot_width_mm is not None:
+            raise ValueError("Only parallel_slot and round_bottom use slot_width_mm.")
+        if self.slot_shape != "round_bottom" and self.slot_bottom_radius_mm is not None:
+            raise ValueError("Only round_bottom uses slot_bottom_radius_mm.")
+        if self.slot_shape == "parallel_slot" and self.slot_width_mm is None:
+            raise ValueError("Parallel slots require slot_width_mm.")
+        return self
+
+    @model_serializer(mode="wrap")
+    def omit_default_shape(self, handler):
+        data = handler(self)
+        if self.slot_shape == "parallel_tooth":
+            data.pop("slot_shape", None)
+        for key in ("slot_width_mm", "slot_bottom_radius_mm"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
+
     slot_count: int = Field(..., ge=6, le=96, description="Number of slots")
     stack_length_mm: float = Field(..., ge=2, le=300, description="Stack length in mm")
     slot_opening_mm: float = Field(
@@ -136,6 +164,31 @@ class RotorConfig(BaseModel):
             "or the magnet seat (back-iron inner face) of an outer rotor"
         ),
     )
+    magnet_shape: Literal["arc", "bread_loaf", "rectangular"] = "arc"
+    magnet_edge_thickness_mm: float | None = Field(None, gt=0)
+    magnet_seat: Literal["flat", "round"] | None = None
+
+    @model_validator(mode="after")
+    def check_magnet_shape(self):
+        from backend.geometry_shapes import require_enabled
+
+        require_enabled(self.magnet_shape)
+        if self.magnet_shape == "arc" and self.magnet_seat is not None:
+            raise ValueError("Arc magnets do not use magnet_seat.")
+        if self.magnet_shape != "bread_loaf" and self.magnet_edge_thickness_mm is not None:
+            raise ValueError("Only bread_loaf uses magnet_edge_thickness_mm.")
+        return self
+
+    @model_serializer(mode="wrap")
+    def omit_default_shape(self, handler):
+        data = handler(self)
+        if self.magnet_shape == "arc":
+            data.pop("magnet_shape", None)
+        for key in ("magnet_edge_thickness_mm", "magnet_seat"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
+
     magnet_thickness_mm: float = Field(..., ge=0.5, le=50, description="Magnet thickness in mm")
     magnet_width_mm: float = Field(
         ...,
@@ -143,7 +196,7 @@ class RotorConfig(BaseModel):
         le=200,
         description=(
             "Magnet width in mm: straight tangential bar length for flat-buried IPM, "
-            "surface arc length for SPM, or slab length for V-shape IPM"
+            "arc length for arc SPM or block width for flat-backed SPM, or slab length for V-shape IPM"
         ),
     )
     pole_count: int = Field(..., ge=2, le=64, description="Number of poles")
@@ -421,9 +474,9 @@ class SolveParams(BaseModel):
         default="native",
         description="Gmsh-native Magneto2D mesh source.",
     )
-    mesher: Literal["gmsh"] = Field(
+    mesher: Literal["gmsh", "triangle"] = Field(
         default="gmsh",
-        description="Gmsh is the supported mesh generator.",
+        description="Gmsh (default) or experimental Triangle stator with a Gmsh rotor.",
     )
     corner_refinement: bool = Field(
         default=False,
@@ -776,6 +829,16 @@ class MotorConfig(BaseModel):
     )
     torque_speed_analysis: TorqueSpeedAnalysisConfig | None = None
 
+    @model_validator(mode="after")
+    def check_triangle_support(self):
+        params = self.solve_params
+        if params and params.mesher == "triangle" and (
+            self.topology != "SPM" or self.geometry_reference or params.symmetry != "full"
+            or params.rotor_rotation_model != "remesh_per_step"
+        ):
+            raise ValueError("Triangle requires a generated full-circle SPM design with remesh_per_step.")
+        return self
+
     @field_validator("schema_version")
     @classmethod
     def schema_version_must_be_1_0(cls, v):
@@ -824,6 +887,95 @@ class MotorConfig(BaseModel):
                 "rotor.magnet_width_mm must be at least "
                 f"{floor:g} mm for SPM surface magnets"
             )
+        return self
+
+    @field_validator("stator", mode="before")
+    @classmethod
+    def derive_parallel_dimensions(cls, value, info):
+        """Project a constant chord into the arc widths used by legacy consumers."""
+        parallel = ("parallel_slot", "constant_width_tooth", "round_bottom")
+        if isinstance(value, StatorConfig) and value.slot_shape in parallel:
+            value = value.model_dump()
+        if not isinstance(value, dict) or value.get("slot_shape") not in parallel:
+            return value
+        from backend.geometry_shapes import require_enabled
+
+        require_enabled(value["slot_shape"])
+        if value["slot_shape"] == "round_bottom" and value.get("slot_width_mm") is None:
+            # Tapered round bottoms store two independent dimensions instead.
+            return value
+        tooth = value["slot_shape"] == "constant_width_tooth"
+        outer = info.data.get("rotor_layout") == "outer"
+        try:
+            width = float(value["tooth_width_mm" if tooth else "slot_width_mm"])
+            pitch = math.tau / float(value["slot_count"])
+            bore = float(value["OD_mm" if outer else "ID_mm"]) / 2
+            back = float(value["ID_mm" if outer else "OD_mm"]) / 2
+            back += (1 if outer else -1) * float(value["yoke_thickness_mm"])
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            if tooth:
+                raise ValueError("Parallel teeth require tooth_width_mm and valid stator dimensions.") from None
+            raise ValueError("Parallel slots require slot_width_mm and valid stator dimensions.") from None
+        minimum = 0.5 if outer else 2.0
+        r = min(bore, back)
+        if r <= 0 or pitch * r < minimum:
+            raise ValueError("Increase the stator diameter or reduce slot count to leave room for teeth.")
+        limit = 2 * r * math.sin((pitch - minimum / r) / 2)
+        if tooth:
+            if not minimum <= width <= limit:
+                raise ValueError(f"Tooth width must be between {minimum:g} and {limit:.6g} mm "
+                                 f"to leave at least {minimum:g} mm of slot.")
+            opening = bore * (pitch - 2 * math.asin(width / (2 * bore)))
+            return {**value, "slot_opening_mm": max(minimum, opening)}
+        if not minimum <= width <= limit:
+            raise ValueError(f"Slot width must be between {minimum:g} and {limit:.6g} mm "
+                             f"to leave at least {minimum:g} mm of tooth.")
+        return {**value, "slot_opening_mm": 2 * bore * math.asin(width / (2 * bore)),
+                "tooth_width_mm": max(minimum, back * (pitch - 2 * math.asin(width / (2 * back))))}
+
+    @model_validator(mode="after")
+    def slot_shape_must_fit(self):
+        if self.stator.slot_shape == "parallel_tooth":
+            return self
+        if self.geometry_reference or self.rotor.ipm_topology == "pyleecan_holem50":
+            raise ValueError("Experimental slots require a parametric stator, excluding imported geometry and HoleM50.")
+        st = self.stator
+        depth = (st.OD_mm - st.ID_mm) / 2 - st.yoke_thickness_mm
+        if depth <= 1 or (st.tooth_shoe_enabled and st.tooth_shoe_height_mm >= depth):
+            raise ValueError(f"Slot depth must exceed 1 mm and shoe height must be below {depth:g} mm.")
+        if st.slot_shape == "constant_width_tooth" and st.tooth_shoe_enabled:
+            bore = (st.OD_mm if self.rotor_layout == "outer" else st.ID_mm) / 2
+            shoulder = bore + (-1 if self.rotor_layout == "outer" else 1) * st.tooth_shoe_height_mm
+            limit = shoulder * (math.pi / st.slot_count - math.asin(st.tooth_width_mm / (2 * shoulder)))
+            if st.tooth_shoe_overhang_mm >= limit:
+                raise ValueError(f"Reduce shoe overhang below {limit:.6g} mm to keep the slot open.")
+        if st.slot_shape == "round_bottom":
+            from backend.geometry_ir_builders import rounded_slot_wall
+            from backend.geometry_ir_from_config import slot_spec_from_config
+
+            rounded_slot_wall(slot_spec_from_config(self), math.tau / st.slot_count)
+        return self
+
+    @model_validator(mode="after")
+    def surface_shape_must_fit(self):
+        if self.rotor.magnet_shape == "arc":
+            return self
+        from backend.geometry_shapes import profile_for
+
+        if self.geometry_reference or self.topology != "SPM" or self.rotor.ipm_topology == "pyleecan_holem50":
+            raise ValueError("Flat-backed magnets require a parametric SPM design, excluding imported geometry and HoleM50.")
+        profile = profile_for(self)
+        if self.rotor_layout == "outer":
+            gap = profile.envelope - self.stator.OD_mm / 2
+            limit = 0.1
+        else:
+            shaft = self.rotor.ID_mm / 2 if self.rotor.ID_mm is not None else self.rotor.OD_mm * 0.1
+            if profile.back <= shaft + 1:
+                raise ValueError(f"Magnet seat cuts through rotor iron or shaft. Seat radius must exceed {shaft + 1:g} mm.")
+            gap = self.stator.ID_mm / 2 - profile.envelope
+            limit = 0.3
+        if gap < limit - 1e-9:
+            raise ValueError(f"Magnet face or corners enter the air gap. Leave at least {limit:g} mm, got {gap:g} mm.")
         return self
 
     @model_validator(mode="after")

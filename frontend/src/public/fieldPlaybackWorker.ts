@@ -11,6 +11,7 @@ import {
   tintFieldArrowImage,
 } from './fieldArrows';
 import { fieldStrokeScale } from './fieldStrokeWidth';
+import { pointBounds } from './viewportTransform';
 import { FLUX_OVER_RANGE_INDEX, fixedFluxScaleFor, fluxColor, fluxColorIndex } from './fluxColorScale';
 
 type RasterSource = 'resultant' | 'pm' | 'armature';
@@ -90,13 +91,9 @@ function configuredCanvas(
 }
 
 function rasterize(plot: FieldPlotPayload, source: RasterSource) {
-  const xValues = plot.nodes_mm.map((node) => node[0]).filter(Number.isFinite);
-  const yValues = plot.nodes_mm.map((node) => node[1]).filter(Number.isFinite);
-  if (xValues.length === 0 || yValues.length === 0) throw new Error('The solved field frame has no drawable nodes.');
-  const minX = Math.min(...xValues);
-  const maxX = Math.max(...xValues);
-  const minY = Math.min(...yValues);
-  const maxY = Math.max(...yValues);
+  const bounds = pointBounds(plot.nodes_mm);
+  if (!bounds) throw new Error('The solved field frame has no drawable nodes.');
+  const { minX, maxX, minY, maxY } = bounds;
   const width = Math.max(maxX - minX, 1);
   const height = Math.max(maxY - minY, 1);
   const padding = Math.max(width, height) * 0.025;
@@ -107,9 +104,14 @@ function rasterize(plot: FieldPlotPayload, source: RasterSource) {
     height + padding * 2,
   ];
   const strokeScale = fieldStrokeScale(viewBox[2], viewBox[3]);
-  const values = plot.element_b_mag_t.filter(Number.isFinite);
-  const minB = values.length ? Math.min(...values) : 0;
-  const maxB = values.length ? Math.max(...values) : 0;
+  let minB = Infinity;
+  let maxB = -Infinity;
+  for (const value of plot.element_b_mag_t) {
+    if (!Number.isFinite(value)) continue;
+    minB = Math.min(minB, value);
+    maxB = Math.max(maxB, value);
+  }
+  if (minB === Infinity) minB = maxB = 0;
   // The view's fixed scale (0–2.0 T, or the stator-only field's own), with an over-range colour, as in the server's images.
   const scale = fixedFluxScaleFor(source);
   const buckets = Array.from({ length: FLUX_OVER_RANGE_INDEX + 1 }, () => [] as number[]);

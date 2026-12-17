@@ -44,8 +44,9 @@ pub(super) fn torque_debug_elements() -> bool {
 }
 
 pub(super) fn weighted_stress_domain(region: Region, include_slots: bool) -> bool {
-    // FluxBarrier and MagnetPocketAir are air material, but they are buried
-    // rotor pockets, not the physical rotor/stator airgap integration band.
+    // Rotor pockets and inter-pole air lie outside the integration band.
+    // At a shared edge, the rotor-side weight follows the tagged interface,
+    // including intermediate nodes along a polygonal approximation of an arc.
     region == Region::Airgap || (include_slots && region == Region::SlotWinding)
 }
 
@@ -56,7 +57,7 @@ pub(super) fn weighted_stress_inner_boundary_region(region: Region, outer_rotor:
     if outer_rotor {
         return matches!(region, Region::StatorTooth | Region::StatorYoke | Region::SlotWinding);
     }
-    matches!(region, Region::RotorCore | Region::Magnet)
+    matches!(region, Region::RotorCore | Region::Magnet | Region::MagnetPocketAir)
 }
 
 pub(super) fn weighted_stress_outer_boundary_region(
@@ -65,7 +66,7 @@ pub(super) fn weighted_stress_outer_boundary_region(
     outer_rotor: bool,
 ) -> bool {
     if outer_rotor {
-        return matches!(region, Region::RotorCore | Region::Magnet);
+        return matches!(region, Region::RotorCore | Region::Magnet | Region::MagnetPocketAir);
     }
     matches!(region, Region::StatorTooth | Region::StatorYoke)
         || (!include_slots && region == Region::SlotWinding)
@@ -435,7 +436,8 @@ mod body_tests {
             assert!(weighted_stress_inner_boundary_region(region, true));
             assert!(!weighted_stress_outer_boundary_region(region, false, true));
         }
-        for region in [Region::RotorCore, Region::Magnet] {
+        for region in [Region::RotorCore, Region::Magnet, Region::MagnetPocketAir] {
+            assert!(weighted_stress_inner_boundary_region(region, false));
             assert!(!weighted_stress_inner_boundary_region(region, true));
             assert!(weighted_stress_outer_boundary_region(region, false, true));
         }

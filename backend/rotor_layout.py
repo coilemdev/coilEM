@@ -20,6 +20,10 @@ def is_outer_rotor(config: Any) -> bool:
 
 def outer_rotor_airgap_mm(config: Any) -> float:
     """Gap between the stator's tooth tips and an outer rotor's magnet faces."""
+    if getattr(config.rotor, "magnet_shape", "arc") != "arc":
+        from backend.geometry_shapes import profile_for
+
+        return profile_for(config).envelope - config.stator.OD_mm / 2
     return config.rotor.ID_mm / 2 - config.rotor.magnet_thickness_mm - config.stator.OD_mm / 2
 
 

@@ -1,3 +1,4 @@
+import { deriveParallelSlot } from './slotShapes';
 import { readProfileDocument, type SolveProfileDocument } from './solveProfiles';
 import { migrateProjectFile, COILEM_SCHEMA_VERSION } from '../api/projectSchema';
 import { parseTorqueSpeedSettings, torqueSpeedSettings } from './torqueSpeedAnalysis';
@@ -31,7 +32,7 @@ export const DESIGN_FILE_EXTENSION = '.coilem';
 export const DESIGN_FILE_ACCEPT = `${DESIGN_FILE_EXTENSION},.openem,.json,application/json`;
 export const DESIGN_FILE_SCHEMA_VERSION = COILEM_SCHEMA_VERSION;
 /** Application version stamped into saved designs; tests/test_public_candidate.py keeps it in sync. */
-export const COILEM_APP_VERSION = '0.5.11';
+export const COILEM_APP_VERSION = '0.6.0';
 
 export interface ParsedDesignFile {
   name: string | null;
@@ -149,6 +150,27 @@ export function parseDesignFile(text: string): ParsedDesignFile {
     solve_options: mergeSection(defaults.solve_options, source.solve_options),
   };
   config.schema_version = '1.0';
+  if (isRecord(source.rotor)) {
+    const { magnet_shape: shape, magnet_edge_thickness_mm: edge, magnet_seat: seat } = source.rotor;
+    if (shape !== undefined && shape !== 'arc') {
+      if ((shape !== 'bread_loaf' && shape !== 'rectangular') || config.topology !== 'SPM' || source.geometry_reference) {
+        throw new Error('Unsupported surface magnet shape or rotor type.');
+      }
+      config.rotor.magnet_shape = shape;
+      // A missing inrunner bore uses the backend's proportional shaft.
+      if (source.rotor_layout !== 'outer' && source.rotor.ID_mm == null) config.rotor.ID_mm = null;
+    }
+    if (seat != null) {
+      if (!config.rotor.magnet_shape || (seat !== 'flat' && seat !== 'round')) throw new Error('Invalid surface magnet seat.');
+      config.rotor.magnet_seat = seat;
+    }
+    if (shape === 'bread_loaf') {
+      if (typeof edge !== 'number' || !(edge > 0 && edge < config.rotor.magnet_thickness_mm)) {
+        throw new Error('Bread-loaf edge thickness must be positive and below centre thickness.');
+      }
+      config.rotor.magnet_edge_thickness_mm = edge;
+    } else if (edge != null) throw new Error('Only bread-loaf magnets use edge thickness.');
+  }
   // Settings without a starter default, which the section merge does not carry. Saved setups
   // and their run labels depend on them, so they reopen as saved.
   if (isRecord(source.solve_params)) {
@@ -161,6 +183,28 @@ export function parseDesignFile(text: string): ParsedDesignFile {
   }
   // A missing layout is an inner rotor, so only an outer rotor is carried.
   if (source.rotor_layout === 'outer') config.rotor_layout = 'outer';
+  if (isRecord(source.stator)) {
+    const { slot_shape: shape, slot_width_mm: width, slot_bottom_radius_mm: radius } = source.stator;
+    if (shape != null && shape !== 'parallel_tooth') {
+      if ((shape !== 'parallel_slot' && shape !== 'constant_width_tooth' && shape !== 'round_bottom') || source.geometry_reference
+          || config.rotor.ipm_topology === 'pyleecan_holem50') throw new Error('Unsupported slot shape for this stator.');
+      config.stator.slot_shape = shape;
+    }
+    if (shape === 'parallel_slot' || (shape === 'round_bottom' && width != null)) {
+      if (typeof width !== 'number' || !(width > 0)) throw new Error('Parallel slots require a positive width.');
+      config.stator.slot_width_mm = width;
+      config.stator = deriveParallelSlot(config).stator;
+    } else if (width != null) throw new Error('Only parallel-sided slots use slot width.');
+    if (shape === 'constant_width_tooth') {
+      const tooth = source.stator.tooth_width_mm;
+      if (typeof tooth !== 'number' || !(tooth > 0)) throw new Error('Parallel teeth require a positive tooth width.');
+      config.stator = deriveParallelSlot(config).stator;
+    }
+    if (radius != null) {
+      if (shape !== 'round_bottom' || typeof radius !== 'number' || !(radius > 0)) throw new Error('Only round bottoms use a positive bottom radius.');
+      config.stator.slot_bottom_radius_mm = radius;
+    }
+  }
   // The wire is an object, which the section merge does not carry (#136).
   const wire = parseWire(isRecord(source.winding) ? source.winding.wire : undefined);
   if (wire) config.winding.wire = wire;
@@ -242,7 +286,10 @@ export function parseDesignFile(text: string): ParsedDesignFile {
   }
   solve.phase_connection = 'wye';
   solve.mesh_source = 'native';
-  solve.mesher = 'gmsh';
+  solve.mesher = solve.mesher === 'triangle' ? 'triangle' : 'gmsh';
+  if (solve.mesher === 'triangle' && (config.topology !== 'SPM' || config.geometry_reference || solve.symmetry === 'auto')) {
+    throw new Error('Triangle requires a generated full-circle SPM design.');
+  }
   solve.rotor_rotation_model = 'remesh_per_step';
   config.solve_options.torque_speed_envelope = config.solve_options.torque_speed_envelope === true;
   if (source.torque_speed_analysis != null) config.torque_speed_analysis = parseTorqueSpeedSettings(source.torque_speed_analysis);
@@ -280,6 +327,12 @@ export function designFileBaseName(name: string, fallback = 'coilem-design'): st
 }
 
 export function serializeDesignFile(config: MotorConfig, name: string, runSetups?: SolveProfileDocument, solver: PublicSolverId = 'magneto2d'): string {
+  const stator: Partial<MotorConfig['stator']> = { ...config.stator };
+  if (stator.slot_shape === 'constant_width_tooth') delete stator.slot_opening_mm;
+  if (stator.slot_width_mm != null) {
+    delete stator.slot_opening_mm;
+    delete stator.tooth_width_mm;
+  }
   return `${JSON.stringify(
     {
       openem_schema_version: DESIGN_FILE_SCHEMA_VERSION,
@@ -289,6 +342,7 @@ export function serializeDesignFile(config: MotorConfig, name: string, runSetups
       ...(publishedReference(config)?.fileNotice
         ? { reference_notice: publishedReference(config)?.fileNotice } : {}),
       ...applyPublicSolverSettings(config),
+      stator,
       solve_options: effectiveRotorLossOptions(config, solver),
     },
     null,

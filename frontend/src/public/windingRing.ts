@@ -150,16 +150,22 @@ export function coilSpanSlots(slotIn: number, slotOut: number, slotCount: number
   return Math.min(forward, slotCount - forward);
 }
 
-/**
- * A coil's end turn: a curve outside the stator from one side's slot to the other,
- * the short way round, bulging further the wider the coil spans.
- */
-export function endTurnPath(slotIn: number, slotOut: number, slotCount: number, angles?: readonly number[]): string {
+/** The angles an end turn runs between, the short way round, and how far it bulges. */
+function endTurnShape(slotIn: number, slotOut: number, slotCount: number, angles?: readonly number[]) {
   const span = coilSpanSlots(slotIn, slotOut, slotCount);
   const a0 = slotAngle(slotIn, slotCount, angles);
   const target = slotAngle(slotOut, slotCount, angles);
   const a1 = a0 + Math.atan2(Math.sin(target - a0), Math.cos(target - a0));
   const bulge = MIN_BULGE + (MAX_BULGE - MIN_BULGE) * Math.min(1, (2 * span) / Math.max(1, slotCount));
+  return { a0, a1, bulge };
+}
+
+/**
+ * A coil's end turn: a curve outside the stator from one side's slot to the other,
+ * the short way round, bulging further the wider the coil spans.
+ */
+export function endTurnPath(slotIn: number, slotOut: number, slotCount: number, angles?: readonly number[]): string {
+  const { a0, a1, bulge } = endTurnShape(slotIn, slotOut, slotCount, angles);
   const radius = WINDING_RING.endTurn;
   // Out from the slot, round at the bulge and back in, sampled so a span of
   // half the ring still goes round rather than through the middle.
@@ -173,3 +179,45 @@ export function endTurnPath(slotIn: number, slotOut: number, slotCount: number, 
 
 /** Half the side of a square viewBox that holds the ring and its widest end turn. */
 export const WINDING_RING_EXTENT = WINDING_RING.endTurn + MAX_BULGE + 12;
+
+/** How far outside an end turn's top its label sits, and the room kept to the viewBox's edge. */
+const APEX_CLEARANCE = 18;
+const APEX_EDGE = 16;
+
+/**
+ * Where a label for a coil's end turn goes: just outside the top of its curve,
+ * and inside the viewBox even for the widest span, whose curve reaches the edge.
+ */
+export function endTurnApex(slotIn: number, slotOut: number, slotCount: number, angles?: readonly number[]): [number, number] {
+  const { a0, a1, bulge } = endTurnShape(slotIn, slotOut, slotCount, angles);
+  const radius = Math.min(WINDING_RING_EXTENT - APEX_EDGE, WINDING_RING.endTurn + bulge + APEX_CLEARANCE);
+  return polar(radius, (a0 + a1) / 2);
+}
+
+/**
+ * The lead markers: their size, the radius of the outermost (inside the slot
+ * numbers), the step towards the centre, the innermost radius tried, and the
+ * room kept between two.
+ */
+export const LEAD_MARKER = { size: 40, radius: 214, step: 48, innermost: 70, clearance: 6 };
+
+/**
+ * Where the lead markers go, one for each slot given and in that order: inside
+ * the bore at its slot's angle, stepping towards the centre until it is clear of
+ * the markers already placed. Markers in one slot, or in neighbouring slots of a
+ * ring with many, so sit one inside the other and not on top of each other.
+ */
+export function leadMarkerPositions(slots: readonly number[], slotCount: number, angles?: readonly number[]): Array<[number, number]> {
+  const placed: Array<[number, number]> = [];
+  slots.forEach((slot) => {
+    const angle = slotAngle(slot, slotCount, angles);
+    let point = polar(LEAD_MARKER.radius, angle);
+    for (let radius = LEAD_MARKER.radius; radius >= LEAD_MARKER.innermost; radius -= LEAD_MARKER.step) {
+      point = polar(radius, angle);
+      const [px, py] = point;
+      if (placed.every(([x, y]) => Math.hypot(x - px, y - py) >= LEAD_MARKER.size + LEAD_MARKER.clearance)) break;
+    }
+    placed.push(point);
+  });
+  return placed;
+}

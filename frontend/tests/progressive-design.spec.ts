@@ -1141,6 +1141,70 @@ test('progressive changes preserve normal loading of a shipped motor example', a
   await expect(stator(page).getByRole('spinbutton', { name: 'Yoke Thickness', exact: true })).toBeVisible();
 });
 
+test('tooth and slot edits wait for a pause in typing, apply at once on Enter or an arrow key and are withdrawn by Escape', async ({ page }) => {
+  await newDesign(page);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.locator('input[type="file"]').setInputFiles('src/public/examples/validation_spm_24p_small.openem');
+  await expect(health(page)).not.toContainText('Design in progress');
+  const teeth = page.locator('[data-guide="section-advanced"]');
+  await teeth.locator('.param-group-header').click();
+  const yokeTooth = teeth.getByRole('spinbutton', { name: 'Yoke Tooth Width', exact: true });
+  await expect(yokeTooth).toBeVisible();
+  const start = Number(await yokeTooth.inputValue());
+  const typed = Number((start - 0.25).toFixed(2));
+  // Every redraw that asks for an edited tooth width. Redraws of the loaded design are left out.
+  const redraws: number[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname !== '/preview' || request.method() !== 'POST') return;
+    const width = request.postDataJSON()?.stator?.tooth_width_mm;
+    if (width !== start) redraws.push(width);
+  });
+  // Typed digit by digit, faster than the pause: "3", "3.", "3.2" are valid on the way and are not applied.
+  await yokeTooth.focus();
+  await yokeTooth.press('ControlOrMeta+a');
+  await yokeTooth.pressSequentially(String(typed), { delay: 40 });
+  await expect.poll(() => redraws.length).toBe(1);
+  expect(redraws).toEqual([typed]);
+  // Enter does not wait.
+  const entered = Number((start - 0.5).toFixed(2));
+  await yokeTooth.press('ControlOrMeta+a');
+  await yokeTooth.pressSequentially(String(entered), { delay: 40 });
+  const applied = page.waitForRequest((request) => new URL(request.url()).pathname === '/preview'
+    && request.postDataJSON()?.stator?.tooth_width_mm === entered, { timeout: 300 });
+  await yokeTooth.press('Enter');
+  await applied;
+  expect(redraws).toEqual([typed, entered]);
+  // Escape withdraws an edit that was still waiting and restores the applied value.
+  await yokeTooth.focus();
+  await yokeTooth.press('ControlOrMeta+a');
+  await yokeTooth.pressSequentially('1', { delay: 40 });
+  await yokeTooth.press('Escape');
+  await expect(yokeTooth).toHaveValue(String(entered));
+  await page.waitForTimeout(700);
+  expect(redraws).toEqual([typed, entered]);
+  // An arrow-key step does not wait either: the redraw is asked for well inside the typing pause.
+  const step = Number(await yokeTooth.getAttribute('step'));
+  const stepped = Number((entered + step).toFixed(9));
+  await yokeTooth.focus();
+  const steppedRedraw = page.waitForRequest((request) => new URL(request.url()).pathname === '/preview'
+    && request.postDataJSON()?.stator?.tooth_width_mm === stepped, { timeout: 300 });
+  await yokeTooth.press('ArrowUp');
+  await steppedRedraw;
+  await expect(yokeTooth).toHaveValue(String(stepped));
+  // A step taken while a typed entry is still waiting starts from that entry, and only the step is applied.
+  const waiting = Number((start - 0.75).toFixed(2));
+  const afterStep = Number((waiting - step).toFixed(9));
+  await yokeTooth.press('ControlOrMeta+a');
+  await yokeTooth.pressSequentially(String(waiting), { delay: 40 });
+  const afterStepRedraw = page.waitForRequest((request) => new URL(request.url()).pathname === '/preview'
+    && request.postDataJSON()?.stator?.tooth_width_mm === afterStep, { timeout: 300 });
+  await yokeTooth.press('ArrowDown');
+  await afterStepRedraw;
+  await expect(yokeTooth).toHaveValue(String(afterStep));
+  await page.waitForTimeout(700);
+  expect(redraws).toEqual([typed, entered, stepped, afterStep]);
+});
+
 test('an outrunner is built rotor first, and a stator that overlaps it keeps its guides, names a fitting size and draws as entered', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

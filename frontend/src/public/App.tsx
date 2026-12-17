@@ -47,6 +47,7 @@ import { PublicLanding } from './PublicLanding';
 import { HalbachWorkspace } from './halbach/HalbachWorkspace';
 import {
   changeTopologyPreservingAirgap,
+  changeSurfaceShape,
   magneticAirgapMm,
 } from './motorAirgap';
 import { startPublicBackendMonitor } from './backendMonitor';
@@ -71,6 +72,7 @@ import { designFileBaseName, parseDesignFile, saveDesignFileAs } from './designF
 import { asPublicConfig } from './publicRequest';
 import { setAnalysisOption, type AnalysisKey } from './analysisOptions';
 import { projectMaterialCatalog, type CustomSteel, type SteelTarget } from './customSteel';
+import { changeSlotShape, deriveParallelSlot, type SlotMemory } from './slotShapes';
 import { resetDesignViewMemory } from './designViewMemory';
 import { acceptDesignSection, designPartsComplete, fitPoleMagnets, fitUnbuiltParts, newBuildConfig, revealEditedPart, type BuiltParts, type DesignIssue } from './progressiveDesign';
 import { createPublicExampleDesign, starterDesignConfig, type PublicExampleId } from './exampleDesigns';
@@ -161,6 +163,9 @@ function experimentalRotorsFromHealth(health: PublicJson): PublicExperimentalRot
   const enabled = data.enabled === true;
   return {
     enabled,
+    slotShapes: (capabilities as PublicJson).experimental_slot_shapes === true,
+    surfaceMagnets: (capabilities as PublicJson).experimental_surface_magnets === true,
+    triangleMesher: (capabilities as PublicJson).triangle_mesher === true,
     families: enabled && Array.isArray(data.families)
       ? data.families.filter((family): family is 'pyleecan_holem50' => family === 'pyleecan_holem50')
       : [],
@@ -197,6 +202,11 @@ const DESIGN_FIELD_LABELS: Record<string, string> = {
   ID_mm: 'Inner diameter',
   slot_count: 'Slot count',
   stack_length_mm: 'Stack length',
+  slot_shape: 'Slot shape',
+  slot_walls: 'Slot walls',
+  slot_depth_mm: 'Slot depth',
+  slot_width_mm: 'Slot width',
+  slot_bottom_radius_mm: 'Bottom radius',
   slot_opening_mm: 'Bore tooth width',
   tooth_width_mm: 'Yoke tooth width',
   yoke_thickness_mm: 'Yoke thickness',
@@ -206,6 +216,8 @@ const DESIGN_FIELD_LABELS: Record<string, string> = {
   pole_count: 'Pole count',
   magnet_thickness_mm: 'Magnet thickness',
   magnet_width_mm: 'Magnet width',
+  magnet_shape: 'Magnet shape',
+  magnet_edge_thickness_mm: 'Edge thickness',
   magnet_embrace: 'Magnet coverage',
   ipm_topology: 'IPM rotor layout',
   v_angle_deg: 'V angle',
@@ -227,6 +239,9 @@ const DESIGN_FIELD_UNITS: Record<string, string> = {
   OD_mm: 'mm',
   ID_mm: 'mm',
   stack_length_mm: 'mm',
+  slot_width_mm: 'mm',
+  slot_depth_mm: 'mm',
+  slot_bottom_radius_mm: 'mm',
   slot_opening_mm: 'mm',
   tooth_width_mm: 'mm',
   yoke_thickness_mm: 'mm',
@@ -234,6 +249,7 @@ const DESIGN_FIELD_UNITS: Record<string, string> = {
   tooth_shoe_overhang_mm: 'mm / side',
   magnet_thickness_mm: 'mm',
   magnet_width_mm: 'mm',
+  magnet_edge_thickness_mm: 'mm',
   v_angle_deg: '°',
   v_depth_mm: 'mm',
   current_amplitude_A: 'A rms',
@@ -251,10 +267,18 @@ function slotsPerPolePerPhase(config: MotorConfig): number {
 }
 
 function editableValue(config: MotorConfig, section: PublicEditableSection, field: string): unknown {
+  if (section === 'stator' && field === 'slot_walls') return config.stator.slot_width_mm == null ? 'Tapered' : 'U-shaped';
+  if (section === 'stator' && field === 'slot_depth_mm') return (config.stator.OD_mm - config.stator.ID_mm) / 2 - config.stator.yoke_thickness_mm;
   return (config[section] as unknown as Record<string, unknown>)[field];
 }
 
 function formatEditValue(field: string, value: unknown): string {
+  if (field === 'slot_shape') {
+    if (value === 'constant_width_tooth') return 'Parallel tooth';
+    return value === 'parallel_slot' ? 'Parallel slot' : value === 'round_bottom' ? 'Round bottom' : 'Tapered tooth';
+  }
+  if (field === 'slot_bottom_radius_mm' && value == null) return 'Full round';
+  if (field === 'magnet_shape') return value === 'bread_loaf' ? 'Bread-loaf' : value === 'rectangular' ? 'Rectangle' : 'Arc';
   if (field === 'ipm_topology' && typeof value === 'string') {
     if (value === 'pyleecan_holem50') return 'HoleM50 (experimental)';
     return value === 'v_shape' ? 'V-shape' : 'Flat / buried';
@@ -304,7 +328,8 @@ function describeDesignEdit(
   const layerWording = section === 'winding' && field === 'layers'
     ? windingLayerWording(previous.stator.slot_count, previous.rotor.pole_count, previous.winding.type, previous.rotor_layout === 'outer')
     : null;
-  const label = layerWording?.label ?? DESIGN_FIELD_LABELS[field] ?? field.replace(/_/g, ' ');
+  const label = field === 'tooth_width_mm' && next.stator.slot_shape === 'constant_width_tooth'
+    ? 'Tooth width' : layerWording?.label ?? DESIGN_FIELD_LABELS[field] ?? field.replace(/_/g, ' ');
   const previousAirgap = magneticAirgapMm(previous);
   const nextAirgap = magneticAirgapMm(next);
   const previousQ = slotsPerPolePerPhase(previous);
@@ -397,8 +422,11 @@ function requestFailure(error: unknown): PublicApiError | string {
   return errorMessage(error);
 }
 
-export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }) {
-  const [showLanding, setShowLanding] = useState(!initialNewDesign);
+export function App({ initialNewDesign = false, initialExample }: {
+  initialNewDesign?: boolean;
+  initialExample?: { name: string | null; config: MotorConfig };
+}) {
+  const [showLanding, setShowLanding] = useState(!initialNewDesign && !initialExample);
   const [showHalbachWorkspace, setShowHalbachWorkspace] = useState(false);
   // The tutorials area is its own top-level surface. It is deliberately separate
   // state rather than a value folded into showLanding or PublicWorkflowStep,
@@ -409,12 +437,12 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
   const [tutorialsStage, setTutorialsStage] = useState<LearningLessonStage>('design');
   const [tutorialHeaderProgress, setTutorialHeaderProgress] = useState<LearningLessonHeaderProgress | null>(null);
   const [initialSetup] = useState(() => restoreActiveProfile(
-    initialNewDesign ? newBuildConfig('inner') : starterDesignConfig(),
-    initialNewDesign ? newSessionProfileDocument() : loadProfileDocument(STARTER_SETUP_SCOPE), BUILTIN_SOLVE_PROFILES,
+    initialNewDesign ? newBuildConfig('inner') : initialExample?.config ?? starterDesignConfig(),
+    initialNewDesign || initialExample ? newSessionProfileDocument() : loadProfileDocument(STARTER_SETUP_SCOPE), BUILTIN_SOLVE_PROFILES,
   ));
   const [config, setConfig] = useState<MotorConfig>(initialSetup.config);
   const [runSetups, setRunSetups] = useState(initialSetup.document);
-  const [designName, setDesignName] = useState<string | null>(initialNewDesign ? 'New Design' : null);
+  const [designName, setDesignName] = useState<string | null>(initialNewDesign ? 'New Design' : initialExample?.name ?? null);
   const [blankDesign, setBlankDesign] = useState(initialNewDesign);
   const [newDesignParts, setNewDesignParts] = useState<BuiltParts | null>(initialNewDesign ? {} : null);
   const [designSession, setDesignSession] = useState(0);
@@ -511,6 +539,7 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
   const armatureFieldRequestId = useRef(0);
   const solveResultBeforeRun = useRef<{ value: SolveResult | null } | null>(null);
   const previewRequestId = useRef(0);
+  const immediateSlotEdit = useRef<MotorConfig['stator'] | null>(null);
   const meshRequestId = useRef(0);
   const validationRequestId = useRef(0);
   const editFeedbackId = useRef(0);
@@ -611,6 +640,8 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
     }
   }, []);
 
+  const slotMemory = useRef<SlotMemory>({});
+  const lastBreadEdge = useRef<number | undefined>(undefined);
   const updateSection = useCallback((
     section: PublicEditableSection,
     field: string,
@@ -677,6 +708,23 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
         ...config,
         [section]: { ...config[section], [field]: value },
       };
+    if (section === 'rotor' && field === 'magnet_shape'
+        && (value === 'arc' || value === 'rectangular' || value === 'bread_loaf')) {
+      if (config.rotor.magnet_shape === 'bread_loaf') lastBreadEdge.current = config.rotor.magnet_edge_thickness_mm;
+      nextConfig = changeSurfaceShape(config, value, lastBreadEdge.current);
+    }
+    if (section === 'stator' && field === 'slot_shape'
+        && (value === 'parallel_tooth' || value === 'constant_width_tooth' || value === 'parallel_slot' || value === 'round_bottom')) {
+      nextConfig = changeSlotShape(config, value, slotMemory.current);
+    } else if (section === 'stator' && field === 'slot_walls') {
+      nextConfig = changeSlotShape(config, 'round_bottom', slotMemory.current, value === 'tapered');
+    } else if (section === 'stator' && field === 'slot_depth_mm') {
+      const stator = config.stator;
+      const yoke = (stator.OD_mm - stator.ID_mm) / 2 - Number(value);
+      nextConfig = deriveParallelSlot({ ...config, stator: { ...stator, yoke_thickness_mm: Number(yoke.toFixed(9)) } });
+    } else if (section === 'stator') {
+      nextConfig = deriveParallelSlot(nextConfig);
+    }
     // Confirmation and this edit share one React event. Include the current
     // field before checking whether an unchanged default reveals another part.
     const magnetLabel = section === 'rotor' ? { magnet_thickness_mm: 'Magnet Thick.', magnet_width_mm: 'Magnet Width', v_angle_deg: 'V Angle', v_depth_mm: 'V Depth' }[field] : undefined;
@@ -704,6 +752,7 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
       ...describeDesignEdit(config, nextConfig, section, field),
     });
     setBlankDesign(false);
+    if (section === 'stator' && visitedSection === 'advanced') immediateSlotEdit.current = nextConfig.stator;
     if (section !== 'solve_params') invalidateGeometryPreview();
     resetComputedState();
   }, [blankDesign, config, guidedActive, invalidateGeometryPreview, newDesignParts, resetComputedState]);
@@ -743,6 +792,8 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
   const updateTopology = useCallback((topology: MotorConfig['topology'], entrySnapshot?: NewDesignEntrySnapshot) => {
     if (topology === config.topology) return;
     let nextConfig = changeTopologyPreservingAirgap(config, topology);
+    const resetMesher = topology !== 'SPM' && nextConfig.solve_params.mesher === 'triangle';
+    if (resetMesher) nextConfig = { ...nextConfig, solve_params: { ...nextConfig.solve_params, mesher: 'gmsh' } };
     if (topology !== 'SPM' && nextConfig.solve_params.excitation_mode === 'ideal_six_step_120') {
       // Six-step is offered for SPM only. The drive becomes sinusoidal as if it were switched by hand:
       // the current carries over at the same peak.
@@ -764,7 +815,7 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
       previousNewDesignParts: newDesignParts,
       previousEntry: entrySnapshot,
       message: 'Motor topology updated',
-      consequence: `${config.topology} → ${topology} · ${airgapConsequence}`,
+      consequence: `${config.topology} → ${topology} · ${airgapConsequence}${resetMesher ? ' · switched to Gmsh' : ''}`,
       affectedKind: 'rotor',
     });
     setBlankDesign(false);
@@ -787,11 +838,12 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
   }, [editFeedback, invalidateGeometryPreview, resetComputedState]);
 
   const updateMeshSetting = useCallback((
-    field: 'mesh_density' | 'corner_refinement' | 'mesh_build' | 'symmetry',
-    value: MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['mesh_build'] | MotorConfig['solve_params']['symmetry'] | boolean,
+    field: 'mesher' | 'mesh_density' | 'corner_refinement' | 'mesh_build' | 'symmetry',
+    value: MotorConfig['solve_params']['mesher'] | MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['mesh_build'] | MotorConfig['solve_params']['symmetry'] | boolean,
   ) => {
     validationRequestId.current += 1;
     const next: MotorConfig = { ...config, solve_params: { ...config.solve_params, [field]: value } };
+    if (field === 'mesher' && value === 'triangle') next.solve_params.symmetry = 'full';
     setConfig(next);
     setMesh(null);
     setValidation(null);
@@ -892,6 +944,10 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
       return;
     }
     validationRequestId.current += 1;
+    if (solver === 'elmer' && config.solve_params.mesher === 'triangle') {
+      setNotice('Select Gmsh in Advanced options before switching to Elmer.');
+      return;
+    }
     setSelectedSolver(solver);
     setValidation(null);
     setValidationChecking(false);
@@ -903,7 +959,7 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
     setNotice(solver === 'elmer'
       ? `Elmer FEM ${elmerCapability.solver_version || '26.2'} selected. The displayed mesh is a preview; Elmer remeshes each rotor position.`
       : 'Magneto2D selected. Updating the run estimate.');
-  }, [elmerCapability]);
+  }, [elmerCapability, config.solve_params.mesher]);
 
   useEffect(() => {
     // Also covers a restored setup or project that selected Elmer before its availability was known.
@@ -1068,7 +1124,10 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
         ));
         const nextExperimentalRotors = experimentalRotorsFromHealth(health);
         setExperimentalRotors((current) => (
-          current.enabled === nextExperimentalRotors.enabled && current.switch === nextExperimentalRotors.switch
+          current.enabled === nextExperimentalRotors.enabled && current.slotShapes === nextExperimentalRotors.slotShapes
+          && current.surfaceMagnets === nextExperimentalRotors.surfaceMagnets
+          && current.triangleMesher === nextExperimentalRotors.triangleMesher
+          && current.switch === nextExperimentalRotors.switch
             ? current
             : nextExperimentalRotors
         ));
@@ -1095,6 +1154,11 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
 
   useEffect(() => {
     if (blankDesign) return undefined;
+    if (immediateSlotEdit.current === geometryConfig.stator) {
+      immediateSlotEdit.current = null;
+      void refreshGeometry(geometryConfig, false);
+      return undefined;
+    }
     const timer = window.setTimeout(() => {
       void refreshGeometry(geometryConfig, false);
     }, 180);
@@ -1390,6 +1454,8 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
     setBlankDesign(true);
     setNewDesignParts({});
     setDesignInputErrors({});
+    lastBreadEdge.current = undefined;
+    slotMemory.current = {};
     setDesignSession((session) => session + 1);
     setGeometry(null);
     setGeometryStale(false);
@@ -1623,6 +1689,7 @@ export function App({ initialNewDesign = false }: { initialNewDesign?: boolean }
         : null;
       const replaySolver: PublicSolverId = storedSolver === 'elmer' && !parsed.config.geometry_reference ? 'elmer' : 'magneto2d';
       rememberPresetSweep(parsed.config);
+      slotMemory.current = {};
       setConfig(parsed.config);
       setGeometry(null);
       setSelectedSolver(

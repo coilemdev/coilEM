@@ -20,7 +20,8 @@ def _threshold_calls(monkeypatch, topology: str, ipm_topology: str | None, corne
     monkeypatch.setattr(gmsh_solver.gmsh.model.mesh.field, "setNumbers", lambda *_a, **_k: None)
     monkeypatch.setattr(gmsh_solver.gmsh.model.mesh.field, "setAsBackgroundMesh", lambda *_a, **_k: None)
     monkeypatch.setattr(gmsh_solver.gmsh.option, "setNumber", lambda *_a, **_k: None)
-    builder = SimpleNamespace(base_lc_mm=BASE_LC, points_by_feature={"magnet_corner": {1, 2, 3, 4}}, curves_by_feature={})
+    builder = SimpleNamespace(base_lc_mm=BASE_LC, points_by_feature={"magnet_corner": {1, 2, 3, 4}}, curves_by_feature={},
+                              magnet_edge_mm=None)
     geom = SimpleNamespace(magnets=[SimpleNamespace(outer_radius_mm=45.0)], rotor_OD_r=47.0, stator_ID_r=47.8, shaft_r=10.0)
     config = SimpleNamespace(topology=topology, rotor=SimpleNamespace(ipm_topology=ipm_topology),
                              solve_params=SimpleNamespace(mesher="gmsh", corner_refinement=corner_refinement))

@@ -1,3 +1,4 @@
+import { slotControls } from './slotShapes';
 import { validSlotCount, slotPitchText } from './designHealth';
 import { VersionLabel } from './VersionLabel';
 import { solveViewMemory } from './solveViewMemory';
@@ -238,8 +239,8 @@ interface CoilEmWorkspaceProps {
   onConvertProjectSteelToM350: () => void;
   onImportSteel: (material: CustomSteel, target: SteelTarget) => void;
   onMeshSettingChange: (
-    field: 'mesh_density' | 'corner_refinement' | 'mesh_build' | 'symmetry',
-    value: MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['mesh_build'] | MotorConfig['solve_params']['symmetry'] | boolean,
+    field: 'mesher' | 'mesh_density' | 'corner_refinement' | 'mesh_build' | 'symmetry',
+    value: MotorConfig['solve_params']['mesher'] | MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['mesh_build'] | MotorConfig['solve_params']['symmetry'] | boolean,
   ) => void;
   onSolvePlanChange: (solvePlan: PublicSolvePlanChoice) => void;
   onCustomSweepChange: (stepDeg: number) => void;
@@ -894,6 +895,14 @@ interface NumberRowProps {
   onChange: (value: number) => void;
 }
 
+/**
+ * How long a tooth or slot field waits after the last typed character before it
+ * applies the entry. Each applied edit clears the results and redraws the motor, so
+ * typing "12.5" applies once, after the pause. An arrow-key step, Enter and leaving
+ * the field apply at once.
+ */
+export const LIVE_EDIT_DELAY_MS = 400;
+
 const NewDesignDraftContext = createContext<((field: string, issue: DesignIssue | null) => void) | null>(null);
 const DesignIssueContext = createContext<DesignIssue | null>(null);
 const DesignFieldFocusContext = createContext<{
@@ -915,6 +924,37 @@ function NumberRow({ label, value, unit = '', hint, advisory, min, max, step = 1
   const [draftValue, setDraftValue] = useState(() => unset ? '' : String(value));
   const [touched, setTouched] = useState(false);
   const cancelDraft = useRef(false);
+  const liveSlot = section === 'advanced' && !reportDraftValidity;
+  const valueOnFocus = useRef(value);
+  // A live edit waiting out LIVE_EDIT_DELAY_MS. The latest onChange is used when it
+  // fires, so the edit lands on the design as it is then.
+  const pendingLive = useRef<{ timer: number; value: number } | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const cancelLive = () => {
+    if (pendingLive.current) window.clearTimeout(pendingLive.current.timer);
+    pendingLive.current = null;
+  };
+  const scheduleLive = (next: number) => {
+    cancelLive();
+    if (Object.is(next, value)) return;
+    const timer = window.setTimeout(() => {
+      pendingLive.current = null;
+      onChangeRef.current(next);
+    }, LIVE_EDIT_DELAY_MS);
+    pendingLive.current = { timer, value: next };
+  };
+  /** Apply a waiting edit now; true when there was one. */
+  const flushLive = () => {
+    const pending = pendingLive.current;
+    if (!pending) return false;
+    cancelLive();
+    onChangeRef.current(pending.value);
+    return true;
+  };
+  useEffect(() => () => {
+    if (pendingLive.current) window.clearTimeout(pendingLive.current.timer);
+  }, []);
   const draftError = (text: string): string | null => {
     const range = min !== undefined && max !== undefined ? ` Valid range: ${min}–${max}${unit ? ` ${unit}` : ''}.`
       : min !== undefined ? ` Minimum: ${min}${unit ? ` ${unit}` : ''}.`
@@ -932,7 +972,7 @@ function NumberRow({ label, value, unit = '', hint, advisory, min, max, step = 1
   };
   const fieldError = reportDraftValidity
     ? ((!unset || touched) ? draftError(draftValue) : null) ?? (designIssue?.label === label ? designIssue.message : null)
-    : null;
+    : liveSlot && touched ? draftError(draftValue) : null;
   const errorId = `design-field-error-${label.replace(/\W+/g, '-').toLowerCase()}`;
   const advisoryId = `design-field-advisory-${label.replace(/\W+/g, '-').toLowerCase()}`;
 
@@ -948,6 +988,13 @@ function NumberRow({ label, value, unit = '', hint, advisory, min, max, step = 1
     if (reportDraftValidity) {
       const invalid = reportDraft(draftValue);
       if (!invalid) { entryField.confirm(); onChange(Number(draftValue)); }
+      return;
+    }
+    // Leaving the field applies a waiting edit at once. Without one the model already
+    // holds the last valid entry, so an incomplete draft is discarded and an empty
+    // string is never submitted as zero.
+    if (liveSlot) {
+      if (!flushLive()) setDraftValue(String(value));
       return;
     }
     const parsed = Number(draftValue);
@@ -970,7 +1017,7 @@ function NumberRow({ label, value, unit = '', hint, advisory, min, max, step = 1
           value={draftValue}
           placeholder={unset ? 'Enter…' : undefined}
           aria-label={label}
-          aria-invalid={reportDraftValidity ? Boolean(fieldError) : undefined}
+          aria-invalid={reportDraftValidity || liveSlot ? Boolean(fieldError) : undefined}
           aria-describedby={fieldError ? errorId : advisory ? advisoryId : undefined}
           min={min}
           max={max}
@@ -991,20 +1038,41 @@ function NumberRow({ label, value, unit = '', hint, advisory, min, max, step = 1
               }
             }
             setDraftValue(text);
+            if (liveSlot) {
+              // An entry that stops being valid also withdraws the edit that was waiting.
+              if (draftError(text)) cancelLive(); else scheduleLive(parsed);
+            }
             if (reportDraftValidity) {
               const invalid = reportDraft(text);
               if (!invalid) { entryField.confirm(); onChange(Number(text)); }
             }
           }}
-          onFocus={() => fieldFocus?.setField({ section: section ?? '', label })}
+          onFocus={() => {
+            valueOnFocus.current = value;
+            fieldFocus?.setField({ section: section ?? '', label });
+          }}
           onBlur={() => { commitDraft(); fieldFocus?.setField(null); }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
+            if (liveSlot && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+              // Native steppers snap to min + n * step (e.g. 3.5 → 3.501 for slot depth).
+              event.preventDefault();
+              // A step is one complete change, so it applies at once. It starts from a typed
+              // entry that is still waiting and takes that entry's place.
+              const from = pendingLive.current?.value ?? value;
+              cancelLive();
+              const next = from + (event.key === 'ArrowUp' ? step : -step);
+              const bounded = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, Number(next.toFixed(9))));
+              setDraftValue(String(bounded));
+              if (!Object.is(bounded, value)) onChange(bounded);
+            } else if (event.key === 'Enter') {
               event.preventDefault();
               event.currentTarget.blur();
             } else if (event.key === 'Escape') {
               cancelDraft.current = true;
-              setDraftValue(unset ? '' : String(value));
+              cancelLive();
+              const restored = liveSlot ? valueOnFocus.current : value;
+              if (liveSlot && restored !== value) onChange(restored);
+              setDraftValue(unset ? '' : String(restored));
               setTouched(false);
               reportDraftValidity?.(label, null);
               event.currentTarget.blur();
@@ -1456,16 +1524,91 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
   const nextSection = (section: 'stator' | 'advanced' | 'rotor') => sectionOrder[sectionOrder.indexOf(section) + 1];
   const outerStatorMaxMm = outer ? (config.rotor.ID_mm ?? 0) - 2 * config.rotor.magnet_thickness_mm - 2 : 0;
   const toothProfileChosen = !entry || hasEntry(entry, 'advanced', 'Tooth Profile');
+  const slotShape = config.stator.slot_shape ?? 'parallel_tooth';
+  const slot = slotControls(config);
+  const fullRound = config.stator.slot_bottom_radius_mm == null;
   const toothFieldsDisabled = disabled || !toothProfileChosen;
   const advancedGeometrySection = (
     matchesSearch('advanced') && <ParameterSectionBlock id="advanced" attention={errorSection === 'advanced'} label="Tooth & Slot Geometry" active={Boolean(normalizedSearch) || activeSection === 'advanced'} onToggle={toggle} summary={advancedGeometrySummary(config, statorWidths)} nextLabel={normalizedSearch ? undefined : SECTION_TITLES[nextSection('advanced')]} onNext={normalizedSearch ? undefined : setNext(nextSection('advanced'))}>
+        {!config.geometry_reference && config.rotor.ipm_topology !== 'pyleecan_holem50'
+          && (!entry || buildComplete) && !guidedActive && experimentalRotors?.slotShapes && (
+          <div className="surface-choices slot-choices" role="group" aria-label="Slot shape">
+            <div className="surface-caption">Slot shape</div>
+            {([
+              ['parallel_tooth', 'Tapered tooth', 'M6 21 L10 2 H22 L26 21 Z'],
+              ['constant_width_tooth', 'Parallel tooth', 'M9 21 V2 H23 V21 Z'],
+              ['parallel_slot', 'Parallel slot', 'M9 21 V3 H23 V21'],
+              ['round_bottom', 'Round bottom', 'M8 21 V10 A8 8 0 0 1 24 10 V21'],
+            ] as const).map(([id, label, d]) => (
+              <button key={id} type="button" aria-pressed={slotShape === id} disabled={disabled}
+                className={`topo-card${slotShape === id ? ' active' : ''}`}
+                onClick={() => slotShape !== id && set('stator', 'slot_shape', 'advanced')(id)}>
+                <svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true">
+                  <path d={d} stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity=".14" strokeLinejoin="round" />
+                </svg>
+                <span>{label}</span>
+                <small>{id === 'parallel_tooth' ? 'Default' : 'Experimental'}</small>
+              </button>
+            ))}
+          </div>
+        )}
         <ChoiceRow label="Tooth Profile" value={config.stator.tooth_shoe_enabled ? 'shoed' : 'plain'} choices={[{ value: 'plain', label: 'Plain' }, { value: 'shoed', label: 'Tooth shoes' }]} disabled={disabled} onChange={(profile) => set('stator', 'tooth_shoe_enabled', 'advanced')(profile === 'shoed')} />
         {/* A new design picks its tooth profile first: the dimensions below stay visible but wait for it. */}
         {!toothProfileChosen && <div className="public-entry-guidance">Choose Plain or Tooth shoes to continue.</div>}
+        {slotShape === 'round_bottom' && <ChoiceRow label="Slot Walls" value={slot.uSlot ? 'parallel' : 'tapered'}
+          choices={[{ value: 'parallel', label: 'U-shaped' }, { value: 'tapered', label: 'Tapered' }]}
+          disabled={toothFieldsDisabled} onChange={set('stator', 'slot_walls', 'advanced')} />}
+        {slotShape === 'constant_width_tooth' ? (
+          <NumberRow key="constant-tooth" label="Tooth Width" entryOptional value={config.stator.tooth_width_mm}
+            min={slot.min} max={Math.floor(slot.max * 1000) / 1000} step={0.1} unit="mm"
+            hint="Perpendicular distance between the parallel sides of each tooth. Shoes widen the tips only."
+            disabled={toothFieldsDisabled} onChange={set('stator', 'tooth_width_mm', 'advanced')} />
+        ) : slotShape === 'parallel_slot' || slot.uSlot ? <>
+          <NumberRow label="Slot Width" entryOptional value={config.stator.slot_width_mm ?? slot.min} min={slot.min} max={Math.floor(slot.max * 1000) / 1000}
+            hint="Distance between the parallel slot walls, measured across the slot body." unit="mm" step={0.1}
+            disabled={toothFieldsDisabled} onChange={set('stator', 'slot_width_mm', 'advanced')} />
+          {slot.uSlot ? <NumberRow label="Slot Depth" entryOptional value={Number(slot.depth.toFixed(6))} unit="mm"
+            hint="Radial depth from the air-gap face to the bottom, including the round. Editing depth adjusts yoke thickness while both stator diameters stay fixed."
+            min={1.001} max={(config.stator.OD_mm - config.stator.ID_mm) / 2 - (outer ? 0.5 : 2)}
+            step={0.1} disabled={toothFieldsDisabled} onChange={set('stator', 'slot_depth_mm', 'advanced')} />
+          : <div className="public-stator-derived-measures" aria-label="Calculated tooth widths">
+            {([['Bore Tooth Width', statorWidths.boreToothWidthMm], ['Yoke Tooth Width', statorWidths.toothWidthAtYokeMm]] as const).map(([label, width]) => (
+              <div key={label} className="param-row public-param-row public-derived-row">
+                <span className="param-label">{label}<small>mm · calc</small></span><strong>{width.toFixed(2)}</strong>
+              </div>
+            ))}
+          </div>}
+        </> : <>
         {outer
           ? <NumberRow label="Slot Opening" value={shownWidthMm(config.stator.slot_opening_mm)} unit="mm" hint={config.stator.tooth_shoe_enabled ? 'Tooth-body opening at the stator OD; the shoes narrow the physical mouth by two overhangs.' : 'Slot mouth at the stator OD, facing the rotor.'} min={0.5} step={0.1} disabled={toothFieldsDisabled} onChange={set('stator', 'slot_opening_mm', 'advanced')} />
           : <NumberRow label="Bore Tooth Width" value={Number(statorWidths.boreToothWidthMm.toFixed(1))} unit="mm" hint="Tangential tooth width at the stator bore. Bore slot opening is calculated from the remaining pitch." min={minimumBoreToothWidthMm} max={Number(maximumBoreToothWidthMm.toFixed(1))} step={0.1} disabled={toothFieldsDisabled} onChange={setBoreToothWidth} />}
         <NumberRow label="Yoke Tooth Width" value={shownWidthMm(config.stator.tooth_width_mm)} unit="mm" hint="Tangential tooth-body width where the slot terminates beside the yoke." min={outer ? 0.5 : 2} step={0.1} disabled={toothFieldsDisabled} onChange={set('stator', 'tooth_width_mm', 'advanced')} />
+        </>}
+        {slotShape === 'round_bottom' && <>
+          <ChoiceRow label="Slot Bottom" value={fullRound ? 'full' : 'custom'}
+            choices={[{ value: 'full', label: 'Full round' }, { value: 'custom', label: 'Custom' }]}
+            disabled={toothFieldsDisabled} onChange={mode => set('stator', 'slot_bottom_radius_mm', 'advanced')(
+              mode === 'full' ? undefined : Math.max(0.01, Math.floor(Math.min(slot.full, slot.available) * 50) / 100),
+            )} />
+          {fullRound ? <div className="param-row public-param-row public-derived-row">
+            <span className="param-label">Bottom Radius<small>mm · calc</small></span><strong>{slot.full.toFixed(3)}</strong>
+          </div> : <NumberRow label="Bottom Radius" entryOptional value={config.stator.slot_bottom_radius_mm ?? slot.full}
+            hint={`Two tangent fillets with a flat between them. Full round at ${slot.full.toFixed(3)} mm.`}
+            min={0.001} max={Math.floor(Math.min(slot.full, slot.available) * 1000) / 1000} step={0.1} unit="mm" disabled={toothFieldsDisabled}
+            onChange={set('stator', 'slot_bottom_radius_mm', 'advanced')} />}
+        </>}
+        {slot.uSlot && !slot.error && <div className="public-stator-derived-measures" aria-label="U slot dimensions">
+          <div className="param-row public-param-row public-derived-row" title="Length of each straight wall between the mouth or shoe and the rounded base.">
+            <span className="param-label">Straight Wall<small>mm · calc</small></span><strong>{slot.straight.toFixed(2)}</strong>
+          </div>
+          {!fullRound && <div className="param-row public-param-row public-derived-row">
+            <span className="param-label">Bottom Flat<small>mm · calc</small></span><strong>{slot.flat.toFixed(2)}</strong>
+          </div>}
+          <div className="param-row public-param-row public-derived-row" title="Slot depth and yoke thickness share the space between the stator diameters.">
+            <span className="param-label">Yoke Thickness<small>mm · calc</small></span><strong>{config.stator.yoke_thickness_mm.toFixed(2)}</strong>
+          </div>
+        </div>}
+        {slotShape !== 'parallel_tooth' && slot.error && <div role="alert" className="slot-limit">{slot.error}</div>}
         {config.stator.tooth_shoe_enabled && <>
           <NumberRow
             label="Shoe Height"
@@ -1499,14 +1642,14 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
             <span className="param-label">Physical Slot Mouth<small>mm · calc</small></span>
             <strong>{physicalSlotMouthMm.toFixed(1)}</strong>
           </div>
-          <div className="param-row public-param-row public-derived-row" title="Slot opening at the underlying tooth body before the optional shoe overhang.">
+          {!slot.uSlot && <div className="param-row public-param-row public-derived-row" title="Slot opening at the underlying tooth body before the optional shoe overhang.">
             <span className="param-label">Tooth Body Opening<small>mm · calc</small></span>
             <strong>{config.stator.slot_opening_mm.toFixed(1)}</strong>
-          </div>
-          <div className="param-row public-param-row public-derived-row" title="Yoke-side pitch minus the tooth width at the yoke.">
+          </div>}
+          {(slotShape === 'parallel_tooth' || slotShape === 'constant_width_tooth') && <div className="param-row public-param-row public-derived-row" title="Yoke-side pitch minus the tooth width at the yoke.">
             <span className="param-label">Slot Width at Yoke<small>mm · calc</small></span>
             <strong>{statorWidths.slotWidthAtYokeMm.toFixed(1)}</strong>
-          </div>
+          </div>}
         </div>
     </ParameterSectionBlock>
   );
@@ -1541,8 +1684,31 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
   );
   const rotorSection = (
     matchesSearch('rotor') && <ParameterSectionBlock id="rotor" attention={errorSection === 'rotor'} label="Rotor & Magnets" active={Boolean(normalizedSearch) || activeSection === 'rotor'} onToggle={toggle} summary={`${config.rotor.pole_count} poles · ${config.rotor.OD_mm} mm rotor · ${config.rotor.magnet_thickness_mm} mm magnet`} nextLabel={normalizedSearch ? undefined : SECTION_TITLES[nextSection('rotor')]} onNext={normalizedSearch ? undefined : setNext(nextSection('rotor'))}>
+      {config.topology === 'SPM' && !config.geometry_reference && (!entry || buildComplete) && !guidedActive && experimentalRotors?.surfaceMagnets && (
+        <div className="surface-choices" role="group" aria-label="Surface magnet shape">
+          <div className="surface-caption">Surface magnet <small>Experimental shapes</small></div>
+          {([
+            ['arc', 'Arc', 'M1 6 Q16 -2 31 6 L28 14 Q16 8 4 14 Z'],
+            ['bread_loaf', 'Bread-loaf', 'M2 9 Q16 -4 30 9 V14 H2 Z'],
+            ['rectangular', 'Rectangle', 'M2 4 H30 V14 H2 Z'],
+          ] as const).map(([shape, label, d]) => {
+            const selected = (config.rotor.magnet_shape ?? 'arc') === shape;
+            return (
+              <button key={shape} type="button" aria-pressed={selected} disabled={disabled}
+                className={`topo-card${selected ? ' active' : ''}`}
+                onClick={() => !selected && set('rotor', 'magnet_shape', 'rotor')(shape)}>
+                <svg width="32" height="16" viewBox="0 0 32 16" aria-hidden="true">
+                  <path d={d} fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeLinejoin="round" />
+                </svg>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {!outer && poleRow}
-      <NumberRow label="Rotor OD" value={config.rotor.OD_mm} unit="mm" hint={outer ? 'Outside of the rotor back-iron ring.' : undefined} min={outer ? 10 : 15} step={outer ? 0.1 : 1} disabled={disabled} onChange={set('rotor', 'OD_mm', 'rotor')} />
+      <NumberRow label="Rotor OD" value={config.rotor.OD_mm} unit="mm" hint={outer ? 'Outside of the rotor back-iron ring.' : config.rotor.magnet_shape && config.rotor.magnet_shape !== 'arc'
+        ? 'Nominal diameter. The magnet envelope stays at this radius plus centre thickness. The steel follows the flat seats.' : undefined} min={outer ? 10 : 15} step={outer ? 0.1 : 1} disabled={disabled} onChange={set('rotor', 'OD_mm', 'rotor')} />
       {outer && <NumberRow label="Magnet Seat" value={config.rotor.ID_mm ?? 0} unit="mm" hint="The rotor's inner diameter, where the magnets sit. The stator is then fitted inside the magnets, across the air gap." min={4} step={0.1} disabled={disabled} onChange={set('rotor', 'ID_mm', 'rotor')} />}
       {outer && poleRow}
       {!outer && airgapReadout}
@@ -1556,7 +1722,19 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
       ) : (
         <>
           <NumberRow label="Magnet Thick." value={config.rotor.magnet_thickness_mm} unit="mm" min={outer ? 0.5 : 2} step={outer ? 0.1 : 0.5} disabled={disabled} onChange={set('rotor', 'magnet_thickness_mm', 'rotor')} />
+          {config.topology === 'SPM' && config.rotor.magnet_shape === 'bread_loaf' &&
+            <NumberRow entryOptional label="Edge thickness" value={config.rotor.magnet_edge_thickness_mm ?? 0} unit="mm" min={0.01}
+              max={config.rotor.magnet_thickness_mm - 0.01} step={0.1} disabled={disabled}
+              hint="Thickness at the two ends of the curved face. The centre is set by Magnet Thick."
+              onChange={set('rotor', 'magnet_edge_thickness_mm', 'rotor')} />}
           <NumberRow label="Magnet Width" value={config.rotor.magnet_width_mm} unit="mm" min={1} step={0.1} disabled={disabled} onChange={set('rotor', 'magnet_width_mm', 'rotor')} />
+          {config.rotor.magnet_shape === 'bread_loaf' && (
+            <div className="param-row public-param-row public-derived-row" title="Radius of the circular air-gap face">
+              <span className="param-label">Front radius<small>mm</small></span>
+              <strong>{!geometryStale && typeof geometry?.metadata.magnet_front_radius_mm === 'number'
+                ? geometry.metadata.magnet_front_radius_mm.toFixed(2) : '—'}</strong>
+            </div>
+          )}
         </>
       )}
       {config.topology === 'IPM' && config.rotor.ipm_topology === 'v_shape' && <>
@@ -1906,6 +2084,12 @@ function ViewportExpandButton({
 const VIEWPORT_DOCK_DEFAULT_HEIGHT = 64;
 // With the Solve page's view tabs on a strip above the controls.
 const VIEWPORT_DOCK_DEFAULT_HEIGHT_WITH_STRIP = 104;
+// Design's section is never shorter than its tallest tab at full width: the
+// view tabs over the three rows of controls that 2D and 3D have. Materials has
+// one row and Layout none, and a fit that follows only the tabs already opened
+// forgets them whenever the width changes, so the canvas edge moved from tab to
+// tab. Solve keeps the same floor in styles.css (--solve-dock-height).
+const VIEWPORT_DOCK_DESIGN_HEIGHT = 186;
 const VIEWPORT_DOCK_MIN_HEIGHT = 48;
 const VIEWPORT_DOCK_MAX_FRACTION = 0.45;
 const VIEWPORT_DOCK_STEP = 16;
@@ -2027,6 +2211,8 @@ function ViewportChrome({
   const meshLayerMenu = useLayerMenu();
   // Where the 3D view draws its part controls: the right-hand column of the dock.
   const [dock3dSlot, setDock3dSlot] = useState<HTMLElement | null>(null);
+  // The Layout view draws its own controls into the dock, as the 3D view does.
+  const [dockLayoutSlot, setDockLayoutSlot] = useState<HTMLElement | null>(null);
   const [showCoilColors, setShowCoilColors] = useState(false);
   const meshMoreOn = Number(meshMagnifier) + Number(showToothPoles) + Number(showCoilColors);
   const [materialSubview, setMaterialSubview] = useState<PublicMaterialSubview>('assignment');
@@ -2045,7 +2231,11 @@ function ViewportChrome({
   // The 2D canvas puts its zoom controls in the title bar, beside fullscreen.
   const [navigationSlot, setNavigationSlot] = useState<HTMLSpanElement | null>(null);
   // The section fits its controls until it is dragged; double-click returns to fitting.
-  const [dockFitHeight, setDockFitHeight] = useState(dockStrip || mode === 'geometry' ? VIEWPORT_DOCK_DEFAULT_HEIGHT_WITH_STRIP : VIEWPORT_DOCK_DEFAULT_HEIGHT);
+  // Design shows its own view tabs; Solve passes its strip and keeps its floor in CSS.
+  const designDock = !dockStrip && mode === 'geometry';
+  const [dockFitHeight, setDockFitHeight] = useState(designDock
+    ? VIEWPORT_DOCK_DESIGN_HEIGHT
+    : dockStrip ? VIEWPORT_DOCK_DEFAULT_HEIGHT_WITH_STRIP : VIEWPORT_DOCK_DEFAULT_HEIGHT);
   const [dockUserHeight, setDockUserHeight] = useState<number | null>(null);
   const dockFitByViewRef = useRef<{ width: number; mode: string; heights: Record<string, number> }>({ width: 0, mode: '', heights: {} });
   const dockHeight = dockUserHeight ?? dockFitHeight;
@@ -2114,7 +2304,8 @@ function ViewportChrome({
       // One height for every view tab: the section is as tall as the tallest
       // set of controls seen at this width, so switching 2D / 3D / Materials /
       // Layout swaps the controls without moving the canvas edge. A new width
-      // rewraps the controls and Solve has its own tabs, so either starts over.
+      // rewraps the controls and Solve has its own tabs, so either starts over;
+      // in Design the floor below holds the height until the tabs are seen again.
       const fits = dockFitByViewRef.current;
       const width = Math.round(bar.clientWidth);
       if (fits.width !== width || fits.mode !== mode) {
@@ -2123,14 +2314,15 @@ function ViewportChrome({
         fits.heights = {};
       }
       fits.heights[viewportMode] = clampDockHeight(contentBottom + parseFloat(style.paddingBottom));
-      setDockFitHeight(Math.max(...Object.values(fits.heights)));
+      const floor = designDock ? clampDockHeight(VIEWPORT_DOCK_DESIGN_HEIGHT) : 0;
+      setDockFitHeight(Math.max(floor, ...Object.values(fits.heights)));
     };
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     items().forEach((item) => observer.observe(item));
     measure();
     return () => observer.disconnect();
-  }, [clampDockHeight, dockStrip, mode, viewportMode]);
+  }, [clampDockHeight, designDock, dockStrip, mode, viewportMode]);
   const animationFrameRef = useRef(0);
   const introAnimationFrameRef = useRef(0);
   const introCompleteRef = useRef(!playDesignIntro);
@@ -2250,6 +2442,14 @@ function ViewportChrome({
   const effectiveHighlightKind = showMaterialAssignment
     ? materialHighlightKind
     : highlightComponentKind;
+  // Keep the scene paired with the contour that produced it. Rebuilding it
+  // with each keystroke and again on the preview response stalls the 2D view.
+  const lastScene = useRef({ config, geometry });
+  useEffect(() => {
+    if (!stale) lastScene.current = { config, geometry };
+  }, [config, geometry, stale]);
+  const sceneConfig = stale && geometry && geometry === lastScene.current.geometry
+    ? lastScene.current.config : config;
   const dimensionAnnotations = useMemo(
     () => (showDimensionReadout ? buildDimensionAnnotations(config, stale ? null : geometry ?? null) : []),
     [showDimensionReadout, config, geometry, stale],
@@ -2331,7 +2531,7 @@ function ViewportChrome({
           }}
         >
           <PublicMotor3D
-            config={config}
+            config={sceneConfig}
             designName={designName}
             geometry={geometry}
             resetSignal={threeResetSignal}
@@ -2366,7 +2566,7 @@ function ViewportChrome({
               onTargetChange={setMaterialTarget}
             />
           ) : showWindingLayout ? (
-            <WindingLayoutView config={config} geometry={geometry ?? null} navigationSlot={navigationSlot} />
+            <WindingLayoutView config={config} geometry={geometry ?? null} navigationSlot={navigationSlot} controlsSlot={dockLayoutSlot} />
           ) : solveFieldPreview ? (
             solveFieldPreview
           ) : (
@@ -2430,7 +2630,7 @@ function ViewportChrome({
         <div className="public-viewport-3d-inset">
           <div className="public-viewport-3d-inset-scene" aria-hidden="true">
             <PublicMotor3D
-              config={config}
+              config={sceneConfig}
               designName={designName}
               geometry={geometry}
               resetSignal={threeResetSignal}
@@ -2666,6 +2866,9 @@ function ViewportChrome({
               </span>
             </span>
           )}
+          {/* Layout: Highlight, Show and the picked coil, with the winding's numbers
+              beside them, which the Layout view draws into the slot (WindingLayoutDock). */}
+          {showWindingLayout && <span className="public-dock-layout-slot" ref={setDockLayoutSlot} />}
           {(viewportMode === '2d' || viewportMode === '3d') && mode === 'geometry' && (
             <span className="vc-group public-view-modes" role="group" aria-label="Display layers">
               <span className="public-dock-group-label" aria-hidden="true">Overlay</span>
@@ -2871,6 +3074,18 @@ function readQualification(value: unknown): PublicQualification | null {
 }
 
 function qualificationForDisplay(qualification: PublicQualification | null, config: MotorConfig): PublicQualification | null {
+  if (qualification?.status === 'experimental' && config.stator.slot_shape && config.stator.slot_shape !== 'parallel_tooth') {
+    const slot = config.stator.slot_shape === 'constant_width_tooth' ? 'Parallel teeth'
+      : config.stator.slot_shape === 'parallel_slot' ? 'Parallel slots' : 'Round-bottom slots';
+    const magnet = config.rotor.magnet_shape;
+    const also = magnet === 'bread_loaf' ? ' and bread-loaf magnets' : magnet === 'rectangular' ? ' and rectangular magnets' : '';
+    return { ...qualification, reason: `Experimental geometry · ${slot}${also}` };
+  }
+  if (qualification?.status === 'experimental' && config.topology === 'SPM'
+      && qualification.reason.startsWith('Experimental geometry: ') && config.rotor.magnet_shape) {
+    const name = config.rotor.magnet_shape === 'bread_loaf' ? 'Bread-loaf' : 'Rectangular';
+    return { ...qualification, reason: `${name} surface magnets are experimental. Loss estimates still need validation.` };
+  }
   if (qualification?.status === 'experimental' && config.topology === 'IPM' && config.rotor.ipm_topology === 'v_shape') {
     return { status: qualification.status, reason: 'Qualification Pending', caveats: [] };
   }
@@ -2979,6 +3194,7 @@ function HealthPanel({
   );
   const toothConfigured = !entry || hasEntry(entry, 'advanced', 'Tooth Profile');
   const geometryWarnings = currentGeometryWarnings(geometry, geometryStale)
+    .filter(warning => !warning.startsWith('Experimental geometry: ') || !geometry?.metadata.qualification)
     .filter((warning) => toothConfigured || !/tooth|shoulder/i.test(warning));
   let currentErrorTitle = errorTitle;
   if (errorTitle === 'Design needs attention' && error) {
@@ -3748,8 +3964,8 @@ function BackEMFHarmonicSpectrum({
 
 export type SolveSetupSection = 'solver' | 'operating' | 'analysis' | 'plan' | 'advanced';
 
-function SolveStage({ config, designName, runSetupControl, guidedActive, guidedSolveSection, materials, geometry, mesh, validation, validationChecking, validationError, result, armatureField, armatureFieldError, progress, liveSamples, busy, error, errorDetails, notice, progressPercent, meshElements, meshQuality, selectedSolver, elmerCapability, onBack, onOpenReport, onGenerateMesh, onStartSolve, onCancelSolve, cancellingSolve = false, onRequestArmatureField, onCancelArmatureField, onMeshSettingChange, onSolvePlanChange, onCustomSweepChange, onSolveSettingChange, onAnalysisChange, onTorqueSpeedChange, onSolverChange, onManageRuns }: Pick<CoilEmWorkspaceProps,
-  'config' | 'designName' | 'runSetupControl' | 'guidedActive' | 'guidedSolveSection' | 'materials' | 'geometry' | 'mesh' | 'validation' | 'validationChecking' | 'validationError' | 'result' | 'armatureField' | 'armatureFieldError' | 'progress' | 'liveSamples' | 'busy' | 'error' | 'errorDetails' | 'notice' | 'progressPercent' | 'meshElements' | 'meshQuality' | 'selectedSolver' | 'elmerCapability' | 'onGenerateMesh' | 'onStartSolve' | 'onCancelSolve' | 'cancellingSolve' | 'onRequestArmatureField' | 'onCancelArmatureField' | 'onMeshSettingChange' | 'onSolvePlanChange' | 'onCustomSweepChange' | 'onSolveSettingChange' | 'onAnalysisChange' | 'onTorqueSpeedChange' | 'onSolverChange'
+function SolveStage({ config, designName, runSetupControl, guidedActive, guidedSolveSection, materials, geometry, mesh, validation, validationChecking, validationError, result, armatureField, armatureFieldError, progress, liveSamples, busy, error, errorDetails, notice, progressPercent, meshElements, meshQuality, selectedSolver, elmerCapability, experimentalRotors, onBack, onOpenReport, onGenerateMesh, onStartSolve, onCancelSolve, cancellingSolve = false, onRequestArmatureField, onCancelArmatureField, onMeshSettingChange, onSolvePlanChange, onCustomSweepChange, onSolveSettingChange, onAnalysisChange, onTorqueSpeedChange, onSolverChange, onManageRuns }: Pick<CoilEmWorkspaceProps,
+  'experimentalRotors' | 'config' | 'designName' | 'runSetupControl' | 'guidedActive' | 'guidedSolveSection' | 'materials' | 'geometry' | 'mesh' | 'validation' | 'validationChecking' | 'validationError' | 'result' | 'armatureField' | 'armatureFieldError' | 'progress' | 'liveSamples' | 'busy' | 'error' | 'errorDetails' | 'notice' | 'progressPercent' | 'meshElements' | 'meshQuality' | 'selectedSolver' | 'elmerCapability' | 'onGenerateMesh' | 'onStartSolve' | 'onCancelSolve' | 'cancellingSolve' | 'onRequestArmatureField' | 'onCancelArmatureField' | 'onMeshSettingChange' | 'onSolvePlanChange' | 'onCustomSweepChange' | 'onSolveSettingChange' | 'onAnalysisChange' | 'onTorqueSpeedChange' | 'onSolverChange'
 > & { onBack: () => void; onOpenReport: () => void; onManageRuns?: () => void }) {
   const reference = publishedReference(config);
   // The setup sections open one at a time, as Design's do. The accuracy plan
@@ -3887,6 +4103,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
     { value: 'fine', label: MESH_DENSITY_LABELS.fine },
     { value: 'very_fine', label: MESH_DENSITY_LABELS.very_fine, title: 'About 3–6× the elements of Medium: slower meshing and solving. For cogging and mesh-convergence checks.' },
   ];
+  const triangleStator = config.solve_params.mesher === 'triangle';
   const meshBuild = config.solve_params.mesh_build ?? 'precise';
   const meshBuildChoices: Array<{ value: MotorConfig['solve_params']['mesh_build']; label: string; title: string }> = [
     { value: 'precise', label: 'Precise', title: 'Places mesh nodes as the benchmark report measured.' },
@@ -3969,8 +4186,8 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
     `${config.solve_params.rated_speed_rpm} rpm`,
   ].join(' · ') : `${mapEnabled ? 'Map current limits' : 'No current'} · ${config.solve_params.rated_speed_rpm} rpm`;
   const selectedPreset = selectedSolvePlan(config);
-  const planMeshLabel = solvePlans.find((plan) => plan.value === selectedPreset)?.meshLabel;
-  const planSummary = [planLabel, planMeshLabel, estimatedTimeText].filter(Boolean).join(' · ');
+  // Advanced options can override the preset density without changing the sweep.
+  const planSummary = [planLabel, `${meshDensityLabel} mesh`, estimatedTimeText].filter(Boolean).join(' · ');
   const advancedSummary = `${torqueMethodLabel} · ${nonlinearSolverLabel} · ${linearSolverLabel} · ${meshDensityLabel}${meshBuild === 'fast' ? ' · Fast mesh' : ''} · ${symmetry === 'auto' ? sectorChoiceLabel : 'Full motor'}`;
   const runReady = Boolean(mesh)
     && Boolean(validation?.valid)
@@ -4545,6 +4762,18 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
           <div className="public-advanced-body">
             <section className="public-advanced-section public-advanced-mesh-section" aria-labelledby="public-mesh-preparation-heading">
               <span className="public-section-kicker" id="public-mesh-preparation-heading">Mesh preparation</span>
+              {/* Offered only where the backend has the Triangle package. A design saved with Triangle
+                  still shows the choice, so it can be switched back to Gmsh. */}
+              {((config.topology === 'SPM' && !config.geometry_reference && selectedSolver !== 'elmer' && experimentalRotors?.triangleMesher) || triangleStator) && (
+                <div className="public-mesh-build" role="group" aria-label="Stator mesher">
+                  <span>Stator mesher</span>
+                  <div className="mesh-segmented-control">
+                    <button type="button" className={!triangleStator ? 'active' : ''} aria-pressed={!triangleStator} disabled={busy !== null} onClick={() => onMeshSettingChange('mesher', 'gmsh')}>Gmsh</button>
+                    <button type="button" className={triangleStator ? 'active' : ''} aria-pressed={triangleStator} disabled={busy !== null} onClick={() => onMeshSettingChange('mesher', 'triangle')}>Triangle (experimental)</button>
+                  </div>
+                </div>
+              )}
+              {triangleStator && <p className="public-mesh-build-note">Triangle meshes the stator. Gmsh meshes the rotor. A sliding air gap connects them across the full motor. Requires the optional Triangle package.</p>}
               <div className="mesh-segmented-control">{densityChoices.map((choice) => <button ref={choice.value === 'fine' ? fineMeshRef : undefined} type="button" className={config.solve_params.mesh_density === choice.value ? 'active' : ''} aria-pressed={config.solve_params.mesh_density === choice.value} disabled={busy !== null} title={choice.title} onClick={() => onMeshSettingChange('mesh_density', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               {config.solve_params.mesh_density === 'very_fine' && <p className="public-mesh-build-note">Very fine meshes have about 3–6× the elements of Medium, so meshing and solving take several times longer and saved runs are larger. Use it for cogging and for checking that results have converged.</p>}
               <label className="public-check-row"><input type="checkbox" checked={config.solve_params.corner_refinement} disabled={busy !== null} onChange={(event) => onMeshSettingChange('corner_refinement', event.target.checked)} /> Corner refinement</label>
@@ -4552,10 +4781,10 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
                 <span id="public-mesh-build-label">Mesh build</span>
                 <div className="mesh-segmented-control">{meshBuildChoices.map((choice) => <button type="button" className={meshBuild === choice.value ? 'active' : ''} aria-pressed={meshBuild === choice.value} title={choice.title} disabled={busy !== null} onClick={() => onMeshSettingChange('mesh_build', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               </div>
-              {meshBuild === 'fast' && <p className="public-mesh-build-note">About 4× faster meshing. Results move at mesh-noise level and are marked experimental.</p>}
+              {!triangleStator && meshBuild === 'fast' && <p className="public-mesh-build-note">About 4× faster meshing. Results move at mesh-noise level and are marked experimental.</p>}
               <div className="public-mesh-build" role="group" aria-labelledby="public-solve-symmetry-label">
                 <span id="public-solve-symmetry-label">Solved region</span>
-                <div className="mesh-segmented-control">{symmetryChoices.map((choice) => <button type="button" className={symmetry === choice.value ? 'active' : ''} aria-pressed={symmetry === choice.value} title={choice.title} disabled={busy !== null || selectedSolver === 'elmer'} onClick={() => onMeshSettingChange('symmetry', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
+                <div className="mesh-segmented-control">{symmetryChoices.map((choice) => <button type="button" className={symmetry === choice.value ? 'active' : ''} aria-pressed={symmetry === choice.value} title={choice.title} disabled={busy !== null || selectedSolver === 'elmer' || triangleStator} onClick={() => onMeshSettingChange('symmetry', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               </div>
               {meshSector && <p className="public-mesh-build-note">This motor repeats {meshSector.repeats} times: one sector of {Number(mesh?.mesh_info.num_triangles ?? 0).toLocaleString()} triangles is solved. In the Mesh view the solved sector is bright and its copies around the motor are dimmed. While the rotor turns the whole motor is drawn; stop it to see the sector solved at that angle.</p>}
               {symmetry === 'auto' && !meshSector && mesh && <p className="public-mesh-build-note">This motor is solved in full{typeof mesh.mesh_info.sector_fallback_reason === 'string' ? `: ${mesh.mesh_info.sector_fallback_reason}` : ''}.</p>}
@@ -5379,7 +5608,7 @@ export function CoilEmWorkspace(props: CoilEmWorkspaceProps) {
               )}
             </div>
           )}
-          {props.activeStep === 'solve' && <NewDesignEntryContext.Provider value={null}><SolveStage config={props.config} designName={props.designName} runSetupControl={props.runSetupControl} guidedActive={props.guidedActive} guidedSolveSection={props.guidedSolveSection} materials={props.materials} geometry={props.geometry} mesh={props.mesh} validation={props.validation} validationChecking={props.validationChecking} validationError={props.validationError} result={props.result} armatureField={props.armatureField} armatureFieldError={props.armatureFieldError} progress={props.progress} liveSamples={props.liveSamples} busy={props.busy} error={props.error} errorDetails={props.errorDetails} notice={props.notice} progressPercent={props.progressPercent} meshElements={props.meshElements} meshQuality={props.meshQuality} selectedSolver={props.selectedSolver} elmerCapability={props.elmerCapability} onBack={() => props.onStepChange('design')} onOpenReport={() => props.onStepChange('report')} onGenerateMesh={props.onGenerateMesh} onStartSolve={props.onStartSolve} onCancelSolve={props.onCancelSolve} cancellingSolve={props.cancellingSolve} onRequestArmatureField={props.onRequestArmatureField} onCancelArmatureField={props.onCancelArmatureField} onMeshSettingChange={props.onMeshSettingChange} onSolvePlanChange={props.onSolvePlanChange} onCustomSweepChange={props.onCustomSweepChange} onSolveSettingChange={props.onSolveSettingChange} onAnalysisChange={props.onAnalysisChange} onTorqueSpeedChange={props.onTorqueSpeedChange} onSolverChange={props.onSolverChange} onManageRuns={needsRunStorageRecovery(props.error) ? () => setRunHistoryOpen(true) : undefined} /></NewDesignEntryContext.Provider>}
+          {props.activeStep === 'solve' && <NewDesignEntryContext.Provider value={null}><SolveStage experimentalRotors={props.experimentalRotors} config={props.config} designName={props.designName} runSetupControl={props.runSetupControl} guidedActive={props.guidedActive} guidedSolveSection={props.guidedSolveSection} materials={props.materials} geometry={props.geometry} mesh={props.mesh} validation={props.validation} validationChecking={props.validationChecking} validationError={props.validationError} result={props.result} armatureField={props.armatureField} armatureFieldError={props.armatureFieldError} progress={props.progress} liveSamples={props.liveSamples} busy={props.busy} error={props.error} errorDetails={props.errorDetails} notice={props.notice} progressPercent={props.progressPercent} meshElements={props.meshElements} meshQuality={props.meshQuality} selectedSolver={props.selectedSolver} elmerCapability={props.elmerCapability} onBack={() => props.onStepChange('design')} onOpenReport={() => props.onStepChange('report')} onGenerateMesh={props.onGenerateMesh} onStartSolve={props.onStartSolve} onCancelSolve={props.onCancelSolve} cancellingSolve={props.cancellingSolve} onRequestArmatureField={props.onRequestArmatureField} onCancelArmatureField={props.onCancelArmatureField} onMeshSettingChange={props.onMeshSettingChange} onSolvePlanChange={props.onSolvePlanChange} onCustomSweepChange={props.onCustomSweepChange} onSolveSettingChange={props.onSolveSettingChange} onAnalysisChange={props.onAnalysisChange} onTorqueSpeedChange={props.onTorqueSpeedChange} onSolverChange={props.onSolverChange} onManageRuns={needsRunStorageRecovery(props.error) ? () => setRunHistoryOpen(true) : undefined} /></NewDesignEntryContext.Provider>}
           {props.activeStep === 'report' && props.result && <ReportStage result={props.result} config={props.config} materials={props.materials} designName={props.designName ?? null} onBack={() => props.onStepChange('solve')} onOpenRunFolder={props.onOpenRunFolder} onDownloadRunExport={props.onDownloadRunExport} onOpenRunProject={props.onOpenRunProject} onRerun={props.onRerun} />}
         </div>
       </main>

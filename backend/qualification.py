@@ -190,7 +190,14 @@ def _caveats(config: MotorConfig) -> list[str]:
 def classify_qualification(config: MotorConfig) -> Qualification:
     """Return the status, a one-sentence reason and any caveats for ``config``."""
 
+    from backend.geometry_shapes import experimental_warning
+
     status, reason = _combination(config)
+    warnings = experimental_warning(config)
+    if config.solve_params and config.solve_params.mesher == "triangle" and status != "unsupported":
+        status, reason = "experimental", "The Triangle stator with a Gmsh rotor is experimental."
+    if warnings and status != "unsupported":
+        status, reason = "experimental", warnings[0] + "."
     # Two-layer tooth coils were measured on outer rotors (Phase F) only.
     if status == "qualified" and config.winding.type == "concentrated" and config.winding.layers != 1 and not is_outer_rotor(config):
         status, reason = "experimental", "Two-layer concentrated windings (a coil on every tooth) were not measured by the benchmark."

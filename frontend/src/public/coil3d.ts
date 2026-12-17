@@ -14,7 +14,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * other wound components without dragging in the motor scene.
  */
 
+/** Inscribed winding space in the local frame of a slot, in mm. */
+export interface WindingWindow { start: number; end: number; halfWidth: number }
+
 export interface ConcentratedCoilSpec {
+  slotWindow?: WindingWindow;
   /** Stator bore radius in millimetres. */
   boreRadius: number;
   /** Radius where the slot region meets the stator yoke, in millimetres. */
@@ -127,6 +131,17 @@ export class RacetrackCurve extends THREE.Curve<THREE.Vector3> {
     this.perimeter = this.segments.reduce((total, segment) => total + segment.length, 0);
   }
 
+  // Give each bend as many samples as a straight run, even on a very long
+  // stack. TubeGeometry uses this mapping for both points and tangents.
+  override getUtoTmapping(u: number, distance?: number): number {
+    if (distance != null) return distance / this.perimeter;
+    const position = u * this.segments.length;
+    const index = Math.min(Math.floor(position), this.segments.length - 1);
+    let length = (position - index) * this.segments[index].length;
+    for (let i = 0; i < index; i++) length += this.segments[i].length;
+    return length / this.perimeter;
+  }
+
   override getPoint(t: number, optionalTarget = new THREE.Vector3()): THREE.Vector3 {
     let distance = THREE.MathUtils.euclideanModulo(t, 1) * this.perimeter;
     for (const segment of this.segments) {
@@ -162,8 +177,11 @@ export function buildConcentratedCoil(spec: ConcentratedCoilSpec): ConcentratedC
 
   const provisionalInset = Math.max(1.5, (yokeX - boreX) * 0.06);
   const sizingStart = boreX + provisionalInset;
-  const sizingSpan = Math.max(1, yokeX - provisionalInset * 0.8 - sizingStart);
-  const sizingAvail = Math.max(0.5, slotHalfAt(sizingStart) - slotGap - flankHalfWidthAt(sizingStart) - flankGap);
+  const window = spec.slotWindow;
+  const sizingSpan = window ? (window.end - window.start) * 0.96
+    : Math.max(1, yokeX - provisionalInset * 0.8 - sizingStart);
+  const sizingAvail = window ? window.halfWidth * 0.88
+    : Math.max(0.5, slotHalfAt(sizingStart) - slotGap - flankHalfWidthAt(sizingStart) - flankGap);
 
   const turns = Math.max(1, Math.round(spec.turnsPerCoil) || 1);
   const handWound = spec.handWound;
@@ -189,24 +207,30 @@ export function buildConcentratedCoil(spec: ConcentratedCoilSpec): ConcentratedC
   }
   if (spec.turnDiameter && spec.turnDiameter > 0) {
     // The real wire, drawn thicker by the same copper where fewer loops are drawn than there are turns.
-    bestDiameter = spec.turnDiameter * Math.sqrt(turns / strandTarget);
+    const requested = spec.turnDiameter * Math.sqrt(turns / strandTarget);
+    bestDiameter = window ? Math.min(requested, bestDiameter) : requested;
     const rowsThatFit = Math.max(1, Math.floor(sizingSpan / bestDiameter));
     wireLayers = Math.max(1, Math.ceil(strandTarget / rowsThatFit));
     turnsPerLayer = Math.ceil(strandTarget / wireLayers);
   }
-  const wireRadius = spec.turnDiameter && spec.turnDiameter > 0
+  const wireRadius = window ? bestDiameter * 0.46 : spec.turnDiameter && spec.turnDiameter > 0
     ? Math.max(0.12, bestDiameter * 0.47)
     : THREE.MathUtils.clamp(bestDiameter * 0.47, 0.22, 2.6);
 
   const usableStart = boreX + Math.max(1.2, wireRadius + 0.5);
   const usableEnd = yokeX - Math.max(1, wireRadius + 0.4);
   const radialSpan = Math.max(0.4, usableEnd - usableStart);
-  let rowSpacing = wireRadius * 2 * 1.08;
-  if (turnsPerLayer > 1 && rowSpacing * (turnsPerLayer - 1) > radialSpan) {
+  let rowSpacing = window ? bestDiameter : wireRadius * 2 * 1.08;
+  if (!window && turnsPerLayer > 1 && rowSpacing * (turnsPerLayer - 1) > radialSpan) {
     rowSpacing = radialSpan / (turnsPerLayer - 1);
   }
   const blockExtent = rowSpacing * (turnsPerLayer - 1);
-  const firstRowX = usableStart + Math.max(0, (radialSpan - blockExtent) / 2);
+  const firstRowX = window ? (window.start + window.end - blockExtent) / 2
+    : usableStart + Math.max(0, (radialSpan - blockExtent) / 2);
+  // Slot zero's positive half faces the first tooth, half a pitch away.
+  const c = Math.cos(spec.slotPitchRad / 2);
+  const s = Math.sin(spec.slotPitchRad / 2);
+  const toTooth = (x: number, y: number) => new THREE.Vector2(x * c + y * s, x * s - y * c);
 
   const stackHalf = spec.stackLength / 2;
   const strandGeometries: THREE.BufferGeometry[] = [];
@@ -223,15 +247,16 @@ export function buildConcentratedCoil(spec: ConcentratedCoilSpec): ConcentratedC
     for (let layer = 0; layer < wireLayers && strandCount < strandTarget; layer += 1) {
       // Hand-wound: each layer settles into the grooves of the one below, and
       // no two turns sit exactly where a machine would put them.
-      const x = handWound
+      const packed = window && toTooth(rowX, window.halfWidth * 0.9 - (layer + 0.5) * bestDiameter);
+      const x = packed?.x ?? (handWound
         ? rowX + (layer % 2 === 0 ? -0.25 : 0.25) * rowSpacing
           + scatter(row, layer, 1) * handWound.irregularity * wireRadius
-        : rowX;
+        : rowX);
       const layerPitch = handWound ? 1.82 : 2.08;
       const idealHalfWidth = flankHalfWidthAt(x) + flankGap + wireRadius + layer * wireRadius * layerPitch
         + (handWound ? scatter(row, layer, 2) * handWound.irregularity * wireRadius * 0.5 : 0);
       const maxHalfWidth = slotHalfAt(x) - slotGap - wireRadius;
-      const halfWidth = Math.max(flankHalfWidthAt(x) + 0.2, Math.min(idealHalfWidth, maxHalfWidth));
+      const halfWidth = packed?.y ?? Math.max(flankHalfWidthAt(x) + 0.2, Math.min(idealHalfWidth, maxHalfWidth));
       // Outer layers arc over inner ones so end turns nest without touching.
       const endReach = wireRadius * 2.2 + layer * wireRadius * 2.1;
       let cornerRadius = Math.min(endReach, Math.max(wireRadius * 1.2, halfWidth * 0.86));
@@ -250,7 +275,7 @@ export function buildConcentratedCoil(spec: ConcentratedCoilSpec): ConcentratedC
       const curve = new RacetrackCurve(x, halfWidth, halfStraight, cornerRadius);
       if (strandCount === 0) startLead = rearEndTurnPoint(x, halfWidth, halfStraight, cornerRadius, -1);
       finishLead = rearEndTurnPoint(x, halfWidth, halfStraight, cornerRadius, 1);
-      const tubularSegments = Math.round(THREE.MathUtils.clamp(curve.perimeter / 2.6, 40, handWound ? 72 : 128));
+      const tubularSegments = handWound ? 48 : 64;
       strandGeometries.push(new THREE.TubeGeometry(curve, tubularSegments, wireRadius, handWound ? 6 : 8, true));
       strandCount += 1;
     }
@@ -264,6 +289,15 @@ export function buildConcentratedCoil(spec: ConcentratedCoilSpec): ConcentratedC
   const linerEnd = Math.min(yokeX - 0.5, Math.max(linerStart + 1, usableEnd + wireRadius + 0.7));
   const linerThickness = 0.26;
   const linerShape = (side: 1 | -1): THREE.Shape => {
+    if (window) {
+      const corner = (x: number, portion: number) => {
+        const p = toTooth(x, window.halfWidth * portion);
+        p.y *= side;
+        return p;
+      };
+      return new THREE.Shape([corner(window.start, 0.92), corner(window.end, 0.92),
+        corner(window.end, 0.99), corner(window.start, 0.99)]);
+    }
     const inner = (x: number) => side * (flankHalfWidthAt(x) + 0.05);
     const outer = (x: number) => side * (flankHalfWidthAt(x) + 0.05 + linerThickness);
     const shape = new THREE.Shape();
@@ -274,7 +308,7 @@ export function buildConcentratedCoil(spec: ConcentratedCoilSpec): ConcentratedC
     shape.closePath();
     return shape;
   };
-  const linerDepth = spec.stackLength + 2.6;
+  const linerDepth = spec.stackLength + (window ? Math.min(2.6, wireRadius * 2) : 2.6);
   const linerGeometry = new THREE.ExtrudeGeometry([linerShape(1), linerShape(-1)], {
     depth: linerDepth,
     bevelEnabled: false,
@@ -470,6 +504,8 @@ export function buildWindingHarness(spec: WindingHarnessSpec): WindingHarnessMod
 }
 
 export interface DistributedCoilSpec {
+  /** Half-width across the slot, when fitted from its actual contour. */
+  slotHalfWidth?: number;
   /** Centre angles of the two slots the coil's sides sit in, in radians. */
   slotInAngle: number;
   slotOutAngle: number;
@@ -565,7 +601,7 @@ export function buildDistributedCoil(spec: DistributedCoilSpec): { geometry: THR
   if (sweep <= -Math.PI) sweep += Math.PI * 2;
   const bandDepth = Math.min(Math.abs(spec.inBand[1] - spec.inBand[0]), Math.abs(spec.outBand[1] - spec.outBand[0]));
   const middleRadius = (spec.inBand[0] + spec.inBand[1] + spec.outBand[0] + spec.outBand[1]) / 4;
-  const slotWidth = middleRadius * spec.slotHalfAngle * 2;
+  const slotWidth = spec.slotHalfWidth ? 2 * spec.slotHalfWidth : middleRadius * spec.slotHalfAngle * 2;
   // One loop per turn where the budget allows. The wire is the thickest that packs that
   // many loops into the slot's cross-section, as a wound slot is filled.
   const strandTarget = Math.max(1, Math.min(Math.round(spec.turns) || 1, Math.round(spec.maxStrands)));
@@ -581,13 +617,14 @@ export function buildDistributedCoil(spec: DistributedCoilSpec): { geometry: THR
       rows = deep;
     }
   }
-  wireRadius = THREE.MathUtils.clamp(wireRadius * 0.96, 0.18, 2.6);
+  wireRadius = THREE.MathUtils.clamp(wireRadius * 0.96, spec.slotHalfWidth ? 0 : 0.18, 2.6);
   if (spec.turnDiameter && spec.turnDiameter > 0) {
     // The real wire. Where fewer loops are drawn than there are turns, each is drawn
     // thicker by the same copper, so the slot looks as full as it really is; a wire
     // too big for the slot then stands out of it.
     const turns = Math.max(1, Math.round(spec.turns) || 1);
-    wireRadius = Math.max(0.12, (spec.turnDiameter / 2) * Math.sqrt(turns / strandTarget));
+    const requested = (spec.turnDiameter / 2) * Math.sqrt(turns / strandTarget);
+    wireRadius = spec.slotHalfWidth ? Math.min(wireRadius, requested) : Math.max(0.12, requested);
     columns = THREE.MathUtils.clamp(Math.floor(slotWidth / (wireRadius * 2.05)), 1, strandTarget);
     rows = Math.ceil(strandTarget / columns);
   }
@@ -607,12 +644,14 @@ export function buildDistributedCoil(spec: DistributedCoilSpec): { geometry: THR
     const inRadius = (spec.inBand[0] + spec.inBand[1]) / 2 + bandSign(spec.inBand) * stacked;
     const outRadius = (spec.outBand[0] + spec.outBand[1]) / 2 + bandSign(spec.outBand) * stacked;
     for (let column = 0; column < columns && strands.length < strandTarget; column += 1) {
-      const offset = ((column - (columns - 1) / 2) * pitch) / middleRadius;
+      const side = (column - (columns - 1) / 2) * pitch;
+      const offset = (x: number) => spec.slotHalfWidth ? Math.atan2(side, x) : side / middleRadius;
+      const radius = (x: number) => spec.slotHalfWidth ? Math.hypot(x, side) : x;
       const curve = new DistributedCoilCurve(
-        spec.slotInAngle + offset,
-        spec.slotInAngle + sweep + offset,
-        inRadius,
-        outRadius,
+        spec.slotInAngle + offset(inRadius),
+        spec.slotInAngle + sweep + offset(outRadius),
+        radius(inRadius),
+        radius(outRadius),
         spec.stackHalf,
         // Outer rows reach a little further, so the bundle keeps its shape round the end.
         rise + row * wireRadius * 1.1,

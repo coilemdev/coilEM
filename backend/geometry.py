@@ -268,12 +268,16 @@ def tooth_width_advisory(config: MotorConfig) -> ToothWidthAdvisory | None:
         / 10.0
     )
     actions: list[str] = []
-    if suggested_mm >= MIN_STATOR_TOOTH_WIDTH_MM:
+    # In a parallel-sided slot both tooth widths follow the slot width.
+    if stator.slot_width_mm is not None:
+        if stator.slot_width_mm > MIN_STATOR_SLOT_OPENING_MM:
+            actions.append("reduce Slot Width")
+    elif suggested_mm >= MIN_STATOR_TOOTH_WIDTH_MM:
         actions.append(f"reduce Yoke Tooth Width to {suggested_mm:g}mm")
 
     # For an unshoed tooth this equation names an opening that actually clears
     # the warning. Do not recommend narrowing below the schema's 2mm minimum.
-    if not stator.tooth_shoe_enabled:
+    if not stator.tooth_shoe_enabled and stator.slot_width_mm is None:
         opening_limit_mm = (
             bore_pitch_mm
             - stator.tooth_width_mm
@@ -1059,6 +1063,10 @@ def validate_geometry(config: MotorConfig) -> list[ErrorResponse]:
         # stator_inner_radius = stator_ID/2
         # airgap after magnets = stator_inner_radius - (rotor_OD/2 + magnet_thickness)
         magnet_outer_radius = (rotor.OD_mm + 2 * rotor.magnet_thickness_mm) / 2
+        if rotor.magnet_shape != "arc":
+            from backend.geometry_shapes import profile_for
+
+            magnet_outer_radius = profile_for(config).envelope
         stator_inner_radius = stator.ID_mm / 2
         min_airgap_required = 0.3
 

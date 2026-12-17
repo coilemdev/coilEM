@@ -1,4 +1,4 @@
-import { ringShape } from './ringShape';
+import { ringShape, slotStatorShapes, surfaceRotorShapes, windingWindow } from './ringShape';
 import { ReferenceMotor3D } from './ReferenceMotor3D';
 import { buildCadCallouts, updateCadCallouts, type CadCalloutNode, type CadCalloutSpec } from './cadCallouts3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -875,7 +875,15 @@ function ParametricMotor3D({
     requestRenderRef.current?.();
   }, [introProgress]);
 
+  const profile = config.topology === 'SPM' ? config.rotor.magnet_shape ?? 'arc' : 'arc';
+  const slotProfile = config.stator.slot_shape ?? 'parallel_tooth';
+  const slotPreview = slotProfile !== 'parallel_tooth' && geometry?.metadata.slot_shape === slotProfile ? geometry : null;
+  const surfacePreview = profile !== 'arc' && geometry?.metadata.magnet_shape === profile ? geometry : null;
   useEffect(() => {
+    const slotted = slotPreview && slotStatorShapes(slotPreview);
+    if (slotProfile !== 'parallel_tooth' && !slotted) return undefined;
+    const surface = surfacePreview && surfaceRotorShapes(surfacePreview);
+    if (profile !== 'arc' && !surface) return undefined;
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return undefined;
@@ -936,8 +944,9 @@ function ParametricMotor3D({
     // not the hub bore: a drone motor's hub can be most of its stator.
     const shaftRadius = hondaIma ? outerRadius * 0.07 : outerRotor
       ? Math.min(yokeOuterRadius * 0.42, Math.max(0.6, outerRadius * 0.08))
+      : surface ? (config.rotor.ID_mm ?? config.rotor.OD_mm * 0.2) / 2
       : Math.max(outerRadius * 0.055, (config.rotor.ID_mm || outerRadius * 0.12) / 2);
-    const stackDepth = Math.max(8, config.stator.stack_length_mm);
+    const stackDepth = surface || slotted ? config.stator.stack_length_mm : Math.max(8, config.stator.stack_length_mm);
     const coilDepth = stackDepth * 0.82;
     // Housing proportions. Both parts are illustrative, so every number here is
     // taken off the solved radii rather than from a solved dimension. The cap
@@ -1224,9 +1233,9 @@ function ParametricMotor3D({
     // Break the end-face edges of the laminations so they catch the light.
     const edgeBevel = outerRadius * 0.0045;
     const yokeGeometry = extrude(
-      ringShape(Math.max(yokeOuterRadius, yokeInnerRadius), Math.min(yokeOuterRadius, yokeInnerRadius)),
+      slotted?.steel ?? ringShape(Math.max(yokeOuterRadius, yokeInnerRadius), Math.min(yokeOuterRadius, yokeInnerRadius)),
       stackDepth,
-      edgeBevel,
+      slotted ? 0 : edgeBevel,
     );
     geometries.push(yokeGeometry);
     const yoke = new THREE.Mesh(yokeGeometry, materials.stator);
@@ -1291,7 +1300,7 @@ function ParametricMotor3D({
         toothHalfOuter,
       );
     }
-    const toothGeometry = extrude(toothShape, stackDepth, edgeBevel);
+    const toothGeometry = extrude(slotted?.tooth ?? toothShape, stackDepth, slotted ? 0 : edgeBevel);
     geometries.push(toothGeometry);
 
     // The coil builder winds from the tooth's inner radius out; an outer
@@ -1312,9 +1321,14 @@ function ParametricMotor3D({
     const specifiedTurnDiameter = setWire
       ? insulatedDiameterMm(setWire.wire_bare_diameter_mm) * Math.sqrt(Math.max(1, setWire.strands_in_hand ?? 1))
       : undefined;
-    const concentratedCoil = config.winding.type === 'concentrated'
+    const slotWindow = slotted ? windingWindow(
+      slotted.slots.filter(pack => pack.index === 0).map(pack => pack.shape.getPoints()),
+      coilBoreRadius, outerRotor,
+    ) : undefined;
+    const concentratedCoil = (!slotted || slotWindow) && config.winding.type === 'concentrated'
       ? buildConcentratedCoil(outerRotor
         ? {
+            slotWindow,
             boreRadius: coilRootRadius,
             yokeInnerRadius: coilBoreRadius,
             toothHalfAngleInnerRad: toothHalfOuter,
@@ -1326,6 +1340,7 @@ function ParametricMotor3D({
             handWound,
           }
         : {
+            slotWindow,
             boreRadius: coilBoreRadius,
             yokeInnerRadius,
             toothHalfAngleInnerRad: coilToothHalfInner,
@@ -1347,7 +1362,7 @@ function ParametricMotor3D({
       const bundleNote = concentratedCoil.wireLayers === 1
         ? `single wire layer × ${concentratedCoil.turnsPerLayer}`
         : `${concentratedCoil.wireLayers} wire layers × ${concentratedCoil.turnsPerLayer} per layer`;
-      coilModelNote = `${turnsNote} · ${bundleNote}`;
+      coilModelNote = `${turnsNote} · ${bundleNote}${slotWindow ? ' · schematic wire size fitted to the slot' : ''}`;
     }
 
     // Tooth coils (#91) follow the backend's layout: alternate teeth with one
@@ -1371,11 +1386,26 @@ function ParametricMotor3D({
       const toothMaterial = materials.tooth.clone();
       toothMaterials.push(toothMaterial);
       const tooth = new THREE.Mesh(toothGeometry, toothMaterial);
-      tooth.rotation.z = angle;
+      tooth.rotation.z = slotted ? slotAngle : angle;
       makeSelectable(tooth, { id: `3d-stator-tooth-${slot + 1}`, kind: 'stator', label: `Stator tooth ${slot + 1}`, role: 'Stationary magnetic flux path', slotIndex: slot + 1 });
       teethGroup.add(tooth);
       registerRadialExplosion(tooth, angle, outerRadius * 0.075);
 
+      // Keep the exact layer packs as a fallback for missing coil data.
+      if (slotted && !concentratedCoil) {
+        slotted.slots.filter(pack => pack.index === slot).forEach(({ shape, phase, direction }, layer) => {
+          const pack = extrude(shape, stackDepth);
+          geometries.push(pack);
+          const material = { A: materials.phaseA, B: materials.phaseB, C: materials.phaseC }[phase];
+          const coil = new THREE.Mesh(pack, material);
+          slotBlocks.push(coil);
+          makeSelectable(coil, { id: `3d-winding-${slot + 1}-${layer}`, kind: 'winding', label: `Slot ${slot + 1} · phase ${phase}${direction}`,
+            role: 'Slot winding pack', slotIndex: slot + 1, phase, direction });
+          windingsGroup.add(coil);
+          registerRadialExplosion(coil, slotAngle, outerRadius * 0.16);
+        });
+        continue;
+      }
       const toothCoil = toothCoilByTooth?.get(slot);
       const phase = toothCoil?.phase ?? (['A', 'C', 'B'] as const)[slot % 3];
       const direction = toothCoil ? (toothCoil.direction === 'in' ? '+' : '-') : slot % 2 === 0 ? '+' : '-';
@@ -1512,7 +1542,11 @@ function ParametricMotor3D({
     rotorGroup.add(rotorCoreGroup, rotorBellGroup, magnetsGroup, shaftGroup);
     rotorRef.current = rotorGroup;
     let core: THREE.Mesh;
-    if (hondaIma) {
+    if (surface) {
+      const coreGeometry = extrude(surface.steel, stackDepth);
+      geometries.push(coreGeometry);
+      core = new THREE.Mesh(coreGeometry, [materials.rotorFace, materials.rotor]);
+    } else if (hondaIma) {
       const coreGeometry = annulusGeometry((config.rotor.ID_mm ?? 0) / 2, rotorRadius, stackDepth);
       geometries.push(coreGeometry);
       core = new THREE.Mesh(coreGeometry, materials.rotor);
@@ -1548,7 +1582,7 @@ function ParametricMotor3D({
         + Math.max(0.8, rotorRadius * 0.045, bellThickness * 0.9);
       // Include the raised clamp hub when sizing the visible shaft extension.
       bellOuterFaceZ = bellInnerFaceZ + bellRise + bellThickness * 1.4;
-      const canGeometry = annulusGeometry(magnetSeatRadius, rotorRadius, bellInnerFaceZ - stackDepth / 2);
+      const canGeometry = annulusGeometry(Number(surfacePreview?.metadata.magnet_iron_radius_mm ?? magnetSeatRadius), rotorRadius, bellInnerFaceZ - stackDepth / 2);
       geometries.push(canGeometry);
       const can = new THREE.Mesh(canGeometry, [materials.rotorFace, materials.rotor]);
       can.position.z = (stackDepth / 2 + bellInnerFaceZ) / 2;
@@ -1630,7 +1664,7 @@ function ParametricMotor3D({
       const magnetOuterRadius = outerRotor ? magnetSeatRadius : rotorRadius + config.rotor.magnet_thickness_mm;
       const magnetHalfSpan = Math.max(0.04, polePitch * Math.min(1, magnetPoleCoverage(config)) / 2);
       // One piece per pole, coloured by the pole it presents to the stator.
-      const magnetGeometry = extrude(
+      const magnetGeometry = surface ? extrude(surface.magnet, stackDepth) : extrude(
         sectorShape(magnetInnerRadius, magnetOuterRadius, magnetHalfSpan),
         stackDepth * 0.91,
         Math.min(edgeBevel, config.rotor.magnet_thickness_mm * 0.12),
@@ -2170,7 +2204,7 @@ function ParametricMotor3D({
     let builtCoils = '';
     const distributedCoils: THREE.Mesh[] = [];
     const syncDistributedCoils = (coils: PublicWindingCoil[] | null, wireDiameter: number | null, strandsInHand: number) => {
-      if (concentratedCoil) return;
+      if (concentratedCoil || (slotted && !slotWindow)) return;
       const spanning = (coils ?? []).filter((coil) => !coil.tooth_wound && coil.slot_in !== coil.slot_out);
       const signature = JSON.stringify([spanning, wireDiameter, strandsInHand]);
       if (signature === builtCoils) return;
@@ -2181,8 +2215,9 @@ function ParametricMotor3D({
       });
       slotBlocks.forEach((block) => { block.visible = spanning.length === 0; });
       if (spanning.length === 0) return;
-      const boreEnd = outerRotor ? statorInnerRadius - 1.2 : statorInnerRadius + 1.2;
-      const yokeEnd = outerRotor
+      const boreEnd = slotWindow ? (outerRotor ? slotWindow.end : slotWindow.start)
+        : outerRotor ? statorInnerRadius - 1.2 : statorInnerRadius + 1.2;
+      const yokeEnd = slotWindow ? (outerRotor ? slotWindow.start : slotWindow.end) : outerRotor
         ? Math.min(statorInnerRadius - 2, yokeInnerRadius + 1)
         : Math.max(statorInnerRadius + 2, yokeInnerRadius - 1);
       const middle = (boreEnd + yokeEnd) / 2;
@@ -2200,6 +2235,7 @@ function ParametricMotor3D({
           slotOutAngle: coil.slot_out * slotPitch,
           inBand: twoLayer ? [middle, yokeEnd] : [boreEnd, yokeEnd],
           outBand: twoLayer ? [boreEnd, middle] : [boreEnd, yokeEnd],
+          slotHalfWidth: slotWindow?.halfWidth,
           slotHalfAngle: Math.max(0.04, slotPitch * 0.18),
           stackHalf: stackDepth / 2,
           yokeSide: outerRotor ? -1 : 1,
@@ -2219,7 +2255,7 @@ function ParametricMotor3D({
           role: 'Distributed coil: two slot sides joined by an end turn at each end of the stack',
           slotIndex: coil.slot_in + 1,
           phase: coil.phase,
-          windingModel: `${turnsPerDrawnCoil} turns in this coil${twoLayer ? ' (half the slot)' : ''} · drawn as ${strandCount} wire loops${strandsInHand > 1 ? ` · each turn is ${strandsInHand} strands in hand` : ''}`,
+          windingModel: `${turnsPerDrawnCoil} turns in this coil${twoLayer ? ' (half the slot)' : ''} · drawn as ${strandCount} wire loops${strandsInHand > 1 ? ` · each turn is ${strandsInHand} strands in hand` : ''}${slotWindow ? ' · schematic wire size fitted to the slot' : ''}`,
         });
         windingsGroup.add(mesh);
         distributedCoils.push(mesh);
@@ -2640,7 +2676,7 @@ function ParametricMotor3D({
         calloutSvgRef.current.style.opacity = '0';
       }
     };
-  }, [config, hondaIma]);
+  }, [config, hondaIma, profile, surfacePreview, slotProfile, slotPreview]);
 
   useEffect(() => {
     applyDisplayRef.current?.();

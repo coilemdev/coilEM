@@ -299,8 +299,28 @@ def test_group_signal_keeps_real_permission_failures(monkeypatch, exit_code):
 
     monkeypatch.setattr(external.os, "killpg", killpg, raising=False)
     monkeypatch.setattr(external, "exited_process_group", lambda pid: False)
+    monkeypatch.setattr(external, "EXIT_SETTLE_S", 0.1)
     with pytest.raises(PermissionError, match="Inaccessible group"):
         external.signal_worker_group(SimpleNamespace(pid=123, poll=lambda: exit_code), signal.SIGTERM)
+
+
+def test_group_signal_allows_a_worker_that_is_exiting_to_finish(monkeypatch):
+    """A worker that ends while it is stopped refuses the signal just before its exit is collectable.
+
+    On macOS that made about one interrupted run in thirty end as CLEANUP_ERROR.
+    """
+    polls, listings, calls = iter([None, None, 0]), iter([False, False, True]), []
+
+    def killpg(pid, sig):
+        calls.append(sig)
+        raise PermissionError("Exiting leader")
+
+    monkeypatch.setattr(external.os, "killpg", killpg, raising=False)
+    monkeypatch.setattr(external.sys, "platform", "darwin")
+    monkeypatch.setattr(external, "exited_process_group", lambda pid: next(listings))
+    external.signal_worker_group(SimpleNamespace(pid=123, poll=lambda: next(polls, 0)), signal.SIGTERM)
+    assert calls == [signal.SIGTERM, signal.SIGTERM]
+    assert next(listings, "used") == "used"
 
 
 @pytest.mark.parametrize("listing,exited", [

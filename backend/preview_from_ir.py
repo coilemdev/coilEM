@@ -175,6 +175,9 @@ def _pocket_air_style(
         idx = _trailing_index(region_id)
         return (f"spm_inter_pole_air_{idx}", "#111827", f"Inter-pole air {idx}", None, None)
 
+    if region_id.startswith("magnet_pocket_air_seat_"):
+        return region_id, "#111827", "Non-magnetic seat", None, None
+
     if region_id.startswith("magnet_pocket_air_"):
         idx = _trailing_index(region_id)
         return (f"ipm_pocket_{idx}", "#111827", f"Pocket {idx}", None, None)

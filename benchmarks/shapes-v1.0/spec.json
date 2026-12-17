@@ -1,0 +1,19 @@
+{
+  "version": "shapes-v1.0-surface-gap",
+  "shapes": ["bread_loaf", "rectangular"],
+  "edge_mm": 1.2,
+  "peak_A": [10, 0],
+  "electrical_step_deg": 7.5,
+  "inner": {
+    "fixture": "tests/fixtures/spm_4p12s_simple.json",
+    "width_mm": 12,
+    "minimum_gap_mm": 1.5
+  },
+  "outer": {
+    "fixture": "benchmarks/g-v2.0/fixtures/loss_outer_spm_no_load_1500rpm.json",
+    "width_mm": 6,
+    "minimum_gap_mm": 0.7,
+    "stator": {"OD_mm": 41.4, "tooth_shoe_enabled": true, "tooth_shoe_overhang_mm": 0.6},
+    "layers": 2
+  }
+}

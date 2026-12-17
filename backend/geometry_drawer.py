@@ -196,6 +196,22 @@ def compute_geometry(config: MotorConfig) -> MotorGeometry:
         magnets = _compute_magnet_placements(config)
         rotor_air_pockets = []
 
+    if rotor.magnet_shape != "arc":
+        from backend.geometry_shapes import profile_for
+
+        profile = profile_for(config)
+        outer = is_outer_rotor(config)
+        airgap_mm = profile.envelope - stator_OD_r if outer else stator_ID_r - profile.envelope
+        for magnet in magnets:
+            magnet.shape = rotor.magnet_shape
+            magnet.radial_center_mm = profile.back + (-0.5 if outer else 0.5) * rotor.magnet_thickness_mm
+            magnet.half_width_rad = math.atan2(profile.half_width, profile.back - (profile.edge if outer else 0))
+            if outer:
+                magnet.inner_radius_mm = profile.interface
+            else:
+                magnet.inner_radius_mm = profile.back
+                magnet.outer_radius_mm = profile.interface
+
     # ── Slot placements with winding assignment ──────────────────────────
     slots = [] if slotless_stator else _compute_slot_placements(config)
 
@@ -1138,6 +1154,9 @@ def _slot_body_width_mm(config: MotorConfig) -> float:
     """
 
     body_pitch_mm = slot_body_pitch_mm(config)
+    if config.stator.slot_shape == "constant_width_tooth":
+        r = body_pitch_mm * config.stator.slot_count / math.tau
+        return body_pitch_mm - 2 * r * math.asin(config.stator.tooth_width_mm / (2 * r))
     return max(MIN_SLOT_BODY_WIDTH_MM, body_pitch_mm - config.stator.tooth_width_mm)
 
 
@@ -1180,6 +1199,11 @@ def bore_tooth_width_mm(config: MotorConfig) -> float:
     stator = config.stator
     gap_face_mm = stator.OD_mm if is_outer_rotor(config) else stator.ID_mm
     bore_pitch_mm = math.pi * gap_face_mm / stator.slot_count
+    if stator.slot_shape == "constant_width_tooth":
+        if not stator.tooth_shoe_enabled:
+            return stator.tooth_width_mm
+        tip_half_angle = math.asin(stator.tooth_width_mm / gap_face_mm) + 2 * stator.tooth_shoe_overhang_mm / gap_face_mm
+        return gap_face_mm * math.sin(tip_half_angle)
     width_mm = bore_pitch_mm - _slot_mouth_width_mm(config)
     if stator.tooth_shoe_enabled:
         width_mm += 2.0 * stator.tooth_shoe_overhang_mm
@@ -1189,6 +1213,8 @@ def bore_tooth_width_mm(config: MotorConfig) -> float:
 def slot_width_at_yoke_mm(config: MotorConfig) -> float:
     """Physical slot-body width where the slot terminates beside the yoke."""
 
+    if config.stator.slot_width_mm is not None:
+        return config.stator.slot_width_mm
     return _slot_body_width_mm(config)
 
 
@@ -1200,7 +1226,17 @@ def tooth_width_at_yoke_mm(config: MotorConfig) -> float:
     stays truthful at the slot-body safety floor.
     """
 
-    return max(0.0, slot_body_pitch_mm(config) - slot_width_at_yoke_mm(config))
+    if config.stator.slot_shape == "round_bottom" and config.stator.slot_width_mm is not None:
+        from backend.geometry_ir_builders import rounded_slot_wall
+        from backend.geometry_ir_from_config import slot_spec_from_config
+
+        pitch = math.tau / config.stator.slot_count
+        wall, _, _ = rounded_slot_wall(slot_spec_from_config(config), pitch)
+        radius, half = wall[-2]
+        return radius * (pitch - 2 * half)
+    if config.stator.slot_shape == "constant_width_tooth":
+        return config.stator.tooth_width_mm
+    return max(0.0, slot_body_pitch_mm(config) - _slot_body_width_mm(config))
 
 
 def narrowest_tooth_width_mm(config: MotorConfig) -> float:
@@ -1209,8 +1245,13 @@ def narrowest_tooth_width_mm(config: MotorConfig) -> float:
     stator = config.stator
     bore_width_mm = bore_tooth_width_mm(config)
     yoke_width_mm = tooth_width_at_yoke_mm(config)
-    if not stator.tooth_shoe_enabled:
+    if not stator.tooth_shoe_enabled or stator.slot_shape == "constant_width_tooth":
         return min(bore_width_mm, yoke_width_mm)
+    if stator.slot_width_mm is not None:
+        r = (stator.OD_mm / 2 - stator.tooth_shoe_height_mm if is_outer_rotor(config)
+             else stator.ID_mm / 2 + stator.tooth_shoe_height_mm)
+        return min(bore_width_mm, yoke_width_mm,
+                   r * (math.tau / stator.slot_count - 2 * math.asin(stator.slot_width_mm / (2 * r))))
 
     if is_outer_rotor(config):
         # The shoe is at the stator OD and the body runs in to the slot bottom; the

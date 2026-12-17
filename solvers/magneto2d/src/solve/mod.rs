@@ -854,6 +854,22 @@ fn outer_dirichlet_boundary_nodes(mesh: &crate::mesh::TriMesh) -> Vec<usize> {
     if mesh.info.is_outer_rotor() {
         return mesh.boundary_nodes.clone();
     }
+    // A full-circle import can subdivide the outer boundary along chords.
+    // Those tagged nodes sit just inside the nominal OD. Keep the explicit
+    // Dirichlet set if every tag belongs to the outer yoke, and retain the
+    // legacy radius filter for mixed sets (e.g. an inner bore) and sectors.
+    if mesh.info.mesh_source == Some(crate::mesh::MeshSource::Gmsh)
+        && mesh.info.sector.is_none()
+        && mesh.info.total_span_deg == 360.0
+        && mesh.info.stator_slot_outer_radius_mm > mesh.info.stator_inner_radius_mm
+        && mesh.boundary_nodes.iter().all(|&i| {
+            mesh.nodes.get(i).is_some_and(|p| {
+                p[0].hypot(p[1]) > mesh.info.stator_slot_outer_radius_mm * 1e-3
+            })
+        })
+    {
+        return mesh.boundary_nodes.clone();
+    }
     let outer_radius_m = mesh.info.stator_outer_radius_mm * 1e-3;
     let tolerance_m = (outer_radius_m.abs() * 1e-8).max(2.0e-9);
     let outer_nodes: Vec<usize> = mesh

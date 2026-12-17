@@ -47,7 +47,7 @@ const LABELS: Record<string, string> = {
   'config.solve_params.nonlinear_solver': 'Nonlinear solver',
   'config.solve_params.linear_solver_preconditioner': 'Linear solver',
   'config.solve_params.corner_refinement': 'Corner refinement',
-  'config.solve_params.mesh_build': 'Mesh build', 'config.solve_params.symmetry': 'Solved region',
+  'config.solve_params.mesher': 'Mesher', 'config.solve_params.mesh_build': 'Mesh build', 'config.solve_params.symmetry': 'Solved region',
   'config.solve_options.torque_sweep': 'Torque', 'config.solve_options.back_emf': 'Back EMF',
   'config.solve_options.flux_density': 'Field maps', 'config.solve_options.cogging_torque': 'Cogging torque',
   'config.solve_options.losses_efficiency': 'Losses and efficiency',

@@ -141,6 +141,7 @@ class SolveMetadata(BaseModel):
     mesh_density: str | None = None
     mesh_source: str | None = None
     mesh_source_detail: str | None = None
+    geometry_shapes: dict[str, dict[str, str]] | None = None
     geometry_ir_version: str | None = None
     rotor_rotation_model: str | None = None
     torque_method: Literal[
