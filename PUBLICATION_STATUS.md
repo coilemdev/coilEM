@@ -1,16 +1,30 @@
 # Release status
 
-Published December 9, 2026 (UTC): **coilEM 0.5.11 Developer Preview**, with
-**Magneto2D 0.6.0**, from `main` at `b0023d2560637fd7b4fb0793c59d3cc64a619dfb`
-(tag `v0.5.11`).
+Published December 18, 2026 (UTC): **coilEM 0.6.0 Developer Preview**, with
+**Magneto2D 0.6.0**, from `main` at `aa0d177c1d0b21086aa8960d306f3d2565a78bdb`
+(tag `v0.6.0`).
 
-## 0.6.0 release candidate
+## 0.6.0 publication
 
-coilEM 0.6.0 is a release candidate and is not published. It bundles Magneto2D
-0.6.0. Still pending: the merge of the 0.6.0 release into `main`, the private
-release review of that exact commit, the TestPyPI rehearsal, platform wheel
-acceptance, the tag and the PyPI upload. Public benchmark publication is
-paused; the published A–F record remains the one measured at
+The 0.6.0 release was merged into `main` by
+[PR #365](https://github.com/coilemdev/coilem/pull/365). Four-platform wheel
+builds, installed-package acceptance and a TestPyPI rehearsal
+(`0.6.0.dev501755996301`) passed on that commit in run
+[`50175599630`](https://github.com/coilemdev/coilem/actions/runs/50175599630).
+
+Tag run [`50196390550`](https://github.com/coilemdev/coilem/actions/runs/50196390550)
+rebuilt the four wheels and reran installed-package acceptance. After the
+release owner approved the `pypi` environment, the first upload attempt was
+refused and nothing was uploaded: the PyPI trusted publisher still named the
+repository as it was spelled before a rename. With the publisher entry
+corrected, the run's second attempt uploaded 0.6.0 to
+[PyPI](https://pypi.org/project/coilem/0.6.0/), PyPI install checks passed on
+all four platforms, and the
+[GitHub release](https://github.com/coilemdev/coilem/releases/tag/v0.6.0) was
+published as Latest.
+
+This build has no published benchmark qualification. Public benchmark
+publication is paused; the published A–F record remains the one measured at
 `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`. The Phase G and Phase H benchmark
 definitions are public; their stored results are kept in the private
 repository. See the [release notes](RELEASE_NOTES.md) and

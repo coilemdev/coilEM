@@ -1,9 +1,8 @@
-# coilEM 0.6.0 Developer Preview — release candidate
+# coilEM 0.6.0 Developer Preview
 
-This candidate bundles Magneto2D 0.6.0. The solver keeps the version number it
-had in 0.5.11, but its Newton solve is new; see the first item. Platform wheel
-acceptance, the private release review and publication are pending; see
-[release status](PUBLICATION_STATUS.md).
+Published December 18, 2026 (UTC). This release bundles Magneto2D 0.6.0. The
+solver keeps the version number it had in 0.5.11, but its Newton solve is new;
+see the first item.
 
 - **One field solver for every motor.** Motor solves now run on the shared
   Newton field solver, which does not depend on the motor topology. Current
