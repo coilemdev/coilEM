@@ -40,9 +40,15 @@ export function selectedSolvePlan(config: MotorConfig): PublicSolvePlanChoice | 
   return quality === 'fine' && mesh === 'very_fine' ? 'very_fine' : quality;
 }
 
-/** The step of a loss sweep whose plan does not already solve a full cycle: Preview keeps a
- * quick 15° grid and Standard its own 7.5°. High accuracy always solves a full cycle. */
-const LOSSES_FULL_CYCLE_STEP_DEG: Record<PublicSolvePreset, number> = { quick: 15, standard: 7.5, fine: 3.75 };
+/** The step of a loss sweep whose plan does not already solve a full cycle: Preview solves 25
+ * positions (14.4°) and Standard its own 7.5°. High accuracy always solves a full cycle.
+ *
+ * Torque under balanced three-phase current repeats every 60° electrical. A count that shares a
+ * factor with 6 lands on the same few phases of that ripple in every period: 24 positions (15°)
+ * see four, so the ripple harmonic of order 24 (half a slot pitch on a motor with 12 slots per
+ * pole pair) is read as average torque. 25 shares none, so its positions fall on 25 different
+ * phases of the ripple, 2.4° apart, and the average and the ripple are those of the whole period. */
+export const LOSSES_FULL_CYCLE_STEP_DEG: Record<PublicSolvePreset, number> = { quick: 14.4, standard: 7.5, fine: 3.75 };
 
 /** Whether the backend already solves this plan's loaded sweep as a uniform 360° electrical
  * cycle: High accuracy always, and Standard with Back EMF (and its harmonics) or six-step drive. */

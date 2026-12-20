@@ -423,6 +423,44 @@
           "old_graph_projection_differences": 0
         }
       }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "4868536e342baf72773194fba3fd7a1cec5da87fc8feee8637ebf2cb5bb1fc20",
+      "renewed_sha256": "2d4e891f9aefc967b49c503cddf0992354c3838d2148e71cebc76fe74f849f4d",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-18",
+      "change": "Inset magnet mounting option. The registered cogging cases retain their original defaults.",
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "2d4e891f9aefc967b49c503cddf0992354c3838d2148e71cebc76fe74f849f4d",
+      "renewed_sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-18",
+      "change": "Radial magnetization option. The registered cogging cases retain their original defaults.",
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
     }
   ]
 }

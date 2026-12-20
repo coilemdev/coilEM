@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from backend import __version__
-from backend.benchmark_suite import COMMAND_PHASES, PHASE_LABELS
+from backend.benchmark_suite import PHASE_LABELS
 from backend.benchmark_suite.contract import CHECKOUT, ROOT
 from backend.benchmark_suite.record import TOLERANCES, VALUE_LABELS, gate_statuses, gated_values
 from backend.local_paths import contains_local_path, redact_local_paths
@@ -113,7 +113,8 @@ def markdown(payload):
     run, coilem, platform = payload["run"], payload["coilem"], payload["platform"]
     match = payload["record_match"]
     selection = run["selection"]
-    scope = "quick subset" if selection.get("quick") else "full suite"
+    tier, budget = selection.get("tier"), selection.get("budget_min")
+    scope = f"{tier} tier" if tier else f"first {budget:g} minutes of the run order" if budget is not None else "full suite"
     phases = ", ".join(f"{phase} ({PHASE_LABELS[phase]})" for phase in selection["phases"])
     commit = coilem.get("application_commit") or coilem["commit"]
     lines = [
@@ -154,9 +155,7 @@ def markdown(payload):
         f"- Source SHA-256 `{run['source_sha256'][:12]}`, Magneto2D binary `{run['binary_sha256'][:12]}`.",
         f"- Dependencies: {', '.join(f'{name} {version}' for name, version in sorted(platform['dependencies'].items()))}.",
         "",
-        "Reproduce with `coilem benchmark" + (" --quick" if selection.get("quick") else "")
-        + "".join(f" --phase {phase}" for phase in selection["phases"] if len(selection["phases"]) < len(COMMAND_PHASES))
-        + "`. The full JSON is beside this file.",
+        "This historical selection is recorded in the JSON beside this file. Use the original checkout for replay.",
     ]
     return "\n".join(lines) + "\n"
 

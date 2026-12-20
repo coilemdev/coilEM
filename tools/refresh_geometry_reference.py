@@ -7,6 +7,11 @@ Run it after bumping a version in backend/geometry_shapes.py (SHAPES),
 backend/geometry_ir_builders.py (DRAWING_VERSIONS) or backend/mesh_policy.py.
 tests/test_geometry_reference.py fails when an outline or mesh changes without
 its version, or a version changes without this refresh.
+
+The reference is taken with the default drawing: the shared builders on the
+coordinate grid. Its ``fallback`` block pins the default designs once more
+with COILEM_SHARED_GEOMETRY=0, the product's own drawing off the grid, so the
+fallback keeps drawing and meshing what 0.6.0 did.
 """
 
 from __future__ import annotations
@@ -26,7 +31,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 REFERENCE = ROOT / "tests/fixtures/geometry_reference.json"
 EXAMPLES = ROOT / "frontend/src/public/examples"
-SCHEMA = "coilem.geometry_reference/v1"
+SCHEMA = "coilem.geometry_reference/v2"
+# The default designs (arc magnets, tapered teeth): the ones the product's own drawing can also draw.
 MESH_CASES = ("inner_spm_arc", "outer_spm_arc", "flat_ipm", "v_ipm")
 MESH_DENSITIES = ("coarse", "normal")
 
@@ -134,20 +140,29 @@ def builder_specs() -> dict:
     return specs
 
 
-def geometry_reference() -> dict:
-    from backend.geometry_ir import GEOMETRY_IR_VERSION
-    from backend.geometry_ir_builders import DRAWING_VERSIONS, build_generic_stator_regions
+def product_reference(names=None) -> dict:
+    """Shape versions, drawing and outline of each product design, as this process draws it."""
     from backend.geometry_ir_motor import build_geometry_ir
     from backend.geometry_shapes import shape_metadata
 
     product = {}
     for name, config in product_configs().items():
+        if names is not None and name not in names:
+            continue
         found = shape_metadata(config)
         product[name] = {
             "shapes": {part: f"{found[part]['id']}@{found[part]['version']}" for part in ("slot", "magnet") if part in found},
             "drawing": found["slot"]["drawing"],
             **_outline(build_geometry_ir(config).regions),
         }
+    return product
+
+
+def geometry_reference() -> dict:
+    from backend.geometry_ir import GEOMETRY_IR_VERSION
+    from backend.geometry_ir_builders import DRAWING_VERSIONS, build_generic_stator_regions
+
+    product = product_reference()
     builders = {}
     for key, specs in builder_specs().items():
         digest = hashlib.sha256()
@@ -182,7 +197,7 @@ def mesh_reference() -> dict:
     import gmsh
 
     from backend import gmsh_solver
-    from backend.mesh_policy import GMSH_MESH_POLICY_VERSION
+    from backend.mesh_policy import gmsh_mesh_policy_version
 
     configs = product_configs()
     counts = {}
@@ -193,14 +208,32 @@ def mesh_reference() -> dict:
             mesh = gmsh_solver.run_gmsh_mesh_preview(config, rotor_angle_deg=0.0)["solve_mesh_artifact"]["mesh"]
             counts[f"{name}@{density}"] = [len(mesh["nodes"]), len(mesh["triangles"])]
     version = getattr(gmsh, "__version__", None) or gmsh.GMSH_API_VERSION
-    return {"policy": GMSH_MESH_POLICY_VERSION, "platform": platform_key(), "gmsh": str(version), "counts": counts}
+    return {"policy": gmsh_mesh_policy_version(), "platform": platform_key(), "gmsh": str(version), "counts": counts}
+
+
+def fallback_reference(*, mesh: bool = True) -> dict:
+    """The default designs' outlines and mesh sizes with COILEM_SHARED_GEOMETRY=0."""
+    before = {name: os.environ.get(name) for name in ("COILEM_SHARED_GEOMETRY", "COILEM_GEOMETRY_GRID")}
+    os.environ["COILEM_SHARED_GEOMETRY"] = "0"
+    os.environ.pop("COILEM_GEOMETRY_GRID", None)
+    try:
+        found = {"product": product_reference(MESH_CASES)}
+        if mesh:
+            found["mesh"] = mesh_reference()
+        return found
+    finally:
+        for name, value in before.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
 
 def build_reference() -> dict:
     os.environ["COILEM_EXPERIMENTAL_SHAPES"] = "1"
     for name in ("COILEM_SHARED_GEOMETRY", "COILEM_GEOMETRY_GRID"):
         os.environ.pop(name, None)
-    return {"schema": SCHEMA, **geometry_reference(), "mesh": mesh_reference()}
+    return {"schema": SCHEMA, **geometry_reference(), "mesh": mesh_reference(), "fallback": fallback_reference()}
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -540,6 +540,17 @@ def get_magneto2d_support_error(config: MotorConfig) -> str | None:
         config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in {"gmsh", "triangle"}
     ):
         return "Flat-backed surface magnets require Gmsh and rotor_rotation_model='remesh_per_step'."
+    if config.rotor.magnet_mounting == "inset" and (
+        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in {"gmsh", "triangle"}
+    ):
+        # The fixed-mesh lane turns the rotor by re-tagging magnets and air in the magnet band.
+        # It leaves steel where it was meshed, so the steel between inset magnets would not turn.
+        return "Inset magnets require Gmsh and rotor_rotation_model='remesh_per_step'."
+    if config.rotor.magnetization == "radial" and (
+        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in {"gmsh", "triangle"}
+    ):
+        # The fixed-mesh lane gives a re-tagged magnet element the direction of its pole's axis.
+        return "Radial magnetization requires Gmsh and rotor_rotation_model='remesh_per_step'."
     if is_outer_rotor(config) and config.solve_params.rotor_rotation_model != "remesh_per_step":
         # The fixed-mesh lane re-tags magnets in a band outside an inner rotor.
         return "Outer-rotor designs require rotor_rotation_model='remesh_per_step'."

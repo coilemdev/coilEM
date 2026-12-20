@@ -14,6 +14,7 @@ from pathlib import Path
 
 from backend.cogging import cogging_period
 from backend.geometry_drawer import compute_geometry
+from backend.geometry_ir_from_config import shared_geometry_enabled
 from backend.geometry_ir_motor import build_geometry_ir
 from backend.geometry_shapes import shape_metadata
 from backend.models import MotorConfig
@@ -25,6 +26,20 @@ SPEC = ROOT / "benchmarks/shapes-v1.0/spec.json"
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def settings_problem() -> str | None:
+    """Why these measurements cannot run in this environment, or None.
+
+    They need the experimental shapes, and the shared geometry for the arc and
+    parallel-tooth baselines too, so every design is drawn and meshed the same way.
+    The shared geometry is on unless COILEM_SHARED_GEOMETRY turns it off.
+    """
+    if os.getenv("COILEM_EXPERIMENTAL_SHAPES") != "1":
+        return "Set COILEM_EXPERIMENTAL_SHAPES=1"
+    if not shared_geometry_enabled():
+        return "The shared geometry is turned off: unset COILEM_SHARED_GEOMETRY"
+    return None
 
 
 def save(path, data):
@@ -156,8 +171,8 @@ def main():
     out = args.output.resolve()
     if out.is_relative_to(ROOT):
         parser.error("Keep runtime output outside the checkout")
-    if not all(os.getenv(k) == "1" for k in ("COILEM_SHARED_GEOMETRY", "COILEM_EXPERIMENTAL_SHAPES")):
-        parser.error("Set COILEM_SHARED_GEOMETRY=1 and COILEM_EXPERIMENTAL_SHAPES=1")
+    if problem := settings_problem():
+        parser.error(problem)
     os.environ["COILEM_USER_DATA_ROOT"] = str(out / "data")
     spec = json.loads(SPEC.read_text())
     if [i * spec["electrical_step_deg"] for i in range(48)] != phase_f.GRID:

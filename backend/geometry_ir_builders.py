@@ -239,7 +239,8 @@ def _tapered_slot_ends(spec: GenericStatorSpec, slot_pitch_rad: float) -> tuple[
         r_back = spec.outer_radius_mm - spec.yoke_thickness_mm
     else:
         r_back = spec.inner_radius_mm + spec.yoke_thickness_mm
-    limit = 0.48 * slot_pitch_rad
+    # The design-file drawing lets a slot take up to 99.8 % of its pitch, at the mouth and at the yoke face.
+    limit = 0.499 * slot_pitch_rad
     # 0.5 mm is the narrowest slot body the design-file drawing emits.
     body_width = max(0.5, slot_pitch_rad * r_back - spec.tooth_width_mm)
     return min(limit, 0.5 * spec.slot_opening_mm / r_bore), min(limit, 0.5 * body_width / r_back), r_back
@@ -474,7 +475,8 @@ def _build_wall_stator_regions(spec: GenericStatorSpec, wall: SlotWall, *, pole_
     r_bore, r_back = wall[0][0], wall[-1][0]
     r_ext = spec.inner_radius_mm if is_outer else spec.outer_radius_mm
     depth = spec.outer_radius_mm - spec.inner_radius_mm - spec.yoke_thickness_mm
-    if depth <= 1.0 or abs(r_ext - r_back) <= 0.0:
+    # Half a millimetre is the shallowest slot the design-file validation accepts (for an outer rotor).
+    if depth < 0.5 - 1.0e-9 or abs(r_ext - r_back) <= 0.0:
         raise ValueError("Insufficient slot depth or yoke thickness")
     rounded = spec.slot_shape == "rounded_slot"
     if any(not 1.0e-4 < half < 0.5 * slot_pitch for _r, half in (wall[:-1] if rounded else wall)):
@@ -631,7 +633,8 @@ DRAWING_VERSIONS = {
     "slot:trapezoidal": "1",
     "slot:open_rectangular": "1",
     "slot:round_bottom": "1",
-    "slot:tapered": "1",
+    # 2: a slot may take up to 99.8 % of its pitch, as in the design-file drawing (1 capped it at 96 %).
+    "slot:tapered": "2",
     "slot:constant_width_tooth": "1",
     "slot:parallel_slot": "1",
     "slot:rounded_slot": "1",
@@ -1251,6 +1254,8 @@ class SpmRotorSpec:
     magnet_width_mm: float | None = None
     magnet_edge_thickness_mm: float | None = None
     magnet_seat: Literal["flat", "round"] | None = None
+    # inset: rotor steel, not air, between neighbouring arc magnets of an inner rotor.
+    magnet_mounting: Literal["surface", "inset"] = "surface"
 
     def surface(self) -> SurfaceProfile:
         outer = self.rotor_layout == "outer"
@@ -1576,8 +1581,11 @@ def _build_v_layer_in_pole(
     ``Magnet`` + inner/outer ``MagnetPocketAir`` sharing exact vertices.
     """
     half_v = math.radians(0.5 * layer.v_angle_deg)
-    if not (0.25 < half_v < 0.5 * math.pi - 0.05):
-        raise ValueError(f"v_angle_deg must be in (30, 174), got {layer.v_angle_deg}")
+    # From legs along the d-axis (0) up to, not including, legs in one line across it (180).
+    # The product accepts 0 to 175 degrees and measures the angle back from its magnets,
+    # so the limit must not sit on 175. Whether the legs fit is checked from their corners.
+    if not (0.0 <= half_v < 0.5 * math.pi):
+        raise ValueError(f"v_angle_deg must be at least 0 and below 180, got {layer.v_angle_deg}")
 
     hw = 0.5 * layer.magnet_width_mm
     ht = 0.5 * layer.magnet_thickness_mm
@@ -1848,8 +1856,10 @@ def build_generic_rotor_regions(
             r_mag_in = spec.inner_radius_mm
             r_mag_out = spec.inner_radius_mm + spec.magnet_thickness_mm
             r_od = spec.outer_radius_mm
-            if r_od <= r_mag_out + 1.0:
-                raise ValueError("SPM outer-rotor back iron thickness must exceed 1 mm")
+            # The design file sets no least thickness for the ring behind the magnets, and
+            # small outrunners have one well under a millimetre.
+            if r_od <= r_mag_out:
+                raise ValueError("SPM outer-rotor back iron needs a positive thickness")
 
         if spec.magnetization_kind not in ("radial", "parallel"):
             raise ValueError("Expected radial or parallel surface magnets")
@@ -1860,6 +1870,11 @@ def build_generic_rotor_regions(
         if spec.magnet_shape == "arc" and (spec.magnet_seat is not None or spec.magnet_edge_thickness_mm is not None):
             raise ValueError("Arc magnets do not use a seat or edge thickness.")
         profile = spec.surface() if spec.magnet_shape != "arc" else None
+        inset = spec.magnet_mounting == "inset"
+        if inset and (profile or is_outer):
+            raise ValueError("Inset magnets are drawn for arc magnets on an inner rotor.")
+        if inset and arc_ratio >= 1.0:
+            raise ValueError("Inset magnets need rotor steel between them: the pole arc ratio must be below 1.")
         iron: list[GeometryIRSegment] = []
         if profile and is_outer and r_od <= profile.iron_radius + 1:
             raise ValueError("Leave over 1 mm of rotor iron behind magnet corners.")
@@ -1896,6 +1911,9 @@ def build_generic_rotor_regions(
                 ]
                 lp = _loop_from_segments(f"magnet_{mag_idx}_outer", "arc_band", segs)
                 area = 0.5 * (r_mag_out**2 - r_mag_in**2) * seg_span
+                if inset:
+                    # The rotor core follows the seat, then climbs the magnet's far side.
+                    iron.extend(segs[:2])
 
             # Exact MagnetizationModel
             radial_sign = -1 if is_outer else +1
@@ -1938,8 +1956,16 @@ def build_generic_rotor_regions(
             )
             mag_idx += 1
 
+            if inset:
+                # Steel between pole p and pole (p + 1) % P: the core runs along the magnets'
+                # outer radius to the next magnet, whose own corner points it ends on, and
+                # drops down that magnet's near side to the seat.
+                next_a0 = ((p + 1) % p_count) * pole_pitch - 0.5 * full_span
+                next_out, next_in = _point(r_mag_out, next_a0), _point(r_mag_in, next_a0)
+                iron.append(_seg_arc_origin(p_out1, next_out, r_mag_out))
+                iron.append(GeometryIRSegment("line", next_out, next_in))
             # Interpole air gap between pole p and pole (p + 1) % P
-            if not profile and arc_ratio < 1.0:
+            elif not profile and arc_ratio < 1.0:
                 gap_a0 = pole_ang + 0.5 * full_span
                 gap_a1 = (p + 1) * pole_pitch - 0.5 * full_span
                 p_in0, p_in1 = _point(r_mag_in, gap_a0), _point(r_mag_in, gap_a1)
@@ -1966,8 +1992,10 @@ def build_generic_rotor_regions(
 
         # Rotor back iron (+ shaft for inner-rotor)
         if not is_outer:
-            yoke_outer = (_loop_from_segments("rotor_core_outer", "seat", iron) if profile else
+            yoke_outer = (_loop_from_segments("rotor_core_outer", "seat", iron) if profile or inset else
                           _circle_loop_at_angles("rotor_core_outer", r_mag_in, yoke_angles))
+            # Steel between inset magnets: the part of the magnet ring the magnets leave free.
+            web_area = math.pi * (r_mag_out**2 - r_mag_in**2) * (1.0 - arc_ratio) if inset else 0.0
             shaft_loop = _circle_loop("rotor_core_shaft_hole", r_shaft)
             regions.append(
                 GeometryIRRegion(
@@ -1977,7 +2005,7 @@ def build_generic_rotor_regions(
                     motion_group="rotor",
                     loops=(yoke_outer, shaft_loop),
                     area_mm2=(_loop_area_mm2(yoke_outer) - math.pi * r_shaft**2 if profile else
-                              math.pi * (r_mag_in**2 - r_shaft**2)),
+                              math.pi * (r_mag_in**2 - r_shaft**2) + web_area),
                     medium="steel",
                     steel_spec=steel_spec,
                 )

@@ -9,9 +9,20 @@ const {
   PHASE_RESISTANCE_UNRECORDED_STATUS_REASON,
 } = await importTypeScriptModule(new URL('../src/public/outputStatus.ts', import.meta.url));
 
-const { STEEL_RAMP, densityColor, formatPower, lossesView, lossSegments, notModelledText, rampColor, roundShares, rotorSamplingText, shareText, stackCopperWPerKg } = await importTypeScriptModule(
+const { STEEL_RAMP, densityColor, formatPower, lossesView, lossSegments, notModelledText, rampColor, roundShares, rotorSamplingText, shareText, stackCopperWPerKg, unavailableEfficiencyMessage } = await importTypeScriptModule(
   new URL('../src/public/lossesView.ts', import.meta.url),
 );
+
+const missingSteel = 'No loss data for custom steel.';
+const subtotal = 'Known loss subtotal excludes unavailable iron loss.';
+const unavailable = { iron_loss_W: null, iron_loss_status_reason: missingSteel };
+for (const reason of ['Efficiency needs the iron loss. ' + missingSteel, 'Efficiency needs a nonzero speed.', null]) {
+  const message = unavailableEfficiencyMessage({ ...unavailable, efficiency_status_reason: reason });
+  assert.equal(message.split(missingSteel).length, 2);
+  assert.ok(message.endsWith(subtotal));
+  if (reason) assert.ok(message.startsWith(reason));
+}
+assert.equal(unavailableEfficiencyMessage({ iron_loss_W: 10, efficiency_status_reason: 'Zero speed.' }), 'Zero speed.');
 
 // A motoring point: 10 N·m at 3,000 rpm, 20 A rms through 50 mΩ, 40 W of iron loss.
 const omega = 3000 * 2 * Math.PI / 60;

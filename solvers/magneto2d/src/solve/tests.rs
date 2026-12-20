@@ -1707,9 +1707,34 @@ fn single_angle_imported_mesh_bypasses_removed_remesh_generation() {
 }
 
 #[test]
-fn flat_backed_spm_uses_only_the_baked_mesh_angle() {
+fn a_rotor_the_mesher_drew_in_place_is_solved_as_meshed() {
+    // An inner-rotor SPM with arc magnets: no magnet shape is named. The mesh
+    // says the rotor is drawn at 0 degrees, so the solver does not place the
+    // magnets itself there, and it refuses any other position.
     let config = spm_8p12s_remesh_config();
-    for shape in ["bread_loaf", "rectangular"] {
+    let artifact = imported_contract_artifact(
+        vec![Region::Airgap],
+        vec!["airgap"],
+        serde_json::json!([{"id":"airgap","kind":"Airgap","material":"air"}]),
+    );
+    let (_, baked) = single_angle_context_artifact(&config, 0.0, Some(artifact.clone())).unwrap();
+    assert!(baked);
+    assert!(single_angle_context_artifact(&config, 0.1, Some(artifact.clone())).is_err());
+
+    // A mesh that does not say so keeps the legacy rule: the solver re-tags
+    // the magnet band of an inner-rotor SPM.
+    let mut unmarked = artifact;
+    unmarked.physics_contract.as_mut().unwrap().motion.as_mut().unwrap().rotor_state =
+        Some("fixed_mesh_retagged".to_string());
+    let (_, baked) = single_angle_context_artifact(&config, 0.0, Some(unmarked)).unwrap();
+    assert!(!baked);
+}
+
+#[test]
+fn any_magnet_shape_uses_only_the_baked_mesh_angle() {
+    let config = spm_8p12s_remesh_config();
+    // The solver holds no list of shapes: a name it has never seen is solved as meshed too.
+    for shape in ["bread_loaf", "rectangular", "a_shape_added_later"] {
         let mut artifact = imported_contract_artifact(
             vec![Region::Airgap],
             vec!["airgap"],

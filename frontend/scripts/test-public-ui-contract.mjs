@@ -641,7 +641,10 @@ assert.match(motorThreeSource, /\[materials\.rotor, materials\.rotorFace, materi
 assert.match(motorThreeSource, /let fullExplosionAutoFitApplied = false/);
 assert.match(motorThreeSource, /normalized > 0\.92 && !fullExplosionAutoFitApplied/);
 assert.match(motorThreeSource, /fullExplosionAutoFitApplied = true/);
-assert.match(motorCanvasSource, /inter_pole_air\|ipm_pocket/);
+// What turns with the rotor is named in meshRotorSide.ts; the canvas asks it, per region and per mesh element.
+assert.match(await readFile(path.join(frontendRoot, 'src/public/meshRotorSide.ts'), 'utf8'), /inter_pole_air\|ipm_pocket/);
+assert.match(motorCanvasSource, /return isRotorRegionName\(regionType\)/);
+assert.match(motorCanvasSource, /const rotorElements = meshRotorElements\(data\)/);
 assert.match(motorCanvasSource, /export type PublicMagnetPolarityView = 'dominant' \| 'split'/);
 assert.match(motorCanvasSource, /magnetPolarityView === 'split'/);
 // The 2D canvas always colours a magnet by the pole facing the airgap; the
@@ -1758,7 +1761,7 @@ assert.match(motorCanvasSource, /pointInPolygon/);
 assert.match(motorCanvasSource, /componentSelectionFromRegion/);
 assert.match(motorCanvasSource, /rotatePoint\(point, -rotorAngleDeg\)/);
 assert.match(motorCanvasSource, /const rotorAngleRad = -rotorAngleDeg \* Math\.PI \/ 180/);
-assert.match(motorCanvasSource, /const rotateRotor = isRotorRegion\(region\)/);
+assert.match(motorCanvasSource, /const rotateRotor = rotorElements\[index\] === 1/);
 assert.match(motorCanvasSource, /drawMesh\(\s*context,\s*mesh,\s*rect\.width,\s*rect\.height,\s*rotorAngleDeg,\s*navigation\.scale/s);
 assert.match(motorCanvasSource, /const uniqueEdges = new Set<string>\(\)/);
 assert.match(motorCanvasSource, /triangleEdges\.forEach/);
@@ -1893,7 +1896,11 @@ assert.match(appSource, /workflowDisabled/);
 assert.match(workspaceSource, />New Design</);
 assert.match(workspaceSource, /workflowDisabled \|\| \(!step\.available && !active\)/);
 assert.match(workspaceSource, /aria-label="Blank design canvas"/);
-assert.match(workspaceSource, /solveAvailable=\{!props\.blankDesign && buildComplete && !props\.designInputInvalid\}/);
+assert.match(appSource, /geometryBlocksSolve = view === 'design' && \(geometryStale \|\| Boolean\(geometry\?\.validation_errors\.length\)\)/);
+assert.match(appSource, /step === 'solve' && \(geometryBlocksSolve \|\|/);
+assert.match(workspaceSource, /const solveAvailable = !props\.blankDesign && buildComplete && !props\.designInputInvalid && !props\.geometryBlocksSolve/);
+assert.match(workspaceSource, /solveAvailable=\{solveAvailable\}/);
+assert.match(workspaceSource, /onNext=\{solveAvailable \? \(\) => props.onStepChange\('solve'\) : undefined\}/);
 assert.match(workspaceSource, /const \[draftValue, setDraftValue\] = useState\(\(\) => unset \? '' : String\(value\)\)/);
 assert.match(workspaceSource, /onBlur=\{\(\) => \{ commitDraft\(\); fieldFocus\?\.setField\(null\); \}\}/);
 assert.match(workspaceSource, /event\.key === 'Enter'/);

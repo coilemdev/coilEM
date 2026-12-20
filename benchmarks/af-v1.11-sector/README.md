@@ -18,15 +18,13 @@ restamped.
 
 Each measured row records the region it solved, `sector_repeats` per stage
 (null for the full motor), and the report names any case that solved the full
-motor because it does not repeat. The default suite uses protocol 1.10.0. Its historical platform records
+motor because it does not repeat. The archived full-motor suite uses protocol 1.10.0. Its historical platform records
 cover the measured full-motor source only. This optional suite supplies
 request inputs for experimental sector modeling.
 
 ## Run and reproduce
 
 ```sh
-coilem benchmark --sector --quick
-coilem benchmark --sector --out ../benchmark-output/af-sector
 python -m tools.run_benchmarks --suite benchmarks/af-v1.11-sector/benchmark_spec.json --out-dir ../benchmark-output/af-sector
 python -m tools.make_sector_protocol      # rewrites this folder from protocol 1.10.0
 ```

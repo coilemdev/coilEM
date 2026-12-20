@@ -136,6 +136,7 @@ import type { PublicRunExportKind, RunThermalRecords } from './api';
 import type { PublicSolveProgress } from './api';
 import { LessonProgressStepper } from '../components/tutorials/LessonProgressStepper';
 import { designErrorSection, designErrorText, enteredGeometryError, humanizeGeometryMessage } from './designErrors';
+import { unavailableEfficiencyMessage } from './lossesView';
 import { hasPoleCoverageEstimate, magnetPoleCoveragePct } from './magnetCoverage';
 import { RpmField } from './RpmField';
 import { formatVolts, lineBackEmfWaveforms, solvedPhaseCurrent, torqueRippleView, waveformMeasure, type WaveformMeasure } from './resultMetrics';
@@ -204,6 +205,7 @@ interface CoilEmWorkspaceProps {
   elmerCapability: PublicElmerCapability;
   experimentalRotors?: PublicExperimentalRotorCapability;
   geometryStale: boolean;
+  geometryBlocksSolve: boolean;
   error: string | null;
   errorDetails?: PublicApiError | null;
   notice: string | null;
@@ -1338,7 +1340,7 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
   guidedActive?: boolean;
   guidedDesignSection?: PublicParameterSection | null;
   selectedComponent: PublicMotorComponentSelection | null;
-  onNext: () => void;
+  onNext?: () => void;
   onClearComponent: () => void;
 }) {
   // null = every section collapsed. Clicking the open section's header used to be
@@ -1706,6 +1708,50 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
           })}
         </div>
       )}
+      {config.topology === 'SPM' && !config.geometry_reference && (!entry || buildComplete) && !guidedActive && experimentalRotors?.surfaceMagnets
+        && !outer && (config.rotor.magnet_shape ?? 'arc') === 'arc' && (
+        <div className="surface-choices slot-choices" role="group" aria-label="Magnet mounting">
+          <div className="surface-caption">Between magnets <small>Experimental</small></div>
+          {([
+            ['surface', 'Air (surface)', 'M9 4 Q16 1 23 4 L22 9 Q16 7 10 9 Z M2 12 Q16 5 30 12 V15 H2 Z'],
+            ['inset', 'Steel (inset)', 'M9 4 Q16 1 23 4 L22 9 Q16 7 10 9 Z M2 12 L3 7.4 L9 4.4 L10 9.4 Q16 7.4 22 9.4 L23 4.4 L29 7.4 L30 12 V15 H2 Z'],
+          ] as const).map(([mounting, label, d]) => {
+            const selected = (config.rotor.magnet_mounting ?? 'surface') === mounting;
+            return (
+              <button key={mounting} type="button" aria-pressed={selected} disabled={disabled}
+                className={`topo-card${selected ? ' active' : ''}`}
+                onClick={() => !selected && set('rotor', 'magnet_mounting', 'rotor')(mounting)}>
+                <svg width="32" height="16" viewBox="0 0 32 16" aria-hidden="true">
+                  <path d={d} fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeLinejoin="round" />
+                </svg>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {config.topology === 'SPM' && !config.geometry_reference && (!entry || buildComplete) && !guidedActive && experimentalRotors?.surfaceMagnets
+        && (config.rotor.magnet_shape ?? 'arc') === 'arc' && (
+        <div className="surface-choices slot-choices" role="group" aria-label="Magnetization">
+          <div className="surface-caption">Magnetization <small>Experimental</small></div>
+          {([
+            ['parallel', 'Parallel', 'M8 14 V4 M6 6 L8 4 L10 6 M16 14 V3 M14 5 L16 3 L18 5 M24 14 V4 M22 6 L24 4 L26 6'],
+            ['radial', 'Radial', 'M11 14 L6 5 M8.6 6.4 L6 5 L5.8 8 M16 14 V3 M14 5 L16 3 L18 5 M21 14 L26 5 M23.4 6.4 L26 5 L26.2 8'],
+          ] as const).map(([magnetization, label, d]) => {
+            const selected = (config.rotor.magnetization ?? 'parallel') === magnetization;
+            return (
+              <button key={magnetization} type="button" aria-pressed={selected} disabled={disabled}
+                className={`topo-card${selected ? ' active' : ''}`}
+                onClick={() => !selected && set('rotor', 'magnetization', 'rotor')(magnetization)}>
+                <svg width="32" height="16" viewBox="0 0 32 16" aria-hidden="true">
+                  <path d={d} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {!outer && poleRow}
       <NumberRow label="Rotor OD" value={config.rotor.OD_mm} unit="mm" hint={outer ? 'Outside of the rotor back-iron ring.' : config.rotor.magnet_shape && config.rotor.magnet_shape !== 'arc'
         ? 'Nominal diameter. The magnet envelope stays at this radius plus centre thickness. The steel follows the flat seats.' : undefined} min={outer ? 10 : 15} step={outer ? 0.1 : 1} disabled={disabled} onChange={set('rotor', 'OD_mm', 'rotor')} />
@@ -2014,7 +2060,7 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
 
       <div className="panel-footer-cta" data-guide="design-continue">
         {notice && <div className="public-design-notice" role="status">{notice}</div>}
-        <button type="button" className={`panel-next-btn ${error || blankDesign || !buildComplete ? 'is-blocked' : 'is-ready'}`} disabled={Boolean(error) || blankDesign || !buildComplete || designInputInvalid || busy !== null} onClick={onNext}>Continue to Solve</button>
+        <button type="button" className={`panel-next-btn ${error || !onNext ? 'is-blocked' : 'is-ready'}`} disabled={Boolean(error) || !onNext || busy !== null} onClick={onNext}>Continue to Solve</button>
         {newDesignParts && !buildComplete && <div className="panel-next-feedback is-progress">{DESIGN_PARTS.filter(({ id }) => newDesignParts[id]).length} of 6 parts {geometry?.metadata?.diagnostic_rotor ? 'configured' : 'drawn'} · configure each field, then continue to the next section.</div>}
         {blankDesign && <div className="panel-next-feedback is-progress">Change a design parameter to enable Solve.</div>}
 
@@ -3078,8 +3124,19 @@ function qualificationForDisplay(qualification: PublicQualification | null, conf
     const slot = config.stator.slot_shape === 'constant_width_tooth' ? 'Parallel teeth'
       : config.stator.slot_shape === 'parallel_slot' ? 'Parallel slots' : 'Round-bottom slots';
     const magnet = config.rotor.magnet_shape;
-    const also = magnet === 'bread_loaf' ? ' and bread-loaf magnets' : magnet === 'rectangular' ? ' and rectangular magnets' : '';
-    return { ...qualification, reason: `Experimental geometry · ${slot}${also}` };
+    const also = magnet === 'bread_loaf' ? ' and bread-loaf magnets' : magnet === 'rectangular' ? ' and rectangular magnets'
+      : config.rotor.magnet_mounting === 'inset' ? ' and inset magnets' : '';
+    const radial = config.rotor.magnetization === 'radial' ? ' and radial magnetization' : '';
+    return { ...qualification, reason: `Experimental geometry · ${slot}${also}${radial}` };
+  }
+  if (qualification?.status === 'experimental' && config.topology === 'SPM'
+      && qualification.reason.startsWith('Experimental geometry: ') && config.rotor.magnetization === 'radial') {
+    const what = config.rotor.magnet_mounting === 'inset' ? 'Inset magnets and radial magnetization are' : 'Radial magnetization is';
+    return { ...qualification, reason: `${what} experimental. Results still need validation.` };
+  }
+  if (qualification?.status === 'experimental' && config.topology === 'SPM'
+      && qualification.reason.startsWith('Experimental geometry: ') && config.rotor.magnet_mounting === 'inset') {
+    return { ...qualification, reason: 'Inset magnets are experimental. Results still need validation.' };
   }
   if (qualification?.status === 'experimental' && config.topology === 'SPM'
       && qualification.reason.startsWith('Experimental geometry: ') && config.rotor.magnet_shape) {
@@ -3733,7 +3790,7 @@ function CompletedResultMonitor({ result, onOpenReport, positionLink }: { result
   return (
     <section className="public-completed-results" aria-label="Completed solver results">
       <ResultInputNotes result={result} />
-      {losses?.efficiency_pct == null && losses && <p className="performance-message" role="status">{losses.efficiency_status_reason} {losses.iron_loss_status_reason} {losses.iron_loss_W == null && 'Known loss subtotal excludes unavailable iron loss.'}</p>}
+      {losses?.efficiency_pct == null && losses && <p className="performance-message" role="status">{unavailableEfficiencyMessage(losses)}</p>}
       {result.solve_metadata.loaded_cycle_complete === false && hasTorque
         && !result.warnings?.some((warning) => warning.startsWith('Partial electrical sweep:'))
         && <p className="performance-message" role="status">Average torque and d/q values cover a partial angular window. Use a full electrical cycle for cycle-average comparisons.</p>}
@@ -5443,6 +5500,7 @@ export function CoilEmWorkspace(props: CoilEmWorkspaceProps) {
   const localDesignIssue = props.designInputIssue
     ?? enteredIssues[0] ?? enteredBackendIssue ?? null;
   const designError = localDesignIssue?.message ?? (!entry || !props.errorDetails?.field || entrySectionComplete(entry, 'stator') && entrySectionComplete(entry, 'advanced') && entrySectionComplete(entry, 'rotor') ? props.error : null);
+  const solveAvailable = !props.blankDesign && buildComplete && !props.designInputInvalid && !props.geometryBlocksSolve;
   const designAlertTitle = localDesignIssue ? `${localDesignIssue.label} needs attention`
     : 'Design needs attention';
   // A refused preview (an overlapping rotor, say) leaves its last drawing on screen, which
@@ -5502,7 +5560,7 @@ export function CoilEmWorkspace(props: CoilEmWorkspaceProps) {
       <CoilEmTopBar
         config={props.config}
         activeStep={props.activeStep}
-        solveAvailable={!props.blankDesign && buildComplete && !props.designInputInvalid}
+        solveAvailable={solveAvailable}
         resultReady={reportAvailable}
         solveRunning={props.busy === 'solve'}
         connectionStatus={props.connectionStatus}
@@ -5553,7 +5611,7 @@ export function CoilEmWorkspace(props: CoilEmWorkspaceProps) {
                   onImportSteel={props.onImportSteel}
                   onReset={() => { setSelectedComponent(null); props.onReset(); }}
                   onClearComponent={() => setSelectedComponent(null)}
-                  onNext={() => props.onStepChange('solve')}
+                  onNext={solveAvailable ? () => props.onStepChange('solve') : undefined}
                 />
                 {props.blankDesign && !props.newDesignParts ? (
                   <section className="viewport viewport-cad viewport-cad-grid public-motor-viewport public-blank-design" aria-label="Blank design canvas">

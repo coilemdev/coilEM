@@ -22,8 +22,9 @@ def test_ring_fixture_keeps_all_actual_prius_slots_and_coil_connections() -> Non
     for expected, actual in zip(data["regions"], slots, strict=True):
         assert expected["region_type"] == actual.region_type
         assert len(expected["points"]) == len(actual.points)
-        # Platform libm implementations may differ in the final decimal places.
-        # Keep identities/order exact and use a sub-nanometre coordinate tolerance.
+        # The fixture holds the published coordinates; the preview shows them on the coordinate
+        # grid, which moves one by up to half a billionth of a millimetre (and platform libm
+        # implementations may differ in the final decimal places). Keep identities and order exact.
         for expected_point, actual_point in zip(expected["points"], actual.points, strict=True):
-            assert expected_point == pytest.approx(actual_point, rel=0, abs=1e-10)
+            assert expected_point == pytest.approx(actual_point, rel=0, abs=1e-9)
     assert data["coils"] == [c.model_dump() for c in preview.winding_coils]

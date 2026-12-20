@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useMagnifierCanvas, ViewportMagnifier } from './ViewportMagnifier';
 import { pointBounds } from './viewportTransform';
+import { MAX_PATH_TRIANGLES, PathBatch, paintAsOnePath } from './canvasPathBatch';
 
 import {
   airgapHarmonic,
@@ -161,10 +162,12 @@ export interface FieldLineOverlay {
 }
 
 interface PreparedFieldPlot {
-  basePath: Path2D;
-  heatPaths: Path2D[];
+  /** Every element, in as many paths as a browser draws (see canvasPathBatch). */
+  basePaths: Path2D[];
+  /** The elements of each flux colour, likewise. */
+  heatPaths: Path2D[][];
   heatBucketCounts: number[];
-  heatPathCache: Map<string, { paths: Path2D[]; counts: number[] }>;
+  heatPathCache: Map<string, { paths: Path2D[][]; counts: number[] }>;
   triangleRecords: Array<{
     index: number;
     points: [[number, number], [number, number], [number, number]];
@@ -210,19 +213,23 @@ function addTrianglePath(
   path.lineTo(first[0], -first[1]);
 }
 
+function trianglePathBatch(): PathBatch<Path2D> {
+  return new PathBatch(MAX_PATH_TRIANGLES, () => new Path2D());
+}
+
 function heatPathsForScale(
   records: PreparedFieldPlot['triangleRecords'],
   scale: FluxColorScale,
-): { paths: Path2D[]; counts: number[] } {
-  const paths = Array.from({ length: FLUX_OVER_RANGE_INDEX + 1 }, () => new Path2D());
+): { paths: Path2D[][]; counts: number[] } {
+  const batches = Array.from({ length: FLUX_OVER_RANGE_INDEX + 1 }, () => trianglePathBatch());
   const counts = Array.from({ length: FLUX_OVER_RANGE_INDEX + 1 }, () => 0);
   records.forEach(({ points, value }) => {
     if (!Number.isFinite(value)) return;
     const bucket = fluxColorIndex(value ?? 0, scale);
-    addTrianglePath(paths[bucket], points);
+    addTrianglePath(batches[bucket].next(), points);
     counts[bucket] += 1;
   });
-  return { paths, counts };
+  return { paths: batches.map((batch) => batch.paths), counts };
 }
 
 function rotatePoint([x, y]: [number, number], angleDeg: number): [number, number] {
@@ -307,14 +314,14 @@ function prepareFieldPlot(plot: PublicFieldLinePlot): PreparedFieldPlot | null {
     ? validValues.reduce((minimum, value) => Math.min(minimum, value), Number.POSITIVE_INFINITY)
     : 0;
   const maxB = validValues.reduce((maximum, value) => Math.max(maximum, value), 0);
-  const basePath = new Path2D();
+  const base = trianglePathBatch();
   const triangleRecords: PreparedFieldPlot['triangleRecords'] = [];
   let triangleCount = 0;
   triangles.forEach((triangle, index) => {
     const points = triangle.map((nodeIndex) => nodes[nodeIndex]);
     if (points.length !== 3 || points.some((point) => !point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]))) return;
     const trianglePoints = points as [[number, number], [number, number], [number, number]];
-    addTrianglePath(basePath, trianglePoints);
+    addTrianglePath(base.next(), trianglePoints);
     triangleCount += 1;
     const value = plot.element_b_mag_t[index];
     triangleRecords.push({
@@ -329,7 +336,7 @@ function prepareFieldPlot(plot: PublicFieldLinePlot): PreparedFieldPlot | null {
   );
 
   return {
-    basePath,
+    basePaths: base.paths,
     heatPaths,
     heatBucketCounts,
     heatPathCache: new Map(),
@@ -392,32 +399,21 @@ function drawFieldRegion(
     if (meshViewportScale !== null) drawMeshEdges(context, prepared, meshViewportScale);
     return;
   }
-  const base = new Path2D();
-  const heat = heatScale ? Array.from({ length: FLUX_OVER_RANGE_INDEX + 1 }, () => new Path2D()) : null;
-  const filled = new Uint8Array(FLUX_OVER_RANGE_INDEX + 1);
+  const base = trianglePathBatch();
+  const heat = heatScale ? Array.from({ length: FLUX_OVER_RANGE_INDEX + 1 }, () => trianglePathBatch()) : null;
   triangleGridItemsInRect(grid, rect).forEach((item) => {
     const { points, value } = prepared.triangleRecords[item];
-    addTrianglePath(base, points);
+    addTrianglePath(base.next(), points);
     if (!heat || !heatScale || value === null || !Number.isFinite(value)) return;
-    const bucket = fluxColorIndex(value, heatScale);
-    addTrianglePath(heat[bucket], points);
-    filled[bucket] = 1;
+    addTrianglePath(heat[fluxColorIndex(value, heatScale)].next(), points);
   });
   context.fillStyle = '#202733';
-  context.fill(base);
-  heat?.forEach((path, bucket) => {
-    if (!filled[bucket]) return;
+  base.paths.forEach((path) => context.fill(path));
+  heat?.forEach((batch, bucket) => {
     context.fillStyle = fluxColor(bucket);
-    context.fill(path);
+    batch.paths.forEach((path) => context.fill(path));
   });
-  if (meshViewportScale !== null) {
-    context.save();
-    context.strokeStyle = 'rgba(203,213,225,.42)';
-    context.lineWidth = (0.11 * prepared.strokeScale) / Math.max(meshViewportScale, Number.EPSILON);
-    context.lineJoin = 'round';
-    context.stroke(base);
-    context.restore();
-  }
+  if (meshViewportScale !== null) strokeMeshEdges(context, base.paths, prepared, meshViewportScale);
 }
 
 function cachedFieldPlot(plot: PublicFieldLinePlot): PreparedFieldPlot | null {
@@ -447,7 +443,7 @@ function renderPathLayer(
 
 function drawBase(context: CanvasRenderingContext2D, prepared: PreparedFieldPlot): void {
   context.fillStyle = '#202733';
-  context.fill(prepared.basePath);
+  prepared.basePaths.forEach((path) => context.fill(path));
 }
 
 function drawHeat(
@@ -468,10 +464,10 @@ function drawHeat(
     paths = cached.paths;
     counts = cached.counts;
   }
-  paths.forEach((path, index) => {
+  paths.forEach((bucketPaths, index) => {
     if (counts[index] === 0) return;
     context.fillStyle = fluxColor(index);
-    context.fill(path);
+    bucketPaths.forEach((path) => context.fill(path));
   });
 }
 
@@ -480,12 +476,23 @@ function drawMeshEdges(
   prepared: PreparedFieldPlot,
   viewportScale = 1,
 ): void {
-  context.save();
-  context.strokeStyle = 'rgba(203,213,225,.42)';
-  context.lineWidth = (0.11 * prepared.strokeScale) / Math.max(viewportScale, Number.EPSILON);
-  context.lineJoin = 'round';
-  context.stroke(prepared.basePath);
-  context.restore();
+  strokeMeshEdges(context, prepared.basePaths, prepared, viewportScale);
+}
+
+/** The element edges of the given paths, at one opacity even where two paths hold the same edge. */
+function strokeMeshEdges(
+  context: CanvasRenderingContext2D,
+  paths: readonly Path2D[],
+  prepared: PreparedFieldPlot,
+  viewportScale: number,
+): void {
+  const lineWidth = (0.11 * prepared.strokeScale) / Math.max(viewportScale, Number.EPSILON);
+  paintAsOnePath(context, paths, 0.42, 'source-over', (target, path) => {
+    target.strokeStyle = 'rgb(203,213,225)';
+    target.lineWidth = lineWidth;
+    target.lineJoin = 'round';
+    target.stroke(path);
+  });
 }
 
 interface PreparedFluxLineLayer {

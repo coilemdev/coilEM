@@ -32,13 +32,14 @@ coilem version
 
 `python -m coilem ...` is the same command, for environments whose scripts
 folder is not on `PATH`. Bare `coilem`, its `--port`, `--no-browser` and
-`--version` options, `coilem benchmark` and `coilem-serve` are unchanged.
+`--version` options and `coilem-serve` are unchanged. `coilem benchmark` runs
+[Benchmark 2.0](BENCHMARK_2.md) with Magneto2D. Use `--list` to preview the cells.
 
 ## Commands
 
 | Command | What it does | Solver work |
 |---|---|---|
-| `coilem check DESIGN` | Chooses the run setup, builds the request and runs the app's pre-solve checks; reports the effective settings and warnings (winding feasibility, and a requested rotor iron loss the design cannot get) | None: no mesh, no solve |
+| `coilem check DESIGN` | Chooses the run setup, builds the request and reports the effective settings and warnings about experimental geometry, winding feasibility and unavailable rotor iron loss | No mesh or solve |
 | `coilem solve DESIGN` | Solves the design and writes compact results | Yes |
 | `coilem thermal DESIGN` | Estimates the steady-state temperature of each part (experimental). A design file is solved first; a result file from `coilem solve` is used as it is | Only for a design file |
 | `coilem thermal-curve DESIGN` | Finds the torque the design can hold at each speed within its current, voltage and temperature limits (experimental) | Yes: two torque–speed maps and one direct solve per speed; minutes |
@@ -56,7 +57,7 @@ that the Python client reads.
 | Option | Meaning |
 |---|---|
 | `--setup NAME` | Apply this saved run setup, by name (any case) or id. `--profile` is the same option. |
-| `--analyses LIST` | Comma-separated analyses: `torque`, `back_emf`, `cogging`, `losses`, `rotor_loss`, `thd`, `flux_density`. With `losses`, a plan that does not already solve a full electrical cycle is solved as one, as the app does: 360° at 15° (`quick`), 7.5° (`standard`) or the custom step. `effective` shows the sweep that runs. |
+| `--analyses LIST` | Comma-separated analyses: `torque`, `back_emf`, `cogging`, `losses`, `rotor_loss`, `thd`, `flux_density`. With `losses`, a plan that does not already solve a full electrical cycle is solved as one, as the app does: 360° at 14.4° (`quick`, 25 positions), 7.5° (`standard`) or the custom step. `effective` shows the sweep that runs. |
 | `--quality NAME` | `quick`, `standard`, `fine` or `custom`: the app's Preview, Standard, High accuracy and Custom plans; its Maximum accuracy plan is `--quality fine --mesh very_fine` |
 | `--mesh NAME` | `coarse`, `normal`, `fine` or `very_fine`: the app's Coarse, Medium, Fine and Very fine meshes |
 | `--set NAME=VALUE` | Set any `solve_params` field, for example `--set current_amplitude_A=20`. VALUE is read as JSON when it parses (`20`, `true`, `null`), else as text. Repeat for more fields. |

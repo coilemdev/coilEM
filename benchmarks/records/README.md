@@ -1,6 +1,7 @@
 # Published benchmark records
 
-`coilem benchmark` matches [protocol 1.10.0](../af-v1.10/README.md) against these
+The installed command now runs [Benchmark 2.0](../../docs/BENCHMARK_2.md).
+These are the historical [protocol 1.10.0](../af-v1.10/README.md)
 platform records. They bind the full A-F selection, the frozen reviewed
 reference components, measured physics, gate statuses, numerical values and
 per-case times. Phase E records peak-to-peak cogging and its first harmonic;
@@ -19,7 +20,7 @@ cross-platform match is not a Linux qualification.
 
 ## Matching a record
 
-The command hashes the installed physics sources and compares them with the
+The historical replay tool hashes the installed physics sources and compares them with the
 record. A wheel includes the corresponding native source hashes with its
 solver executable. A changed source yields **NOT_COMPARABLE**; the
 reference gates still run.
@@ -34,22 +35,10 @@ tolerances use the greater of the relative limit and absolute floor:
 | Back-EMF peak | 1.5% | 0.001 V |
 | Cogging peak-to-peak and first harmonic | 0.5% each | 0.0001 N·m each |
 
-The command reports **MATCH** when every selected case agrees, and **DIFFERS**
+The historical replay tool reports **MATCH** when every selected case agrees, and **DIFFERS**
 with the affected cases and values otherwise. The [registered FEMM
 gates](../af-v1.10/README.md) are separate from these replay tolerances.
 
-## Reproduce the selection
-
-```sh
-coilem benchmark --list
-coilem benchmark --quick    # six cases, one complete-grid case per phase
-coilem benchmark            # all 69 registered cases
-coilem benchmark --phase E --phase F
-```
-
-The command records each job and writes full and shareable reports. The
-times listed by the command come from the platform record. The hosted
-collection runs shards in parallel, so its elapsed span differs from the
-sum of case times and from a local run. Platform records are built from
-verified measured artifacts. The historical reports keep their original
-source identities and reference cohorts.
+The frozen records supply timing estimates and the historical qualification
+basis. For the original gates and measured commits, see the [archived
+protocol](../af-v1.10/README.md).

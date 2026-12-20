@@ -20,6 +20,24 @@ def unfinished_motor():
     return config
 
 
+def test_shallow_slots_rejected_before_mesh_build(monkeypatch):
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
+    config = json.loads((Path(__file__).parent / "fixtures" / "spm_4p12s_simple.json").read_text())
+    stator = config["stator"]
+    stator["yoke_thickness_mm"] = (stator["OD_mm"] - stator["ID_mm"]) / 2 - 0.3
+    client = TestClient(app, base_url="http://127.0.0.1")
+    for route in ("/preview", "/solver/mesh-preview"):
+        response = client.post(route, json=config)
+        assert response.status_code == 400, response.text
+        error = response.json()["detail"]
+        assert error["error_code"] == "INVALID_GEOMETRY"
+        assert error["field"] == "stator.yoke_thickness_mm"
+        assert "0.5 mm" in error["suggestion"]
+    validation = client.post("/solve/validate", json=config).json()
+    assert validation["valid"] is False
+    assert "Insufficient slot depth" in validation["errors"][0]["message"]
+
+
 def test_construction_draws_the_requested_poles_without_inventing_a_winding():
     client = TestClient(app, base_url="http://127.0.0.1")
     response = client.post("/preview?construction=true", json=unfinished_motor())

@@ -90,7 +90,7 @@ test('losses request a full cycle while mesh choices, saved setups and legacy fi
   const partialWarning = page.getByRole('status').filter({ hasText: 'Preview samples a partial electrical window' });
   await expect(partialWarning).toHaveCount(0);
   await planHeader.click();
-  await expect(planHeader).toContainText('Preview · 360° at 15° for losses');
+  await expect(planHeader).toContainText('Preview · 360° at 14.4° for losses');
   await openPlan();
   await plan.getByRole('button', { name: /Standard.*Medium mesh/ }).click();
   const stepToggle = plan.getByRole('button', { name: /Full-cycle step/ });

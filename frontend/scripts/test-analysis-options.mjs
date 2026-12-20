@@ -4,7 +4,7 @@ import { importTypeScriptModule } from './import-typescript-module.mjs';
 const { cloneDefaultConfig } = await importTypeScriptModule(new URL('../src/public/model.ts', import.meta.url));
 const { analysisSummary, analysisPositions, setAnalysisOption, hasTorqueResult, hasBackEmfResult, defaultResultPlot, rotorIronLossUnavailableReason, rotorIronLossSelected } = await importTypeScriptModule(new URL('../src/public/analysisOptions.ts', import.meta.url));
 const { asPublicConfig } = await importTypeScriptModule(new URL('../src/public/publicRequest.ts', import.meta.url));
-const { applyPublicSolvePreset, ensureLossesFullCycle, selectedSolvePlan } = await importTypeScriptModule(new URL('../src/public/solvePlan.ts', import.meta.url));
+const { LOSSES_FULL_CYCLE_STEP_DEG, applyPublicSolvePreset, ensureLossesFullCycle, selectedSolvePlan } = await importTypeScriptModule(new URL('../src/public/solvePlan.ts', import.meta.url));
 const { parseDesignFile } = await importTypeScriptModule(new URL('../src/public/designFile.ts', import.meta.url));
 
 let config = cloneDefaultConfig();
@@ -74,11 +74,20 @@ assert.equal(analysisSummary(config), 'Cogging · Losses & efficiency');
 }
 // Losses keep the chosen plan; only the request is widened to a full cycle at the plan's step.
 const lossPlan = c => [c.solve_params.solve_quality, c.solve_params.rotor_sweep_range_deg, c.solve_params.rotor_step_deg, c.solve_params.mesh_density];
-for (const [preset, request] of [['quick', ['custom', 360, 15, 'coarse']], ['standard', ['custom', 360, 7.5, 'normal']], ['fine', ['fine', 360, 7.5, 'fine']]]) {
+for (const [preset, request] of [['quick', ['custom', 360, 14.4, 'coarse']], ['standard', ['custom', 360, 7.5, 'normal']], ['fine', ['fine', 360, 7.5, 'fine']]]) {
   const planned = applyPublicSolvePreset(config, preset, { rotor_sweep_range_deg: preset === 'fine' ? 360 : 60, rotor_step_deg: 7.5 });
   assert.equal(planned.solve_params.solve_quality, preset, 'losses do not rewrite the chosen plan');
   assert.deepEqual(lossPlan(asPublicConfig(planned)), request, `${preset} requests solve a full cycle at the plan's own step`);
   assert.equal(planned.solve_params.solve_quality, preset, 'request preparation must not mutate stored settings');
+}
+{
+  // Torque repeats every 60° electrical. Preview's loss sweep must not land on the same few phases
+  // of that ripple in every period, which a position count sharing a factor with 6 does (24 at 15°).
+  const positions = 360 / LOSSES_FULL_CYCLE_STEP_DEG.quick;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  assert.ok(Math.abs(positions - Math.round(positions)) < 1e-9, 'the step divides the cycle into whole positions');
+  assert.equal(Math.round(positions), 25);
+  assert.equal(gcd(Math.round(positions), 6), 1, 'the positions fall on as many different phases of the torque ripple');
 }
 const withBackEmf = setAnalysisOption(config, 'back_emf', true);
 assert.equal(asPublicConfig(withBackEmf).solve_params.solve_quality, 'standard', 'Standard with Back EMF already solves a full cycle');

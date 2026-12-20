@@ -279,6 +279,10 @@ class ElmerSolver(Solver):
             raise ElmerUnsupportedError("Elmer does not support experimental slot shapes.")
         if config.rotor.magnet_shape != "arc":
             raise ElmerUnsupportedError("Elmer does not support flat-backed surface magnets.")
+        if config.rotor.magnet_mounting == "inset":
+            raise ElmerUnsupportedError("Elmer does not support inset magnets.")
+        if config.rotor.magnetization == "radial":
+            raise ElmerUnsupportedError("Elmer does not support radial magnetization.")
         self.capabilities.require_available()
         if solve_mesh_key:
             raise ElmerUnsupportedError(

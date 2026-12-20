@@ -107,6 +107,10 @@ export interface MotorConfig {
     magnet_thickness_mm: number;
     magnet_width_mm: number;
     magnet_shape?: 'arc' | 'bread_loaf' | 'rectangular';
+    /** Left out for surface magnets. inset: rotor steel, not air, between neighbouring arc magnets. */
+    magnet_mounting?: 'surface' | 'inset';
+    /** Left out for parallel (one direction per magnet). radial: along the rotor radius everywhere in an arc magnet. */
+    magnetization?: 'parallel' | 'radial';
     magnet_edge_thickness_mm?: number;
     magnet_seat?: 'flat' | 'round';
     pole_count: number;

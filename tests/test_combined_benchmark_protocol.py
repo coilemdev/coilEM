@@ -5,7 +5,7 @@ from collections import Counter
 import pytest
 
 from backend import resources
-from backend.benchmark_suite import COMMAND_PHASES, PROTOCOL_VERSION, command, composition, references
+from backend.benchmark_suite import COMMAND_PHASES, PROTOCOL_VERSION, composition, design, record, references
 from backend.benchmark_suite.cli import inputs
 from backend.benchmark_suite.contract import DEFAULT_BUNDLE, ROOT, SPEC, canonical, read, sha
 from backend.benchmark_suite.ef_review import audit
@@ -95,7 +95,7 @@ def packaged(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_wheel_contains_all_review_dependencies_without_git_or_reference_tools(packaged):
+def test_frozen_archive_contains_all_review_dependencies_without_git_or_reference_tools(packaged):
     spec = references.load_suite(packaged / resources.BENCHMARK_SUITE_FILE)
     manifest, fields, _ = references.load_bundle(packaged / resources.BENCHMARK_REFERENCE_BUNDLE_DIR, spec)
     assert len(fields) == 68
@@ -114,21 +114,10 @@ def test_changed_packaged_review_or_fields_fail_closed(packaged, name):
         references.load_bundle(packaged / resources.BENCHMARK_REFERENCE_BUNDLE_DIR, spec)
 
 
-def test_quick_selection_includes_one_complete_request_per_phase_and_cli_lists_them(capsys):
-    cases = command.select_cases(references.load_suite(SPEC), list(COMMAND_PHASES), True)
-    assert [c["phase"] for c in cases] == list("ABCDEF")
-    assert {c["id"] for c in cases} == set(command.QUICK_CASES)
-    assert command.main(["--quick", "--list"]) == 0
-    listed = capsys.readouterr().out
-    assert "6 cases" in listed and "__cogging" in listed and "spm_outer_" in listed
-
-
-def test_an_older_record_does_not_claim_coverage_of_new_phases(monkeypatch, capsys):
-    monkeypatch.setattr(command, "load_records", lambda: {"windows-x86_64": {
-        "platform": "windows-x86_64", "cases": {}, "case_runtime_s": {}}})
-    monkeypatch.setattr(command, "select_record", lambda records: (records["windows-x86_64"], False))
-    assert command.main(["--phase", "F", "--list"]) == 0
-    assert "10 cases" in capsys.readouterr().out
+def test_historical_quick_tier_covers_all_phases():
+    spec = references.load_suite(SPEC)
+    quick = design.plan(spec, record.load_records())["tiers"]["quick"]
+    assert {c["phase"] for c in spec["cases"] if c["id"] in quick} == set("ABCDEF")
 
 
 @pytest.mark.parametrize("mutation", ["cogging_closure", "voltage_derivative", "loaded_sign"])

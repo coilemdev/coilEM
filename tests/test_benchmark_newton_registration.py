@@ -67,7 +67,7 @@ def test_the_bridge_reuses_the_reviewed_1_6_bundle_unchanged():
     assert before == {path: sha(path) for path in DEFAULT_BUNDLE.glob("*.json")}
 
 
-def test_the_wheel_carries_the_measured_suite_and_its_requests():
+def test_the_archive_carries_the_measured_suite_and_its_requests():
     packaged = set(resources.benchmark_data_files(ROOT))
     change = read(SUITE)["reference_compatibility"]["solve_option_change"]
     assert change["measured_suite"] in packaged

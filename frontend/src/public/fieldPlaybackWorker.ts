@@ -11,6 +11,7 @@ import {
   tintFieldArrowImage,
 } from './fieldArrows';
 import { fieldStrokeScale } from './fieldStrokeWidth';
+import { MAX_PATH_TRIANGLES, PathBatch, paintAsOnePath } from './canvasPathBatch';
 import { pointBounds } from './viewportTransform';
 import { FLUX_OVER_RANGE_INDEX, fixedFluxScaleFor, fluxColor, fluxColorIndex } from './fluxColorScale';
 
@@ -69,11 +70,16 @@ function validTriangle(plot: FieldPlotPayload, triangle: number[]): number[][] |
 
 // An explicit closing edge, not closePath(): Chromium's closePath() cost grows
 // with the path built so far, which makes whole-mesh paths quadratic.
-function addTriangle(context: OffscreenCanvasRenderingContext2D, points: number[][]): void {
-  context.moveTo(points[0][0], -points[0][1]);
-  context.lineTo(points[1][0], -points[1][1]);
-  context.lineTo(points[2][0], -points[2][1]);
-  context.lineTo(points[0][0], -points[0][1]);
+function addTriangle(path: Path2D, points: number[][]): void {
+  path.moveTo(points[0][0], -points[0][1]);
+  path.lineTo(points[1][0], -points[1][1]);
+  path.lineTo(points[2][0], -points[2][1]);
+  path.lineTo(points[0][0], -points[0][1]);
+}
+
+/** Paths for any number of triangles, none longer than a browser draws (see canvasPathBatch). */
+function trianglePathBatch(): PathBatch<Path2D> {
+  return new PathBatch(MAX_PATH_TRIANGLES, () => new Path2D());
 }
 
 function configuredCanvas(
@@ -124,38 +130,38 @@ function rasterize(plot: FieldPlotPayload, source: RasterSource) {
     buckets[fluxColorIndex(value, scale)].push(index);
   });
 
-  const baseLayer = configuredCanvas(viewBox);
-  baseLayer.context.beginPath();
+  const everyTriangle = trianglePathBatch();
   plot.triangles.forEach((triangle) => {
     const points = validTriangle(plot, triangle);
-    if (points) addTriangle(baseLayer.context, points);
+    if (points) addTriangle(everyTriangle.next(), points);
   });
+
+  const baseLayer = configuredCanvas(viewBox);
   baseLayer.context.fillStyle = '#202733';
-  baseLayer.context.fill();
-  baseLayer.context.strokeStyle = 'rgba(255,255,255,.03)';
-  baseLayer.context.lineWidth = 0.08 * strokeScale;
-  baseLayer.context.stroke();
+  everyTriangle.paths.forEach((path) => baseLayer.context.fill(path));
+  paintAsOnePath(baseLayer.context, everyTriangle.paths, 0.03, 'source-over', (target, path) => {
+    target.strokeStyle = 'rgb(255,255,255)';
+    target.lineWidth = 0.08 * strokeScale;
+    target.stroke(path);
+  });
 
   const meshLayer = configuredCanvas(viewBox);
-  meshLayer.context.beginPath();
-  plot.triangles.forEach((triangle) => {
-    const points = validTriangle(plot, triangle);
-    if (points) addTriangle(meshLayer.context, points);
+  paintAsOnePath(meshLayer.context, everyTriangle.paths, 0.42, 'source-over', (target, path) => {
+    target.strokeStyle = 'rgb(203,213,225)';
+    target.lineWidth = 0.11 * strokeScale;
+    target.lineJoin = 'round';
+    target.stroke(path);
   });
-  meshLayer.context.strokeStyle = 'rgba(203,213,225,.42)';
-  meshLayer.context.lineWidth = 0.11 * strokeScale;
-  meshLayer.context.lineJoin = 'round';
-  meshLayer.context.stroke();
 
   const heatLayer = configuredCanvas(viewBox);
   buckets.forEach((triangleIndices, bucket) => {
-    heatLayer.context.beginPath();
+    const batch = trianglePathBatch();
     triangleIndices.forEach((triangleIndex) => {
       const points = validTriangle(plot, plot.triangles[triangleIndex]);
-      if (points) addTriangle(heatLayer.context, points);
+      if (points) addTriangle(batch.next(), points);
     });
     heatLayer.context.fillStyle = fluxColor(bucket);
-    heatLayer.context.fill();
+    batch.paths.forEach((path) => heatLayer.context.fill(path));
   });
 
   const playbackContourLevels = plot.contour_levels.filter(

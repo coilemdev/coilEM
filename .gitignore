@@ -17,3 +17,7 @@ tmp/
 *.ans
 *.fem
 .DS_Store
+
+# Local release measurements stay outside public commits.
+/benchmarks/fixture-results/
+/benchmarks/private-runs/

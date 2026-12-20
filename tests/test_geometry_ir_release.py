@@ -14,7 +14,7 @@ from backend.geometry_ir_builders import (
     compose_radial_motor_ir,
     rotate_geometry_ir,
 )
-from backend.geometry_ir_motor import GeometryIR, build_geometry_ir
+from backend.geometry_ir_motor import GeometryIR, build_geometry_ir, enrich_geometry_ir_physics
 from backend.geometry_ir_physics import GeometryIRPhysicsError
 from backend.gmsh_solver import _current_density_by_ir_region
 from backend.models import MotorConfig
@@ -249,12 +249,20 @@ def test_physical_metadata_and_json_roundtrip_across_families():
         ("lrk_12s14p", MotorConfig.model_validate(lrk_ref.fixture())),
     ]
     for name, cfg in configs:
-        ir = build_geometry_ir(cfg, rotor_angle_deg=0.0)
+        # Attaching the typed physical data changes nothing in the drawing it is given.
         original = build_analytic_geometry(cfg, rotor_angle_deg=0.0)
-        assert len(original.regions) == len(ir.regions)
-        for before, after in zip(original.regions, ir.regions, strict=True):
+        typed = enrich_geometry_ir_physics(original, config=cfg)
+        assert len(original.regions) == len(typed.regions)
+        for before, after in zip(original.regions, typed.regions, strict=True):
             for attr, value in vars(before).items():
                 assert getattr(after, attr) == value, (name, before.region_id, attr)
+        # The drawing a solve uses (the shared builders where they can draw the design)
+        # has the same regions in the same order, under the same names.
+        ir = build_geometry_ir(cfg, rotor_angle_deg=0.0)
+        named = ("region_id", "kind", "material_key", "motion_group")
+        assert [tuple(getattr(r, attr) for attr in named) for r in ir.regions] == [
+            tuple(getattr(r, attr) for attr in named) for r in original.regions
+        ], name
         report = ir.validation_report()
         assert report.issues == (), f"{name} failed validation: {report.issues}"
 

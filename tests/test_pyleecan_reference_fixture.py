@@ -106,11 +106,14 @@ def test_rotor_motion_is_a_rigid_rotation_and_keeps_the_stator_fixed():
 
 
 def test_preview_preserves_separate_bore_and_pocket_contours_without_changing_ir():
+    from backend.geometry_ir_motor import build_geometry_ir as drawing_the_solve_uses
     from backend.geometry_ir_tessellation import tessellate_ir_loop
     from backend.preview import generate_preview
 
     cfg = config()
-    ir = build_geometry_ir(cfg)
+    published = build_geometry_ir(cfg)
+    # The preview shows the drawing the solve meshes: the published curves on the coordinate grid.
+    ir = drawing_the_solve_uses(cfg)
     preview = generate_preview(cfg)
     assert not preview.validation_errors
     rotor = next(region for region in preview.regions if region.region_type == "rotor_core")
@@ -126,7 +129,12 @@ def test_preview_preserves_separate_bore_and_pocket_contours_without_changing_ir
         assert area(rendered.loops[0]) - sum(area(loop) for loop in rendered.loops[1:]) == pytest.approx(
             native.area_mm2, rel=0.001
         )
-    assert build_geometry_ir(cfg) == ir
+    # The grid moves a published coordinate by less than a billionth of a millimetre.
+    for native, rendered in zip(published.regions, preview.regions, strict=False):
+        for loop, drawn in zip(native.loops, rendered.loops, strict=True):
+            assert np.asarray(drawn) == pytest.approx(np.asarray(tessellate_ir_loop(loop), dtype=float), rel=0, abs=1e-9)
+    assert drawing_the_solve_uses(cfg) == ir
+    assert build_geometry_ir(cfg) == published
 
 
 @pytest.mark.parametrize("rotor_deg", [0, 7.5, 90])

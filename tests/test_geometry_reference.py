@@ -5,6 +5,10 @@ versions. These tests hold each version to the outlines and mesh sizes pinned in
 tests/fixtures/geometry_reference.json, so two results that share a version were
 drawn and meshed alike. After a deliberate change, bump the version and run
 ``python tools/refresh_geometry_reference.py``.
+
+The reference is the default drawing: the shared builders on the coordinate
+grid. Its ``fallback`` block holds COILEM_SHARED_GEOMETRY=0 to the outlines and
+mesh sizes of 0.6.0, the product's own drawing off the grid.
 """
 
 from __future__ import annotations
@@ -78,12 +82,7 @@ def test_builder_drawings_change_only_with_drawing_versions(geometry):
             assert found["sha256"] == stored["sha256"], message
 
 
-def test_mesh_sizes_change_only_with_the_mesh_policy_version():
-    import os
-
-    os.environ["COILEM_EXPERIMENTAL_SHAPES"] = "1"
-    found = ref.mesh_reference()
-    stored = STORED["mesh"]
+def _same_mesh_sizes(found, stored):
     assert found["policy"] == stored["policy"], "mesh policy version changed: run tools/refresh_geometry_reference.py"
     exact = found["platform"] == stored["platform"] and found["gmsh"] == stored["gmsh"]
     for case, (nodes, elements) in found["counts"].items():
@@ -96,22 +95,57 @@ def test_mesh_sizes_change_only_with_the_mesh_policy_version():
             assert abs(elements - want_elements) <= OTHER_PLATFORM_MESH_TOLERANCE * want_elements, message
 
 
-def test_results_record_shape_drawing_and_mesh_versions():
+def test_mesh_sizes_change_only_with_the_mesh_policy_version():
+    import os
+
+    os.environ["COILEM_EXPERIMENTAL_SHAPES"] = "1"
+    _same_mesh_sizes(ref.mesh_reference(), STORED["mesh"])
+
+
+def test_the_fallback_keeps_the_outlines_and_mesh_sizes_of_0_6_0():
+    """COILEM_SHARED_GEOMETRY=0 is the product's own drawing off the grid: the pins are the ones 0.6.0 shipped with."""
+    from backend.mesh_policy import GMSH_OFF_GRID_MESH_POLICY_VERSION
+
+    found, stored = ref.fallback_reference(), STORED["fallback"]
+    assert set(found["product"]) == set(stored["product"]) == set(ref.MESH_CASES)
+    for name, drawn in found["product"].items():
+        pinned = stored["product"][name]
+        message = f"{name} draws a different outline with COILEM_SHARED_GEOMETRY=0: the fallback must not change"
+        assert (drawn["shapes"], drawn["drawing"]) == (pinned["shapes"], "analytic"), message
+        assert drawn["measure"] == pytest.approx(pinned["measure"], rel=MEASURE_TOLERANCE, abs=MEASURE_TOLERANCE), message
+        if ref.platform_key() == STORED["platform"]:
+            assert drawn["sha256"] == pinned["sha256"], message
+    assert stored["mesh"]["policy"] == GMSH_OFF_GRID_MESH_POLICY_VERSION
+    _same_mesh_sizes(found["mesh"], stored["mesh"])
+
+
+def test_results_record_shape_drawing_and_mesh_versions(monkeypatch):
     from pydantic import TypeAdapter
 
     from backend.geometry_shapes import SHAPES, shape_metadata
-    from backend.mesh_policy import GMSH_MESH_POLICY_VERSION, triangle_mesh_method
+    from backend.mesh_policy import GMSH_MESH_POLICY_VERSION, GMSH_OFF_GRID_MESH_POLICY_VERSION, triangle_mesh_method
     from backend.models.result import SolveMetadata
 
     configs = ref.product_configs()
     found = shape_metadata(configs["inner_spm_arc"])
     assert found == {
-        "slot": {"id": "parallel_tooth", "status": "qualified", "version": SHAPES["parallel_tooth"].version, "drawing": "analytic"},
-        "magnet": {"id": "arc", "status": "qualified", "version": SHAPES["arc"].version, "drawing": "analytic"},
+        "slot": {"id": "parallel_tooth", "status": "qualified", "version": SHAPES["parallel_tooth"].version, "drawing": "builders"},
+        "magnet": {"id": "arc", "status": "qualified", "version": SHAPES["arc"].version, "drawing": "builders"},
         "mesh": {"id": "gmsh", "status": "qualified", "version": GMSH_MESH_POLICY_VERSION},
     }
     field = SolveMetadata.model_fields["geometry_shapes"].annotation
     assert TypeAdapter(field).validate_python(found) == found
+    # The fallback names the drawing and the mesh rules 0.6.0 results carry.
+    assert GMSH_OFF_GRID_MESH_POLICY_VERSION != GMSH_MESH_POLICY_VERSION
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
+    fallback = shape_metadata(configs["inner_spm_arc"])
+    assert {part: fallback[part].get("drawing") for part in fallback} == {"slot": "analytic", "magnet": "analytic", "mesh": None}
+    assert fallback["mesh"]["version"] == GMSH_OFF_GRID_MESH_POLICY_VERSION
+    # The grid alone, the like-for-like baseline for the builders, meshes as the default does.
+    monkeypatch.delenv("COILEM_SHARED_GEOMETRY")
+    monkeypatch.setenv("COILEM_GEOMETRY_GRID", "1")
+    assert shape_metadata(configs["inner_spm_arc"])["mesh"]["version"] == GMSH_MESH_POLICY_VERSION
+    monkeypatch.delenv("COILEM_GEOMETRY_GRID")
     triangle = configs["inner_spm_bread_loaf"].model_copy(deep=True)
     triangle.solve_params.mesher = "triangle"
     triangle.solve_params.mesh_density = "fine"
@@ -125,8 +159,7 @@ def test_recorded_drawing_is_the_one_build_geometry_ir_used(monkeypatch, shared)
     from backend.geometry_ir_from_config import draws_with_shared_builders
     from backend.geometry_ir_motor import build_geometry_ir
 
-    if shared:
-        monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1" if shared else "0")
     used = []
     original = geometry_ir_from_config.build_product_geometry_ir
 

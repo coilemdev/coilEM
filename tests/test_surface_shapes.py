@@ -18,7 +18,7 @@ from backend.geometry_ir_builders import (
     compose_radial_motor_ir,
 )
 from backend.geometry_ir_motor import build_geometry_ir
-from backend.geometry_shapes import profile_for
+from backend.geometry_shapes import SHAPES, profile_for
 from backend.models import MotorConfig
 from backend.preview import generate_preview
 from backend.public_policy import parse_public_motor_config
@@ -315,9 +315,28 @@ def test_shape_solve_routes_agree_and_do_not_share_mesh(monkeypatch, tmp_path):
         means.append(client["summary"]["avg_torque_Nm"])
         for result in (client, json.loads(output.read_text())["result"], response.json()):
             assert result["summary"]["avg_torque_Nm"] == pytest.approx(means[-1])
-            assert result["solve_metadata"]["geometry_shapes"]["magnet"] == {"id": shape, "status": "experimental"}
+            assert result["solve_metadata"]["geometry_shapes"]["magnet"] == {
+                "id": shape, "status": "experimental", "version": SHAPES[shape].version, "drawing": "builders"}
             assert f"Experimental geometry: {shape}" in result["warnings"]
     assert means[0] != pytest.approx(means[1])
+
+
+def test_the_shape_benchmark_runs_on_the_default_geometry_and_not_on_the_fallback(monkeypatch):
+    """The tool used to ask for COILEM_SHARED_GEOMETRY=1; the shared geometry is on unless it is turned off."""
+    from tools.shape_benchmark import settings_problem
+
+    monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
+    for value in (None, "1"):
+        if value is None:
+            monkeypatch.delenv("COILEM_SHARED_GEOMETRY", raising=False)
+        else:
+            monkeypatch.setenv("COILEM_SHARED_GEOMETRY", value)
+        assert settings_problem() is None
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
+    assert "COILEM_SHARED_GEOMETRY" in settings_problem()
+    monkeypatch.delenv("COILEM_SHARED_GEOMETRY")
+    monkeypatch.delenv("COILEM_EXPERIMENTAL_SHAPES")
+    assert "COILEM_EXPERIMENTAL_SHAPES" in settings_problem()
 
 
 def test_reference_lanes_say_that_the_reference_tools_are_kept_apart():

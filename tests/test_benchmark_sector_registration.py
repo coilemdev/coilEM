@@ -65,7 +65,7 @@ def test_the_bridge_grades_against_the_combined_references_unchanged(monkeypatch
     assert records == registered and digest == registered_digest and len(records) == 68
 
 
-def test_the_wheel_carries_the_sector_suite_and_its_requests():
+def test_the_archive_carries_the_sector_suite_and_its_requests():
     packaged = set(resources.benchmark_data_files(ROOT))
     spec = read(SECTOR_SPEC)
     assert resources.BENCHMARK_SECTOR_SUITE_FILE in packaged

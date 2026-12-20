@@ -191,7 +191,7 @@ def test_a_misspelt_input_is_refused_instead_of_ignored(make, field, meant) -> N
 @pytest.mark.parametrize(
     ("quality", "extra", "analyses", "expected"),
     [
-        ("quick", {}, ["torque", "back_emf", "losses"], ("custom", 360.0, 15.0)),
+        ("quick", {}, ["torque", "back_emf", "losses"], ("custom", 360.0, 14.4)),
         ("standard", {}, ["torque", "losses"], ("custom", 360.0, 7.5)),
         ("standard", {}, ["torque", "back_emf", "losses"], ("standard", None, None)),  # already a full cycle
         ("standard", {"excitation_mode": "ideal_six_step_120", "current_amplitude_convention": "plateau"},
@@ -212,6 +212,38 @@ def test_losses_get_the_apps_full_cycle_sweep(quality, extra, analyses, expected
         assert body["solve_options"]["thd_analysis"] is False
     prepared = coilem.prepare(coilem.Motor.load(SPM_FIXTURE), analyses=analyses, quality=quality, solve_params=extra)
     assert prepared.effective_settings()["solve_params"]["solve_quality"] == expected[0]
+
+
+def test_the_quick_losses_sweep_reads_no_torque_ripple_harmonic_as_average_torque() -> None:
+    """Torque under balanced three-phase current repeats every 60° electrical, so its ripple has
+    the orders 6, 12, 18, ... of the electrical cycle. A sweep of N equal steps over the cycle
+    adds every order that is a multiple of N to its average: 24 positions (15°) add order 24,
+    which is half a slot pitch on a motor with 12 slots per pole pair. A count that shares no
+    factor with 6 adds nothing below order 6 N."""
+    import re
+
+    from backend.models import MotorConfig
+    from backend.sweep_planning import is_uniform_full_cycle_grid, loaded_angle_grid
+
+    body = coilem.build_request(coilem.Motor.load(SPM_FIXTURE), analyses=["torque", "back_emf", "losses"], quality="quick")
+    angles = loaded_angle_grid(MotorConfig.model_validate(body))
+    assert len(angles) == 25 and is_uniform_full_cycle_grid(angles)
+    assert math.gcd(len(angles), 6) == 1
+
+    def read_as_average(order: int, grid: list[float]) -> float:
+        return abs(sum(complex(math.cos(math.radians(order * a)), math.sin(math.radians(order * a))) for a in grid)) / len(grid)
+
+    ripple_orders = range(6, 150, 6)
+    assert max(read_as_average(order, angles) for order in ripple_orders) < 1e-9
+    assert read_as_average(150, angles) == pytest.approx(1.0)  # the first order this grid cannot tell from the average
+    old_grid = [15.0 * index for index in range(24)]
+    assert read_as_average(24, old_grid) == pytest.approx(1.0)  # what the 15° sweep did with order 24
+
+    # The app sends the same sweep: one table in the client, one in the app.
+    source = (ROOT / "frontend/src/public/solvePlan.ts").read_text(encoding="utf-8")
+    table = re.search(r"LOSSES_FULL_CYCLE_STEP_DEG[^=]*= \{ quick: ([\d.]+), standard: ([\d.]+), fine: ([\d.]+) \};", source)
+    assert table is not None
+    assert dict(zip(("quick", "standard", "fine"), map(float, table.groups()))) == _solve.LOSSES_FULL_CYCLE_STEP_DEG
 
 
 def test_the_losses_sweep_leaves_the_setup_comparison_alone() -> None:
@@ -240,6 +272,30 @@ def test_check_warns_when_requested_rotor_loss_is_unavailable(solve_params, reas
     assert len(rotor) == 1 and reason in rotor[0] and "efficiency is withheld" in rotor[0]
     assert not [w for w in coilem.check(motor, analyses=["torque", "back_emf", "losses"], solve_params=solve_params)
                 if w.startswith("Rotor iron loss")], "no warning when rotor loss is not requested"
+
+
+def test_shallow_slots_fail_before_meshing(monkeypatch) -> None:
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
+    motor = _spm_motor().replace(stator={"yoke_thickness_mm": 19.7})
+    with pytest.raises(coilem.InputError, match="Insufficient slot depth") as caught:
+        coilem.check(motor, analyses="torque", quality="quick", mesh="coarse")
+    assert caught.value.field == "stator.yoke_thickness_mm"
+    assert "0.5 mm" in caught.value.suggestion
+    coilem.check(motor.replace(stator={"yoke_thickness_mm": 19.5}))
+
+
+@pytest.mark.parametrize(("rotor", "shape"), [
+    ({}, None),
+    ({"magnet_mounting": "inset"}, "inset_arc"),
+    ({"magnetization": "radial"}, "arc with radial magnetization"),
+    ({"magnet_mounting": "inset", "magnetization": "radial"}, "inset_arc with radial magnetization"),
+])
+def test_experimental_warning_in_preflight(monkeypatch, rotor, shape) -> None:
+    monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
+    motor = _spm_motor().replace(rotor=rotor)
+    expected = [f"Experimental geometry: {shape}"] if shape else []
+    for warnings in (coilem.check(motor), coilem.prepare(motor).warnings):
+        assert [w for w in warnings if w.startswith("Experimental geometry:")] == expected
 
 
 def test_check_does_not_warn_for_supported_rotor_loss() -> None:

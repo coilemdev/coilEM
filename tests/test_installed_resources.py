@@ -36,7 +36,7 @@ def test_packaged_files_cover_every_runtime_schema_and_the_frozen_curve() -> Non
 
 
 def test_no_packaged_file_is_private_benchmark_evidence() -> None:
-    packaged = (*resources.PACKAGED_DATA_FILES, *resources.PACKAGE_DATA_FILES, *resources.benchmark_data_files(REPO_ROOT))
+    packaged = (*resources.PACKAGED_DATA_FILES, *resources.PACKAGE_DATA_FILES, *resources.grid_data_files(REPO_ROOT))
     assert private_evidence.private_paths(packaged) == []
     # The runtime registrations the thermal preview needs are public definitions.
     thermal = [relative for relative in resources.PACKAGED_DATA_FILES if relative.startswith("benchmarks/")]
@@ -169,6 +169,19 @@ def test_installed_package_resolves_every_runtime_file(installed: Path) -> None:
     assert adapter.ensure_magneto2d_binary() == executable
     if os.name != "nt":
         assert os.access(executable, os.X_OK)
+
+
+def test_installed_grid_reproduces_every_pinned_request_without_reference_bundles(installed, monkeypatch):
+    from backend.benchmark_suite import grid, references
+    from backend.benchmark_suite.contract import SPEC
+
+    data = installed / resources.PACKAGED_DATA_DIR
+    assert not (data / "benchmarks/reference-baselines").exists()
+    assert not (data / resources.BENCHMARK_SECTOR_SUITE_FILE).exists()
+    source = grid.cells(references.load_suite(SPEC))
+    monkeypatch.setattr(references, "DATA_ROOT", data)
+    packaged = grid.cells(references.load_suite(data / resources.BENCHMARK_SUITE_FILE), data)
+    assert len(packaged) == 124 and packaged == source
 
 
 def test_build_identity_is_stamped_and_env_still_overrides(installed: Path, monkeypatch) -> None:

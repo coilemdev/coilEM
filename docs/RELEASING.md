@@ -184,7 +184,8 @@ comparison with FEMM, published or measured data, a verdict count or a dated
 measurement note in a comment, docstring, document or test. Say in the public
 file what is checked and how, in qualitative terms, and keep the numbers in the
 private repository: in the benchmark's records, its `MEASURED_CLAIMS.md`, or a
-test under `tests/private_records`. Each claim that once leaked is declared as a
+test under `tests/private_records`. This includes Magneto2D-only values and curves.
+Each claim that once leaked is declared as a
 fingerprint in `tools/release/disclosure_fingerprints.json`; the plaintext list
 is `tests/private_records/known_disclosures.txt`, and
 `tools/release/disclosures.py` describes the format. The export,
@@ -217,7 +218,12 @@ Each release:
    `frontend/package.json` (and its lock file) and `COILEM_APP_VERSION` in
    `frontend/src/public/designFile.ts`; `tests/test_public_candidate.py`
    checks that they agree. Update `CITATION.cff` and describe the release in
-   `RELEASE_NOTES.md`.
+   `RELEASE_NOTES.md`. Run [Benchmark 2.0](BENCHMARK_2.md) on each target platform
+   from a clean checkout of the pinned candidate. Use
+   `coilem benchmark --suite 2.0 --out <external-directory>`. Keep the
+   results, comparisons and review records in the private experiments
+   repository or its private workflow artifacts. Verify the public source
+   and wheels contain only benchmark inputs and the frozen historical records.
 2. Merge, identify the full commit SHA on `main`, and rehearse its wheels on
    TestPyPI. Run the registered release qualification against that exact commit
    in the private experiments repository. A squash, merge, version change or

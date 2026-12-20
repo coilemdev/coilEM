@@ -792,7 +792,8 @@ _STATOR_SETTINGS = (
     "tooth_shoe_overhang_mm",
 )
 _TOOTH_SHOE_SETTINGS = frozenset({"tooth_shoe_height_mm", "tooth_shoe_overhang_mm"})
-_ROTOR_SETTINGS = ("pole_count", "OD_mm", "ID_mm", "magnet_shape", "magnet_seat", "magnet_thickness_mm",
+_ROTOR_SETTINGS = ("pole_count", "OD_mm", "ID_mm", "magnet_shape", "magnet_seat", "magnet_mounting", "magnetization",
+                   "magnet_thickness_mm",
                    "magnet_edge_thickness_mm", "magnet_width_mm", "magnet_embrace")
 # Pocket settings each IPM rotor type builds its geometry from (backend/geometry_drawer.py).
 _IPM_ROTOR_SETTINGS = {
@@ -904,6 +905,8 @@ def _setting_entry(name: str, value: Any) -> tuple[str, str]:
             "torque_method": {"weighted_stress": "Weighted stress"},
             "rotor_rotation_model": {"remesh_per_step": "Remesh each position", "fixed_mesh": "Fixed mesh"},
             "ipm_topology": {"flat_buried": "Flat buried", "v_shape": "V-shape"},
+            "magnet_mounting": {"inset": "Inset (rotor steel between magnets)"},
+            "magnetization": {"radial": "Radial (along the rotor radius)"},
         }
         value = display_names.get(name, {}).get(str(value), value)
     return label, f"{_pdf_text(value)} {unit}".strip()
@@ -967,6 +970,16 @@ def _design_setting_groups(config: Mapping[str, Any]) -> list[tuple[str, list[tu
         rotor["magnet_seat"] = rotor.get("magnet_seat") or ("round" if config.get("rotor_layout") == "outer" else "flat")
         rotor["magnet_shape_status"] = SHAPES[rotor["magnet_shape"]].status
         rotor_order.insert(rotor_order.index("magnet_shape")+1, "magnet_shape_status")
+    if rotor.get("magnet_mounting") == "inset":
+        from backend.geometry_shapes import SHAPES
+
+        rotor = dict(rotor)
+        rotor["magnet_mounting_status"] = SHAPES["inset_arc"].status
+        rotor_order.insert(rotor_order.index("magnet_mounting")+1, "magnet_mounting_status")
+    if rotor.get("magnetization") == "radial":
+        rotor = dict(rotor)
+        rotor["magnetization_status"] = "experimental"
+        rotor_order.insert(rotor_order.index("magnetization")+1, "magnetization_status")
     rotor_type = rotor.get("ipm_topology")
     if config.get("topology") == "IPM":
         rotor_order.append("ipm_topology")

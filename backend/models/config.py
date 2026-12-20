@@ -13,6 +13,8 @@ PhaseConnection = Literal["wye", "delta"]
 
 MIN_IPM_MAGNET_WIDTH_MM = 0.1
 MIN_SPM_MAGNET_WIDTH_MM = 5.0
+# The thinnest web of rotor steel between two inset magnets, measured at the magnet seat.
+MIN_INSET_WEB_MM = 0.5
 # The pinned SlotW11 reference has a 1.93 mm mouth. Editable designs keep
 # the existing 2 mm limit in MotorConfig below.
 MIN_STATOR_SLOT_OPENING_MM = 1.93
@@ -167,12 +169,34 @@ class RotorConfig(BaseModel):
     magnet_shape: Literal["arc", "bread_loaf", "rectangular"] = "arc"
     magnet_edge_thickness_mm: float | None = Field(None, gt=0)
     magnet_seat: Literal["flat", "round"] | None = None
+    magnet_mounting: Literal["surface", "inset"] = Field(
+        default="surface",
+        description=(
+            "How surface magnets sit on the rotor. surface: air between neighbouring magnets. "
+            "inset: rotor steel fills the space between them, out to the magnets' outer radius"
+        ),
+    )
+    magnetization: Literal["parallel", "radial"] = Field(
+        default="parallel",
+        description=(
+            "Direction of magnetization inside each surface magnet. parallel: one direction, along the "
+            "magnet's own axis. radial: along the rotor radius at every point of the magnet"
+        ),
+    )
 
     @model_validator(mode="after")
     def check_magnet_shape(self):
-        from backend.geometry_shapes import require_enabled
+        from backend.geometry_shapes import magnet_shape_id, require_enabled, require_experimental
 
         require_enabled(self.magnet_shape)
+        if self.magnetization == "radial":
+            if self.magnet_shape != "arc":
+                raise ValueError("Radial magnetization is for arc magnets. Use magnet_shape arc with magnetization radial.")
+            require_experimental("Radial magnetization")
+        if self.magnet_mounting == "inset":
+            if self.magnet_shape != "arc":
+                raise ValueError("Inset magnets are arc magnets. Use magnet_shape arc with magnet_mounting inset.")
+            require_enabled(magnet_shape_id(self))
         if self.magnet_shape == "arc" and self.magnet_seat is not None:
             raise ValueError("Arc magnets do not use magnet_seat.")
         if self.magnet_shape != "bread_loaf" and self.magnet_edge_thickness_mm is not None:
@@ -184,6 +208,10 @@ class RotorConfig(BaseModel):
         data = handler(self)
         if self.magnet_shape == "arc":
             data.pop("magnet_shape", None)
+        if self.magnet_mounting == "surface":
+            data.pop("magnet_mounting", None)
+        if self.magnetization == "parallel":
+            data.pop("magnetization", None)
         for key in ("magnet_edge_thickness_mm", "magnet_seat"):
             if data.get(key) is None:
                 data.pop(key, None)
@@ -976,6 +1004,29 @@ class MotorConfig(BaseModel):
             limit = 0.3
         if gap < limit - 1e-9:
             raise ValueError(f"Magnet face or corners enter the air gap. Leave at least {limit:g} mm, got {gap:g} mm.")
+        return self
+
+    @model_validator(mode="after")
+    def inset_magnets_must_fit(self):
+        if self.rotor.magnet_mounting != "inset":
+            return self
+        if self.geometry_reference or self.topology != "SPM" or self.rotor_layout == "outer":
+            raise ValueError("Inset magnets require a parametric inner-rotor SPM design.")
+        # The web of steel between two magnets, at the seat where it is narrowest.
+        seat = self.rotor.OD_mm / 2
+        centre = seat + self.rotor.magnet_thickness_mm / 2
+        web = seat * (math.tau / self.rotor.pole_count - self.rotor.magnet_width_mm / centre)
+        if web < MIN_INSET_WEB_MM - 1e-9:
+            raise ValueError(
+                f"Inset magnets need at least {MIN_INSET_WEB_MM:g} mm of rotor steel between them, "
+                f"got {max(web, 0.0):.3g} mm. Reduce magnet width."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def radial_magnets_are_surface_magnets(self):
+        if self.rotor.magnetization == "radial" and (self.geometry_reference or self.topology != "SPM"):
+            raise ValueError("Radial magnetization requires a parametric SPM design with arc magnets.")
         return self
 
     @model_validator(mode="after")

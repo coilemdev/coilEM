@@ -1,10 +1,8 @@
 # Benchmark execution performance (#112)
 
-The ordinary `coilem benchmark` command now collects the combined A-F protocol
-1.10.0. Use `--phase` to select phases or `--quick` for one complete-grid case per
-phase. Developer `python -m tools.run_benchmarks --phases A B C D E F` collects
-native results against saved reference data. Fresh reference generation is a
-separate, operator-maintained workflow. Measure those costs separately.
+The installed command runs [Benchmark 2.0](BENCHMARK_2.md). Its tier estimates
+apply to Magneto2D cells. The performance studies below describe historical
+source-checkout runs against saved references.
 
 The historical Windows v3 reference run contains 29 successful measurements:
 32,907.46 seconds of summed case runtime and 32,928.43 seconds of registered

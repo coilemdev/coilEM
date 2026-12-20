@@ -377,7 +377,7 @@ jobs:
 
           frozen = "52184f8bbdf7e94aa0901bba5bdb127a430b11a9"
           allowed = set(benchmark_data_files(Path.cwd())) | {
-              "benchmarks/README.md", "benchmarks/records/README.md", "benchmarks/af-v1.11-sector/README.md",
+              "benchmarks/README.md", "benchmarks/records/README.md", "benchmarks/af-v1.10/README.md", "benchmarks/af-v1.11-sector/README.md",
           }
           changes = subprocess.check_output(
               ["git", "diff", "--name-only", "--no-renames", frozen, "--", "benchmarks", "docs/benchmarks", "docs/qualification"],

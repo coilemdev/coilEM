@@ -246,6 +246,11 @@ def generate_preview(config: MotorConfig) -> GeometryPreview:
         metadata["slot_bottom_radius_limit_mm"] = limit
         metadata["slot_bottom_radius_mm"] = config.stator.slot_bottom_radius_mm or limit
         metadata["slot_fillet_center_mm"] = list(centre)
+    if rotor.magnet_mounting == "inset":
+        # The viewers take the rotor core's outline from this preview, as for flat-backed magnets.
+        metadata["magnet_mounting"] = "inset"
+    if rotor.magnetization == "radial":
+        metadata["magnetization"] = "radial"
     if rotor.magnet_shape != "arc":
         profile = profile_for(config)
         metadata["magnet_shape"] = rotor.magnet_shape

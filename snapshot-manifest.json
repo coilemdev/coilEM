@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 17278,
-      "sha256": "82dbc5c6da7a9e567d39a59d2b8e903064f91465a4f6dc45d27f55876b215120"
+      "bytes": 17311,
+      "sha256": "b6e0e4020584eb78cded5444a7ce85aba812db29ab3bd66f1de11ed5619fb5e3"
     },
     {
       "path": ".github/workflows/release-benchmarks.yml",
@@ -40,13 +40,13 @@
     },
     {
       "path": ".gitignore",
-      "bytes": 255,
-      "sha256": "3dcb5392490c674411717b421fe9df35981ae9eafe4c24bc0eaf1c5f51be180f"
+      "bytes": 369,
+      "sha256": "8b84c248f54ac475f3b775505ec7547484a3373c6e7ddbcbe3fdce29b168cdcb"
     },
     {
       "path": "CITATION.cff",
       "bytes": 580,
-      "sha256": "dcd49ea865a888e4618030f61c3db8d9fb607dd7bd55fbaebf77f4368ded819f"
+      "sha256": "55fc45ec8bd04e827e27860ff5d1e3e40021a3dcb7673d426d9751d61250f678"
     },
     {
       "path": "LICENSE",
@@ -60,18 +60,18 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 10890,
-      "sha256": "f4b518ed26cfba36ba7ceef98e264a6d0ae2ecea94be10671583725323495859"
+      "bytes": 11981,
+      "sha256": "b858505e92f1aea7fd0e4005e78be4ab5285fb60b0df68d1da7569fff22248d7"
     },
     {
       "path": "README.md",
-      "bytes": 10518,
-      "sha256": "e52cc46c541f0c9e742c5fb7f361eaf390235f4ecfc2eb75b56454659ecd28c4"
+      "bytes": 10783,
+      "sha256": "cb16536fdba1c81cf52a1f4c4bed6cd0518d8dcc14ba96662aa962db2e016609"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 56491,
-      "sha256": "8667630463870c4291efd8fdff823156195dd9ba5e8b891b8bb50fc0806811e4"
+      "bytes": 63479,
+      "sha256": "4f63945dfda7befd4d7d003ff690a8ff55d544a1011c39abf1253eba0138356f"
     },
     {
       "path": "SECURITY.md",
@@ -96,7 +96,7 @@
     {
       "path": "backend/__init__.py",
       "bytes": 53,
-      "sha256": "ac7dadc1d6db753814a666a5efd9ab92cac35c99a3e035a38a5e1ae19c038358"
+      "sha256": "efdae6038b75073a9f1eabc46b639028c527753f9fc51481401ca10fbc84d583"
     },
     {
       "path": "backend/airgap_sampling.py",
@@ -125,8 +125,8 @@
     },
     {
       "path": "backend/benchmark_suite/cli.py",
-      "bytes": 23144,
-      "sha256": "cf1fa11451cfb497799ec9a1710915912042f1126380fd9aaec036319d74775b"
+      "bytes": 23582,
+      "sha256": "4badec12ba0d62d6c68a9717d70005fe7aecb1f1a8844d663d87d18b3a6d0672"
     },
     {
       "path": "backend/benchmark_suite/cogging_metrics.py",
@@ -135,8 +135,8 @@
     },
     {
       "path": "backend/benchmark_suite/command.py",
-      "bytes": 9522,
-      "sha256": "63713c65817b7c7e6762619a20f80e3faec41f0be5b6c45621a12b1430c9c95c"
+      "bytes": 3131,
+      "sha256": "3fb4faa0d9ec23fbf9edbfd1043b82d02236921fe563ef58d849e8f9240fb2ec"
     },
     {
       "path": "backend/benchmark_suite/contract.py",
@@ -185,8 +185,8 @@
     },
     {
       "path": "backend/benchmark_suite/share.py",
-      "bytes": 9015,
-      "sha256": "57fc6e6da6546472e1c8b94cadc95cfaf8f93f61ac98fa1b8bb17860f37eaf5e"
+      "bytes": 8975,
+      "sha256": "dc26b014c6cb996bc77ae74580e078be4cd740abc497e58bb7ed5bfcb2e6a440"
     },
     {
       "path": "backend/benchmark_suite/worker.py",
@@ -220,8 +220,8 @@
     },
     {
       "path": "backend/elmer/adapter.py",
-      "bytes": 42662,
-      "sha256": "563a098b91c8ab312de928eb7440e21f52e6d2a096216b2f93c1f42eaf9ef4a7"
+      "bytes": 42934,
+      "sha256": "ed9eb8881e2b974467c3f511bcec556717d5184b5ff32d79abf156d8242e085f"
     },
     {
       "path": "backend/elmer/capabilities.py",
@@ -295,8 +295,8 @@
     },
     {
       "path": "backend/geometry.py",
-      "bytes": 64826,
-      "sha256": "6977d0060a90190a6ec132c647d10d47ba1ff1597b8ad1af1a52d979ee2a45c5"
+      "bytes": 65583,
+      "sha256": "53ab0dd31dc65541c6160c51523ab4f74334f200f8cd22c28044abd99b16f7e7"
     },
     {
       "path": "backend/geometry_drawer.py",
@@ -320,8 +320,8 @@
     },
     {
       "path": "backend/gmsh_solver.py",
-      "bytes": 110331,
-      "sha256": "c0e576314a87262d1fc9499afe7f2f93377f14aac65f8a5912beb88e405cad5a"
+      "bytes": 112715,
+      "sha256": "1692b6fedb18bde26748ed9cd3fe67c1e2f394ffd2069aa0838cbee4a014f04b"
     },
     {
       "path": "backend/halbach/__init__.py",
@@ -390,13 +390,13 @@
     },
     {
       "path": "backend/iron_loss.py",
-      "bytes": 26831,
-      "sha256": "a662ec8e51c004debe905687a5c4b4d29643b4ff11eca9c2a66e11178a019260"
+      "bytes": 27163,
+      "sha256": "1f4f4b4f55bc0a2d1070013951eb1f6e18915bc721f3fa9d3759a8acf821910a"
     },
     {
       "path": "backend/launcher.py",
-      "bytes": 23005,
-      "sha256": "e699e9a29ce71c0d3dd5aa363dbb7a9cf56f9826fd11a2aca7f23e25f37c6e4e"
+      "bytes": 22986,
+      "sha256": "afbedc89ff0ba7de4b2dffda4aa1440a993b6e187d577b86ccfc2399376085d5"
     },
     {
       "path": "backend/local_file_safety.py",
@@ -430,8 +430,8 @@
     },
     {
       "path": "backend/magneto2d_adapter/__init__.py",
-      "bytes": 79750,
-      "sha256": "4aaf8197e4928222aa38ab17caae19870b87bf0c414f58a18d6313f79ecb41bc"
+      "bytes": 80600,
+      "sha256": "cf8049b3cca99666c2eb7fbf49b4961bef2456560302f7e22fabe31898472de1"
     },
     {
       "path": "backend/magneto2d_adapter/_state.py",
@@ -455,8 +455,8 @@
     },
     {
       "path": "backend/mesh_evidence.py",
-      "bytes": 8566,
-      "sha256": "5c48878678dc34549af3001710d6b7b9449eb2129e79911bd0e9f0cdca7dc185"
+      "bytes": 9561,
+      "sha256": "f243724b108cf0447a5a14bb629d3e1c2a387a100db49826ba5d3058b2a9c5a0"
     },
     {
       "path": "backend/mesh_profiles/gmsh_profiles.json",
@@ -470,8 +470,8 @@
     },
     {
       "path": "backend/models/config.py",
-      "bytes": 45375,
-      "sha256": "4868536e342baf72773194fba3fd7a1cec5da87fc8feee8637ebf2cb5bb1fc20"
+      "bytes": 48064,
+      "sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a"
     },
     {
       "path": "backend/models/errors.py",
@@ -520,8 +520,8 @@
     },
     {
       "path": "backend/preview.py",
-      "bytes": 43331,
-      "sha256": "c358aba3a6cb10157453b7a7f3496ecea094a49b75be6644a48f3cc9f03639c2"
+      "bytes": 43602,
+      "sha256": "cb3e725bb9d5f17d48c7a943f107597b82d4302af0af64c68dba1bb59f33fefb"
     },
     {
       "path": "backend/preview_from_ir.py",
@@ -555,8 +555,8 @@
     },
     {
       "path": "backend/public_report.py",
-      "bytes": 112050,
-      "sha256": "9fc014b184d7197d4a4e47da834aa5bd2cad2675fb32da8c8f135f9e6cf4c5d8"
+      "bytes": 112771,
+      "sha256": "0ed73c4aee8898e695ab52d698d39bb6ef58cbc660e5c2f5de76100f1f86b200"
     },
     {
       "path": "backend/public_routes/__init__.py",
@@ -630,8 +630,8 @@
     },
     {
       "path": "backend/resources.py",
-      "bytes": 12449,
-      "sha256": "a1ff6bea1255a3eef6d9ba815f912603cccb5c708f22f0d83b1b4e9b7f66db39"
+      "bytes": 13467,
+      "sha256": "3e09f64a5b09c3bb4cdf12c93ee0cf042f9f273f061b03ae9e24186de23c83db"
     },
     {
       "path": "backend/solve_estimate.py",
@@ -690,8 +690,8 @@
     },
     {
       "path": "backend/topology_provenance.py",
-      "bytes": 13201,
-      "sha256": "e5366c410129f6f2c6a70a41f28aaed57ab06e65034319d2bc29e9d3613f35cc"
+      "bytes": 13747,
+      "sha256": "531ca225bf7e8a788ab7c30c70df5c7241ca33a80e6c4da3dcbcfa4412a44028"
     },
     {
       "path": "backend/torque_metrics.py",
@@ -715,8 +715,8 @@
     },
     {
       "path": "benchmarks/README.md",
-      "bytes": 14353,
-      "sha256": "ff3f07ae71cf85bcd6163f414dbcd44a5edfc4675637b78b7788b5c1c682f82c"
+      "bytes": 14709,
+      "sha256": "177b240fad58d41f0a5ffbba5e18099774c46c700815460d098628dccd88ebd9"
     },
     {
       "path": "benchmarks/abcd-v1.1/README.md",
@@ -3500,8 +3500,8 @@
     },
     {
       "path": "benchmarks/records/README.md",
-      "bytes": 2582,
-      "sha256": "5e9da245aae45b5b46a4071464fb3c39691225d0aec5773010b998db84a979be"
+      "bytes": 2223,
+      "sha256": "8a240b6d3d347b486780cd7e89132c04109b1b7388f12b7a68fdf2fa5a5bef2b"
     },
     {
       "path": "benchmarks/records/macos-arm64.json",
@@ -5915,13 +5915,13 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "bytes": 18482,
-      "sha256": "f3aba46c5aac25b133c1b81741a5a8d9132142f72bc94cfee1975d988f9d9397"
+      "bytes": 18519,
+      "sha256": "ad190e92d18c3dd979d8ae806b2c997c26c2317b84c2c61d521e152abd5ea1de"
     },
     {
       "path": "docs/BENCHMARK_PERFORMANCE.md",
-      "bytes": 14511,
-      "sha256": "749918fc0585fddb4833fd41ab9bc9993920ed21fdf1561753fd244af570dbc5"
+      "bytes": 14322,
+      "sha256": "02681f7900bfe88ef223eab8af926a309553b3b02733a97f8ac9c51120b7c336"
     },
     {
       "path": "docs/COGGING_BENCHMARK_PROPOSAL.md",
@@ -5961,7 +5961,7 @@
     {
       "path": "docs/GETTING_STARTED.md",
       "bytes": 18362,
-      "sha256": "7a4757592d485891f72373445b48804b8498c3c5e5964970ebddb19a5057e918"
+      "sha256": "e711b1e2641cf9358ad25f9cb31f7c43a94b43c84f6197501c5654c5de7b1c84"
     },
     {
       "path": "docs/HALBACH_ARRAY.md",
@@ -6015,8 +6015,8 @@
     },
     {
       "path": "docs/NUMERICAL_EVIDENCE.md",
-      "bytes": 19813,
-      "sha256": "8f1d1497db1cd9699ef183c5d8c9616fa0c1c413ca8eb241b8811a69bb8743a0"
+      "bytes": 19736,
+      "sha256": "ba0a68c2338c9a3517fd1f8c6297cbb2b3b953ce705405b3f66c66390c88c4ed"
     },
     {
       "path": "docs/PRIUS_CONVERGENCE_AUDIT_20261030.json",
@@ -6050,13 +6050,13 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 15572,
-      "sha256": "33e3b22c0057fb9ee276acc396f69275fcf2d21f868b3eed28386ad9b52dde0d"
+      "bytes": 16028,
+      "sha256": "a9ab449e9ec94c58c89efca44fadbbb7bda348910dbc6b713dfb521137b21eff"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
-      "bytes": 9286,
-      "sha256": "80a13340dfcc798097abb26134949b7f630e6934d42d9ef0531a620fb94e3d50"
+      "bytes": 9689,
+      "sha256": "dbda8d326ba335a101a3217b100522ac158a2ddadfaf10fc3e913a3cc1d4f450"
     },
     {
       "path": "docs/TEACHING_MULTIPOLE_MOTOR.md",
@@ -6065,8 +6065,8 @@
     },
     {
       "path": "docs/VALIDATION.md",
-      "bytes": 55758,
-      "sha256": "8c19a2ad1870bc822ed0a1fed0a10de07925670ac74949030def04d467d88171"
+      "bytes": 57203,
+      "sha256": "9ac41c81c0212e5092602b8dcb47b9140652df2030536362f4dd9a4f43509480"
     },
     {
       "path": "docs/VERIFICATION.md",
@@ -6416,12 +6416,12 @@
     {
       "path": "frontend/package-lock.json",
       "bytes": 64759,
-      "sha256": "409d0594600c554a8a6c686fac299698e62337d19a10406454c49cec79090a31"
+      "sha256": "214863c4064b9f43040c1128a7c3d191c9ad5fbef61e9dd703889fe14b38d0c4"
     },
     {
       "path": "frontend/package.json",
-      "bytes": 6023,
-      "sha256": "84f12f39a56a20090180a48037e3d5daee7ca66fcb7cdc3c2392400759144831"
+      "bytes": 6107,
+      "sha256": "d3e6e714f6659f96141dcb2acf27c3a13c76b4d30ebd7a605e161be1679dd702"
     },
     {
       "path": "frontend/playwright.public.config.ts",
@@ -6480,8 +6480,8 @@
     },
     {
       "path": "frontend/scripts/test-design-file-defaults.mjs",
-      "bytes": 16281,
-      "sha256": "4930c4a9abf626af54d1ea0122de69c9278c9dbc716b7d3a2c822183e9edc647"
+      "bytes": 18638,
+      "sha256": "5bc27e8e12c3cdb9af3cbfdfe576aa09435ece1a8a0782d3b512d03a9c78e6d0"
     },
     {
       "path": "frontend/scripts/test-dq-view.mjs",
@@ -6530,8 +6530,8 @@
     },
     {
       "path": "frontend/scripts/test-losses-view.mjs",
-      "bytes": 12857,
-      "sha256": "23e9b6ee6ec73c10e9e42e31354cbebf15c842d4e7d2bf8f8c614687ea693d3a"
+      "bytes": 13590,
+      "sha256": "ae4045927f8902e993dbe64d9db23bc45949bfb3d25ab1b4397a5e7134f89a20"
     },
     {
       "path": "frontend/scripts/test-magnet-coverage.mjs",
@@ -6590,8 +6590,8 @@
     },
     {
       "path": "frontend/scripts/test-public-ui-contract.mjs",
-      "bytes": 203873,
-      "sha256": "ad6364088990812d7f287063dee0ab6475327f639be6fc7fc8110ae530f38a43"
+      "bytes": 204644,
+      "sha256": "93425d87ca3b5b1b1ffd7727f02ee386d3415b6c3a128db30547e030dfd532ff"
     },
     {
       "path": "frontend/scripts/test-result-summary.mjs",
@@ -7015,8 +7015,8 @@
     },
     {
       "path": "frontend/src/public/App.tsx",
-      "bytes": 91520,
-      "sha256": "383146fa926dedf6cf75604e7d40b1f0d4faa2b61c853894369c7eb1fd54c055"
+      "bytes": 92738,
+      "sha256": "9e51c8ac3b3d29634c5310947ab8682d26defad40118efcbb25abebf4c1a3ee0"
     },
     {
       "path": "frontend/src/public/BldcTorqueCurrentChart.tsx",
@@ -7030,8 +7030,8 @@
     },
     {
       "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "bytes": 332956,
-      "sha256": "e5e5faea2e2a27ff1b24ba95612e8031753e4e14d87a48f066bbb897e8445394"
+      "bytes": 336729,
+      "sha256": "d175329c73508748f488054065e6cc43ae18cab1c9915e529c4c6f39004b2824"
     },
     {
       "path": "frontend/src/public/CustomSteelImport.tsx",
@@ -7045,8 +7045,8 @@
     },
     {
       "path": "frontend/src/public/FieldResultPlot.tsx",
-      "bytes": 95399,
-      "sha256": "3b67c9b1278a6d6617fefdb0a3aa7fd2eacbbc173f910fda282b7ad81684d501"
+      "bytes": 96027,
+      "sha256": "bfcda8e4790889dce8fb3c95336aa327e19dd303e05dc6f9a21dc9af4f877b60"
     },
     {
       "path": "frontend/src/public/GuidedSetup.tsx",
@@ -7065,8 +7065,8 @@
     },
     {
       "path": "frontend/src/public/MotorCanvas.tsx",
-      "bytes": 110322,
-      "sha256": "a22d2f72c8e458ed48ae31f67feba72d549eba090d6e015a1527e6a402c9294d"
+      "bytes": 110788,
+      "sha256": "fad3f7e62026982338a3abae3b7e58146ca5cfc7e390dced5820e6ed93afb5ee"
     },
     {
       "path": "frontend/src/public/MotorConstants.tsx",
@@ -7100,8 +7100,8 @@
     },
     {
       "path": "frontend/src/public/PublicMotor3D.tsx",
-      "bytes": 132807,
-      "sha256": "00ada2e703caee7947644506f4257c2f7441a3a381805964f12bb3009c2d3879"
+      "bytes": 133067,
+      "sha256": "41166fd40babb80ed17ea46db988e73360591c0a64104f7cdf55e57749fd978a"
     },
     {
       "path": "frontend/src/public/PublicRunComparison.tsx",
@@ -7205,13 +7205,13 @@
     },
     {
       "path": "frontend/src/public/designErrors.ts",
-      "bytes": 9907,
-      "sha256": "a7793eac9501bf0e993a8d7c2e0de2f3c8b649604902801a33f5c9d26dfec646"
+      "bytes": 10007,
+      "sha256": "289725892c8c047f395c0d8cfd183b0f9df79c8fbd5bfd9f6ff9201335dd9a99"
     },
     {
       "path": "frontend/src/public/designFile.ts",
-      "bytes": 21403,
-      "sha256": "0883d986698eaf92669984a79a764ccd5e6867ec1ea76b35c1e0f37991a2829c"
+      "bytes": 22229,
+      "sha256": "2348a7d6f12b04ad1eca27db4bf44f599ff0363886bd5afcde7ec481350d699b"
     },
     {
       "path": "frontend/src/public/designViewMemory.ts",
@@ -7310,8 +7310,8 @@
     },
     {
       "path": "frontend/src/public/fieldPlaybackWorker.ts",
-      "bytes": 10156,
-      "sha256": "6e362b1616e43c11514c87bcdf5b4758e41550bfb57132f7b4b63b43c60bb465"
+      "bytes": 10462,
+      "sha256": "6497c6088ed3ddb8a8f49733e6d16f165dea351f49e9b12b766e5fa3026c5506"
     },
     {
       "path": "frontend/src/public/fieldPositionLink.ts",
@@ -7410,8 +7410,8 @@
     },
     {
       "path": "frontend/src/public/lossesView.ts",
-      "bytes": 17708,
-      "sha256": "8524d5ccb61d57fa75a186ce0e6544590af83bbac066c5a4621dbc0d4656eb21"
+      "bytes": 18248,
+      "sha256": "555ecdf4a4d7c0cfd4351aefc0b5b9634a8fcb2d0163b2fe43d24cfd8d5415ff"
     },
     {
       "path": "frontend/src/public/machineConstants.ts",
@@ -7450,8 +7450,8 @@
     },
     {
       "path": "frontend/src/public/model.ts",
-      "bytes": 27123,
-      "sha256": "1083896ef490ca78f636160126ffce547ab85f1681aafa0ab220a4d67e0f4321"
+      "bytes": 27434,
+      "sha256": "8a286a354c8195601bf5bedc8f8b3b649e5bcf5145430892f8b3b155aa7550db"
     },
     {
       "path": "frontend/src/public/motor3DCamera.ts",
@@ -7465,8 +7465,8 @@
     },
     {
       "path": "frontend/src/public/motorAirgap.ts",
-      "bytes": 6277,
-      "sha256": "34c04e5ad6915ea386a6d8e6f56e2be414985d23fe166a89cd2a31a71bcd05ca"
+      "bytes": 6638,
+      "sha256": "727c6d290c7969bc4c50f427295b9e5b6dc5893c99a5f5edb2ce3e8ac76f018a"
     },
     {
       "path": "frontend/src/public/motorPalette.ts",
@@ -7500,8 +7500,8 @@
     },
     {
       "path": "frontend/src/public/previewContours.ts",
-      "bytes": 942,
-      "sha256": "74faf4b483e3a1bd000272707fab8ca5deae0b875cafe6095b9a02c39e793e67"
+      "bytes": 955,
+      "sha256": "5cfa5bb0b42c62fe46837f1ac581e29d13a6a775a33252c6061e3c0591696ed4"
     },
     {
       "path": "frontend/src/public/publicRequest.ts",
@@ -7525,8 +7525,8 @@
     },
     {
       "path": "frontend/src/public/solvePlan.ts",
-      "bytes": 5259,
-      "sha256": "7009dc4e61421fa53979399a0742437d6a6b20a6f9a7d1f148f161be269edb5c"
+      "bytes": 5763,
+      "sha256": "366cff72ca35e5825a44534b02c022e4602ea3e114eb62d828c99d271e7051e5"
     },
     {
       "path": "frontend/src/public/solveProgress.ts",
@@ -7705,8 +7705,8 @@
     },
     {
       "path": "setup.py",
-      "bytes": 10937,
-      "sha256": "e9f7316142c2c9b68af045f30fe47b8f224259055e90bb288ab380ed298b4260"
+      "bytes": 10904,
+      "sha256": "24322e84ddf1f0e5049c831b515cba626ce9723a025f6310773fb8826040f699"
     },
     {
       "path": "solvers/magneto2d/Cargo.lock",
@@ -7805,8 +7805,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/context.rs",
-      "bytes": 9551,
-      "sha256": "e2ee4451f4159b688915da134da1923720b25dde08619918694d0ff01c8bf4c7"
+      "bytes": 9911,
+      "sha256": "fe9197a1cfc9032b737a3d34d8e556d672cd3e13116aca4597d1468227e02174"
     },
     {
       "path": "solvers/magneto2d/src/solve/mesh_metadata.rs",
@@ -7860,8 +7860,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/tests.rs",
-      "bytes": 108488,
-      "sha256": "a3a78fbf385631950ddb3d216b9a9c92f05e9c06b318df0c9d4181c546e541f7"
+      "bytes": 109743,
+      "sha256": "5a76f82578ba12ec52f1c98031d620c6f671a59e21b4524ac6e87329109bf45f"
     },
     {
       "path": "solvers/magneto2d/src/solve/types.rs",
@@ -7995,8 +7995,8 @@
     },
     {
       "path": "tests/test_benchmark_command.py",
-      "bytes": 24130,
-      "sha256": "c851729d0305e9a9d21b4e7667c64dd5603f03e839f60ce9c10fc30460ccebc4"
+      "bytes": 23599,
+      "sha256": "60c0b5c8f80c3703c3b94b7991aa32516e249128504042eb19cc261b3c42e213"
     },
     {
       "path": "tests/test_benchmark_runtime.py",
@@ -8105,8 +8105,8 @@
     },
     {
       "path": "tests/test_installed_resources.py",
-      "bytes": 15080,
-      "sha256": "587b6d04b78ad17d6dfb40cd1a21a0ca1b5322ad423f18312e941fa79cf02532"
+      "bytes": 15741,
+      "sha256": "4cd3de1dc22980f63dd216561462d687610b80308873e9d6060679b9d6227811"
     },
     {
       "path": "tests/test_iron_loss.py",
@@ -8315,8 +8315,8 @@
     },
     {
       "path": "tests/test_pyleecan_reference_fixture.py",
-      "bytes": 21119,
-      "sha256": "f6fe33abef254ed80fa036fe3eda00c2ee32c501a491368195a7c2e2578672cc"
+      "bytes": 21766,
+      "sha256": "e57f50fff882f601eef28cb1d445f317ec83bdf181d115344b964446d9d0652b"
     },
     {
       "path": "tests/test_pyleecan_tutorial.py",
@@ -8345,8 +8345,8 @@
     },
     {
       "path": "tests/test_release_tools.py",
-      "bytes": 39360,
-      "sha256": "017a599b640e8f2fc056ad93eb2dcec4d1e8a8fb8aafbef1dd5f656f4dfabca7"
+      "bytes": 40293,
+      "sha256": "db2c2053f12614798e43b6c1b8370ec2297a145914deca219c7a60e5fa386bb9"
     },
     {
       "path": "tests/test_shoed_benchmark_case.py",
@@ -8400,8 +8400,8 @@
     },
     {
       "path": "tests/test_winding_ring_geometry.py",
-      "bytes": 1456,
-      "sha256": "3fb3c12ef1afa3563d0831cff0ca0c4d12995afdbfb5768b63205588d030f80b"
+      "bytes": 1580,
+      "sha256": "9194453895c771f52dd12993192d077a26483d3fc64b1db3484686f676e0eb2f"
     },
     {
       "path": "tests/test_windows_field_frame_pool.py",
@@ -8550,8 +8550,8 @@
     },
     {
       "path": "tools/release/acceptance.py",
-      "bytes": 34426,
-      "sha256": "df4bebfb5542ec9b250bb621754c963abe0709e3137a09873f2a8582a0d501d3"
+      "bytes": 34764,
+      "sha256": "8519415385efe2cc8e61c18475f892fb2f4f50a8e73e2d94ad20c5365c48b9d5"
     },
     {
       "path": "tools/release/artifacts.py",
@@ -8605,8 +8605,8 @@
     },
     {
       "path": "tools/release/verify_wheel.py",
-      "bytes": 12685,
-      "sha256": "1ae5fc35bd2d2044661b313801adace42994a33d5a9e9f9edb9104dfbee6517d"
+      "bytes": 13006,
+      "sha256": "d7d302a907c53a44692398f7b5dde87f565380b4217d55047ddb7427743821b7"
     },
     {
       "path": "tools/release/version.py",
@@ -11635,8 +11635,8 @@
     },
     {
       "path": "frontend/scripts/test-analysis-options.mjs",
-      "bytes": 11562,
-      "sha256": "b1814af1b1f25b726014bc5a5ba3fd00b959327e2cb45717b2a9516a940cfb30"
+      "bytes": 12189,
+      "sha256": "7faf9898faf5e7c96a694072f3997e3a1f0d2655c5e070a5eeec88a686001d13"
     },
     {
       "path": "frontend/src/public/AnalysisSelector.tsx",
@@ -12130,8 +12130,8 @@
     },
     {
       "path": "docs/BENCHMARK_AUTOMATION.md",
-      "bytes": 750,
-      "sha256": "9b889669ca5375e3eaf9663ed4e80fd55cb37f55cbff2ca447d128d9ed5b3ef5"
+      "bytes": 835,
+      "sha256": "41a6ca78b0181db161f55a4758aa76e173f68e041ad5394cf3d080f831d08ccc"
     },
     {
       "path": "tests/test_benchmark_shards.py",
@@ -14045,8 +14045,8 @@
     },
     {
       "path": "tests/test_benchmark_newton_registration.py",
-      "bytes": 6994,
-      "sha256": "4f9c2c9c3d779dcf90e75613828f73763e3364dcb11efd1d66ddcd1fa813faff"
+      "bytes": 6996,
+      "sha256": "322bf3bec989b3d25c471579feb34736590d1634c7433e9eb7f40c4207ec6f07"
     },
     {
       "path": "tools/make_newton_protocol.py",
@@ -15580,8 +15580,8 @@
     },
     {
       "path": "benchmarks/af-v1.10/README.md",
-      "bytes": 4731,
-      "sha256": "10c1dae4befded96d6b67f1f3653a3e0a8d2255865d65e53e42e6cea63cea056"
+      "bytes": 4237,
+      "sha256": "61848480058bc6a5b6eabd527bea31ca8a407ab058c89422ec9381fc31307f6f"
     },
     {
       "path": "benchmarks/af-v1.10/benchmark_spec.json",
@@ -15840,8 +15840,8 @@
     },
     {
       "path": "tests/test_combined_benchmark_protocol.py",
-      "bytes": 7792,
-      "sha256": "5e040d3aeaeba3483c4e9258357d150ccccc5b01d95d171f5a80d4d0f84b43df"
+      "bytes": 7129,
+      "sha256": "c5f1e833d254cfc04594ac9a894fcf2b0257e887036d030a6fe3fcb8b311cbe7"
     },
     {
       "path": "tests/test_gmsh_runtime_owner.py",
@@ -17605,8 +17605,8 @@
     },
     {
       "path": "backend/client/_solve.py",
-      "bytes": 37910,
-      "sha256": "6bf8730bf01fe3ead29cba84e4ac8ea6574866079df8fbc6d73b12d7a5ef4381"
+      "bytes": 38308,
+      "sha256": "30634f238f7578e790b182e6a0a32860e3825a7dd924f2771e9980d0a7b746c3"
     },
     {
       "path": "backend/input_advisories.py",
@@ -17790,8 +17790,8 @@
     },
     {
       "path": "tests/test_construction_preview.py",
-      "bytes": 11219,
-      "sha256": "67d4a7cfeb79469f6e164b5ebea0f249d89f4a0f0312abd26b79ea9d2a119ab3"
+      "bytes": 12160,
+      "sha256": "9ee6fb4f38ebdbf2905884398dd68da39c93c61e439ccaf6a8c9d669cac8f659"
     },
     {
       "path": "tests/test_input_advisories.py",
@@ -17800,13 +17800,13 @@
     },
     {
       "path": "tests/test_mesh_evidence_shared_text.py",
-      "bytes": 5281,
-      "sha256": "6312558d4a8e9494dbd12892055f27c10fce0ffdebe0ed80f5f15cc72b4395a9"
+      "bytes": 6207,
+      "sha256": "86db46dce7810af096e6db32ca5873f1fa7078efc556006859d5f1688f95597b"
     },
     {
       "path": "tests/test_python_client.py",
-      "bytes": 36255,
-      "sha256": "ff162275ebc0747561b7e4ce57f1d93c8aee37720642a9e6396dca3d2ab7d679"
+      "bytes": 39485,
+      "sha256": "abc8944c62dd67eacd93c490bdc7d2d0bde162605cee3deb3bd340a53884d445"
     },
     {
       "path": "tests/test_release_priority_report.py",
@@ -18770,8 +18770,8 @@
     },
     {
       "path": "frontend/tests/solve-profiles.spec.ts",
-      "bytes": 38067,
-      "sha256": "fa674cb209924ca2c821f0638e5cf8e4c347e7afae941285dcafd1dcc9c8aaf1"
+      "bytes": 38069,
+      "sha256": "2e574d72c36e1fa7d56415a26b884bd2fd5eff15209a3c9be3cfe16e6a9311e7"
     },
     {
       "path": "docs/COMPARE_RUNS.md",
@@ -18875,8 +18875,8 @@
     },
     {
       "path": "docs/COMMAND_LINE.md",
-      "bytes": 15441,
-      "sha256": "de431740de73fa29178e0eeb88c4514640d07bb5f448893bdb6cba1775975b67"
+      "bytes": 15508,
+      "sha256": "9b4d52ee7ec0628a15b682ba9fee848c90b2279760c0fd7ed4bf8e9da4bbee84"
     },
     {
       "path": "frontend/scripts/test-run-setup-parity.mjs",
@@ -18886,7 +18886,7 @@
     {
       "path": "tests/fixtures/run_setup_parity.json",
       "bytes": 239981,
-      "sha256": "0e9cd54a06c83b112ded45c798e6e9761de0f9bb6932d0d45bf9091d6c57f244"
+      "sha256": "116499dd14258d3edb7c2711c0f9e2311c1df9fe9e6a5bdf49e3192f8890f567"
     },
     {
       "path": "tests/test_cli.py",
@@ -19815,8 +19815,8 @@
     },
     {
       "path": "benchmarks/af-v1.11-sector/README.md",
-      "bytes": 1728,
-      "sha256": "509ff704d1a69d29dfa8440c9cdbc92a7dfff92f8604abb5c4ad719f457bc7c5"
+      "bytes": 1644,
+      "sha256": "b4c6a0cb09c73ef1b87dec5a6e38c1dda9e585e014ab0618f3ce3f3fa5783f14"
     },
     {
       "path": "benchmarks/af-v1.11-sector/benchmark_spec.json",
@@ -20200,8 +20200,8 @@
     },
     {
       "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
-      "bytes": 26650,
-      "sha256": "258ea9086467cb8467423108a5472a9cd33b2e665a73bdb0b51245f87b6719e7"
+      "bytes": 28253,
+      "sha256": "8d5caeb1a7c346346594adaf6290e5bcfe5704a7e2715e9a6b9de20a203a1b85"
     },
     {
       "path": "docs/ROTOR_IRON_LOSS.md",
@@ -20265,8 +20265,8 @@
     },
     {
       "path": "tests/test_benchmark_sector_registration.py",
-      "bytes": 7844,
-      "sha256": "2b544fcf4b8a0422e8af4ab76e4ac6a7f4f2832f9b9055cf106c683455148ca9"
+      "bytes": 7846,
+      "sha256": "b2babe17d81796b5210e672e53b84ea30b483eb8f93af408008e2445dd205b50"
     },
     {
       "path": "tests/test_rotor_closure.py",
@@ -20350,8 +20350,8 @@
     },
     {
       "path": "tests/test_sector_symmetry.py",
-      "bytes": 37082,
-      "sha256": "1890f892001fdf38765b2a2a9207bd06679e628bfa8381a9b8c16f0142e119bd"
+      "bytes": 39764,
+      "sha256": "efe4590770b61d0ad4cf10649f24d80574151ac3c650a872223d0f92151ef97b"
     },
     {
       "path": "tools/femm_reference/rotor_airgap.py",
@@ -21115,8 +21115,8 @@
     },
     {
       "path": "tests/test_private_evidence.py",
-      "bytes": 11316,
-      "sha256": "0ed72697f6d29de1f0f5d6709566450b3e8446d9ca333db92b8906756823f8e6"
+      "bytes": 11616,
+      "sha256": "4d7f7cf484898d5d8ae61602f5cfb68b3aafc7c1ff38b261562a9096f0804333"
     },
     {
       "path": "tests/test_public_tree.py",
@@ -21125,8 +21125,8 @@
     },
     {
       "path": "tools/release/private_evidence.py",
-      "bytes": 7691,
-      "sha256": "7b9465d677bf15bb58c8820be28bb74201c2595aa76d1e3e6422c1cd09f28090"
+      "bytes": 7776,
+      "sha256": "fb0a85e75a21fc5a6a79c38a9eec1a25006df1b34290e428bac1b8ae9565cf9b"
     },
     {
       "path": "tools/release/public_tree.py",
@@ -21285,8 +21285,8 @@
     },
     {
       "path": "tests/test_v_shape_angle.py",
-      "bytes": 10895,
-      "sha256": "97bc3aa6a2165bbb3ee36c3dbdc44151df7a83ff6c4785a641507a3be817be5d"
+      "bytes": 11934,
+      "sha256": "c3f3bc959e774578673786dce8f1c6414b3bfb356819a1f0cfc789a88883bb96"
     },
     {
       "path": "frontend/scripts/test-lesson-eleven-motor-constants.mjs",
@@ -21915,13 +21915,13 @@
     },
     {
       "path": "backend/geometry_ir_builders.py",
-      "bytes": 103404,
-      "sha256": "42983ab95f6c0513598a012919abd66e5f8318c17dbdee88199fa91d167dd809"
+      "bytes": 105606,
+      "sha256": "5cca5ef40e5701f60ab6f1dd618d2deb3712feeeb881db520c64bab77f4d51fb"
     },
     {
       "path": "backend/geometry_ir_motor.py",
-      "bytes": 20539,
-      "sha256": "9996e9c843e4703bbf9ba718a97f83156f0078e77768ef91fbf9edd404904b9f"
+      "bytes": 21136,
+      "sha256": "94a4e746b0e53ca52ac89d317851041767c086475c6df5bd1f09e1ae9d63aeb8"
     },
     {
       "path": "backend/geometry_ir_physics.py",
@@ -21930,28 +21930,28 @@
     },
     {
       "path": "tests/test_geometry_ir_release.py",
-      "bytes": 18077,
-      "sha256": "b4e8a74048633ed257b4300ae73f05a11f04d7e02d9ac821d04fc69d6de4f8cc"
+      "bytes": 18674,
+      "sha256": "71a55a43b5de4518e3b12e7f5a35f3368f0187e46bce4ba296d6bcf792354c8f"
     },
     {
       "path": "backend/geometry_ir_from_config.py",
-      "bytes": 31061,
-      "sha256": "372ba6b1e8b83939747b05542040e6153fb24b65813613b5487bd51e16dc3f7f"
+      "bytes": 33422,
+      "sha256": "a2d3d5d01e0cf01de1b588921bf30bbfd8fbfe520bcfe1fba2af354cf8a8bc4d"
     },
     {
       "path": "tests/test_shared_geometry.py",
-      "bytes": 10512,
-      "sha256": "35bd880c6fcaa4f2d466b5a6b62d30c7c00eb0511230438acfad28c13626dd6f"
+      "bytes": 17105,
+      "sha256": "82d7c59f7c71a47ffe77a09af76153c483c449081aca75a7827199a73b4298a7"
     },
     {
       "path": "tools/compare_shared_geometry.py",
-      "bytes": 14583,
-      "sha256": "2eb947f66cc119c6e173b27d1d33b6c62fa76d912435723303c1a286afe0fa20"
+      "bytes": 16533,
+      "sha256": "66063119f59360ac423ce7b47bea45e6c9f056166d62d3c7632d033c46c8ceb3"
     },
     {
       "path": "backend/geometry_shapes.py",
-      "bytes": 6177,
-      "sha256": "dd47703c201f163bf573b7135f0487082be167f5c46c6f982688df0a2eea6d20"
+      "bytes": 7373,
+      "sha256": "472fda915627565f37264f003784c34f15968f08ee5e71119abc3a6ef658540c"
     },
     {
       "path": "benchmarks/shapes-v1.0/README.md",
@@ -21965,13 +21965,13 @@
     },
     {
       "path": "tests/test_surface_shapes.py",
-      "bytes": 21165,
-      "sha256": "48ecee0c9beacf137301def8646c88abc141931b9bc18cad99ed19805f58c531"
+      "bytes": 22095,
+      "sha256": "d746b996d55f9781d7b9e985a0ead5a0e61b12e25a1400e709b33676eda2b0ff"
     },
     {
       "path": "tools/shape_benchmark.py",
-      "bytes": 9410,
-      "sha256": "0715e5a4b2fe9645faacb060ec49624a2c5095e1a299f9dd64efc06214b80140"
+      "bytes": 9954,
+      "sha256": "f3c56d0a17e9d757f5771eae7cfffc39662ef345e99302b812a2b895cdce8e45"
     },
     {
       "path": "tools/shape_losses.py",
@@ -22075,8 +22075,8 @@
     },
     {
       "path": "backend/mesh_policy.py",
-      "bytes": 952,
-      "sha256": "e70b2ea85a3ebf3c0258ba285543877810a35f2ac54755c35a6a67f6ff75e997"
+      "bytes": 2375,
+      "sha256": "aedf42eae1d9d558d40e15478b42116654c00436062b7c568b6ab8596784f3b0"
     },
     {
       "path": "tests/fixtures/dataset_stator_specs.json",
@@ -22085,8 +22085,8 @@
     },
     {
       "path": "tests/fixtures/geometry_reference.json",
-      "bytes": 8508,
-      "sha256": "444b455f534ee90718beb13a83a8be9df662d7381a0fefa0736b9b413f7434f5"
+      "bytes": 10896,
+      "sha256": "6428fb71c058d9154e2c31a91e1d842ad298e1778fcf60196070706102cb30ea"
     },
     {
       "path": "tests/test_experimental_shapes_switch.py",
@@ -22095,23 +22095,23 @@
     },
     {
       "path": "tests/test_geometry_reference.py",
-      "bytes": 6631,
-      "sha256": "cafe8fce64150d4e6a88c44f72cc3d8404d0338d448768952fd62f0fe4224df6"
+      "bytes": 8811,
+      "sha256": "249357972504ef2133559f59ef7467f88fdaf75b4ca54b9928a61a4ba505b9b5"
     },
     {
       "path": "tools/refresh_geometry_reference.py",
-      "bytes": 9853,
-      "sha256": "8c1fa03a1bc5a76b347869e41965a43101200fbcfa362d87f7728a6d7c14da83"
+      "bytes": 11222,
+      "sha256": "2da99c7a8dd2148344b7da4a32df78790c1288be2441a3b1f10301e76cc660d9"
     },
     {
       "path": "backend/sample_stamp.py",
-      "bytes": 14467,
-      "sha256": "fd14e56a85f9ef2f1b7fb492fa4c7f00595f4c17218c7eef91ed258a7cb97631"
+      "bytes": 14713,
+      "sha256": "70aea7dd93f215de9ff2fa95064c52e4d5764c1ef596521a0c7bcf418a3caae6"
     },
     {
       "path": "tests/test_sample_stamp.py",
-      "bytes": 8403,
-      "sha256": "559bae46a0b4db9826928b3d8dd466af5431e68b804833bda15fc646576984ce"
+      "bytes": 9711,
+      "sha256": "89dec32e451fece2ffa55edbdb50bc80cd4f23b2d05de85cdc5ba7210cb0e918"
     },
     {
       "path": "frontend/scripts/test-winding-trace.mjs",
@@ -22132,6 +22132,111 @@
       "path": "frontend/src/public/windingTrace.ts",
       "bytes": 9295,
       "sha256": "f093bfa180a0ef8db705aa9ac4d05d5fbd6cdebdfb52d1cdc652c961ab7c3dc0"
+    },
+    {
+      "path": "backend/benchmark_suite/design.py",
+      "bytes": 11289,
+      "sha256": "8a81b286ea26e991917d773a60aac958edc84f55e520dfe5c7199abb3a07d6d3"
+    },
+    {
+      "path": "backend/benchmark_suite/grid.py",
+      "bytes": 17905,
+      "sha256": "f045b6742c1cbd955899d0a9fefb693a0f9f4d0539b94d7c2033167a778ef4a9"
+    },
+    {
+      "path": "backend/benchmark_suite/grid_pdf.py",
+      "bytes": 20870,
+      "sha256": "16d81134425a740e4cbb9b34e25ff308f02dfa495d0a9577631e5654dd67838e"
+    },
+    {
+      "path": "backend/benchmark_suite/grid_picture.py",
+      "bytes": 4673,
+      "sha256": "84c0c812b81a7dc561ab8784d8160a648c80bfb59dd8620baf9be6c07a585ba9"
+    },
+    {
+      "path": "backend/benchmark_suite/grid_run.py",
+      "bytes": 15935,
+      "sha256": "8a42c88e5714d732e277cf5f174fbb7f2f5a76f914b86c4a635530dc1d8391b4"
+    },
+    {
+      "path": "backend/benchmark_suite/grid_times.py",
+      "bytes": 6399,
+      "sha256": "469c2d3db8b39dabfd70cd6e22cc0fd35e4f383aa939d0a73f3f6b4cd9019e98"
+    },
+    {
+      "path": "backend/benchmark_suite/grid_worker.py",
+      "bytes": 1145,
+      "sha256": "1f51f1c89f426781bc05877d16d1f115f8297e2779a3e596a6fc691c97912f6d"
+    },
+    {
+      "path": "docs/BENCHMARK_2.md",
+      "bytes": 24039,
+      "sha256": "4d49e4f2f469ec3559d57b445a978f129f78c4aee5c411bfa2c6fa7372ae9d94"
+    },
+    {
+      "path": "docs/BENCHMARK_DESIGN.md",
+      "bytes": 10195,
+      "sha256": "1ecaeecb6b38c4dea1ee2b772eecb966bc6ea5dd54084dc8d66eb24cf2743779"
+    },
+    {
+      "path": "frontend/scripts/test-canvas-path-batch.mjs",
+      "bytes": 4447,
+      "sha256": "63ee36fe60ca1283aeb263797dbb3d99e523c25f32406419890e9cac3a1daffb"
+    },
+    {
+      "path": "frontend/scripts/test-mesh-rotor-side.mjs",
+      "bytes": 3493,
+      "sha256": "b3d309708cfb29396d9e059f93e6425bea733f64c314fed10b01be3659e14865"
+    },
+    {
+      "path": "frontend/src/public/canvasPathBatch.ts",
+      "bytes": 3423,
+      "sha256": "89679db239433a5452f2cd7f241fd3e4f162b41825e1ac85ecb3ccc8edb1f20b"
+    },
+    {
+      "path": "frontend/src/public/meshRotorSide.ts",
+      "bytes": 4188,
+      "sha256": "2632b6aa98f1918161720dacc6e70dccd1080d42a7123a02f15908d8c6262e2e"
+    },
+    {
+      "path": "tests/test_benchmark_design.py",
+      "bytes": 9402,
+      "sha256": "7580db2155456fe14fff557c5f5d9aefc96e681880624758e28d41649edf80ca"
+    },
+    {
+      "path": "tests/test_benchmark_grid.py",
+      "bytes": 51667,
+      "sha256": "3424cb9a5da3750aa894b96695382aa63e8b76187d57302c6568321c9cb4ba81"
+    },
+    {
+      "path": "tests/test_fixture_results.py",
+      "bytes": 10849,
+      "sha256": "45ef58481a3e3d33ce33f775c9c2f1b155138eb83ee8c9ef7f17e2579000be39"
+    },
+    {
+      "path": "tests/test_inset_magnets.py",
+      "bytes": 10296,
+      "sha256": "dd1756469418d2025213bc9ff64d998cdd3bb667399263f244f9a4186ca9fe84"
+    },
+    {
+      "path": "tests/test_radial_magnets.py",
+      "bytes": 14285,
+      "sha256": "46fb20ac00584bd68bd004857180aea48526e1a79e3b277d93d6a7efade20428"
+    },
+    {
+      "path": "tools/benchmark_design.py",
+      "bytes": 25194,
+      "sha256": "da5eaed089626139201ccf086fbfe0b5256e09ba9236dce8d4e14f273e2cc9ec"
+    },
+    {
+      "path": "tools/release/fixture_changes.py",
+      "bytes": 19687,
+      "sha256": "7d1c9c2a0b945e17f523b17667f5ab94a7f036cdcd74e0726bd56bf9ace98212"
+    },
+    {
+      "path": "tools/release/fixture_results.py",
+      "bytes": 42808,
+      "sha256": "734ad364d896213baf95d3e81724a7eeb595cf1d787a3eeea2158d80848da747"
     }
   ],
   "public_patches": [
@@ -56022,6 +56127,564 @@
       "path": "backend/geometry_ir_motor.py",
       "source_sha256": "6b444a632392207357f9b9f25d027658d587bcb7460671d669b07ac5a01da65f",
       "reason": "coilEM 0.6.0 public export of private commit 35af25c312aeaffa0c50882235df6c3b331faed9; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "82dbc5c6da7a9e567d39a59d2b8e903064f91465a4f6dc45d27f55876b215120",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": ".gitignore",
+      "source_sha256": "3dcb5392490c674411717b421fe9df35981ae9eafe4c24bc0eaf1c5f51be180f",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "CITATION.cff",
+      "source_sha256": "dcd49ea865a888e4618030f61c3db8d9fb607dd7bd55fbaebf77f4368ded819f",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "f4b518ed26cfba36ba7ceef98e264a6d0ae2ecea94be10671583725323495859",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "README.md",
+      "source_sha256": "e52cc46c541f0c9e742c5fb7f361eaf390235f4ecfc2eb75b56454659ecd28c4",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "8667630463870c4291efd8fdff823156195dd9ba5e8b891b8bb50fc0806811e4",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/__init__.py",
+      "source_sha256": "ac7dadc1d6db753814a666a5efd9ab92cac35c99a3e035a38a5e1ae19c038358",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/benchmark_suite/cli.py",
+      "source_sha256": "cf1fa11451cfb497799ec9a1710915912042f1126380fd9aaec036319d74775b",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/benchmark_suite/command.py",
+      "source_sha256": "63713c65817b7c7e6762619a20f80e3faec41f0be5b6c45621a12b1430c9c95c",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/benchmark_suite/share.py",
+      "source_sha256": "57fc6e6da6546472e1c8b94cadc95cfaf8f93f61ac98fa1b8bb17860f37eaf5e",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "6bf8730bf01fe3ead29cba84e4ac8ea6574866079df8fbc6d73b12d7a5ef4381",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/elmer/adapter.py",
+      "source_sha256": "563a098b91c8ab312de928eb7440e21f52e6d2a096216b2f93c1f42eaf9ef4a7",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/geometry.py",
+      "source_sha256": "6977d0060a90190a6ec132c647d10d47ba1ff1597b8ad1af1a52d979ee2a45c5",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "42983ab95f6c0513598a012919abd66e5f8318c17dbdee88199fa91d167dd809",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "372ba6b1e8b83939747b05542040e6153fb24b65813613b5487bd51e16dc3f7f",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "9996e9c843e4703bbf9ba718a97f83156f0078e77768ef91fbf9edd404904b9f",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "dd47703c201f163bf573b7135f0487082be167f5c46c6f982688df0a2eea6d20",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "c0e576314a87262d1fc9499afe7f2f93377f14aac65f8a5912beb88e405cad5a",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/iron_loss.py",
+      "source_sha256": "a662ec8e51c004debe905687a5c4b4d29643b4ff11eca9c2a66e11178a019260",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/launcher.py",
+      "source_sha256": "e699e9a29ce71c0d3dd5aa363dbb7a9cf56f9826fd11a2aca7f23e25f37c6e4e",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "4aaf8197e4928222aa38ab17caae19870b87bf0c414f58a18d6313f79ecb41bc",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/mesh_evidence.py",
+      "source_sha256": "5c48878678dc34549af3001710d6b7b9449eb2129e79911bd0e9f0cdca7dc185",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/mesh_policy.py",
+      "source_sha256": "e70b2ea85a3ebf3c0258ba285543877810a35f2ac54755c35a6a67f6ff75e997",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/models/config.py",
+      "source_sha256": "4868536e342baf72773194fba3fd7a1cec5da87fc8feee8637ebf2cb5bb1fc20",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/preview.py",
+      "source_sha256": "c358aba3a6cb10157453b7a7f3496ecea094a49b75be6644a48f3cc9f03639c2",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/public_report.py",
+      "source_sha256": "9fc014b184d7197d4a4e47da834aa5bd2cad2675fb32da8c8f135f9e6cf4c5d8",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/resources.py",
+      "source_sha256": "a1ff6bea1255a3eef6d9ba815f912603cccb5c708f22f0d83b1b4e9b7f66db39",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/sample_stamp.py",
+      "source_sha256": "fd14e56a85f9ef2f1b7fb492fa4c7f00595f4c17218c7eef91ed258a7cb97631",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "e5366c410129f6f2c6a70a41f28aaed57ab06e65034319d2bc29e9d3613f35cc",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "benchmarks/README.md",
+      "source_sha256": "ff3f07ae71cf85bcd6163f414dbcd44a5edfc4675637b78b7788b5c1c682f82c",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "benchmarks/af-v1.10/README.md",
+      "source_sha256": "10c1dae4befded96d6b67f1f3653a3e0a8d2255865d65e53e42e6cea63cea056",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "benchmarks/af-v1.11-sector/README.md",
+      "source_sha256": "509ff704d1a69d29dfa8440c9cdbc92a7dfff92f8604abb5c4ad719f457bc7c5",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "benchmarks/records/README.md",
+      "source_sha256": "5e9da245aae45b5b46a4071464fb3c39691225d0aec5773010b998db84a979be",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "258ea9086467cb8467423108a5472a9cd33b2e665a73bdb0b51245f87b6719e7",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/ARCHITECTURE.md",
+      "source_sha256": "f3aba46c5aac25b133c1b81741a5a8d9132142f72bc94cfee1975d988f9d9397",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/BENCHMARK_AUTOMATION.md",
+      "source_sha256": "9b889669ca5375e3eaf9663ed4e80fd55cb37f55cbff2ca447d128d9ed5b3ef5",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/BENCHMARK_PERFORMANCE.md",
+      "source_sha256": "749918fc0585fddb4833fd41ab9bc9993920ed21fdf1561753fd244af570dbc5",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/COMMAND_LINE.md",
+      "source_sha256": "de431740de73fa29178e0eeb88c4514640d07bb5f448893bdb6cba1775975b67",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "7a4757592d485891f72373445b48804b8498c3c5e5964970ebddb19a5057e918",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/NUMERICAL_EVIDENCE.md",
+      "source_sha256": "8f1d1497db1cd9699ef183c5d8c9616fa0c1c413ca8eb241b8811a69bb8743a0",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "33e3b22c0057fb9ee276acc396f69275fcf2d21f868b3eed28386ad9b52dde0d",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "80a13340dfcc798097abb26134949b7f630e6934d42d9ef0531a620fb94e3d50",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "8c19a2ad1870bc822ed0a1fed0a10de07925670ac74949030def04d467d88171",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "409d0594600c554a8a6c686fac299698e62337d19a10406454c49cec79090a31",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/package.json",
+      "source_sha256": "84f12f39a56a20090180a48037e3d5daee7ca66fcb7cdc3c2392400759144831",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/scripts/test-analysis-options.mjs",
+      "source_sha256": "b1814af1b1f25b726014bc5a5ba3fd00b959327e2cb45717b2a9516a940cfb30",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "4930c4a9abf626af54d1ea0122de69c9278c9dbc716b7d3a2c822183e9edc647",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/scripts/test-losses-view.mjs",
+      "source_sha256": "23e9b6ee6ec73c10e9e42e31354cbebf15c842d4e7d2bf8f8c614687ea693d3a",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "ad6364088990812d7f287063dee0ab6475327f639be6fc7fc8110ae530f38a43",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "383146fa926dedf6cf75604e7d40b1f0d4faa2b61c853894369c7eb1fd54c055",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "e5e5faea2e2a27ff1b24ba95612e8031753e4e14d87a48f066bbb897e8445394",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/FieldResultPlot.tsx",
+      "source_sha256": "3b67c9b1278a6d6617fefdb0a3aa7fd2eacbbc173f910fda282b7ad81684d501",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/MotorCanvas.tsx",
+      "source_sha256": "a22d2f72c8e458ed48ae31f67feba72d549eba090d6e015a1527e6a402c9294d",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/PublicMotor3D.tsx",
+      "source_sha256": "00ada2e703caee7947644506f4257c2f7441a3a381805964f12bb3009c2d3879",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "a7793eac9501bf0e993a8d7c2e0de2f3c8b649604902801a33f5c9d26dfec646",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "0883d986698eaf92669984a79a764ccd5e6867ec1ea76b35c1e0f37991a2829c",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/fieldPlaybackWorker.ts",
+      "source_sha256": "6e362b1616e43c11514c87bcdf5b4758e41550bfb57132f7b4b63b43c60bb465",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/lossesView.ts",
+      "source_sha256": "8524d5ccb61d57fa75a186ce0e6544590af83bbac066c5a4621dbc0d4656eb21",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "1083896ef490ca78f636160126ffce547ab85f1681aafa0ab220a4d67e0f4321",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/motorAirgap.ts",
+      "source_sha256": "34c04e5ad6915ea386a6d8e6f56e2be414985d23fe166a89cd2a31a71bcd05ca",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/previewContours.ts",
+      "source_sha256": "74faf4b483e3a1bd000272707fab8ca5deae0b875cafe6095b9a02c39e793e67",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/src/public/solvePlan.ts",
+      "source_sha256": "7009dc4e61421fa53979399a0742437d6a6b20a6f9a7d1f148f161be269edb5c",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "frontend/tests/solve-profiles.spec.ts",
+      "source_sha256": "fa674cb209924ca2c821f0638e5cf8e4c347e7afae941285dcafd1dcc9c8aaf1",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "setup.py",
+      "source_sha256": "e9f7316142c2c9b68af045f30fe47b8f224259055e90bb288ab380ed298b4260",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "solvers/magneto2d/src/solve/context.rs",
+      "source_sha256": "e2ee4451f4159b688915da134da1923720b25dde08619918694d0ff01c8bf4c7",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "solvers/magneto2d/src/solve/tests.rs",
+      "source_sha256": "a3a78fbf385631950ddb3d216b9a9c92f05e9c06b318df0c9d4181c546e541f7",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/fixtures/geometry_reference.json",
+      "source_sha256": "444b455f534ee90718beb13a83a8be9df662d7381a0fefa0736b9b413f7434f5",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "0e9cd54a06c83b112ded45c798e6e9761de0f9bb6932d0d45bf9091d6c57f244",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_benchmark_command.py",
+      "source_sha256": "c851729d0305e9a9d21b4e7667c64dd5603f03e839f60ce9c10fc30460ccebc4",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_benchmark_newton_registration.py",
+      "source_sha256": "4f9c2c9c3d779dcf90e75613828f73763e3364dcb11efd1d66ddcd1fa813faff",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_benchmark_sector_registration.py",
+      "source_sha256": "2b544fcf4b8a0422e8af4ab76e4ac6a7f4f2832f9b9055cf106c683455148ca9",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_combined_benchmark_protocol.py",
+      "source_sha256": "5e040d3aeaeba3483c4e9258357d150ccccc5b01d95d171f5a80d4d0f84b43df",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_construction_preview.py",
+      "source_sha256": "67d4a7cfeb79469f6e164b5ebea0f249d89f4a0f0312abd26b79ea9d2a119ab3",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_geometry_ir_release.py",
+      "source_sha256": "b4e8a74048633ed257b4300ae73f05a11f04d7e02d9ac821d04fc69d6de4f8cc",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_geometry_reference.py",
+      "source_sha256": "cafe8fce64150d4e6a88c44f72cc3d8404d0338d448768952fd62f0fe4224df6",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_installed_resources.py",
+      "source_sha256": "587b6d04b78ad17d6dfb40cd1a21a0ca1b5322ad423f18312e941fa79cf02532",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_mesh_evidence_shared_text.py",
+      "source_sha256": "6312558d4a8e9494dbd12892055f27c10fce0ffdebe0ed80f5f15cc72b4395a9",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_private_evidence.py",
+      "source_sha256": "0ed72697f6d29de1f0f5d6709566450b3e8446d9ca333db92b8906756823f8e6",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_pyleecan_reference_fixture.py",
+      "source_sha256": "f6fe33abef254ed80fa036fe3eda00c2ee32c501a491368195a7c2e2578672cc",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_python_client.py",
+      "source_sha256": "ff162275ebc0747561b7e4ce57f1d93c8aee37720642a9e6396dca3d2ab7d679",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_release_tools.py",
+      "source_sha256": "017a599b640e8f2fc056ad93eb2dcec4d1e8a8fb8aafbef1dd5f656f4dfabca7",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_sample_stamp.py",
+      "source_sha256": "559bae46a0b4db9826928b3d8dd466af5431e68b804833bda15fc646576984ce",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "1890f892001fdf38765b2a2a9207bd06679e628bfa8381a9b8c16f0142e119bd",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "35bd880c6fcaa4f2d466b5a6b62d30c7c00eb0511230438acfad28c13626dd6f",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "48ecee0c9beacf137301def8646c88abc141931b9bc18cad99ed19805f58c531",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_v_shape_angle.py",
+      "source_sha256": "97bc3aa6a2165bbb3ee36c3dbdc44151df7a83ff6c4785a641507a3be817be5d",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tests/test_winding_ring_geometry.py",
+      "source_sha256": "3fb3c12ef1afa3563d0831cff0ca0c4d12995afdbfb5768b63205588d030f80b",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tools/compare_shared_geometry.py",
+      "source_sha256": "2eb947f66cc119c6e173b27d1d33b6c62fa76d912435723303c1a286afe0fa20",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tools/refresh_geometry_reference.py",
+      "source_sha256": "8c1fa03a1bc5a76b347869e41965a43101200fbcfa362d87f7728a6d7c14da83",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tools/release/acceptance.py",
+      "source_sha256": "df4bebfb5542ec9b250bb621754c963abe0709e3137a09873f2a8582a0d501d3",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tools/release/private_evidence.py",
+      "source_sha256": "7b9465d677bf15bb58c8820be28bb74201c2595aa76d1e3e6422c1cd09f28090",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tools/release/verify_wheel.py",
+      "source_sha256": "1ae5fc35bd2d2044661b313801adace42994a33d5a9e9f9edb9104dfbee6517d",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "24d496eed18d71c4f288db4971bada3f7b70439f",
+      "path": "tools/shape_benchmark.py",
+      "source_sha256": "0715e5a4b2fe9645faacb060ec49624a2c5095e1a299f9dd64efc06214b80140",
+      "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
     }
   ]
 }

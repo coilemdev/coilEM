@@ -86,8 +86,12 @@ def test_generated_records_are_private_and_their_definitions_public() -> None:
 def test_only_the_declared_evidence_roots_can_hold_private_files() -> None:
     # Widening this is a deliberate decision: nothing else in the public tree may ever be filtered.
     assert private_evidence.is_private("benchmarks/private-runs/example/record.json")
+    for suffix in ("0.6.1/macos-arm64.json", "0.6.1/windows.pdf", "0.6.1/changes.md", "baseline.json"):
+        name = f"benchmarks/fixture-results/{suffix}"
+        assert private_evidence.is_private(name)
+        assert not private_evidence.is_public_definition(name)
     assert private_evidence.EVIDENCE_ROOTS == (
-        "benchmarks/private-runs",
+        "benchmarks/fixture-results", "benchmarks/private-runs",
         "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
         "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0")
     # The hardware comparisons already on public main stay public.

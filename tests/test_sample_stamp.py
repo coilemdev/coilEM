@@ -39,8 +39,8 @@ def test_a_stamp_is_plain_json_and_the_same_every_time():
     assert first["schema"] == SAMPLE_STAMP_SCHEMA
     assert json.loads(json.dumps(first)) == first
     assert sample_stamp(_design(SPM)) == first
-    assert first["geometry"]["drawn_by"] == "product"
-    assert first["geometry"]["grid_decimals"] is None
+    assert first["geometry"]["drawn_by"] == "shared"
+    assert first["geometry"]["grid_decimals"] == 9
     assert first["materials"]["stator_steel"]["curve_sha256"]
     assert first["losses"]["stator_iron_coefficients"]["grade"] == "M350-50A"
     assert len(first["environment"]["source"]["backend_sha256"]) == 64
@@ -48,31 +48,47 @@ def test_a_stamp_is_plain_json_and_the_same_every_time():
 
 def test_the_switch_shows_in_the_stamp_and_in_the_mesh_cache_key(monkeypatch):
     config = _design(SPM)
-    off = sample_stamp(config)
-    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
     on = sample_stamp(config)
     assert on["geometry"]["drawn_by"] == "shared"
     assert on["geometry"]["grid_decimals"] == 9
     assert on["environment"]["geometry_drawing"] == {"builders": "shared", "grid_decimals": 9}
+    assert on["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/2"
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
+    assert comparable(on, sample_stamp(config)) == []  # the default, said out loud
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
+    off = sample_stamp(config)
+    assert off["geometry"]["drawn_by"] == "product"
+    assert off["geometry"]["grid_decimals"] is None
+    assert off["environment"]["geometry_drawing"] == {"builders": "product", "grid_decimals": None}
+    assert off["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/1"
     assert on["design_sha256"] == off["design_sha256"]
     assert on["mesh_signature"] != off["mesh_signature"]
     assert on["geometry"]["outline_sha256"] != off["geometry"]["outline_sha256"]
-    assert comparable(off, on) == ["geometry_drawing"]
+    # The grid moves mesh nodes, so the mesh rules have another version as well as the drawing another name.
+    assert comparable(off, on) == ["geometry_drawing", "drawing_versions"]
 
 
-def test_the_default_mesh_cache_key_is_unchanged(monkeypatch):
-    """Meshes cached before the switch existed keep their keys: the default drawing adds no field."""
+def test_the_fallback_mesh_cache_key_is_the_one_0_6_0_used(monkeypatch):
+    """Meshes cached by 0.6.0 and earlier keep their keys: the product's own drawing off the grid adds no field."""
+    assert build_mesh_policy_provenance(_design(SPM))["geometry_drawing"] == {"builders": "shared", "grid_decimals": 9}
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
     assert "geometry_drawing" not in build_mesh_policy_provenance(_design(SPM))
     monkeypatch.setenv("COILEM_GEOMETRY_GRID", "1")
     assert build_mesh_policy_provenance(_design(SPM))["geometry_drawing"] == {"builders": "product", "grid_decimals": 9}
 
 
 def test_a_design_the_builders_refuse_says_why(monkeypatch):
-    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
     stamp = sample_stamp(_design(PRIUS))
     assert stamp["geometry"]["drawn_by"] == "product"
     assert stamp["geometry"]["shared_builders_refused"]
     assert stamp["geometry"]["grid_decimals"] == 9
+    assert stamp["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/2"
+    # With the builders off nothing refused it, and its mesh is the one off the grid.
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
+    kept = sample_stamp(_design(PRIUS))
+    assert (kept["geometry"]["drawn_by"], kept["geometry"]["shared_builders_refused"]) == ("product", None)
+    assert kept["geometry"]["grid_decimals"] is None
+    assert kept["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/1"
 
 
 def test_the_outline_fingerprint_follows_the_outline_not_the_operating_point():
@@ -173,6 +189,7 @@ def test_a_new_shape_is_drawn_by_the_builders_without_the_switch(monkeypatch):
     monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
     from tools.shape_benchmark import config_for
 
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
     stamp = sample_stamp(config_for("inner", "bread_loaf", 10))
     assert stamp["environment"]["geometry_drawing"] == {"builders": "product", "grid_decimals": None}
     assert stamp["geometry"]["drawn_by"] == "shared"

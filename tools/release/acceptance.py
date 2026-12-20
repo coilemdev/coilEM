@@ -6,7 +6,7 @@ the installed ``coilem --no-browser`` and checks, through HTTP only:
 
 - the UI index, a hashed asset and a deep link; a 404 for an unknown API path;
 - that the launcher and health report the installed distribution version;
-- that ``coilem benchmark --quick --list`` reads the packaged suite and records;
+- that ``coilem benchmark --quick --list`` lists the pinned Benchmark 2.0 cells;
 - a motor Preview solve, cylindrical and linear Halbach solves and a lesson solve;
 - the saved run's PDF, CSV and replay-package downloads;
 - that a second launch reuses the running server;
@@ -231,6 +231,17 @@ def headless_design() -> dict:
     return {"openem_schema_version": 4, "name": "acceptance", **json.loads(json.dumps(MOTOR)), "run_setups": library}
 
 
+def quick_grid_listed(output: str) -> bool:
+    """Check the release's pinned quick selection without running a solve."""
+    rows = re.findall(r"^(\w+)[ ]+(\w+)[ ]+\d+%[ ]+\d+ s$", output, re.M)
+    return (
+        len(rows) == len(set(rows)) == 37
+        and ("spm_4p12s_simple", "six_step") in rows
+        and ("ipm_flat_8p12s_fsae", "open_circuit") in rows
+        and re.search(r"^37 cells, about [1-9]\d* min$", output, re.M) is not None
+    )
+
+
 class Acceptance:
     def __init__(self, work: Path) -> None:
         self.work = work
@@ -364,9 +375,8 @@ class Acceptance:
             cwd=self.work, env=self.env, capture_output=True, text=True, timeout=120,
         )
         self.check(
-            "the packaged benchmark lists its quick cases with the record's times",
-            listed.returncode == 0 and "spm_4p12s_small" in listed.stdout and "6 cases" in listed.stdout
-            and "__cogging" in listed.stdout and "spm_outer_" in listed.stdout,
+            "the packaged Benchmark 2.0 quick tier lists 37 cells with times",
+            listed.returncode == 0 and quick_grid_listed(listed.stdout),
             (listed.stdout + listed.stderr).strip()[-400:],
         )
 

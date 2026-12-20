@@ -83,6 +83,46 @@ assert.equal(reopenedSurface.rotor.magnet_seat, 'flat');
 delete surface.rotor.magnet_edge_thickness_mm;
 assert.throws(() => parseDesignFile(serializeDesignFile(surface, 'Incomplete')), /edge thickness/);
 
+// Inset magnets: kept on save and reopen, left out for surface magnets, refused off an arc SPM inrunner.
+const inset = cloneDefaultConfig();
+assert.equal('magnet_mounting' in parseDesignFile(serializeDesignFile(inset, 'Surface')).config.rotor, false);
+inset.rotor.magnet_mounting = 'inset';
+assert.equal(parseDesignFile(serializeDesignFile(inset, 'Inset')).config.rotor.magnet_mounting, 'inset');
+for (const change of [
+  config => { config.rotor_layout = 'outer'; },
+  config => { config.topology = 'IPM'; },
+  config => { Object.assign(config.rotor, { magnet_shape: 'rectangular' }); },
+  config => { config.rotor.magnet_mounting = 'flush'; },
+]) {
+  const refused = JSON.parse(serializeDesignFile(inset, 'Refused'));
+  change(refused);
+  assert.throws(() => parseDesignFile(JSON.stringify(refused)), /Inset magnets need|Unsupported surface magnet/);
+}
+
+// Radial magnetization: kept on save and reopen, left out for parallel, refused off an arc SPM design.
+const radial = cloneDefaultConfig();
+assert.equal('magnetization' in parseDesignFile(serializeDesignFile(radial, 'Parallel')).config.rotor, false);
+radial.rotor.magnetization = 'parallel';
+assert.equal('magnetization' in parseDesignFile(serializeDesignFile(radial, 'Parallel')).config.rotor, false);
+radial.rotor.magnetization = 'radial';
+assert.equal(parseDesignFile(serializeDesignFile(radial, 'Radial')).config.rotor.magnetization, 'radial');
+const radialOuter = JSON.parse(serializeDesignFile(radial, 'Radial outrunner'));
+radialOuter.rotor_layout = 'outer';
+assert.equal(parseDesignFile(JSON.stringify(radialOuter)).config.rotor.magnetization, 'radial');
+const radialInset = JSON.parse(serializeDesignFile(radial, 'Radial inset'));
+radialInset.rotor.magnet_mounting = 'inset';
+assert.deepEqual([parseDesignFile(JSON.stringify(radialInset)).config.rotor.magnet_mounting,
+  parseDesignFile(JSON.stringify(radialInset)).config.rotor.magnetization], ['inset', 'radial']);
+for (const change of [
+  config => { config.topology = 'IPM'; },
+  config => { Object.assign(config.rotor, { magnet_shape: 'rectangular' }); },
+  config => { config.rotor.magnetization = 'tangential'; },
+]) {
+  const refused = JSON.parse(serializeDesignFile(radial, 'Refused'));
+  change(refused);
+  assert.throws(() => parseDesignFile(JSON.stringify(refused)), /Radial magnetization needs|Unsupported surface magnet/);
+}
+
 const SECTIONS = ['stator', 'rotor', 'winding', 'materials', 'solve_params', 'solve_options'];
 const SHOE_FIELDS = Object.keys(LOADED_STATOR_FALLBACKS);
 
