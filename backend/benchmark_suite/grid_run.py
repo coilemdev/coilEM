@@ -30,7 +30,8 @@ MANIFEST = "grid_run.json"
 RESULTS = "report/grid_results.json"
 REPORT = "report/grid_report.md"
 PDF = "report/grid_report.pdf"
-IDENTITY_KEYS = ("installation", "commit", "dirty", "source_sha256", "binary_sha256", "python", "platform", "machine")
+IDENTITY_KEYS = ("installation", "commit", "dirty", "source_sha256", "binary_sha256", "python", "platform", "machine",
+                 "geometry_drawing")
 
 
 def platform_scale(records, platform=None):
@@ -107,7 +108,7 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
                 raise ValueError("Existing run; use --resume, or select a new output folder")
             manifest = read(path)
             if manifest["selection"] != selection or manifest["identity"] != runtime:
-                raise ValueError("Resume refused: the solver, the suite or the selection changed")
+                raise ValueError("Resume refused: the runtime, geometry settings, suite or selection changed")
         else:
             if resume:
                 raise ValueError("No run to resume in this folder")
@@ -201,7 +202,11 @@ def results(output, manifest, by_id):
         row = {"motor": item["motor"], "point": item["point"], "status": item["status"],
                "config_sha256": cell["config_sha256"], "operating_point": grid.operating_point(cell["config"])}
         if item["status"] == "COMPLETE":
-            data = read(output / item["result"])
+            if not item.get("result_sha256"):
+                raise ValueError(f"Missing result hash for completed cell {item['id']}")
+            data = verify_artifact(output, item, manifest["identity"])
+            if data["status"] != "COMPLETE":
+                raise ValueError(f"Expected a completed result for {item['id']}")
             metadata = data["result"]["solve_metadata"]
             solvers.add(metadata.get("solver_name"))
             row.update(values=grid.values(cell, data["result"]), curves=grid.curves(cell, data["result"]),
@@ -294,6 +299,7 @@ def run_command(args, parser):
     resume_hint = f"coilem benchmark --resume --out \"{output}\""
     try:
         manifest = execute(output, selected, by_id, resume=args.resume, min_free_gb=args.min_free_gb, keep_runtime=args.keep_runtime)
+        found = results(output, manifest, by_id)
     except DiskFloorError as exc:
         print(f"coilem benchmark stopped: {exc}\nContinue with: {resume_hint}")
         return 2
@@ -303,7 +309,6 @@ def run_command(args, parser):
     except (ValueError, KeyError, OSError) as exc:
         print(f"coilem benchmark refused: {exc}")
         return 2
-    found = results(output, manifest, by_id)
     write(output / RESULTS, found)
     (output / REPORT).write_text(markdown(found, f"Solved {scope}."), encoding="utf-8")
     (output / PDF).write_bytes(pdf(found, f"Solved {scope}."))

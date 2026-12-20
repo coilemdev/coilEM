@@ -204,10 +204,15 @@ def rotor_spec_from_config(config: MotorConfig, geom: MotorGeometry) -> tuple[Ge
     if topology == "flat_buried":
         if len(geom.magnets) != poles:
             raise SharedGeometryUnsupported("Flat buried rotor without one magnet per pole")
-        centre, axis, length, thickness = _magnet_frame(first.corners_mm)
+        centre, axis, length, short_side = _magnet_frame(first.corners_mm)
+        # Measure clearance along the long edge, but a flat bar's width is
+        # tangential even when the radial edge is longer.
+        width, thickness = length, short_side
+        if config.rotor.magnet_width_mm < config.rotor.magnet_thickness_mm:
+            width, thickness = short_side, length
         offset = _rotor_offset_deg(math.atan2(centre[1], centre[0]), first.polarity, poles)
         return FlatIpmRotorSpec(pole_count=poles, outer_radius_mm=float(geom.rotor_OD_r),
-                                shaft_radius_mm=float(geom.shaft_r), magnet_width_mm=float(length),
+                                shaft_radius_mm=float(geom.shaft_r), magnet_width_mm=float(width),
                                 magnet_thickness_mm=float(thickness),
                                 magnet_center_radius_mm=float(math.hypot(*centre)),
                                 pocket_extension_mm=0.0,

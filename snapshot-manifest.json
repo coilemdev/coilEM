@@ -140,8 +140,8 @@
     },
     {
       "path": "backend/benchmark_suite/contract.py",
-      "bytes": 7011,
-      "sha256": "cc1541632bc3795edb23fce38d93c617702c931bb4f0713af282b018244cbafd"
+      "bytes": 7141,
+      "sha256": "d4cc2e4fc44560ab4c1aa7facffa18b3b45b915ea45b9e44e7ce2718cdc75a8a"
     },
     {
       "path": "backend/benchmark_suite/dq_metrics.py",
@@ -21935,13 +21935,13 @@
     },
     {
       "path": "backend/geometry_ir_from_config.py",
-      "bytes": 33422,
-      "sha256": "a2d3d5d01e0cf01de1b588921bf30bbfd8fbfe520bcfe1fba2af354cf8a8bc4d"
+      "bytes": 33727,
+      "sha256": "78bbe02d8fb6a3bc98d0741834c06dfca1b342f0aaf803c102fe028098765d5e"
     },
     {
       "path": "tests/test_shared_geometry.py",
-      "bytes": 17105,
-      "sha256": "82d7c59f7c71a47ffe77a09af76153c483c449081aca75a7827199a73b4298a7"
+      "bytes": 17832,
+      "sha256": "51ee25f6ae83f8aa129ff53848dd39a27dffa31751a9ad2748436f0aa1f7c7c0"
     },
     {
       "path": "tools/compare_shared_geometry.py",
@@ -22155,8 +22155,8 @@
     },
     {
       "path": "backend/benchmark_suite/grid_run.py",
-      "bytes": 15935,
-      "sha256": "8a42c88e5714d732e277cf5f174fbb7f2f5a76f914b86c4a635530dc1d8391b4"
+      "bytes": 16272,
+      "sha256": "daa5fba326793aebf75aeabc048cb3a6cb6c25da03de6bb857ca58b348e4c7e1"
     },
     {
       "path": "backend/benchmark_suite/grid_times.py",
@@ -22205,8 +22205,8 @@
     },
     {
       "path": "tests/test_benchmark_grid.py",
-      "bytes": 51667,
-      "sha256": "3424cb9a5da3750aa894b96695382aa63e8b76187d57302c6568321c9cb4ba81"
+      "bytes": 54922,
+      "sha256": "71cf71144cae89ac159b5fcf3f8f4259c5a8697901f81f326eeb7c5d1f550a36"
     },
     {
       "path": "tests/test_fixture_results.py",
@@ -56685,6 +56685,36 @@
       "path": "tools/shape_benchmark.py",
       "source_sha256": "0715e5a4b2fe9645faacb060ec49624a2c5095e1a299f9dd64efc06214b80140",
       "reason": "Prepare coilEM 0.6.1 with shared geometry, experimental magnet options, improved solve validation and local Benchmark 2.0 runs."
+    },
+    {
+      "base_commit": "1838331c8e32c3f13b5b22becdca70b345bf84ef",
+      "path": "backend/benchmark_suite/contract.py",
+      "source_sha256": "cc1541632bc3795edb23fce38d93c617702c931bb4f0713af282b018244cbafd",
+      "reason": "Preserve flat IPM bar axes, register effective geometry settings and verify completed Benchmark 2.0 results before reporting."
+    },
+    {
+      "base_commit": "1838331c8e32c3f13b5b22becdca70b345bf84ef",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "a2d3d5d01e0cf01de1b588921bf30bbfd8fbfe520bcfe1fba2af354cf8a8bc4d",
+      "reason": "Preserve flat IPM bar axes, register effective geometry settings and verify completed Benchmark 2.0 results before reporting."
+    },
+    {
+      "base_commit": "1838331c8e32c3f13b5b22becdca70b345bf84ef",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "82d7c59f7c71a47ffe77a09af76153c483c449081aca75a7827199a73b4298a7",
+      "reason": "Preserve flat IPM bar axes, register effective geometry settings and verify completed Benchmark 2.0 results before reporting."
+    },
+    {
+      "base_commit": "1838331c8e32c3f13b5b22becdca70b345bf84ef",
+      "path": "backend/benchmark_suite/grid_run.py",
+      "source_sha256": "8a42c88e5714d732e277cf5f174fbb7f2f5a76f914b86c4a635530dc1d8391b4",
+      "reason": "Preserve flat IPM bar axes, register effective geometry settings and verify completed Benchmark 2.0 results before reporting."
+    },
+    {
+      "base_commit": "1838331c8e32c3f13b5b22becdca70b345bf84ef",
+      "path": "tests/test_benchmark_grid.py",
+      "source_sha256": "3424cb9a5da3750aa894b96695382aa63e8b76187d57302c6568321c9cb4ba81",
+      "reason": "Preserve flat IPM bar axes, register effective geometry settings and verify completed Benchmark 2.0 results before reporting."
     }
   ]
 }
