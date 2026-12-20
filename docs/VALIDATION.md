@@ -2,7 +2,10 @@
 
 The last public full-motor A-F record used protocol 1.10.0 and measured commit `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`. Its results apply to that measured physics. The application checks its physics against that record before assigning a benchmark-qualified status.
 
-[Benchmark 2.0](BENCHMARK_2.md) provides pinned inputs for local runs. New release results and comparisons remain private.
+[Benchmark 2.0](BENCHMARK_2.md) provides pinned inputs for local runs. The
+[0.6.1 Windows report](benchmarks/0.6.1/README.md) gives the Magneto2D
+measurements and curves for comparison. It has no reference values or
+pass criteria. The A–F qualification record remains separate.
 
 [Protocol 1.10.0](../benchmarks/af-v1.10/README.md) is the default A–F
 benchmark. The [qualification reports](../benchmarks/qualification-5e6fab283d16/publication-projection.json)

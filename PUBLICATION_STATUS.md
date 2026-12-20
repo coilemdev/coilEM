@@ -6,21 +6,20 @@ Published December 18, 2026 (UTC): **coilEM 0.6.0 Developer Preview**, with
 
 ## 0.6.1 release candidate
 
-coilEM 0.6.1 is a release candidate and is not published. It is prepared on a
-release branch that starts from `main` after the 0.6.0 publication. On that
-branch the shared geometry is on by default, with `COILEM_SHARED_GEOMETRY=0`
-as the way back to the 0.6.0 drawing; it bundles Magneto2D 0.6.0. The change
-touches geometry and mesh sources, so the benchmark record measured for 0.6.0
-does not cover this candidate. Before publication, the release requires
-a merge to `main`, private qualification and review of the exact release
-commit, TestPyPI rehearsal, platform wheel acceptance and a release tag.
+The 0.6.1 candidate is on `main` and bundles Magneto2D 0.6.0. Shared geometry
+is on by default. Set `COILEM_SHARED_GEOMETRY=0` to select the 0.6.0 drawing
+where supported. The 0.6.0 benchmark record does not cover the changed
+geometry and mesh sources. Publication still requires qualification and
+review of the exact release commit, TestPyPI rehearsal, platform wheel
+acceptance and a release tag.
 See the [release notes](RELEASE_NOTES.md) and [release procedure](docs/RELEASING.md).
 
 ## Benchmark publication
 
-This candidate includes [Benchmark 2.0 inputs and instructions](docs/BENCHMARK_2.md).
-A full Magneto2D report is planned after the candidate commit is pinned.
-No 0.6.1 measurements are included here. The last qualifying public A–F
+The [Windows report for 0.6.1](docs/benchmarks/0.6.1/README.md) records a
+full Magneto2D run with the [Benchmark 2.0 inputs](docs/BENCHMARK_2.md).
+It identifies the measured commit and makes no accuracy or qualification claim.
+The last qualifying public A–F
 record used protocol 1.10.0 at `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`.
 Comparisons and internal review records stay private.
 

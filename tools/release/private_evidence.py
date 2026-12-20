@@ -1,11 +1,9 @@
 """Benchmark evidence that stays in the private experiments repository.
 
-The release rule (docs/RELEASING.md, step 2) runs release qualification in the
-private experiments repository: "Keep the review and measurements in the
-private repository. The existing A-F measurements in the public package retain
-their original measured commit." PUBLICATION_STATUS.md adds that public
-benchmark publication is paused. This module is the one declared list of that
-evidence: the generated records of the benchmarks added after the public A-F
+Release qualification and review stay private (docs/RELEASING.md). The
+0.6.1 Windows Benchmark 2.0 report is public in the four named files below.
+This module lists the private evidence, including the generated records
+of the other benchmarks added after the public A-F
 record, the measured statements taken out of public documents
 (``MEASURED_CLAIMS.md`` in each benchmark folder), and the tests that check
 those records (``tests/private_records``). Their definitions (README,
@@ -45,10 +43,11 @@ from functools import lru_cache
 
 # Benchmarks registered after the public A-F record, the private tests of their records,
 # the N5065 hardware comparison, the geometry renewal proof records and the surface-magnet
-# development suite. Only files here can be private.
+# development suite. Classify the 0.6.1 report directory file by file as well.
 EVIDENCE_ROOTS = ("benchmarks/fixture-results", "benchmarks/private-runs",
                   "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
-                  "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0")
+                  "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0",
+                  "docs/benchmarks/0.6.1")
 
 # Generated measurements. ``*`` matches within one path segment, ``**`` any depth.
 PRIVATE = (
@@ -92,8 +91,12 @@ PRIVATE = (
     "benchmarks/fixture-results/**",
 )
 
-# Definitions and inputs that any tool needs to run the benchmarks.
+# The approved Windows report and the public benchmark definitions and inputs.
 PUBLIC = (
+    "docs/benchmarks/0.6.1/README.md",
+    "docs/benchmarks/0.6.1/windows-x86_64.json",
+    "docs/benchmarks/0.6.1/windows-x86_64.md",
+    "docs/benchmarks/0.6.1/windows-x86_64.pdf",
     "benchmarks/g-v2.0/README.md",
     "benchmarks/g-v2.0/benchmark_spec.json",
     "benchmarks/g-v2.0/fixtures/**",
