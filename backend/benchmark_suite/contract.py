@@ -137,6 +137,8 @@ def source_files():
 
 
 def identity(binary, *, protocol_version=PROTOCOL_VERSION):
+    from backend.geometry_ir_from_config import geometry_drawing_setting
+
     if protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
         raise ValueError("Unsupported suite protocol")
     sources = source_files()
@@ -151,6 +153,7 @@ def identity(binary, *, protocol_version=PROTOCOL_VERSION):
         "source_sha256": canonical(sources),
         "source_files": sources,
         "binary_sha256": sha(binary),
+        "geometry_drawing": geometry_drawing_setting(),
         "python": platform.python_version(),
         "platform": platform.platform(),
         "machine": machine_name(),

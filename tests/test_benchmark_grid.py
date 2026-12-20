@@ -27,7 +27,7 @@ IDENTITY = {
     "installation": "source", "commit": "a" * 40, "dirty": False, "source_sha256": "c" * 64, "binary_sha256": "d" * 64,
     "python": "3.12.13", "platform": "macOS-27.2-arm64-arm-64bit", "machine": "arm64",
     "dependencies": {"gmsh": "4.15.2", "meshio": "5.3.5"}, "harness_version": "1.12.0", "protocol_version": "1.10.0",
-    "source_files": {},
+    "source_files": {}, "geometry_drawing": {"builders": "shared", "grid_decimals": 9},
 }
 
 
@@ -317,7 +317,7 @@ def _fake_run(monkeypatch, tmp_path: Path, plan, selected, *, fail=()):
 
     monkeypatch.setattr("backend.magneto2d_adapter.ensure_magneto2d_binary", lambda: binary)
     monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version: dict(IDENTITY))
-    monkeypatch.setattr(grid_run.subprocess, "run", run)
+    monkeypatch.setattr(grid_run, "subprocess", argparse.Namespace(run=run, STDOUT=grid_run.subprocess.STDOUT))
     by_id = {cell["id"]: cell for cell in plan["cells"]}
     # No free-disk floor: the test must not depend on how full this machine's drive is.
     return by_id, calls, lambda **options: grid_run.execute(tmp_path / "out", selected, by_id, **{"min_free_gb": 0, **options})
@@ -443,6 +443,71 @@ def test_the_command_writes_the_pdf_beside_the_markdown(monkeypatch, tmp_path: P
     assert (out / grid_run.REPORT).read_text(encoding="utf-8").startswith("# coilEM ")
     assert (out / grid_run.PDF).read_bytes().startswith(b"%PDF")
     assert f"Values and curves: {out.resolve() / grid_run.PDF}" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("shared, grid_on", [("1", "0"), ("0", "0"), ("0", "1")])
+def test_resume_checks_effective_geometry(monkeypatch, tmp_path, plan, shared, grid_on):
+    from backend.benchmark_suite import contract
+
+    selected = grid_run.select(plan, motors=["spm_14p12s_high_pole"])
+    _, calls, execute = _fake_run(monkeypatch, tmp_path, plan, selected)
+    monkeypatch.setattr(grid_run, "identity", contract.identity)
+    monkeypatch.setattr(contract, "git", lambda *args: "")
+    monkeypatch.setattr(contract, "source_files", lambda: {})
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", shared)
+    monkeypatch.setenv("COILEM_GEOMETRY_GRID", grid_on)
+    execute()
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "on" if shared == "1" else "off")
+    if shared == "1":
+        monkeypatch.setenv("COILEM_GEOMETRY_GRID", "1")  # already implied by the shared builders
+    assert execute(resume=True)["status"] == "COMPLETE"
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "off")
+    monkeypatch.setenv("COILEM_GEOMETRY_GRID", "0" if grid_on == "1" else "1")
+    with pytest.raises(ValueError, match="Resume refused"):
+        execute(resume=True)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("change", ["result", "request", "identity", "missing_hash", "wrong_request", "status"])
+def test_report_rechecks_completed_cells(monkeypatch, tmp_path, plan, change):
+    from backend.benchmark_suite.contract import read, sha, write
+
+    selected = grid_run.select(plan, motors=["spm_14p12s_high_pole"])
+    by_id, _, execute = _fake_run(monkeypatch, tmp_path, plan, selected)
+    execute()
+    manifest = execute(resume=True)
+    item = manifest["cells"][0]
+    out = tmp_path / "out"
+    if change == "missing_hash":
+        item.pop("result_sha256")
+    else:
+        path = out / item["request" if change == "request" else "result"]
+        data = read(path)
+        if change == "identity":
+            data["identity_after"]["commit"] = "different"
+        elif change == "wrong_request":
+            data["request_sha256"] = "different"
+        elif change == "status":
+            data["status"] = "ERROR"
+        else:
+            data["extra"] = "changed"
+        write(path, data)
+        if change in ("identity", "wrong_request", "status"):
+            item["result_sha256"] = sha(path)
+    with pytest.raises(ValueError):
+        grid_run.results(out, manifest, by_id)
+
+
+def test_resume_refuses_changed_artifacts_without_replacing_reports(monkeypatch, tmp_path, plan, capsys):
+    _fake_run(monkeypatch, tmp_path, plan, [])
+    out = tmp_path / "run"
+    assert command.main(["--motor", "spm_14p12s_high_pole", "--out", str(out), "--min-free-gb", "0"]) == 0
+    reports = {p: (out / p).read_bytes() for p in (grid_run.RESULTS, grid_run.REPORT, grid_run.PDF)}
+    item = grid_run.read(out / grid_run.MANIFEST)["cells"][0]
+    (out / item["result"]).write_text("{}", encoding="utf-8")
+    assert command.main(["--resume", "--out", str(out)]) == 2
+    assert "Registered native evidence changed" in capsys.readouterr().out
+    assert all((out / p).read_bytes() == contents for p, contents in reports.items())
 
 
 def test_execute_refuses_to_resume_another_selection_and_to_write_into_the_checkout(monkeypatch, tmp_path: Path, plan) -> None:

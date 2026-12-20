@@ -243,6 +243,40 @@ def test_the_default_drawing_is_the_builders_and_zero_is_the_product_drawing_unt
     assert "builder" not in fallback.metadata
 
 
+@pytest.mark.parametrize("width, thickness", [(2, 4), (4, 4), (8, 4)])
+@pytest.mark.parametrize("angle", [0, 17])
+def test_flat_ipm_keeps_tangential_width_and_radial_thickness(monkeypatch, width, thickness, angle):
+    config = _design_file(
+        "benchmarks/abcd-v1.6/fixtures/ipm_flat_8p12s_fsae_contract__dq_I100_g0.json",
+        rotor=dict(magnet_width_mm=width, magnet_thickness_mm=thickness,
+                   magnet_angle_deg=angle, pocket_clearance_mm=0.25),
+    )
+    assert not validate_geometry(config)
+    expected, _ = _drawing(config, monkeypatch, PRODUCT_ON_GRID)
+    actual, used_builders = _drawing(config, monkeypatch, DEFAULT)
+    assert used_builders
+    _close(expected.to_dict(), actual.to_dict())
+
+
+@pytest.mark.parametrize("width, thickness", [(2, 4), (4, 4), (8, 4)])
+@pytest.mark.parametrize("angle", [0, 17])
+def test_v_ipm_keeps_leg_dimensions_and_included_angle(monkeypatch, width, thickness, angle):
+    config = _design_file(
+        "benchmarks/main-20261009-bad71d9/fixtures/ipm_vshape_8p12s_baseline_contract.json",
+        rotor=dict(magnet_width_mm=width, magnet_thickness_mm=thickness,
+                   magnet_angle_deg=angle, pocket_clearance_mm=0.25),
+    )
+    assert not validate_geometry(config)
+    layer = shared_geometry_specs(config).rotor.layer
+    assert layer.magnet_width_mm == pytest.approx(width)
+    assert layer.magnet_thickness_mm == pytest.approx(thickness)
+    assert layer.v_angle_deg == pytest.approx(config.rotor.v_angle_deg)
+    expected, _ = _drawing(config, monkeypatch, PRODUCT_ON_GRID)
+    actual, used_builders = _drawing(config, monkeypatch, DEFAULT)
+    assert used_builders
+    _close(expected.to_dict(), actual.to_dict())
+
+
 @pytest.mark.parametrize("name", _SUPPORTED)
 def test_the_builders_hand_the_mesher_the_same_description(name, monkeypatch):
     """Names, order, tags, materials, metadata, typed data and outline order all match the product's drawing."""

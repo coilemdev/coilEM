@@ -123,16 +123,20 @@ def slot_spec_from_config(config: MotorConfig) -> GenericStatorSpec:
 
 
 def _magnet_frame(corners: tuple[tuple[float, float], ...]) -> tuple[tuple[float, float], tuple[float, float], float, float]:
-    """Centre, long-axis unit vector, length and thickness of a four-corner slab."""
+    """Centre, width-axis unit vector, width and thickness of a drawn bar.
+
+    geometry_drawer._oriented_rectangle_corners starts along the designed
+    width. Reversing the winding for a flat bar preserves that edge pair.
+    This also holds for square bars and V legs shortened to fit the rotor.
+    """
     cx = sum(p[0] for p in corners) / len(corners)
     cy = sum(p[1] for p in corners) / len(corners)
     edges = [(corners[(i + 1) % 4][0] - corners[i][0], corners[(i + 1) % 4][1] - corners[i][1]) for i in range(4)]
     lengths = [math.hypot(*e) for e in edges]
-    long_i = max(range(4), key=lambda i: lengths[i])
-    length = 0.5 * (lengths[long_i] + lengths[(long_i + 2) % 4])
-    thickness = 0.5 * (lengths[(long_i + 1) % 4] + lengths[(long_i + 3) % 4])
-    ux, uy = edges[long_i][0] / lengths[long_i], edges[long_i][1] / lengths[long_i]
-    return (cx, cy), (ux, uy), length, thickness
+    width = 0.5 * (lengths[0] + lengths[2])
+    thickness = 0.5 * (lengths[1] + lengths[3])
+    ux, uy = edges[0][0] / lengths[0], edges[0][1] / lengths[0]
+    return (cx, cy), (ux, uy), width, thickness
 
 
 def _extent_along(points, origin, axis) -> tuple[float, float]:
@@ -204,14 +208,14 @@ def rotor_spec_from_config(config: MotorConfig, geom: MotorGeometry) -> tuple[Ge
     if topology == "flat_buried":
         if len(geom.magnets) != poles:
             raise SharedGeometryUnsupported("Flat buried rotor without one magnet per pole")
-        centre, axis, length, thickness = _magnet_frame(first.corners_mm)
+        centre, axis, width, thickness = _magnet_frame(first.corners_mm)
         offset = _rotor_offset_deg(math.atan2(centre[1], centre[0]), first.polarity, poles)
         return FlatIpmRotorSpec(pole_count=poles, outer_radius_mm=float(geom.rotor_OD_r),
-                                shaft_radius_mm=float(geom.shaft_r), magnet_width_mm=float(length),
+                                shaft_radius_mm=float(geom.shaft_r), magnet_width_mm=float(width),
                                 magnet_thickness_mm=float(thickness),
                                 magnet_center_radius_mm=float(math.hypot(*centre)),
                                 pocket_extension_mm=0.0,
-                                pocket_clearance_mm=float(clearance(first, centre, axis, length)), **magnet), offset
+                                pocket_clearance_mm=float(clearance(first, centre, axis, width)), **magnet), offset
 
     if topology == "v_shape":
         pair = [m for m in geom.magnets if m.pole_index == first.pole_index]
