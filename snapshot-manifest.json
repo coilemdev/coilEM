@@ -21935,13 +21935,13 @@
     },
     {
       "path": "backend/geometry_ir_from_config.py",
-      "bytes": 33727,
-      "sha256": "78bbe02d8fb6a3bc98d0741834c06dfca1b342f0aaf803c102fe028098765d5e"
+      "bytes": 33516,
+      "sha256": "cffab81caf2107c66bfb9243301cb0edf8def5a4e03d1fb2156770617cc04152"
     },
     {
       "path": "tests/test_shared_geometry.py",
-      "bytes": 17832,
-      "sha256": "51ee25f6ae83f8aa129ff53848dd39a27dffa31751a9ad2748436f0aa1f7c7c0"
+      "bytes": 18806,
+      "sha256": "b5c60b64f0759ae561b8a9981150e2a3b81673a30bb6eb02e8f423936d5d2dc7"
     },
     {
       "path": "tools/compare_shared_geometry.py",
@@ -56715,6 +56715,18 @@
       "path": "tests/test_benchmark_grid.py",
       "source_sha256": "3424cb9a5da3750aa894b96695382aa63e8b76187d57302c6568321c9cb4ba81",
       "reason": "Preserve flat IPM bar axes, register effective geometry settings and verify completed Benchmark 2.0 results before reporting."
+    },
+    {
+      "base_commit": "812ba7d7eac4791ab7d6c570ced8b97510f72fcb",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "78bbe02d8fb6a3bc98d0741834c06dfca1b342f0aaf803c102fe028098765d5e",
+      "reason": "Use the drawn width axis for flat and V-shaped IPM bars, including square and narrow magnets."
+    },
+    {
+      "base_commit": "812ba7d7eac4791ab7d6c570ced8b97510f72fcb",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "51ee25f6ae83f8aa129ff53848dd39a27dffa31751a9ad2748436f0aa1f7c7c0",
+      "reason": "Use the drawn width axis for flat and V-shaped IPM bars, including square and narrow magnets."
     }
   ]
 }
