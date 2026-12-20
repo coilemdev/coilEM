@@ -103,7 +103,7 @@
       ],
       "sha256": "5d7ad887bbaf2e2caf8b2880749bcb192a02789e267ad20b0fda23cc1fe936ef",
       "specs": 8,
-      "version": "1"
+      "version": "2"
     },
     "slot:trapezoidal": {
       "drawn": 14,
@@ -121,74 +121,179 @@
       "version": "1"
     }
   },
+  "fallback": {
+    "mesh": {
+      "counts": {
+        "flat_ipm@coarse": [
+          9374,
+          18654
+        ],
+        "flat_ipm@normal": [
+          16891,
+          33572
+        ],
+        "inner_spm_arc@coarse": [
+          14003,
+          27912
+        ],
+        "inner_spm_arc@normal": [
+          25269,
+          50328
+        ],
+        "outer_spm_arc@coarse": [
+          11428,
+          22584
+        ],
+        "outer_spm_arc@normal": [
+          25104,
+          49812
+        ],
+        "v_ipm@coarse": [
+          50786,
+          101478
+        ],
+        "v_ipm@normal": [
+          62095,
+          123980
+        ]
+      },
+      "gmsh": "4.15.2",
+      "platform": "darwin-arm64-27",
+      "policy": "gmsh-sizing/1"
+    },
+    "product": {
+      "flat_ipm": {
+        "drawing": "analytic",
+        "measure": [
+          68.0,
+          460.0,
+          49544.34041245813,
+          31258.91345097228,
+          31359.025605690244,
+          3239.9999999999995
+        ],
+        "sha256": "32bc07839aef07cfbc07d2b7d75f2418bdaf0f8516da764ccf23d9af54a5df91",
+        "shapes": {
+          "slot": "parallel_tooth@1"
+        }
+      },
+      "inner_spm_arc": {
+        "drawing": "analytic",
+        "measure": [
+          133.0,
+          786.0,
+          24096.0,
+          15317.33960314641,
+          15319.638120037076,
+          3960.0
+        ],
+        "sha256": "6f73445ca02124b5be72cb046674e32f011c0f5928c2980f458152799a6d11d7",
+        "shapes": {
+          "magnet": "arc@1",
+          "slot": "parallel_tooth@1"
+        }
+      },
+      "outer_spm_arc": {
+        "drawing": "analytic",
+        "measure": [
+          191.0,
+          1424.0,
+          52432.8,
+          33345.13922050533,
+          33345.13922050533,
+          3600.0
+        ],
+        "sha256": "1f5d29f83f2d2f13608017d44160f81db0d306f222f95493e9cd904546277c5b",
+        "shapes": {
+          "magnet": "arc@1",
+          "slot": "parallel_tooth@1"
+        }
+      },
+      "v_ipm": {
+        "drawing": "analytic",
+        "measure": [
+          68.0,
+          484.0,
+          23836.91876768349,
+          15021.346400251488,
+          15029.294997493565,
+          3240.0
+        ],
+        "sha256": "f892183a53a24631c4b683b5e52aa13b678c33d68ea7e8794fe04b4856d75236",
+        "shapes": {
+          "slot": "parallel_tooth@1"
+        }
+      }
+    }
+  },
   "geometry_ir_version": "geometry_ir/v0",
   "mesh": {
     "counts": {
       "flat_ipm@coarse": [
-        9374,
-        18654
+        9371,
+        18648
       ],
       "flat_ipm@normal": [
-        16891,
-        33572
+        16887,
+        33564
       ],
       "inner_spm_arc@coarse": [
-        14003,
-        27912
+        13992,
+        27890
       ],
       "inner_spm_arc@normal": [
-        25269,
-        50328
+        25251,
+        50292
       ],
       "outer_spm_arc@coarse": [
         11428,
         22584
       ],
       "outer_spm_arc@normal": [
-        25104,
-        49812
+        25116,
+        49836
       ],
       "v_ipm@coarse": [
-        50786,
-        101478
+        50830,
+        101566
       ],
       "v_ipm@normal": [
-        62095,
-        123980
+        62033,
+        123856
       ]
     },
     "gmsh": "4.15.2",
     "platform": "darwin-arm64-27",
-    "policy": "gmsh-sizing/1"
+    "policy": "gmsh-sizing/2"
   },
   "platform": "darwin-arm64-27",
   "product": {
     "flat_ipm": {
-      "drawing": "analytic",
+      "drawing": "builders",
       "measure": [
         68.0,
         460.0,
-        49544.34041245813,
-        31258.91345097228,
-        31359.025605690244,
-        3239.9999999999995
+        49544.340412471516,
+        31258.913450964,
+        31359.025605712,
+        3240.0
       ],
-      "sha256": "32bc07839aef07cfbc07d2b7d75f2418bdaf0f8516da764ccf23d9af54a5df91",
+      "sha256": "941e3ac017c9f78e94086215b7e707ed761d25b13f38a98de351dec905c9bddf",
       "shapes": {
         "slot": "parallel_tooth@1"
       }
     },
     "inner_spm_arc": {
-      "drawing": "analytic",
+      "drawing": "builders",
       "measure": [
         133.0,
         786.0,
-        24096.0,
-        15317.33960314641,
-        15319.638120037076,
-        3960.0
+        24096.00000000506,
+        15317.339603112,
+        15319.638120054,
+        3960.0000000719997
       ],
-      "sha256": "6f73445ca02124b5be72cb046674e32f011c0f5928c2980f458152799a6d11d7",
+      "sha256": "e615c43bd9f588d3b8394eea2295130b3c19ad3907f55904f74a113144f842b7",
       "shapes": {
         "magnet": "arc@1",
         "slot": "parallel_tooth@1"
@@ -291,16 +396,16 @@
       }
     },
     "outer_spm_arc": {
-      "drawing": "analytic",
+      "drawing": "builders",
       "measure": [
         191.0,
         1424.0,
-        52432.8,
-        33345.13922050533,
-        33345.13922050533,
-        3600.0
+        52432.799999891344,
+        33345.139220444,
+        33345.139220444,
+        3599.9999999280003
       ],
-      "sha256": "1f5d29f83f2d2f13608017d44160f81db0d306f222f95493e9cd904546277c5b",
+      "sha256": "067505231ea120766350fddbe228895717e2d0b35d7b45c8e717b2225395dac4",
       "shapes": {
         "magnet": "arc@1",
         "slot": "parallel_tooth@1"
@@ -339,20 +444,20 @@
       }
     },
     "v_ipm": {
-      "drawing": "analytic",
+      "drawing": "builders",
       "measure": [
         68.0,
         484.0,
-        23836.91876768349,
-        15021.346400251488,
-        15029.294997493565,
+        23836.918767684947,
+        15021.34640026,
+        15029.294997476,
         3240.0
       ],
-      "sha256": "f892183a53a24631c4b683b5e52aa13b678c33d68ea7e8794fe04b4856d75236",
+      "sha256": "51b310c1dff16c1cecbc76aed0e0f05065903cfdb561718f919656c6055e1fc4",
       "shapes": {
         "slot": "parallel_tooth@1"
       }
     }
   },
-  "schema": "coilem.geometry_reference/v1"
+  "schema": "coilem.geometry_reference/v2"
 }

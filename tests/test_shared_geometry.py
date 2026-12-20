@@ -2,17 +2,21 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
+from pathlib import Path
 
 import pytest
 
+from backend.geometry import validate_geometry
 from backend.geometry_ir_builders import (
     GenericStatorSpec,
     _build_wall_stator_regions,
     tapered_slot_wall,
 )
 from backend.geometry_ir_from_config import SharedGeometryUnsupported, shared_geometry_specs
-from tools.compare_shared_geometry import compare, family, repo_configs
+from backend.models import MotorConfig
+from tools.compare_shared_geometry import _find_configs, compare, differences, family, repo_configs
 
 _DESIGNS = repo_configs()
 
@@ -49,6 +53,63 @@ def test_shared_builders_match_the_production_geometry(name):
         assert diff["magnet_direction_deg"] < 1e-9 and diff["magnet_position_deg"] < 1e-9, source
         assert diff["airgap_radius_mm"] < 1e-12, source
         assert diff["shared_validation_issues"] == [], source
+
+
+def _design_file(path: str, *, stator: dict | None = None, rotor: dict | None = None) -> MotorConfig:
+    found: list = []
+    _find_configs(json.loads(Path(path).read_text(encoding="utf-8")), found)
+    raw = json.loads(json.dumps(found[0]))
+    raw["stator"].update(stator or {})
+    raw["rotor"].update(rotor or {})
+    return MotorConfig.model_validate(raw)
+
+
+_OUTRUNNER = "benchmarks/abcd-v1.8/fixtures/spm_outer_14p12s_drone__baseline.json"
+_INNER_SPM = "frontend/src/public/examples/validation_spm_24p_small.openem"
+
+
+@pytest.mark.parametrize(
+    ("stator", "rotor"),
+    [
+        # The builders capped a slot at 96 % of its pitch; the design file allows 99.8 %.
+        ({"OD_mm": 24.9, "slot_opening_mm": 6.48}, {}),
+        ({"slot_opening_mm": 7.11}, {}),
+        # They asked for over 1 mm of ring behind an outrunner's magnets; the design file sets no minimum.
+        ({}, {"OD_mm": 33.0}),
+        ({}, {"OD_mm": 32.2}),
+        # They asked for slots over 1 mm deep; the design file's own minimum is 0.5 mm.
+        ({"yoke_thickness_mm": 8.3, "tooth_shoe_enabled": False}, {}),
+        ({"yoke_thickness_mm": 8.5, "tooth_shoe_enabled": False}, {}),
+    ],
+    ids=["mouth 99 % of the pitch", "mouth 97 % of the pitch", "ring 0.6 mm", "ring 0.2 mm", "slot 0.7 mm deep", "slot 0.5 mm deep"],
+)
+def test_the_builders_draw_an_outrunner_at_the_limits_the_design_file_allows(stator, rotor):
+    config = _design_file(_OUTRUNNER, stator=stator, rotor=rotor)
+    assert validate_geometry(config) == []
+    diff = compare(config)
+    assert differences(diff) == {}
+    assert diff["outline_mm"] < 1e-9 and diff["shared_validation_issues"] == []
+
+
+def test_a_slot_under_half_a_millimetre_deep_is_refused(monkeypatch):
+    """Preflight and the shared drawing agree on the minimum slot depth."""
+    from backend.geometry_ir_motor import build_geometry_ir
+    from backend.preview import generate_preview
+
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
+    for yoke_mm in (16.3, 16.5):
+        config = _design_file(_INNER_SPM, stator={"yoke_thickness_mm": yoke_mm})
+        assert validate_geometry(config) == []
+        assert differences(compare(config)) == {}
+    for yoke_mm in (16.7, 19.0):  # 0.3 mm deep, and a yoke 2 mm thicker than the stator
+        config = _design_file(_INNER_SPM, stator={"yoke_thickness_mm": yoke_mm})
+        assert validate_geometry(config)[0].field == "stator.yoke_thickness_mm"
+        with pytest.raises(ValueError, match="Insufficient slot depth"):
+            build_geometry_ir(config)
+        assert any("Insufficient slot depth" in error.message for error in generate_preview(config).validation_errors)
+
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
+    assert validate_geometry(_design_file(_INNER_SPM, stator={"yoke_thickness_mm": 16.7})) == []
 
 
 def test_designs_the_builders_cannot_draw_are_refused_not_approximated():
@@ -100,7 +161,15 @@ def test_a_shoe_changes_only_the_tooth_tip():
     assert tapered_slot_wall(shoed, pitch)[0][1] < tapered_slot_wall(plain, pitch)[0][1]
 
 
-# --- the off-by-default switch -------------------------------------------------------------
+# --- the switch: on by default, COILEM_SHARED_GEOMETRY=0 keeps the product drawing ---------
+
+# Every drawing below names its settings in full. "Unset" is the default, the shared
+# builders, so a product drawing that only cleared the variable would compare the
+# builders with themselves.
+DEFAULT: dict[str, str] = {}
+SHARED = {"COILEM_SHARED_GEOMETRY": "1"}
+PRODUCT = {"COILEM_SHARED_GEOMETRY": "0"}
+PRODUCT_ON_GRID = {"COILEM_SHARED_GEOMETRY": "0", "COILEM_GEOMETRY_GRID": "1"}
 
 
 def _close(a, b, path="ir"):
@@ -120,51 +189,106 @@ def _close(a, b, path="ir"):
         assert a == b, path
 
 
-def _product_drawing(config, monkeypatch, **env):
-    from backend.geometry_ir_motor import build_geometry_ir
-
+def _settings(monkeypatch, env):
     monkeypatch.delenv("COILEM_SHARED_GEOMETRY", raising=False)
     monkeypatch.delenv("COILEM_GEOMETRY_GRID", raising=False)
     for key, value in env.items():
         monkeypatch.setenv(key, value)
-    return build_geometry_ir(config)
+
+
+def _drawing(config, monkeypatch, env):
+    """What build_geometry_ir returns under exactly these settings, and whether the builders drew it."""
+    from backend import geometry_ir_from_config
+    from backend.geometry_ir_motor import build_geometry_ir
+
+    _settings(monkeypatch, env)
+    used = []
+    original = geometry_ir_from_config.build_product_geometry_ir
+
+    def recording(*args, **kwargs):
+        drawn = original(*args, **kwargs)
+        used.append(True)
+        return drawn
+
+    with monkeypatch.context() as patch:
+        patch.setattr(geometry_ir_from_config, "build_product_geometry_ir", recording)
+        return build_geometry_ir(config), bool(used)
+
+
+@pytest.mark.parametrize("value, enabled", [
+    (None, True), ("", True), ("1", True), ("true", True), ("on", True), ("yes", True),
+    ("0", False), ("false", False), ("off", False), (" OFF ", False),
+])
+def test_the_builders_are_on_unless_the_switch_says_zero(monkeypatch, value, enabled):
+    from backend.geometry_ir_from_config import geometry_drawing_setting, geometry_grid_enabled, shared_geometry_enabled
+
+    _settings(monkeypatch, {} if value is None else {"COILEM_SHARED_GEOMETRY": value})
+    assert shared_geometry_enabled() is enabled
+    assert geometry_grid_enabled() is enabled
+    assert geometry_drawing_setting() == ({"builders": "shared", "grid_decimals": 9} if enabled else {})
 
 
 @pytest.mark.parametrize("name", _SUPPORTED)
-def test_the_switch_hands_the_mesher_the_same_description(name, monkeypatch):
+def test_the_default_drawing_is_the_builders_and_zero_is_the_product_drawing_untouched(name, monkeypatch):
+    from backend.geometry_ir_motor import build_analytic_geometry, enrich_geometry_ir_physics
+
+    _source, config = _FAMILIES[name][0]
+    default, default_by_builders = _drawing(config, monkeypatch, DEFAULT)
+    shared, shared_by_builders = _drawing(config, monkeypatch, SHARED)
+    assert default_by_builders and shared_by_builders
+    assert default.to_dict() == shared.to_dict()
+    fallback, fallback_by_builders = _drawing(config, monkeypatch, PRODUCT)
+    assert not fallback_by_builders
+    assert fallback.to_dict() == enrich_geometry_ir_physics(build_analytic_geometry(config), config=config).to_dict()
+    assert "builder" not in fallback.metadata
+
+
+@pytest.mark.parametrize("name", _SUPPORTED)
+def test_the_builders_hand_the_mesher_the_same_description(name, monkeypatch):
     """Names, order, tags, materials, metadata, typed data and outline order all match the product's drawing."""
     _source, config = _FAMILIES[name][0]
-    on_grid = _product_drawing(config, monkeypatch, COILEM_GEOMETRY_GRID="1")
-    shared = _product_drawing(config, monkeypatch, COILEM_SHARED_GEOMETRY="1")
+    on_grid, product_by_builders = _drawing(config, monkeypatch, PRODUCT_ON_GRID)
+    shared, shared_by_builders = _drawing(config, monkeypatch, DEFAULT)
+    assert (product_by_builders, shared_by_builders) == (False, True)
     assert [r.region_id for r in shared.regions] == [r.region_id for r in on_grid.regions]
     _close(on_grid.to_dict(), shared.to_dict())
 
 
-def test_the_switch_is_off_by_default_and_the_default_drawing_is_untouched(monkeypatch):
-    from backend.geometry_ir_motor import build_analytic_geometry, enrich_geometry_ir_physics
-
-    _source, config = _FAMILIES[_SUPPORTED[0]][0]
-    default = _product_drawing(config, monkeypatch)
-    assert default.to_dict() == enrich_geometry_ir_physics(build_analytic_geometry(config), config=config).to_dict()
-    assert "builder" not in default.metadata
-
-
-def test_designs_the_builders_cannot_draw_keep_the_product_drawing_under_the_switch(monkeypatch):
+def test_designs_the_builders_cannot_draw_keep_the_product_drawing(monkeypatch):
     refused = next(config for name, rows in _FAMILIES.items() if name not in _SUPPORTED for _source, config in rows)
-    kept = _product_drawing(refused, monkeypatch, COILEM_SHARED_GEOMETRY="1")
-    on_grid = _product_drawing(refused, monkeypatch, COILEM_GEOMETRY_GRID="1")
+    kept, by_builders = _drawing(refused, monkeypatch, DEFAULT)
+    on_grid, _ = _drawing(refused, monkeypatch, PRODUCT_ON_GRID)
+    assert not by_builders
     assert kept.to_dict() == on_grid.to_dict()
 
 
 def test_the_grid_moves_a_coordinate_by_less_than_a_billionth_of_a_millimetre(monkeypatch):
     _source, config = _FAMILIES[_SUPPORTED[0]][0]
-    default = _product_drawing(config, monkeypatch)
-    on_grid = _product_drawing(config, monkeypatch, COILEM_GEOMETRY_GRID="1")
-    for before, after in zip(default.regions, on_grid.regions):
+    off_grid, _ = _drawing(config, monkeypatch, PRODUCT)
+    on_grid, _ = _drawing(config, monkeypatch, PRODUCT_ON_GRID)
+    moved = 0.0
+    for before, after in zip(off_grid.regions, on_grid.regions):
         for loop_before, loop_after in zip(before.loops, after.loops):
             for seg_before, seg_after in zip(loop_before.segments, loop_after.segments):
                 assert abs(seg_before.start.x_mm - seg_after.start.x_mm) <= 5.0e-10
                 assert abs(seg_before.start.y_mm - seg_after.start.y_mm) <= 5.0e-10
+                moved = max(moved, abs(seg_before.start.x_mm - seg_after.start.x_mm), abs(seg_before.start.y_mm - seg_after.start.y_mm))
+    assert moved > 0.0  # two different drawings were compared
+
+
+def _meshes(gmsh_solver, config, monkeypatch, **mesh_args):
+    meshes = {}
+    for name, env in (("grid", PRODUCT_ON_GRID), ("shared", DEFAULT)):
+        _settings(monkeypatch, env)
+        meshes[name] = gmsh_solver.run_gmsh_mesh_preview(config, **mesh_args)
+    return meshes
+
+
+def _design(name: str, symmetry: str):
+    # The first four examples can all be full motors on Windows. Select the requested
+    # symmetry from the complete set, independent of directory enumeration order.
+    return next(config for _source, config in sorted(_DESIGNS, key=lambda pair: pair[0])
+                if config.solve_params.symmetry == symmetry and family(config) == name)
 
 
 def test_meshes_match_between_the_product_drawing_and_the_builders(monkeypatch):
@@ -172,13 +296,8 @@ def test_meshes_match_between_the_product_drawing_and_the_builders(monkeypatch):
     gmsh_solver = pytest.importorskip("backend.gmsh_solver")
     if not gmsh_solver.GMSH_AVAILABLE:
         pytest.skip("Gmsh is not installed")
-    _source, config = _FAMILIES["SPM, inner rotor, concentrated 1-layer, shoes"][0]
-    meshes = {}
-    for name, env in (("grid", "COILEM_GEOMETRY_GRID"), ("shared", "COILEM_SHARED_GEOMETRY")):
-        monkeypatch.delenv("COILEM_SHARED_GEOMETRY", raising=False)
-        monkeypatch.delenv("COILEM_GEOMETRY_GRID", raising=False)
-        monkeypatch.setenv(env, "1")
-        meshes[name] = gmsh_solver.run_gmsh_mesh_preview(config)
+    config = _design("SPM, inner rotor, concentrated 1-layer, shoes", "full")
+    meshes = _meshes(gmsh_solver, config, monkeypatch)
     for key in ("nodes_mm", "triangles", "element_region_ids"):
         assert meshes["grid"][key] == meshes["shared"][key], key
     grid_artifact, shared_artifact = (meshes[n]["solve_mesh_artifact"] for n in ("grid", "shared"))
@@ -188,6 +307,30 @@ def test_meshes_match_between_the_product_drawing_and_the_builders(monkeypatch):
     assert drawings == [{"builders": "product", "grid_decimals": 9}, {"builders": "shared", "grid_decimals": 9}]
     for key in ("mesh", "element_region_ids", "element_magnetization", "element_current_density_a_per_m2"):
         assert grid_artifact[key] == shared_artifact[key], key
+
+
+def test_the_grid_does_not_move_the_mesh_of_a_sector(monkeypatch):
+    """A sector is cut before the grid and rounded in the frame it is meshed in, as 0.6.0 did.
+
+    The product drawing gives the same sector mesh off and on the grid. The builders give the
+    same triangles; their nodes differ in the last digits, from the turn back out of the mesh frame.
+    """
+    gmsh_solver = pytest.importorskip("backend.gmsh_solver")
+    if not gmsh_solver.GMSH_AVAILABLE:
+        pytest.skip("Gmsh is not installed")
+    config = _design("SPM, inner rotor, concentrated 1-layer, shoes", "auto")
+    meshes = {}
+    for name, env in (("product", PRODUCT), ("grid", PRODUCT_ON_GRID), ("shared", DEFAULT)):
+        _settings(monkeypatch, env)
+        meshes[name] = gmsh_solver.run_gmsh_mesh_preview(config)
+        assert meshes[name]["mesh_info"]["sector"]
+    for key in ("nodes_mm", "triangles", "element_region_ids"):
+        assert meshes["product"][key] == meshes["grid"][key], key
+    for key in ("triangles", "element_region_ids"):
+        assert meshes["shared"][key] == meshes["grid"][key], key
+    moved = max(abs(a - b) for one, other in zip(meshes["shared"]["nodes_mm"], meshes["grid"]["nodes_mm"], strict=True)
+                for a, b in zip(one, other, strict=True))
+    assert moved < 1e-9
 
 
 def test_a_turned_rotor_meshes_and_matches_on_the_grid(monkeypatch):
@@ -201,11 +344,6 @@ def test_a_turned_rotor_meshes_and_matches_on_the_grid(monkeypatch):
         pytest.skip("Gmsh is not installed")
     _source, config = _FAMILIES["SPM, inner rotor, concentrated 2-layer, no shoes"][0]
     for angle in (1.0714285714, 7.3):
-        meshes = {}
-        for name, env in (("grid", "COILEM_GEOMETRY_GRID"), ("shared", "COILEM_SHARED_GEOMETRY")):
-            monkeypatch.delenv("COILEM_SHARED_GEOMETRY", raising=False)
-            monkeypatch.delenv("COILEM_GEOMETRY_GRID", raising=False)
-            monkeypatch.setenv(env, "1")
-            meshes[name] = gmsh_solver.run_gmsh_mesh_preview(config, rotor_angle_deg=angle)
+        meshes = _meshes(gmsh_solver, config, monkeypatch, rotor_angle_deg=angle)
         for key in ("nodes_mm", "triangles", "element_region_ids"):
             assert meshes["grid"][key] == meshes["shared"][key], (angle, key)

@@ -116,3 +116,22 @@ def test_rotation_shares_unchanged_arrays_and_leaves_the_base_alone() -> None:
     # A rotation by no slot pitch is still an independent copy.
     same = _rotate(base, 0)
     assert same == base and same["mesh"]["triangles"] is not base["mesh"]["triangles"]
+
+
+def test_per_position_coordinate_and_connectivity_digests():
+    base = _artifact()
+    cache = {}
+    a = mesh_evidence.build_solve_mesh_evidence(base, canonical_cache=cache)
+    rotated = mesh_evidence.build_solve_mesh_evidence(_rotate(base), canonical_cache=cache)
+    assert rotated["base_rotor_angle_mech_deg"] == a["rotor_angle_mech_deg"] == 0.0
+    assert rotated["rotor_angle_mech_deg"] == 120.0
+    assert rotated["coordinates_sha256"] != a["coordinates_sha256"]
+    assert rotated["connectivity_sha256"] == a["connectivity_sha256"]
+
+    changed = copy.deepcopy(base)
+    changed["mesh"]["nodes"][0][1] = 0.0
+    changed["mesh"]["triangles"][0].reverse()
+    b = mesh_evidence.build_solve_mesh_evidence(changed, canonical_cache=cache)
+    assert b["coordinates_sha256"] == a["coordinates_sha256"]
+    assert b["connectivity_sha256"] != a["connectivity_sha256"]
+    assert b["triangle_count"] == a["triangle_count"]

@@ -22,7 +22,7 @@ from backend.geometry_drawer import (
 )
 from backend.geometry_ir import GeometryIRLoop
 from backend.geometry_ir_motor import GeometryIR, GeometryIRRegion, build_geometry_ir
-from backend.geometry_ir_physics import ExcitationState
+from backend.geometry_ir_physics import ExcitationState, MagnetizationModel
 from backend.gmsh_mesh_rotation import meshed_region_areas_mm2
 from backend.models import MotorConfig
 from backend.reference_models import reference_model
@@ -607,7 +607,9 @@ def _run_gmsh_ir_mesh_preview(
         raise GmshMeshQAError(f"Geometry IR failed before Gmsh meshing: {joined}")
 
     base_lc_mm = _base_lc_mm(config, density)
-    sector, sector_fallback = _sector_ir_for_solve(config, ir, base_lc_mm)
+    sector, sector_fallback = _sector_ir_for_solve(
+        config, _drawing_to_cut(config, ir, geom=geom, rotor_angle_deg=rotor_angle_deg), base_lc_mm
+    )
     mesh_sector, turn_back_rad = (None, 0.0) if sector is None else _sector_in_mesh_frame(sector)
     if sector is not None:
         ir = sector.ir
@@ -762,6 +764,24 @@ def _ir_mesh_preview(config, solve_mesh_artifact, mesh_qa, start_time):
         "generation_time_ms": generation_time_ms,
         "solve_mesh_artifact": solve_mesh_artifact,
     }
+
+
+def _drawing_to_cut(config: MotorConfig, ir: GeometryIR, *, geom: MotorGeometry, rotor_angle_deg: float) -> GeometryIR:
+    """The drawing a sector is cut from: with the coordinate grid on, the drawing before the grid.
+
+    The grid moves every corner of the full circle by up to half a billionth of a
+    millimetre, each tooth by its own amount, so on the grid the teeth are no longer
+    turned copies of one another. A sector is turned into its mesh frame and rounded
+    there (``_sector_in_mesh_frame``). Cut from the gridded circle, its first slot
+    pitch would have different last digits from one rotor position to the next, and
+    Gmsh would mesh the stator iron differently each time. Cut before the grid, the
+    first pitch has the same coordinates at every position, and the sector is on the
+    grid of the frame it is meshed in.
+    """
+
+    if not _geometry_on_grid() or getattr(config.solve_params, "symmetry", "full") != "auto":
+        return ir
+    return build_geometry_ir(config, geom=geom, rotor_angle_deg=rotor_angle_deg, on_grid=False)
 
 
 def _sector_ir_for_solve(
@@ -1400,12 +1420,16 @@ def _build_ir_solve_mesh_artifact(
         _ir_solve_region_kind(region_by_id[region_id])
         for region_id in element_region_ids
     ]
+    # One direction for a whole magnet, or a radial field with its own direction in every element.
     magnetization_by_region: dict[str, float | None] = {}
+    radial_field_by_region: dict[str, MagnetizationModel] = {}
     for region in ir.regions:
         magnet = region.resolved_magnet_spec
-        if magnet is not None and magnet.kind != "uniform":
-            raise GmshMeshQAError("The production motor contract requires a uniform direction per magnet")
-        magnetization_by_region[region.region_id] = magnet.angle_deg if magnet is not None else None
+        if magnet is not None and magnet.kind == "radial":
+            radial_field_by_region[region.region_id] = magnet
+        elif magnet is not None and magnet.kind != "uniform":
+            raise GmshMeshQAError("The production motor contract requires a uniform or radial magnet")
+        magnetization_by_region[region.region_id] = magnet.angle_deg if magnet is not None and magnet.kind == "uniform" else None
     coil_side_area_mm2 = meshed_region_areas_mm2(
         nodes_mm,
         triangles,
@@ -1419,6 +1443,15 @@ def _build_ir_solve_mesh_artifact(
         else None
         for region_id in element_region_ids
     ]
+    if radial_field_by_region:
+        # The drawing already has the rotor at this position, so the field is read where the element is.
+        for index, region_id in enumerate(element_region_ids):
+            field = radial_field_by_region.get(region_id)
+            if field is None:
+                continue
+            a, b, c = (nodes_mm[node] for node in triangles[index])
+            mx, my = field.evaluate_M_xy((a[0] + b[0] + c[0]) / 3.0, (a[1] + b[1] + c[1]) / 3.0)
+            element_magnetization[index] = math.degrees(math.atan2(float(my), float(mx))) % 360.0
     element_current_density = [
         current_density_by_region.get(region_id)
         if region_by_id[region_id].kind == "SlotWinding"
@@ -1462,6 +1495,11 @@ def _build_ir_solve_mesh_artifact(
         mag_angle = magnetization_by_region.get(region.region_id)
         if mag_angle is not None:
             entry["magnetization_angle_deg"] = mag_angle
+        radial_field = radial_field_by_region.get(region.region_id)
+        if radial_field is not None:
+            # No single angle: the elements carry the directions (element_magnetization).
+            entry["magnetization_kind"] = "radial"
+            entry["magnetization_radial_sign"] = int(radial_field.radial_sign or 1)
         current_density = current_density_by_region.get(region.region_id)
         if current_density is not None:
             entry["current_density_a_per_m2"] = current_density

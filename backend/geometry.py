@@ -678,6 +678,20 @@ def validate_geometry(config: MotorConfig) -> list[ErrorResponse]:
                     )
                 )
 
+    # Match the shared stator builder's minimum and rounding tolerance. The
+    # legacy analytic drawing has no such limit on inner-rotor slots.
+    slot_depth = (stator.OD_mm - stator.ID_mm) / 2 - stator.yoke_thickness_mm
+    if slot_depth < 0.5 - 1e-9:
+        from backend.geometry_ir_from_config import draws_with_shared_builders
+
+        if draws_with_shared_builders(config):
+            errors.append(ErrorResponse(
+                error_code="INVALID_GEOMETRY",
+                field="stator.yoke_thickness_mm",
+                message=f"Insufficient slot depth. The yoke leaves {slot_depth:.3g} mm for the stator slots.",
+                suggestion="Reduce yoke thickness or bore diameter to leave at least 0.5 mm for the slots.",
+            ))
+
     # Slot opening should not exceed tooth pitch
     tooth_pitch_mm = (3.14159 * stator.ID_mm) / stator.slot_count
     if stator.slot_opening_mm > tooth_pitch_mm:

@@ -12,6 +12,18 @@ import { PHASE_RESISTANCE_UNRECORDED_STATUS_REASON, recordStatus, type NamedOutp
 import type { IronLoss, LossBreakdown, PerformanceOutputStatus, RotorIronLoss } from './performance';
 import type { WindingResistance } from './windingResistance';
 
+export function unavailableEfficiencyMessage(loss: LossBreakdown): string {
+  const efficiency = loss.efficiency_status_reason?.trim() ?? '';
+  const iron = loss.iron_loss_status_reason?.trim();
+  // The solver already includes the steel explanation when it caused the
+  // missing efficiency. At zero speed the two reasons can be independent.
+  return [
+    efficiency,
+    iron && !efficiency.includes(iron) && iron,
+    loss.iron_loss_W == null && 'Known loss subtotal excludes unavailable iron loss.',
+  ].filter(Boolean).join(' ');
+}
+
 /** The loss rows the bar's segments belong to: where the loss is. */
 export type LossGroup = 'copper' | 'iron' | 'rotor_iron' | 'mechanical';
 

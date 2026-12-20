@@ -1,3 +1,109 @@
+# coilEM 0.6.1 Developer Preview — release candidate
+
+This candidate is not published. It bundles Magneto2D 0.6.0. Private benchmark
+qualification, platform wheel acceptance and release review are pending. See
+[release status](PUBLICATION_STATUS.md).
+
+- **Shared geometry, on by default.** The composable stator and rotor builders
+  now draw every inner- and outer-rotor SPM, flat IPM and V-shape IPM design,
+  on a coordinate grid of a billionth of a millimetre. The outline is the one
+  0.6.0 drew: no corner moves by more than the grid. A full-circle mesh is not
+  the same. On the grid Gmsh places its interior nodes differently, so results
+  differ from 0.6.0 at mesh-discretization level; cogging torque is the
+  quantity most sensitive to the mesh. A sector solve keeps the mesh 0.6.0
+  gave it, and its results. Imported reference geometries and HoleM50 rotors
+  keep their own drawing and go on the same grid. A result records the change
+  in `geometry_shapes`: the drawing is `builders` and the Gmsh sizing version
+  is `gmsh-sizing/2`. `COILEM_SHARED_GEOMETRY=0` keeps the 0.6.0 drawing and
+  its meshes for this release; see
+  [runtime settings](docs/RUNTIME_SETTINGS.md).
+- **Faults of the shared geometry fixed.** With the switch on, 0.6.0 refused
+  a V-shape rotor whose V angle was under about 29 degrees or over about 174,
+  an outer rotor whose ring behind the magnets was 1 mm thick or less and a
+  stator whose slots were 1 mm deep or less. It capped a slot at 96 % of its
+  pitch where the design file allows 99.8 %, and it meshed the stator iron of
+  a sector differently from one rotor position to the next. With the switch
+  off, which was the default, this touched only the experimental options that
+  always use the shared geometry.
+- **Two refusals are kept.** The shared geometry refuses an inner-rotor stator
+  whose slots are under 0.5 mm deep, and a stator whose shoes close the slot
+  mouth almost completely. 0.6.0 drew both, and its mesh could then fail. The
+  design preview now reports the refusal.
+- **The solver takes the rotor as the mesh draws it.** Every solve already
+  rebuilds the mesh at each rotor position. Magneto2D now solves that mesh as
+  it is for every motor type and magnet shape. Before, it placed the arc
+  magnets of an inner-rotor SPM itself and accepted other surface-magnet
+  shapes only from a list of names in the solver. Results do not change.
+- **Large meshes in the app.** The mesh and field views now draw large
+  regions in batches. Previously, a region with more than about 466,000
+  elements could disappear along with everything drawn after it.
+- **Two more experimental magnet options, hidden by default.** Started with
+  `COILEM_EXPERIMENTAL_SHAPES=1`, the app offers two more controls for the arc
+  magnets of an SPM design. **Between magnets → Steel (inset)** fills the
+  space between neighbouring magnets with rotor steel, out to the magnets'
+  outer radius. It is for an inner rotor and needs at least 0.5 mm of steel
+  between magnets. **Magnetization → Radial** magnetizes each magnet along
+  the rotor radius at every point; Parallel, the default, gives a magnet one
+  direction, along its own axis. It is for inner and outer rotors. Both are
+  always drawn by the shared geometry and are solved with the rotor meshed at
+  each position, as a solve is by default: a fixed-mesh rotor sweep and the
+  Elmer solver refuse them. Neither is qualified, and a design that uses one
+  carries an experimental warning. A design without them, its file and its
+  results are unchanged.
+- **Preview solves its loss sweep at 25 rotor positions.** With **Losses &
+  efficiency** selected, a Preview run solves one electrical cycle. Its 24
+  positions, 15° apart, fell on the same four points of the torque ripple in
+  each of the ripple's six periods, so part of the ripple could be read as
+  mean torque and the ripple itself could come out too small. It now solves
+  25 positions, 14.4° apart, which fall on 25 different points of the ripple.
+  A Preview run with losses takes about 4 % longer. Its mean torque and
+  ripple can differ from 0.6.0. The `quick`
+  plan of the Python client and the command line changes the same way; see
+  [command line](docs/COMMAND_LINE.md). Standard, High accuracy and a Preview
+  run without losses do not change.
+- **Benchmark 2.0 replaces the A–F command.** `coilem benchmark` solves the 29 motors of
+  the benchmark at named operating points: no current, the rated current and,
+  for one motor of each class of geometry, a 30° and a 60° current angle, twice
+  the current and magnets at 100 °C, plus three six-step cases. Each of the 124
+  cells is one Magneto2D solve. Each worker reuses the meshes for its motor.
+  The [run order](docs/BENCHMARK_2.md#run-order) prioritizes coverage.
+  `--smoke` selects about 5% of the full run time and `--quick` about 25%.
+  `--budget MINUTES` selects cells by estimated time. Torque uses the weighted stress tensor,
+  and a loaded cell sweeps the rotor over whole torque periods. All 20 cells for distributed
+  windings use the Very fine mesh, including the 16 loaded cells. The cells have
+  no reference values and no verdicts. Beside the tables of its report, a run
+  writes `report/grid_report.pdf`: a page for each motor with a picture of its
+  cross-section, its values and its back-EMF, cogging torque and torque
+  curves. Use a new output folder
+  for Benchmark 2.0. Older runs can only resume with their original release.
+- **Mesh records.** The solver records separate hashes for coordinates and
+  triangle connectivity, together with the base rotor angle for reused
+  meshes. These details appear in native sweep reports. Benchmark 2.0
+  removes per-cell solver files after measurement, even with `--keep-runtime`.
+  The same inputs can produce different meshes on different platforms.
+- **Local benchmark reports.** Benchmark 2.0 writes results to your output
+  directory. A full report from a pinned candidate is planned separately.
+- **Clearer trust section in the README.** The README, which is also the PyPI
+  project page, no longer says that every release is compared with FEMM or
+  shows the qualification table as if it applied to this release. It says that
+  every electromagnetic result in this build is Experimental, that phase
+  resistance and copper loss with a chosen wire stay Qualified, and moves the
+  table of what the `5e6fab2` record covered to
+  [Validation](docs/VALIDATION.md#qualification-status).
+
+## Known limitations
+
+The shared geometry is on by default but has no published benchmark
+qualification yet.
+
+For now a distributed winding needs the Very fine mesh for accuracy. Its
+torque has sharp spikes as the magnets pass the slots, and on the Normal mesh
+they come out too large: the mean torque and the torque ripple move with them.
+The benchmark solves its distributed-winding motors on the Very fine mesh for
+that reason.
+
+The other known limitations of 0.6.0, listed below, still apply.
+
 # coilEM 0.6.0 Developer Preview
 
 Published December 18, 2026 (UTC). This release bundles Magneto2D 0.6.0. The

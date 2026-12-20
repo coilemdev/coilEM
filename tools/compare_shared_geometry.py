@@ -1,9 +1,10 @@
 """How far the shared-builder geometry is from the production geometry.
 
 For each design this draws the motor twice, with the production code
-(``backend.geometry_ir``) and with the composable builders through
-``backend.geometry_ir_from_config``, and measures the difference without
-meshing or solving:
+(``backend.geometry_ir``, the drawing ``COILEM_SHARED_GEOMETRY=0`` keeps) and
+with the composable builders through ``backend.geometry_ir_from_config``, and
+measures the difference without meshing or solving. Neither side follows the
+switch, so the comparison is the same whichever drawing is the default:
 
 * area of each kind of region (yoke, teeth, coil sides, magnets, pockets,
   rotor core, air gap, shaft), in percent of the production area;
@@ -14,6 +15,9 @@ meshing or solving:
 
     python -m tools.compare_shared_geometry            # every design file in the repo, by family
     python -m tools.compare_shared_geometry design.json --json out.json
+
+Each family's report ends with the designs that differ by more than float
+noise (``NOISE``), by name; ``--json`` lists them under ``differing``.
 
 A family is ready for the shared builders when its rows are all zero, or when
 every non-zero row is a difference that has been accepted on purpose.
@@ -36,7 +40,7 @@ if str(ROOT) not in sys.path:
 from backend.geometry_drawer import compute_geometry  # noqa: E402
 from backend.geometry_ir_builders import compose_radial_motor_ir  # noqa: E402
 from backend.geometry_ir_from_config import SharedGeometryUnsupported, shared_geometry_specs  # noqa: E402
-from backend.geometry_ir_motor import build_geometry_ir  # noqa: E402
+from backend.geometry_ir_motor import build_analytic_geometry, enrich_geometry_ir_physics  # noqa: E402
 from backend.models import MotorConfig  # noqa: E402
 
 # Region kinds that are air in both drawings but are split differently
@@ -132,8 +136,11 @@ def _coil_sides(ir, frame_deg: float) -> dict[tuple[int, int], tuple]:
 
 def compare(config: MotorConfig) -> dict:
     """Differences between the two drawings of one design. Raises ``SharedGeometryUnsupported``."""
+    if config.rotor.magnet_shape != "arc" or config.stator.slot_shape != "parallel_tooth":
+        raise SharedGeometryUnsupported("Only the shared builders draw this shape: there is no second drawing")
     geom = compute_geometry(config)
-    production = build_geometry_ir(config, geom=geom)
+    # The production code itself, not build_geometry_ir: that follows the switch.
+    production = enrich_geometry_ir_physics(build_analytic_geometry(config, geom=geom), config=config)
     specs = shared_geometry_specs(config, geom=geom)
     shared = compose_radial_motor_ir(specs.stator, specs.rotor,
                                      rotor_angle_deg=specs.rotor_offset_deg - specs.stator_offset_deg)
@@ -201,14 +208,18 @@ def _find_configs(obj, out: list) -> None:
             _find_configs(value, out)
 
 
-def repo_configs(root: Path = ROOT, folders=("benchmarks", "tests", "backend", "docs", "coilem")):
-    """Every distinct valid design found in the repo's JSON files."""
+DESIGN_FILE_SUFFIXES = (".json", ".openem", ".coilem")
+
+
+def repo_configs(root: Path = ROOT, folders=("benchmarks", "tests", "backend", "docs", "coilem",
+                                             "frontend/src/public", "references")):
+    """Every distinct valid design found in the repo's JSON and design files (the app's examples included)."""
     seen: dict[str, tuple[str, MotorConfig]] = {}
     for folder in folders:
         for directory, _dirs, files in os.walk(root / folder):
             for name in sorted(files):
                 path = Path(directory) / name
-                if not name.endswith(".json") or path.stat().st_size > 3_000_000:
+                if not name.endswith(DESIGN_FILE_SUFFIXES) or path.stat().st_size > 3_000_000:
                     continue
                 try:
                     data = json.loads(path.read_text(encoding="utf-8"))
@@ -229,6 +240,21 @@ def repo_configs(root: Path = ROOT, folders=("benchmarks", "tests", "backend", "
 
 SCALARS = ("outline_mm", "coil_side_area_pct", "coil_side_position_mm", "magnet_position_deg", "magnet_radius_mm",
            "magnet_direction_deg", "airgap_radius_mm")
+# A measure above this (mm, degrees or percent) is a difference, not float noise:
+# the two drawings agree to about 1e-13 where they agree at all.
+NOISE = 1.0e-9
+
+
+def differences(diff: dict) -> dict:
+    """What ``compare`` found beyond float noise; empty when the two drawings agree."""
+    found = {key: diff[key] for key in SCALARS if diff[key] > NOISE}
+    areas = {kind: pct for kind, pct in diff["area_pct"].items() if abs(pct) > NOISE}
+    if areas:
+        found["area_pct"] = areas
+    for key in ("count", "winding_mismatches", "shared_validation_issues"):
+        if diff[key]:
+            found[key] = diff[key]
+    return found
 
 
 def summarize(rows: list[tuple[str, MotorConfig]]) -> dict:
@@ -236,7 +262,8 @@ def summarize(rows: list[tuple[str, MotorConfig]]) -> dict:
     for source, config in rows:
         entry = families.setdefault(family(config), {"designs": 0, "compared": 0, "unsupported": collections.Counter(),
                                                      "errors": collections.Counter(), "area_pct": {}, "winding_mismatches": 0,
-                                                     "count_differs": 0, "validation_issues": 0, "worst": {}})
+                                                     "count_differs": 0, "validation_issues": 0, "worst": {},
+                                                     "differing": []})
         entry["designs"] += 1
         try:
             diff = compare(config)
@@ -247,6 +274,9 @@ def summarize(rows: list[tuple[str, MotorConfig]]) -> dict:
             entry["errors"][f"{type(exc).__name__}: {str(exc)[:100]}"] += 1
             continue
         entry["compared"] += 1
+        found = differences(diff)
+        if found:
+            entry["differing"].append({"source": source, **found})
         for kind, pct in diff["area_pct"].items():
             if abs(pct) > abs(entry["area_pct"].get(kind, 0.0)):
                 entry["area_pct"][kind] = pct
@@ -291,6 +321,9 @@ def main(argv=None) -> int:
               "air-gap radii {airgap_radius_mm:.4f} mm".format(**entry))
         print(f"  winding mismatches {entry['winding_mismatches']}, designs with a different region count "
               f"{entry['count_differs']}, designs failing validation {entry['validation_issues']}")
+        print(f"  designs that differ by more than {NOISE:g}: {len(entry['differing']) or 'none'}")
+        for row in entry["differing"]:
+            print("    " + row["source"] + ": " + ", ".join(f"{key} {value}" for key, value in row.items() if key != "source"))
     if args.json:
         args.json.write_text(json.dumps(families, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return 0

@@ -198,6 +198,16 @@ def evaluate(output, manifest, selected, configs, protocols, golden, references,
     return rows
 
 
+def solve_sequence(selected, order=None):
+    """The selected cases in the order they are solved: ``order``'s ids first, then the rest in suite order.
+
+    Only the solves follow it. Evaluation and reports keep the suite's order.
+    """
+
+    rank = {case_id: index for index, case_id in enumerate(order or ())}
+    return sorted(selected, key=lambda case: rank.get(case["id"], len(rank)))
+
+
 def execute(args):
     spec_path = getattr(args, "suite", SPEC).resolve()
     spec = load_suite(spec_path)
@@ -262,7 +272,7 @@ def execute(args):
             if args.resume:
                 raise ValueError("No registered run to resume")
             jobs = []
-            for case in selected:
+            for case in solve_sequence(selected, getattr(args, "order", None)):
                 for job in case["jobs"]:
                     config = copy.deepcopy(configs[case["id"], job["stage"]])
                     if args.smoke:

@@ -357,7 +357,7 @@ def _write_wheel(
             "Header\n\nCrates\n------\nfaer 0.24.0: MIT\n\nLicense texts\n-------------\n\nUsed by: faer 0.24.0 (COPYING.SUITE_SPARSE.AMD.BSD)\n",
         )
         archive.writestr("backend/_build_info.json", json.dumps(build))
-        for relative in (*resources.PACKAGED_DATA_FILES, *resources.benchmark_data_files(REPO_ROOT)):
+        for relative in (*resources.PACKAGED_DATA_FILES, *resources.grid_data_files(REPO_ROOT)):
             archive.writestr(f"backend/_data/{relative}", (REPO_ROOT / relative).read_bytes())
         for relative in (*resources.PACKAGE_DATA_FILES, *verify_wheel.PACKAGE_FILES):
             if not without or relative not in without:
@@ -395,6 +395,14 @@ def test_wheel_checks(tmp_path: Path) -> None:
     public = ("coilem/__init__.py", "coilem/__main__.py")
     unnamed = _write_wheel(tmp_path / "coilem-0.2.0-py3-none-macosx_12_0_arm64.whl", requires=lock, without=public)
     assert verify_wheel.check_wheel(unnamed)[0] == "unexpected top-level entries: []; missing: ['coilem']"
+
+
+def test_wheel_rejects_retired_reference_data(tmp_path: Path) -> None:
+    lock = [str(item) for item in policy.read_lock(REPO_ROOT / "requirements.lock")]
+    path = tmp_path / "coilem-0.2.0-py3-none-macosx_12_0_arm64.whl"
+    reference = f"backend/_data/{resources.BENCHMARK_REFERENCE_BUNDLE_DIR}/manifest.json"
+    wheel = _write_wheel(path, requires=lock, extra={reference: b"{}"})
+    assert verify_wheel.check_wheel(wheel) == [f"unexpected benchmark files in wheel: {reference}"]
 
 
 def test_wheel_refuses_private_benchmark_evidence(tmp_path: Path) -> None:
@@ -483,6 +491,17 @@ def test_wheel_rejects_a_different_backend_version(tmp_path: Path) -> None:
         tmp_path / "coilem-0.2.0-py3-none-macosx_12_0_arm64.whl", requires=lock, runtime_version="0.2.0.dev17",
     )
     assert verify_wheel.check_wheel(wheel) == ["backend version 0.2.0.dev17 differs from the wheel's 0.2.0"]
+
+
+def test_wheel_acceptance_matches_the_installed_benchmark_command(capsys) -> None:
+    from backend import launcher
+    from tools.release.acceptance import quick_grid_listed
+
+    assert launcher.main(["benchmark", "--quick", "--list"]) == 0
+    listing = capsys.readouterr().out
+    assert quick_grid_listed(listing)
+    assert not quick_grid_listed(listing.replace("six_step", "rated"))
+    assert not quick_grid_listed("19 cases, about 21 min")
 
 
 def test_acceptance_test_is_self_contained_with_current_inputs() -> None:

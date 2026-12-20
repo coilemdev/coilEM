@@ -2,8 +2,7 @@
 
 A wheel build (``pip install .`` or ``python -m build --wheel``) copies into the
 ``backend`` package everything the runtime reads: the repository data files
-(including the benchmark suite, reference and records ``coilem benchmark``
-reads), the production UI bundle, the Magneto2D release binary and a stamped
+(including the pinned benchmark inputs and timing records), the production UI bundle, the Magneto2D release binary and a stamped
 build identity. Packaged data files must match ``snapshot-manifest.json``. Editable
 installs skip all of this and read from the checkout.
 
@@ -89,7 +88,7 @@ def _check_packaged_sources() -> None:
     _require_checkout(ROOT / "snapshot-manifest.json", "nothing: data files are always checked")
     manifest = json.loads((ROOT / "snapshot-manifest.json").read_text(encoding="utf-8"))
     recorded = {entry["path"]: entry["sha256"] for entry in manifest["files"]}
-    for relative in (*resources.PACKAGED_DATA_FILES, *resources.PACKAGE_DATA_FILES, *resources.benchmark_data_files(ROOT)):
+    for relative in (*resources.PACKAGED_DATA_FILES, *resources.PACKAGE_DATA_FILES, *resources.grid_data_files(ROOT)):
         if private_evidence.is_private(relative):
             raise SystemExit(f"coilEM build: {relative} is private benchmark evidence and is never packaged.")
         if _sha256(ROOT / relative) != recorded.get(relative):
@@ -168,7 +167,7 @@ def stage_runtime_files(package: Path, version: str) -> None:
     _stamp_package_version(package, version)
     data = package / resources.PACKAGED_DATA_DIR
     shutil.rmtree(data, ignore_errors=True)
-    for relative in (*resources.PACKAGED_DATA_FILES, *resources.benchmark_data_files(ROOT)):
+    for relative in (*resources.PACKAGED_DATA_FILES, *resources.grid_data_files(ROOT)):
         target = data / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, target)

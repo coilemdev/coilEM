@@ -1,5 +1,7 @@
 # Benchmark reports and protocols
 
+Run [Benchmark 2.0](../docs/BENCHMARK_2.md) locally with `coilem benchmark`. New release results remain private. The last public A–F record applies to the candidate measured at `5e6fab2`. The [benchmark design](../docs/BENCHMARK_2.md) lists the factors those motors cover, the combinations none has yet, and the order `coilem benchmark` solves them in.
+
 [Phase G, protocol G-2.0.0](g-v2.0/README.md) is the loss benchmark: stator iron loss, copper loss and phase resistance on four motors at no load and one load, 1500 and 3000 rpm, graded against stored FEMM records, and rotor iron loss on the same motors (the outer-rotor one included) graded on its own convergence checks. It is separate from the registered A-F suite. Its stored results and FEMM records are kept in the private repository.
 
 [Phase H, protocol H-1.0.0](h-v1.0/README.md) is the thermal benchmark: 42 fixed thermal problems (seven designs, three cooling levels, a flat cross-section scope and a full scope), coilEM's answer to each, and a format for grading another tool against it. Its stored results and FEMM 5.0 references are kept in the private repository. It is separate from the A-F suite and needs no solver to run.

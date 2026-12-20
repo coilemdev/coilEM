@@ -20,5 +20,5 @@ export function pointInContours([x, y]: [number, number], contours: Contour[]): 
 }
 
 export function isMovingPreviewRegion(regionType: string): boolean {
-  return /rotor|magnet|shaft|inter_pole_air|ipm_pocket|pocket_air/i.test(regionType) && !/stator/i.test(regionType);
+  return /rotor|magnet|shaft|inter_pole_air|ipm_pocket|pocket_air|flux_barrier/i.test(regionType) && !/stator/i.test(regionType);
 }

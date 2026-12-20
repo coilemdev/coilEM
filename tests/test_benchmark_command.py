@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from backend import launcher, resources
-from backend.benchmark_suite import command, record
+from backend.benchmark_suite import cli, command, record
 from backend.benchmark_suite.contract import DATA_ROOT, SPEC, read
 from backend.benchmark_suite.physics import BUILD_INFO_KEY, physics_sources
 from backend.benchmark_suite.references import load_suite
@@ -35,13 +35,22 @@ LINUX_HOME = "/".join(("", "home", "someone"))
 MAC_HOME = "/".join(("", "Users", "ana"))
 
 
+# One case of each of the phases A-D, for the shareable report.
+SHARED_CASES = (
+    "spm_4p12s_simple__tight_airgap",
+    "ipm_vshape_8p12s_thin_bridge_contract",
+    "spm_8p24s_distributed_femm_validation",
+    "spm_4p12s_small",
+)
+
+
 @pytest.fixture(scope="module")
 def graded():
     return {key: regrade(read(path / "benchmark_summary.json"), suite=LEGACY_SUITE, bundle=LEGACY_BUNDLE)[0]
             for key, path in EVIDENCE.items()}
 
 
-def test_wheel_data_covers_everything_the_suite_registers() -> None:
+def test_frozen_archive_covers_everything_the_suite_registers() -> None:
     files = set(resources.benchmark_data_files(REPO_ROOT))
     spec = load_suite(SPEC)
     assert DATA_ROOT == REPO_ROOT and SPEC == REPO_ROOT / resources.BENCHMARK_SUITE_FILE
@@ -158,7 +167,8 @@ def test_windows_requalification_publication_hashes_and_self_check(folder) -> No
     }
 
 
-def test_historical_macos_record_keeps_its_measured_physics_guard(graded) -> None:
+def test_historical_macos_record_keeps_its_measured_physics_guard(graded, monkeypatch) -> None:
+    monkeypatch.delenv("COILEM_MAGNETO2D_BINARY", raising=False)
     published = read(RECORDS / "macos-arm64.json")
     physics = record.check_physics(published)
     assert physics["status"] == "DIFFERS" and physics["files"] == 50
@@ -215,6 +225,7 @@ def test_unsupported_and_failed_cases_must_match_too(graded) -> None:
 
 
 def test_physics_check_reads_this_checkout_and_names_a_change(monkeypatch) -> None:
+    monkeypatch.delenv("COILEM_MAGNETO2D_BINARY", raising=False)
     published = read(RECORDS / "windows-x86_64.json")
     baseline = record.check_physics(published)
     assert baseline["files"] == len(published["physics_files"])
@@ -301,36 +312,25 @@ def test_platform_key_survives_an_environment_without_the_processor_variable(mon
     assert record.platform_key() == "windows-x86_64"
 
 
-def test_quick_subset_is_one_passing_case_per_phase() -> None:
-    cases = command.select_cases(load_suite(SPEC), list("ABCD"), quick=True)
-    assert [case["phase"] for case in cases] == list("ABCD")
-    assert [case["id"] for case in cases] == list(command.QUICK_CASES[:4])
-    for published in record.load_records().values():
-        assert all(published["cases"][case["id"]]["status"] == "PASS" for case in cases)
-        full_cases = load_suite(SPEC)["cases"]
-        recorded_cases = [case for case in full_cases if case["id"] in published["cases"]]
-        full = command.estimate(published, recorded_cases)
-        assert 0 < command.estimate(published, cases) < full
-        if len(recorded_cases) != len(full_cases):
-            assert command.estimate(published, full_cases) is None
-    assert [case["id"] for case in command.select_cases(load_suite(SPEC), ["B"], quick=True)] == [command.QUICK_CASES[1]]
+def test_the_tier_options_exclude_each_other_and_a_budget_is_positive(capsys) -> None:
+    for arguments in (["--smoke", "--quick"], ["--quick", "--budget", "5"], ["--budget", "0"]):
+        with pytest.raises(SystemExit):
+            command.main([*arguments, "--list"])
+    assert "--budget needs a positive number of minutes" in capsys.readouterr().err
 
 
-def test_sector_list_shows_the_full_motor_times_and_unsupported_cases(capsys) -> None:
-    """#333: the sector list keeps the record's times and planned-unsupported marks, labelled as full-motor."""
+def test_help_describes_the_tiers(capsys) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        command.main(["--help"])
+    assert stopped.value.code == 0
+    text = " ".join(capsys.readouterr().out.split())
+    assert "--smoke" in text and "up to 5% of the full run time" in text and "up to 25% of the full run time" in text
 
-    assert command.main(["--list"]) == 0
-    full = capsys.readouterr().out
-    assert command.main(["--list", "--sector"]) == 0
-    sector = capsys.readouterr().out
-    unsupported = [line.split()[2] for line in full.splitlines() if line.endswith("not supported in this release")]
-    for case_id in unsupported:
-        assert any(case_id in line and line.endswith("not supported in this release") for line in sector.splitlines())
-    footer = sector.strip().splitlines()[-1]
-    if "about" in full.strip().splitlines()[-1]:
-        assert "as full-motor solves" in footer and "sectors usually take less" in footer
-    assert sum(1 for line in sector.splitlines() if line.rstrip().endswith(" min")) == sum(
-        1 for line in full.splitlines() if line.rstrip().endswith(" min"))
+
+def test_developer_runner_preserves_the_selected_case_order() -> None:
+    selected = [{"id": name} for name in "abcd"]
+    assert [case["id"] for case in cli.solve_sequence(selected, ["c", "a"])] == ["c", "a", "b", "d"]
+    assert cli.solve_sequence(selected) == selected
 
 
 def test_launcher_runs_the_benchmark_subcommand(monkeypatch) -> None:
@@ -348,7 +348,7 @@ def test_resume_needs_the_run_folder(capsys) -> None:
 
 def test_shareable_report_removes_local_paths(graded, tmp_path: Path) -> None:
     summary = copy.deepcopy(graded["macos-arm64"])
-    summary["rows"] = [row for row in summary["rows"] if row["id"] in command.QUICK_CASES]
+    summary["rows"] = [row for row in summary["rows"] if row["id"] in SHARED_CASES]
     output = tmp_path / "run"
     summary["rows"][0] = {
         **summary["rows"][0],
@@ -361,7 +361,7 @@ def test_shareable_report_removes_local_paths(graded, tmp_path: Path) -> None:
     }
     published = read(RECORDS / "macos-arm64.json")
     comparison = record.compare_run(summary["rows"], published, physics=MATCHING_PHYSICS)
-    selection = {"phases": list("ABCD"), "quick": True, "case_ids": list(command.QUICK_CASES)}
+    selection = {"phases": list("ABCD"), "tier": "quick", "budget_min": None, "case_ids": list(SHARED_CASES)}
     markdown = write_share_report(output, summary, comparison, selection=selection).read_text(encoding="utf-8")
     payload = json.loads((output / SHARE_DIR / f"{SHARE_NAME}.json").read_text(encoding="utf-8"))
     text = json.dumps(payload)
@@ -370,7 +370,7 @@ def test_shareable_report_removes_local_paths(graded, tmp_path: Path) -> None:
     assert str(output) not in markdown and str(output) not in text and str(Path.home()) not in markdown
     assert payload["cases"][0]["errors"][0] == f"Disk full writing {LOCAL_PATH_PLACEHOLDER}/jobs/x/native-runtime/solve_cache"
     assert "## Record match: DIFFERS" in markdown and "3 of 4 cases match" in markdown
-    assert "coilem benchmark --quick --phase A --phase B --phase C --phase D`" in markdown
+    assert "original checkout for replay" in markdown and "coilem benchmark --" not in markdown
     assert payload["record_match"]["record"]["measured_commit"].startswith("738d951")
 
 

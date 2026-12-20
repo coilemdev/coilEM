@@ -459,16 +459,20 @@ def build_geometry_ir(
     *,
     geom: MotorGeometry | None = None,
     rotor_angle_deg: float | None = None,
+    on_grid: bool = True,
 ) -> GeometryIR:
     """Preserve exact production boundaries, including imported references and legacy arcs.
 
-    With COILEM_SHARED_GEOMETRY=1 the composable builders draw every design they
-    can; the rest (imported and HoleM50 rotors) keep the drawing below. The switch
-    is off by default because the builders are not qualified for solving yet.
+    The composable builders draw every design they can; the rest (imported and
+    HoleM50 rotors) keep the drawing below. COILEM_SHARED_GEOMETRY=0 keeps the
+    drawing below for every default design: the fallback to the 0.6.0 drawing.
 
-    Either drawing is put on the coordinate grid when the switch is on, or when
-    COILEM_GEOMETRY_GRID=1 asks for it alone: on the grid the two drawings give
-    the same mesh, so that setting is the like-for-like baseline for the switch.
+    Either drawing is put on the coordinate grid when the builders are on, or when
+    COILEM_GEOMETRY_GRID=1 asks for it with them off: on the grid the two drawings
+    give the same mesh, so that setting is the like-for-like baseline for the builders.
+
+    ``on_grid=False`` gives the same drawing before the grid. The mesher asks for it
+    when it cuts a sector, which it puts on the grid in the frame it meshes it in.
     """
     from backend.geometry_ir_from_config import (  # noqa: PLC0415 - the conversion imports this module
         SharedGeometryUnsupported,
@@ -476,23 +480,27 @@ def build_geometry_ir(
         geometry_grid_enabled,
         shared_geometry_enabled,
     )
+    from backend.geometry_shapes import magnet_shape_id, radially_magnetized, require_enabled, require_experimental
 
-    if config.rotor.magnet_shape != "arc" or config.stator.slot_shape != "parallel_tooth":
-        from backend.geometry_shapes import require_enabled
-
-        require_enabled(config.rotor.magnet_shape)
+    inset = config.rotor.magnet_mounting == "inset"
+    radial = radially_magnetized(config.rotor)
+    if config.rotor.magnet_shape != "arc" or config.stator.slot_shape != "parallel_tooth" or inset or radial:
+        # Only the builders draw these, whatever COILEM_SHARED_GEOMETRY says.
+        require_enabled(magnet_shape_id(config.rotor))
         require_enabled(config.stator.slot_shape)
-        return build_product_geometry_ir(config, geom=geom)
+        if radial:
+            require_experimental("Radial magnetization")
+        return build_product_geometry_ir(config, geom=geom, on_grid=on_grid)
     if config.solve_params and config.solve_params.mesher == "triangle":
         # Triangle needs a single shared point for each coincident endpoint.
         # Use the gridded builders even when legacy Gmsh geometry is selected.
-        return build_product_geometry_ir(config, geom=geom)
+        return build_product_geometry_ir(config, geom=geom, on_grid=on_grid)
     if shared_geometry_enabled():
         try:
-            return build_product_geometry_ir(config, geom=geom)
+            return build_product_geometry_ir(config, geom=geom, on_grid=on_grid)
         except SharedGeometryUnsupported:
             pass
     analytic = build_analytic_geometry(config, geom=geom, rotor_angle_deg=rotor_angle_deg)
-    if geometry_grid_enabled():
+    if on_grid and geometry_grid_enabled():
         analytic = snap_geometry_ir(analytic)
     return enrich_geometry_ir_physics(analytic, config=config)

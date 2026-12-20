@@ -54,6 +54,9 @@ export function changeSurfaceShape(
     delete rotor.magnet_seat;
   } else {
     rotor.magnet_shape = shape;
+    // Only arc magnets can be inset or radially magnetized.
+    delete rotor.magnet_mounting;
+    delete rotor.magnetization;
     if (shape === 'bread_loaf') {
       const t = rotor.magnet_thickness_mm;
       const w = rotor.magnet_width_mm;
@@ -74,7 +77,15 @@ export function changeTopologyPreservingAirgap(
   topology: Topology,
 ): MotorConfig {
   if (topology === config.topology) return config;
-  if (topology !== 'SPM') config = changeSurfaceShape(config, 'arc');
+  if (topology !== 'SPM') {
+    config = changeSurfaceShape(config, 'arc');
+    if (config.rotor.magnet_mounting || config.rotor.magnetization) {
+      const rotor = { ...config.rotor };
+      delete rotor.magnet_mounting;
+      delete rotor.magnetization;
+      config = { ...config, rotor };
+    }
+  }
   const airgapMm = magneticAirgapMm(config);
   const desiredBoundaryOdMm = config.stator.ID_mm - 2 * airgapMm;
   const maximumBoundaryOdMm = Math.min(

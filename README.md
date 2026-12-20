@@ -86,41 +86,40 @@ and follow Design → Solve → Results. The
 
 ## How far to trust it
 
-coilEM is a developer preview. Every release is compared with FEMM, a
-reference 2D finite-element solver, on a fixed set of benchmark motors: mean
-torque must agree within 8% and back-EMF within 10%.
+coilEM is a developer preview. Treat its results as engineering estimates, and
+check a design by test before you build it.
 
-What each output has been checked against, by motor type:
+### Local benchmarks
 
-| Output | Inner-rotor SPM | Flat-buried IPM | V-shape IPM | Outrunner SPM |
-| --- | --- | --- | --- | --- |
-| Torque and back-EMF, sinusoidal current | Qualified | Qualified | Experimental | Qualified |
-| Torque and back-EMF, six-step (BLDC) drive | Qualified | — | — | Experimental |
-| Cogging torque | Qualified | Qualified | Experimental | Experimental |
-| d/q flux linkage (λd, λq) | Qualified | Qualified | Experimental | Experimental |
-| Inductances (Ld, Lq) and flux-linkage map | Experimental | Experimental | Experimental | Experimental |
-| Magnet temperature (20–100 °C) | Qualified | Qualified | Experimental | Experimental |
-| Phase resistance and copper loss | Qualified | Qualified | Qualified | Qualified |
-| Stator iron loss | Experimental | Experimental | Experimental | Experimental |
-| Rotor iron loss (opt-in) | Experimental | Experimental | — | Experimental |
-| Efficiency | Experimental | Experimental | Experimental | Experimental |
-| Torque–speed and efficiency maps | Experimental | Experimental | Experimental | Experimental |
-| Thermal estimate and thermally limited torque | Experimental | Experimental | Experimental | Experimental |
+[Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md)
+covers 29 motors and 124 cells. Each cell pairs a motor with an operating
+point. Run the same inputs on your computer to inspect torque, back-EMF,
+cogging torque and flux density. [Check it yourself](#check-it-yourself)
+explains how to start with a short run.
 
-- **Qualified**: passes the benchmark on motors of that type, against FEMM, or
-  against hand calculations for phase resistance and copper loss (with a wire
-  chosen).
-- **Experimental**: available, but not checked against a second solver or a
-  measurement. The app, PDF and CSV label it.
-- **—**: not available for that motor type.
+The full 0.6.1 report is pending. Mesh generation can vary across
+platforms, even with the same inputs. Compare the mesh and solver settings
+before interpreting a difference in the results.
 
-Qualified covers the windings the benchmark measured: single-layer
-concentrated windings (one or two layers on an outrunner), and two-layer
-distributed windings on inner-rotor SPM for torque, back-EMF and cogging, where
-cogging needs the very fine mesh. d/q flux linkage is qualified at current
-angles of 0–60°. Other windings, and any solve with the **Fast** mesh build,
-are Experimental. Agreement with FEMM is agreement between two solvers,
-not a hardware measurement.
+### Qualified and Experimental results
+
+The app, PDF and CSV label each result **Qualified** or **Experimental**. In
+this release every electromagnetic result (torque, back-EMF, cogging, flux
+linkage, inductance, iron loss, efficiency, maps and the thermal estimate) is
+**Experimental**, and a design that the last benchmark qualification covered
+is labelled **Not publicly qualified**. That qualification measured commit
+`5e6fab2`. The solver and geometry code have changed since, no qualification
+of the current code has been published, and the app checks its installed
+solver sources against that record before it calls anything Qualified.
+
+Phase resistance and copper loss stay **Qualified** when you choose a wire:
+they are checked against hand calculations, which do not depend on the solver.
+A wire coilEM derives for you is an assumption, so those results stay
+Experimental.
+
+What the `5e6fab2` qualification covered, by motor type and output, is in
+[Validation](https://github.com/coilemdev/coilem/blob/main/docs/VALIDATION.md#qualification-status). It describes that
+record, not this release.
 
 Things the model leaves out:
 
@@ -131,22 +130,31 @@ Things the model leaves out:
 - Each rotor position is meshed separately, so check mesh and angle settings
   before reading meaning into small torque-ripple or cogging differences.
 
-[Validation](docs/VALIDATION.md) has the full scope and limits, and the
-[benchmark index](benchmarks/README.md) has every qualification record.
+[Validation](https://github.com/coilemdev/coilem/blob/main/docs/VALIDATION.md) has the full scope and limits, and the
+[benchmark index](https://github.com/coilemdev/coilem/blob/main/benchmarks/README.md) has every qualification record.
 
 ## Check it yourself
 
-Run the same benchmark suite on your own computer:
+Start a short [Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md) run on your computer.
 
 ```sh
-coilem benchmark --quick
+coilem benchmark --smoke
 ```
 
-That solves one complete-grid case in each of the six phases and compares it
-with the frozen reference that ships with coilEM. Drop `--quick` for all 69
-cases, or use `--list` to see the selection and recorded runtime estimates.
-It needs no Git, Rust, Node.js or FEMM. See
-[benchmark protocol 1.10.0](benchmarks/af-v1.10/README.md).
+It solves each motor at its operating points and reports every value, with no
+reference and no grading. The smoke tier solves the first cells of the
+benchmark's [run order](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md#run-order),
+which puts the cells that cover the most motor types and operating points per
+minute first, in about 5% of the full run time; `--quick` takes about 25%,
+`--budget 10` runs what fits in ten minutes, and no tier option runs all 124
+cells. Use `--list` to see the selection and estimated run times. It needs no
+Git, Rust, Node.js or FEMM.
+
+To compare two local runs, install the same coilEM version on both machines
+and run `coilem benchmark --suite 2.0` without a tier. The JSON report
+includes the solver identity and a hash of each request. Benchmark 2.0
+supersedes the A–F command. Earlier qualification records keep their original
+measured commits.
 
 ## Script it from Python or the command line
 
@@ -235,7 +243,7 @@ you like.
 ## More
 
 - [Release notes](RELEASE_NOTES.md) and [release status](PUBLICATION_STATUS.md).
-  This is coilEM 0.6.0, with the Magneto2D 0.6.0 solver.
+  This is coilEM 0.6.1, with the Magneto2D 0.6.0 solver.
 - [Architecture](docs/ARCHITECTURE.md), the [Magneto2D solver](docs/MAGNETO2D.md)
   and [solver convergence](docs/SOLVER_CONVERGENCE.md).
 - [Materials](MATERIALS.md), [runtime settings](docs/RUNTIME_SETTINGS.md) and

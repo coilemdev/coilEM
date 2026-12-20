@@ -4,6 +4,26 @@ Published December 18, 2026 (UTC): **coilEM 0.6.0 Developer Preview**, with
 **Magneto2D 0.6.0**, from `main` at `aa0d177c1d0b21086aa8960d306f3d2565a78bdb`
 (tag `v0.6.0`).
 
+## 0.6.1 release candidate
+
+coilEM 0.6.1 is a release candidate and is not published. It is prepared on a
+release branch that starts from `main` after the 0.6.0 publication. On that
+branch the shared geometry is on by default, with `COILEM_SHARED_GEOMETRY=0`
+as the way back to the 0.6.0 drawing; it bundles Magneto2D 0.6.0. The change
+touches geometry and mesh sources, so the benchmark record measured for 0.6.0
+does not cover this candidate. Before publication, the release requires
+a merge to `main`, private qualification and review of the exact release
+commit, TestPyPI rehearsal, platform wheel acceptance and a release tag.
+See the [release notes](RELEASE_NOTES.md) and [release procedure](docs/RELEASING.md).
+
+## Benchmark publication
+
+This candidate includes [Benchmark 2.0 inputs and instructions](docs/BENCHMARK_2.md).
+A full Magneto2D report is planned after the candidate commit is pinned.
+No 0.6.1 measurements are included here. The last qualifying public A–F
+record used protocol 1.10.0 at `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`.
+Comparisons and internal review records stay private.
+
 ## 0.6.0 publication
 
 The 0.6.0 release was merged into `main` by
@@ -23,8 +43,8 @@ all four platforms, and the
 [GitHub release](https://github.com/coilemdev/coilem/releases/tag/v0.6.0) was
 published as Latest.
 
-This build has no published benchmark qualification. Public benchmark
-publication is paused; the published A–F record remains the one measured at
+This build has no published benchmark qualification and no fixture results.
+The published A–F record remains the one measured at
 `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`. The Phase G and Phase H benchmark
 definitions are public; their stored results are kept in the private
 repository. See the [release notes](RELEASE_NOTES.md) and

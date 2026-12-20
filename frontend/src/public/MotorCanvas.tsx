@@ -22,6 +22,7 @@ import {
 } from './magnetPoleFaces';
 import { PUBLIC_MOTOR_COLORS, PUBLIC_PHASE_COLORS } from './motorPalette';
 import { polygonLabelSpot } from './canvasLabels';
+import { MAX_PATH_EDGES, MAX_PATH_TRIANGLES, PathBatch, paintAsOnePath } from './canvasPathBatch';
 import { buildWindingTurnDots, type WindingTurnDots } from './windingTurnDots';
 import { fitTransform, viewportFrameContains, viewportScaleBar } from './viewportTransform';
 import {
@@ -51,6 +52,7 @@ import {
   type Rect,
 } from './phaseDrive';
 import { drawCurrentMarker, drawPhaseDriveWired } from './phaseDrivePanel';
+import { isRotorRegionName, meshRotorElements } from './meshRotorSide';
 import { pointInContours, previewContours, type Contour } from './previewContours';
 import { publishedReference } from './publishedReferences';
 import { outerRotorRing, ringKey, sectorView } from './sectorFraming';
@@ -205,8 +207,9 @@ function meshRotorRadiusMm(mesh: MeshPreview): number {
   let radius = meshRotorRadiusCache.get(mesh);
   if (radius === undefined) {
     radius = 0;
+    const rotorElements = meshRotorElements(mesh);
     for (let index = 0; index < mesh.triangles.length; index += 1) {
-      if (!isRotorRegion(mesh.regions[index] || 'mesh')) continue;
+      if (!rotorElements[index]) continue;
       for (const node of mesh.triangles[index]) radius = Math.max(radius, Math.hypot(...mesh.nodes_mm[node]));
     }
     meshRotorRadiusCache.set(mesh, radius);
@@ -312,12 +315,9 @@ function clipPolygonToHalfPlane(
   return clipped;
 }
 
+/** A drawn region, by its name. A mesh element goes by `meshRotorElements`: its name does not always settle the side. */
 function isRotorRegion(regionType: string): boolean {
-  // V-shape IPM pockets are separate dark clearance polygons named
-  // `ipm_pocket_*`. They are cut into the rotor, so they must follow the
-  // magnets during playback; leaving them stationary produces a second set of
-  // "ghost" V outlines as soon as the rotor moves.
-  return /rotor|magnet|shaft|inter_pole_air|ipm_pocket|pocket_air/i.test(regionType) && !/stator/i.test(regionType);
+  return isRotorRegionName(regionType);
 }
 
 function componentSelectionFromRegion(regionType: string, regionIndex: number): PublicMotorComponentSelection | null {
@@ -1652,9 +1652,10 @@ function drawMesh(
   const fillRegions = options.fill ?? true;
   const cull = options.cull ?? null;
   const coilPhases = options.coilPhases ?? null;
+  const rotorElements = meshRotorElements(data);
   // Elements left out of this pass: the other layer's, or those outside the magnifier's window.
   const skipped = part !== 'all' || cull ? new Uint8Array(data.triangles.length) : null;
-  const fillPaths = new Map<string, Path2D>();
+  const fillPaths = new Map<string, PathBatch<Path2D>>();
   const qualityColors: Record<PublicMeshQualityBand, string> = {
     good: '#2a9d8f',
     acceptable: '#4c78a8',
@@ -1679,7 +1680,7 @@ function drawMesh(
 
   data.triangles.forEach((triangle, index) => {
     const region = data.regions[index] || 'mesh';
-    const rotateRotor = isRotorRegion(region);
+    const rotateRotor = rotorElements[index] === 1;
     if (skipped && part !== 'all' && rotateRotor !== (part === 'rotor')) {
       skipped[index] = 1;
       return;
@@ -1689,7 +1690,6 @@ function drawMesh(
     const copy = isCopy(index);
     const regionKey = phase ? `${region}${MESH_FILL_KEY_SEPARATOR}${phase}` : region;
     const fillKey = copy ? `${regionKey}${COPY_PATH_SUFFIX}` : regionKey;
-    const path = fillPaths.get(fillKey) || new Path2D();
     const a = mapMeshNode(triangle[0], rotateRotor);
     const b = mapMeshNode(triangle[1], rotateRotor);
     const c = mapMeshNode(triangle[2], rotateRotor);
@@ -1711,11 +1711,16 @@ function drawMesh(
       // An explicit closing edge, not closePath(): Chromium's closePath() cost
       // grows with the path built so far, so per-region paths of thousands of
       // triangles made every zoom and pan step take about a second.
+      let batch = fillPaths.get(fillKey);
+      if (!batch) {
+        batch = new PathBatch(MAX_PATH_TRIANGLES, () => new Path2D());
+        fillPaths.set(fillKey, batch);
+      }
+      const path = batch.next();
       path.moveTo(a[0], a[1]);
       path.lineTo(b[0], b[1]);
       path.lineTo(c[0], c[1]);
       path.lineTo(a[0], a[1]);
-      fillPaths.set(fillKey, path);
       return;
     }
     const weak = band === 'marginal' || band === 'failing';
@@ -1732,24 +1737,27 @@ function drawMesh(
   });
 
   if (displayMode === 'geometry') {
-    for (const [fillKey, path] of fillPaths) {
+    for (const [fillKey, batch] of fillPaths) {
       const copy = fillKey.endsWith(COPY_PATH_SUFFIX);
       const regionKey = copy ? fillKey.slice(0, -COPY_PATH_SUFFIX.length) : fillKey;
       const [region, phase] = regionKey.split(MESH_FILL_KEY_SEPARATOR);
-      context.fillStyle = phase ? PHASE_COLORS[phase as keyof typeof PHASE_COLORS] : regionColor(region, '#697386');
-      context.globalAlpha = (phase ? 0.78 : /air/i.test(region) ? 0.25 : 0.68) * (copy ? COPY_DIM : 1);
-      context.fill(path);
+      const fillStyle = phase ? PHASE_COLORS[phase as keyof typeof PHASE_COLORS] : regionColor(region, '#697386');
+      const alpha = (phase ? 0.78 : /air/i.test(region) ? 0.25 : 0.68) * (copy ? COPY_DIM : 1);
+      paintAsOnePath(context, batch.paths, alpha, 'lighter', (target, path) => {
+        target.fillStyle = fillStyle;
+        target.fill(path);
+      });
     }
   }
   context.globalAlpha = 1;
 
   if (showEdges) {
     const uniqueEdges = new Set<string>();
-    const copyEdges = new Path2D();
-    context.beginPath();
+    const edges = new PathBatch(MAX_PATH_EDGES, () => new Path2D());
+    const copyEdges = new PathBatch(MAX_PATH_EDGES, () => new Path2D());
     data.triangles.forEach((triangle, triangleIndex) => {
       if (skipped?.[triangleIndex]) return;
-      const rotateRotor = isRotorRegion(data.regions[triangleIndex] || 'mesh');
+      const rotateRotor = rotorElements[triangleIndex] === 1;
       const copy = isCopy(triangleIndex);
       const triangleEdges: Array<[number, number]> = [
         [triangle[0], triangle[1]],
@@ -1764,22 +1772,18 @@ function drawMesh(
         uniqueEdges.add(edgeKey);
         const start = mapMeshNode(startIndex, rotateRotor);
         const end = mapMeshNode(endIndex, rotateRotor);
-        if (copy) {
-          copyEdges.moveTo(start[0], start[1]);
-          copyEdges.lineTo(end[0], end[1]);
-          return;
-        }
-        context.moveTo(start[0], start[1]);
-        context.lineTo(end[0], end[1]);
+        const path = (copy ? copyEdges : edges).next();
+        path.moveTo(start[0], start[1]);
+        path.lineTo(end[0], end[1]);
       });
     });
     context.strokeStyle = edgeColor ?? (displayMode === 'problems'
       ? 'rgba(226, 232, 240, 0.12)'
       : 'rgba(226, 232, 240, 0.28)');
     context.lineWidth = (edgeColor ? 0.5 : 0.4) * (options.edgeWidthScale ?? 1);
-    context.stroke();
+    edges.paths.forEach((path) => context.stroke(path));
     context.globalAlpha = COPY_DIM;
-    context.stroke(copyEdges);
+    copyEdges.paths.forEach((path) => context.stroke(path));
     context.globalAlpha = 1;
   }
 
@@ -1812,7 +1816,7 @@ function drawMesh(
     && !skipped?.[focusedElementIndex]
   ) {
     const triangle = data.triangles[focusedElementIndex];
-    const rotateRotor = isRotorRegion(data.regions[focusedElementIndex] || 'mesh');
+    const rotateRotor = rotorElements[focusedElementIndex] === 1;
     const points = triangle.map((nodeIndex) => mapMeshNode(nodeIndex, rotateRotor));
     context.save();
     context.beginPath();
@@ -2398,9 +2402,12 @@ export function MotorCanvas({
     const rotorPoint = rotation ? rotatePoint(
       [point[0] - rotation.origin[0], point[1] - rotation.origin[1]], -rotation.angleDeg,
     ).map((value, axis) => value + rotation.origin[axis]) as [number, number] : point;
+    const rotorElements = mesh ? meshRotorElements(mesh) : null;
     for (let index = meshHitsRef.current.length - 1; index >= 0; index -= 1) {
       const hit = meshHitsRef.current[index];
-      if (hit && pointInPolygon(isRotorRegion(hit.selection.region) ? rotorPoint : point, hit.points)) return hit.selection;
+      if (!hit) continue;
+      const turns = rotorElements ? rotorElements[hit.selection.index] === 1 : isRotorRegion(hit.selection.region);
+      if (pointInPolygon(turns ? rotorPoint : point, hit.points)) return hit.selection;
     }
     return null;
   };

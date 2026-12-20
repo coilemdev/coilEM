@@ -312,7 +312,7 @@ backend/magneto2d_adapter/    Rust process and JSON artifact adapter
 backend/field_frame_codec.py  Compact storage for solved field frames
 backend/run_field_playback.py Playback images drawn on demand from a run's field frames
 backend/solve_workspace.py    Durable run storage and integrity checks
-backend/benchmark_suite/      The A/B/C/D benchmark harness behind `coilem benchmark`
+backend/benchmark_suite/      Benchmark 2.0 for the installed command and historical validation tools for source checkouts
 solvers/magneto2d/            Rust FEM solver and postprocessor
 benchmarks/                   Frozen FEMM references and published qualification records
 tools/                        Benchmark, qualification, release and snapshot tooling

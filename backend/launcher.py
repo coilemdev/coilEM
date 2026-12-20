@@ -571,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Start coilEM and open it in your browser.",
         epilog=(
             "Headless commands: coilem check | solve | thermal | thermal-curve | setups | schema | version (run `coilem solve --help`). "
-            "Run `coilem benchmark --help` to check this installation against the published benchmark."
+            "Run `coilem benchmark --help` for the Magneto2D Benchmark 2.0 options."
         ),
     )
     parser.add_argument(

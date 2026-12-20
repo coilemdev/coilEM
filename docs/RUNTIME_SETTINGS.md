@@ -17,6 +17,7 @@ end in `.coilem`. Existing `.openem` files and lower-case schema keys remain com
 | `COILEM_LOCAL_UI_ORIGIN` | Allow one additional HTTP loopback UI origin with an explicit port. |
 | `COILEM_ENABLE_ELMER` | Enable the optional external Elmer development lane when set to `1`. |
 | `COILEM_EXPERIMENTAL_ROTORS` | Accept experimental rotor families (the HoleM50 rotor of the ORNL 2004 Prius) when set to `1`. Off by default; results are labelled experimental and carry no qualification claim. |
+| `COILEM_SHARED_GEOMETRY` | Set to `0` to draw SPM, flat IPM and V-shape IPM designs with the per-topology drawing of 0.6.0, off the coordinate grid, instead of the shared builders. On by default; `0` is kept as a fallback for this release. A result records which drawing and mesh rules made it (`geometry_shapes` in its metadata), and meshes cached under one setting are not reused under the other. |
 | `COILEM_ELMER_HOME` | Pin Elmer discovery to an installation root or executable directory. |
 | `COILEM_ELMER_RETAIN_ARTIFACTS` | Retain successful raw Elmer cases for diagnostics when set to `1`. |
 | `COILEM_ELMER_RUN_ROOT` | Override the raw Elmer case directory, which has rolling retention. |

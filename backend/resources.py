@@ -62,10 +62,8 @@ PACKAGE_DATA_FILES = (
     "backend/reference_models/lrk_12s14p_source.json",
     "backend/reference_models/lrk_12s14p_config.json",
 )
-# ``coilem benchmark`` (#71) reads the registered suite, everything it
-# registers, the frozen reference bundle and the published per-platform
-# records. ``benchmark_data_files`` lists them; the build copies them into
-# ``backend/_data`` like the files above.
+# Benchmark 2.0 builds its cells from the registered motor inputs. The archived
+# reference bundles and sector jobs remain available to source-only review tools.
 BENCHMARK_SUITE_FILE = "benchmarks/af-v1.10/benchmark_spec.json"
 # The same cases solved as one repeating sector (protocol 1.11.0), graded against the same references.
 BENCHMARK_SECTOR_SUITE_FILE = "benchmarks/af-v1.11-sector/benchmark_spec.json"
@@ -78,9 +76,9 @@ BENCHMARK_RECORDS_DIR = "benchmarks/records"
 FROZEN_PUBLIC_PLATFORMS = ("windows-x86_64", "macos-arm64")
 # Only the default geometry renewal metadata changed since the 0.5.11 pin
 # b2352e24a04c324b04909ec28ea950f756a6cefdd58edc53e48d0ef2941c90cd.
-# Includes the Triangle opt-in review for unchanged default Gmsh geometry.
+# The Triangle, inset and radial reviews cover the unchanged Gmsh defaults.
 # The frozen platform records, cases and reference measurements are unchanged.
-FROZEN_BENCHMARK_DATA_SHA256 = "6523727bd9db3ad4b3c05af68637f24fd6ffcb7b82d7319d605c2ed1aed0a39a"
+FROZEN_BENCHMARK_DATA_SHA256 = "c2f28a608dc24159a3e65925d44cae6bf16315bd39e175ec3eb2aeab1b325988"
 
 
 def package_resource(*parts: str) -> Traversable:
@@ -114,7 +112,7 @@ def data_file(relative_path: str) -> Traversable:
 
 
 def benchmark_data_files(root: Path) -> tuple[str, ...]:
-    """The repository files ``coilem benchmark`` reads, relative to ``root``."""
+    """Complete frozen source archive, including the historical reference evidence."""
 
     files = set()
 
@@ -175,6 +173,31 @@ def benchmark_data_files(root: Path) -> tuple[str, ...]:
         package_data.update(name.encode("utf-8") + b"\0" + hashlib.sha256((root / name).read_bytes()).digest())
     if package_data.hexdigest() != FROZEN_BENCHMARK_DATA_SHA256:
         raise ValueError("Package benchmark data differ from the frozen public A-F registration")
+    return tuple(sorted(files))
+
+
+def grid_data_files(root: Path) -> tuple[str, ...]:
+    """Wheel inputs for Benchmark 2.0, all drawn from the verified frozen registration.
+
+    The loader compares every job to its registered component before selecting
+    the grid fixtures. Platform records supply timing and the historical source
+    guard used by the app. No reference bundle is needed for either operation.
+    """
+    frozen = set(benchmark_data_files(root))
+    files = {f"{BENCHMARK_RECORDS_DIR}/{platform}.json" for platform in FROZEN_PUBLIC_PLATFORMS}
+
+    def add_inputs(relative):
+        if relative not in frozen:
+            raise ValueError(f"Unregistered benchmark spec: {relative}")
+        spec = json.loads((root / relative).read_text(encoding="utf-8"))
+        files.add(relative)
+        files.update(job["fixture"] for case in spec["cases"] for job in case["jobs"])
+        return spec
+
+    for component in add_inputs(BENCHMARK_SUITE_FILE)["components"]:
+        add_inputs(component["suite"])
+    if not files <= frozen:
+        raise ValueError("Unregistered benchmark grid input")
     return tuple(sorted(files))
 
 

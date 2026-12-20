@@ -197,28 +197,35 @@ pub(super) fn single_angle_context_artifact(
     solve_mesh_artifact: Option<SolveMeshArtifact>,
 ) -> Result<(Option<SolveMeshArtifact>, bool), String> {
     if let Some(artifact) = solve_mesh_artifact {
-        // A flat-backed SPM outline cannot be reconstructed by the annular
-        // embrace classifier. Only accept it at its actual meshed position.
+        let imported = is_imported_mesh_input(&artifact.mesh.info);
         let motion = artifact
             .physics_contract
             .as_ref()
             .and_then(|c| c.motion.as_ref());
-        if let Some(shape) = motion.and_then(|m| m.magnet_shape.as_deref()) {
-            if !matches!(shape, "bread_loaf" | "rectangular")
-                || !is_imported_mesh_input(&artifact.mesh.info)
-                || motion.and_then(|m| m.rotor_state.as_deref()) != Some("baked_in_mesh")
-                || super::env_flag_enabled("COILEM_MAGNETO2D_MAGNET_SUBELEMENT", false)
-            {
-                return Err(format!("{shape} requires an explicit, remeshed Gmsh rotor"));
+        let shape = motion.and_then(|m| m.magnet_shape.as_deref());
+        // The mesher says where it drew the rotor. A rotor drawn at this
+        // position is solved as meshed, whatever the motor type or the magnet
+        // shape: the solver needs to know neither. Only at that position,
+        // though, since nothing here can turn it.
+        if imported && motion.and_then(|m| m.rotor_state.as_deref()) == Some("baked_in_mesh") {
+            if shape.is_some() && super::env_flag_enabled("COILEM_MAGNETO2D_MAGNET_SUBELEMENT", false) {
+                // The sub-element magnet fractions are worked out for an arc magnet.
+                return Err(format!(
+                    "{} cannot be solved with COILEM_MAGNETO2D_MAGNET_SUBELEMENT set",
+                    shape.unwrap_or_default()
+                ));
             }
             super::mesh_metadata::validate_imported_step_motion(&artifact, rotor_angle_rad)
                 .map_err(|e| e.to_string())?;
             return Ok((Some(artifact), true));
         }
-        // An outer rotor's magnets are meshed in place at every angle; the SPM
-        // re-tag band assumes magnets outside an inner rotor.
-        let rotor_baked_in_mesh = (config.topology.eq_ignore_ascii_case("IPM") || config.is_outer_rotor())
-            && is_imported_mesh_input(&artifact.mesh.info);
+        // Without that statement the solver places the magnets itself, and
+        // the re-tag band rebuilds only arc magnets outside an inner rotor.
+        if let Some(shape) = shape {
+            return Err(format!("{shape} requires an explicit, remeshed Gmsh rotor"));
+        }
+        let rotor_baked_in_mesh =
+            (config.topology.eq_ignore_ascii_case("IPM") || config.is_outer_rotor()) && imported;
         return Ok((Some(artifact), rotor_baked_in_mesh));
     }
     if !uses_remesh_per_step(config) {

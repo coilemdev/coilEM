@@ -93,6 +93,11 @@ def build_topology_geometry_provenance(
             block["slot_corner_mesh_version"] = 2
         magnet_outer_radius_mm = profile.iron_radius if outer else profile.envelope
         block_gap = profile.envelope - _value(stator, "OD_mm") / 2 if outer else stator_inner_radius_mm - profile.envelope
+    # Steel instead of air between the magnets: a different mesh from the same dimensions.
+    mounting = {"magnet_mounting": "inset"} if _value(rotor, "magnet_mounting", "surface") == "inset" else {}
+    # A radial field in the magnets: the same outline, other directions in the mesh's magnet elements.
+    if _value(rotor, "magnetization", "parallel") == "radial":
+        mounting["magnetization"] = "radial"
     winding_payload = {
         "type": _value(winding, "type"),
         "turns_per_coil": _value(winding, "turns_per_coil"),
@@ -129,6 +134,7 @@ def build_topology_geometry_provenance(
         },
         "rotor": {
             **block,
+            **mounting,
             "OD_mm": _value(rotor, "OD_mm"),
             "ID_mm": _value(rotor, "ID_mm"),
             "pole_count": _value(rotor, "pole_count"),
@@ -228,9 +234,10 @@ def build_mesh_policy_provenance(
         policy["mesh_method"] = triangle_mesh_method(policy["mesh_density"])
     if uses_sliding_airgap(config):
         policy["motion_interface"] = SLIDING_AIRGAP
-    # The default drawing adds no key either. The shared builders and the
-    # coordinate grid move mesh nodes, so their meshes must not be reused by a
-    # process drawing the other way (or the reverse) from a shared cache.
+    # The product's own drawing off the coordinate grid (COILEM_SHARED_GEOMETRY=0)
+    # adds no key either: it is what every mesh of 0.6.0 and earlier was made from.
+    # The shared builders and the grid move mesh nodes, so their meshes must not be
+    # reused by a process drawing the other way (or the reverse) from a shared cache.
     from backend.geometry_ir_from_config import geometry_drawing_setting  # noqa: PLC0415 - avoids an import cycle
 
     drawing = geometry_drawing_setting()

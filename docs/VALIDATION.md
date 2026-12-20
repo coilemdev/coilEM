@@ -1,6 +1,8 @@
 # Developer-preview validation
 
-The last public full-motor A-F record used protocol 1.10.0 and measured commit `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`. Its results apply to that measured physics. Public benchmark publication is paused. The application checks its physics against that record before assigning a benchmark-qualified status.
+The last public full-motor A-F record used protocol 1.10.0 and measured commit `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`. Its results apply to that measured physics. The application checks its physics against that record before assigning a benchmark-qualified status.
+
+[Benchmark 2.0](BENCHMARK_2.md) provides pinned inputs for local runs. New release results and comparisons remain private.
 
 [Protocol 1.10.0](../benchmarks/af-v1.10/README.md) is the default A–F
 benchmark. The [qualification reports](../benchmarks/qualification-5e6fab283d16/publication-projection.json)
@@ -174,37 +176,26 @@ final-candidate run.
 
 ## Run the benchmark yourself
 
-An installed coilEM carries the [combined A-F protocol 1.10.0](../benchmarks/af-v1.10/README.md),
-its reviewed frozen reference components and the
-[published records](../benchmarks/records/README.md), so anyone can check
-their own installation:
+Install the coilEM version you want to test.
+[Benchmark 2.0](BENCHMARK_2.md) uses Magneto2D with
+the release's pinned requests. The complete suite covers 29 motors and 124 cells.
 
 ```sh
-coilem benchmark --quick    # one complete-grid case in each of six phases
-coilem benchmark            # all 69 registered cases
-coilem benchmark --list     # case selection and recorded times when available
+coilem benchmark --list
+coilem benchmark --smoke
+coilem benchmark --quick
+coilem benchmark --budget 10
+coilem benchmark --motor spm_4p12s_simple
+coilem benchmark --suite 2.0 --out benchmark-output
+coilem benchmark --resume --out benchmark-output
 ```
 
-`--phase B` runs one phase (repeatable), and `--out` names the output folder.
-The command solves each case with the installed Magneto2D and grades it
-against the frozen reference with the registered gates. It then matches the outcome
-against the record for the platform. A match needs the same verdicts and gate
-statuses, and mean torque, back-EMF fundamental and back-EMF peak within
-0.5%, 0.05% and 1.5% of the record. Phase E matches its peak-to-peak and first
-harmonic values within 0.5% or the registered absolute replay floor. Those tolerances come from the measured
-difference between macOS and Windows. The physics sources are checked by hash
-first, so a release with unchanged physics is matched against a record
-measured at an earlier commit. The installed Gmsh and meshio versions must
-also be the ones the record measured, since a mesher upgrade can change a mesh
-with every source unchanged. The request policy (`backend/public_policy.py`)
-is not a physics source: it only accepts or rejects a request, and a test
-holds it to that for every registered case.
-
-Each case's solver files are deleted when it finishes. The run stops before a
-case if the output drive has less than 3 GB free; `--resume --out <folder>`
-continues it. The output folder holds the full report under `report/` and a
-shareable Markdown and JSON report under `share/`. The shareable report names
-no local paths and passes the publication path check.
+The full run writes values and curves to `report/grid_results.json`, tables to
+`report/grid_report.md` and plots to `report/grid_report.pdf`. For a comparison,
+check the version, solver identity and request hashes. The output contains
+Magneto2D measurements without reference results or a qualification verdict.
+The default free-space check is 3 GB. Resume a stopped run with its original
+installation and folder. Use a fresh folder when switching from an older suite.
 
 ## Qualification status
 
@@ -228,10 +219,47 @@ runners were not available; the linked receipt records this.
 The app compares its installed solver sources with the sources that record
 measured. When they differ or cannot be checked, a design the record covers is labelled **Not
 publicly qualified** and its results Experimental: the public record does not
-describe that build. coilEM 0.5.9 is such a build. The label is a fact about
+describe that build. coilEM 0.5.9, 0.6.0 and 0.6.1 are such builds. The label is a fact about
 the build, not a finding about the design, so Design Health shows it as a note
 and does not count it as a warning. Runs saved by 0.5.9 pre-release builds
 carry the earlier wording of the same status and display the same label.
+
+### What the `5e6fab2` record covered
+
+This table describes the record measured at `5e6fab2`. It applies to a build
+whose solver sources match that record, which no release from 0.5.9 on does.
+Phase resistance and copper loss are checked against hand calculations
+instead, so their status does not depend on the build.
+
+| Output | Inner-rotor SPM | Flat-buried IPM | V-shape IPM | Outrunner SPM |
+| --- | --- | --- | --- | --- |
+| Torque and back-EMF, sinusoidal current | Qualified | Qualified | Experimental | Qualified |
+| Torque and back-EMF, six-step (BLDC) drive | Qualified | — | — | Experimental |
+| Cogging torque | Qualified | Qualified | Experimental | Experimental |
+| d/q flux linkage (λd, λq) | Qualified | Qualified | Experimental | Experimental |
+| Inductances (Ld, Lq) and flux-linkage map | Experimental | Experimental | Experimental | Experimental |
+| Magnet temperature (20–100 °C) | Qualified | Qualified | Experimental | Experimental |
+| Phase resistance and copper loss | Qualified | Qualified | Qualified | Qualified |
+| Stator iron loss | Experimental | Experimental | Experimental | Experimental |
+| Rotor iron loss (opt-in) | Experimental | Experimental | — | Experimental |
+| Efficiency | Experimental | Experimental | Experimental | Experimental |
+| Torque–speed and efficiency maps | Experimental | Experimental | Experimental | Experimental |
+| Thermal estimate and thermally limited torque | Experimental | Experimental | Experimental | Experimental |
+
+- **Qualified**: passed that record's benchmark on motors of that type against
+  the frozen FEMM references, or, for phase resistance and copper loss with a
+  wire chosen, hand calculations.
+- **Experimental**: available, but not checked against a second solver or a
+  measurement. The app, PDF and CSV label it.
+- **—**: not available for that motor type.
+
+Qualified covered the windings the benchmark measured: single-layer
+concentrated windings (one or two layers on an outrunner), and two-layer
+distributed windings on inner-rotor SPM for torque, back-EMF and cogging, where
+cogging needs the very fine mesh. d/q flux linkage was qualified at current
+angles of 0–60°. Other windings, and any solve with the **Fast** mesh build,
+were Experimental. Agreement with FEMM is agreement between two solvers, not a
+hardware measurement.
 
 The [protocol 1.6.0 comparison](../benchmarks/candidate-qualification-20261103/README.md)
 and its review retain the historical 46-record basis. The current combined

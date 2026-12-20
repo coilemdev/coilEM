@@ -2,8 +2,9 @@
 
 ``build_shared_geometry_ir`` draws a design with the composable builders in
 ``geometry_ir_builders`` instead of the per-topology code in ``geometry_ir``.
-Non-default shapes always take this path. For default designs,
-``tools/compare_shared_geometry.py`` checks agreement with the legacy drawing.
+Non-default shapes always take this path. Default designs take it unless
+``COILEM_SHARED_GEOMETRY=0`` keeps the per-topology drawing;
+``tools/compare_shared_geometry.py`` checks that the two drawings agree.
 
 The stator and rotor dimensions come from the design and from the drawn
 ``MotorGeometry`` (so a clamped magnet or a derived radius is the same value
@@ -37,6 +38,8 @@ from backend.geometry_ir_motor import (
     enrich_geometry_ir_physics,
     snap_geometry_ir,
 )
+from backend.geometry_ir_physics import MagnetizationModel, default_magnet_br_and_mur
+from backend.geometry_shapes import radially_magnetized
 from backend.magnet_temperature import solve_magnet_remanence_t
 from backend.models import MotorConfig
 from backend.rotor_layout import is_outer_rotor
@@ -176,10 +179,11 @@ def rotor_spec_from_config(config: MotorConfig, geom: MotorGeometry) -> tuple[Ge
         if is_outer_rotor(config):
             return SpmRotorSpec(pole_count=poles, rotor_layout="outer", outer_radius_mm=float(geom.rotor_OD_r),
                                 inner_radius_mm=float(r_in), magnet_thickness_mm=float(r_out - r_in),
-                                pole_arc_ratio=arc_ratio, magnetization_kind="parallel", **magnet), offset
+                                pole_arc_ratio=arc_ratio, magnetization_kind=config.rotor.magnetization, **magnet), offset
         return SpmRotorSpec(pole_count=poles, rotor_layout="inner", outer_radius_mm=float(r_out),
                             inner_radius_mm=float(geom.shaft_r), magnet_thickness_mm=float(r_out - r_in),
-                            pole_arc_ratio=arc_ratio, magnetization_kind="parallel", **magnet), offset
+                            pole_arc_ratio=arc_ratio, magnetization_kind=config.rotor.magnetization,
+                            magnet_mounting=config.rotor.magnet_mounting, **magnet), offset
 
     if is_outer_rotor(config):
         raise SharedGeometryUnsupported("Buried magnets in an outer rotor")
@@ -373,13 +377,16 @@ def _product_metadata(config: MotorConfig, geom: MotorGeometry, drawn: GeometryI
     return metadata
 
 
-def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry) -> GeometryIR:
+def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry, *, on_grid: bool = True) -> GeometryIR:
     """Give a builder drawing the names, tags, order and metadata of the product's own drawing.
 
     The mesher, the sector cut, the previews and the results read regions by these
     names and tags, so a builder drawing has to speak the same vocabulary before it
     can stand in for the product's. The typed winding, magnet and steel data is then
     attached by the same step the product uses.
+
+    ``on_grid=False`` leaves the coordinates as the builders computed them (see
+    ``build_geometry_ir``).
     """
     outer = is_outer_rotor(config)
     # The product draws an outer rotor's shoed teeth and slots from the air gap inwards.
@@ -398,7 +405,23 @@ def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry) -
         gap_centres.append((radius * math.cos(0.5 * (a0 + a1)), radius * math.sin(0.5 * (a0 + a1))))
 
     def plain(region: GeometryIRRegion, **changes) -> GeometryIRRegion:
-        return replace(region, medium=None, air_role=None, steel_spec=None, winding_spec=None, magnet_spec=None, **changes)
+        cleared = dict(medium=None, air_role=None, steel_spec=None, winding_spec=None, magnet_spec=None)
+        return replace(region, **(cleared | changes))
+
+    def radial_field(direction, centre, polarity: str, index: int) -> MagnetizationModel | None:
+        """The radial field of magnet ``index``, or None for one direction per magnet.
+
+        ``direction`` is the builders' direction at the middle of the magnet. Whether it
+        points away from the axis or towards it is the sign of the radial field.
+        """
+        if not radially_magnetized(config.rotor):
+            return None
+        grade = str(config.materials.magnet_grade)
+        outward = direction[0] * centre[0] + direction[1] * centre[1] > 0.0
+        # The same remanence and permeability the one-direction magnet is given (enrich_geometry_ir_physics).
+        return MagnetizationModel.radial(sign=1 if outward else -1, br_t=solve_magnet_remanence_t(config),
+                                         mu_r=default_magnet_br_and_mur(f"magnet:{grade}")[2], grade=grade,
+                                         polarity=polarity, pole_index=index)
 
     def single(region: GeometryIRRegion, region_id: str):
         return (replace(region.loops[0], loop_id=f"{region_id}_boundary"), *region.loops[1:])
@@ -447,6 +470,7 @@ def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry) -
                 region = replace(region, loops=(_started_on_outer_arc(region.loops[0]),))
             magnets[index] = plain(region, region_id=f"magnet_{index}", source_group=f"pm:{polarity}:magnet{index}",
                                    magnetization_xy=direction,
+                                   magnet_spec=radial_field(direction, _region_centre(region), polarity, index),
                                    material_key=f"magnet:{config.materials.magnet_grade}", boundary_tags=("magnet",),
                                    loops=single(region, f"magnet_{index}"))
         elif kind == "MagnetPocketAir" and config.rotor.magnet_shape != "arc":
@@ -514,7 +538,7 @@ def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry) -
         metadata=_product_metadata(config, geom, drawn),
         rotor_layout=drawn.rotor_layout,
     )
-    return enrich_geometry_ir_physics(snap_geometry_ir(product), config=config)
+    return enrich_geometry_ir_physics(snap_geometry_ir(product) if on_grid else product, config=config)
 
 
 def build_shared_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None = None,
@@ -528,42 +552,54 @@ def build_shared_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None 
     return compose_radial_motor_ir(specs.stator, specs.rotor, rotor_angle_deg=relative)
 
 
-def build_product_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None = None) -> GeometryIR:
+def build_product_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None = None, on_grid: bool = True) -> GeometryIR:
     """The design drawn by the shared builders, ready to stand in for the product's own drawing.
 
     ``geom`` carries the rotor position, as it does for the product's drawing.
+    ``on_grid=False`` leaves the coordinates off the grid (see ``build_geometry_ir``).
     """
     geom = geom if geom is not None else compute_geometry(config)
     if abs(geom.slots[0].center_angle_rad) > 1.0e-12:
         raise SharedGeometryUnsupported("A stator whose first slot is not on the x axis")
-    return as_product_ir(build_shared_geometry_ir(config, geom=geom), config, geom)
+    return as_product_ir(build_shared_geometry_ir(config, geom=geom), config, geom, on_grid=on_grid)
 
 
 SHARED_GEOMETRY_ENV = "COILEM_SHARED_GEOMETRY"
 
 
 def shared_geometry_enabled() -> bool:
-    """Off unless COILEM_SHARED_GEOMETRY is set to 1: the builders are not qualified for solving yet."""
-    return os.environ.get(SHARED_GEOMETRY_ENV, "").strip().lower() in ("1", "true", "on")
+    """On unless COILEM_SHARED_GEOMETRY is set to 0: the shared builders draw every design they can.
+
+    0 (or false, off) keeps the product's own drawing off the coordinate grid, the
+    drawing of 0.6.0 and earlier. It stays as the fallback for this release.
+    """
+    return os.environ.get(SHARED_GEOMETRY_ENV, "").strip().lower() not in ("0", "false", "off")
 
 
 GEOMETRY_GRID_ENV = "COILEM_GEOMETRY_GRID"
 
 
 def geometry_grid_enabled() -> bool:
-    """Whether the product's own drawing is put on the coordinate grid (always on with the shared builders)."""
+    """Whether the product's own drawing is put on the coordinate grid.
+
+    Always with the shared builders on, so a design they refuse (an imported or
+    HoleM50 rotor) is on the grid too. COILEM_GEOMETRY_GRID=1 asks for it with
+    the builders off: the like-for-like baseline for the builders.
+    """
     return shared_geometry_enabled() or os.environ.get(GEOMETRY_GRID_ENV, "").strip().lower() in ("1", "true", "on")
 
 
 def draws_with_shared_builders(config: MotorConfig) -> bool:
     """Whether build_geometry_ir draws this design with the shared builders.
 
-    New shapes and Triangle stators always use them. The default arc magnet and
-    tapered tooth use them only with COILEM_SHARED_GEOMETRY=1, and then only for
-    rotors the builders can draw. Solve results record the answer, so a change
-    of drawing is visible even where the outline looks the same.
+    New shapes, inset magnets, radial magnets and Triangle stators always use them. The default
+    arc magnet and tapered tooth use them unless COILEM_SHARED_GEOMETRY=0, and
+    then only for rotors the builders can draw. Solve results record the answer,
+    so a change of drawing is visible even where the outline looks the same.
     """
     if config.rotor.magnet_shape != "arc" or config.stator.slot_shape != "parallel_tooth":
+        return True
+    if config.rotor.magnet_mounting == "inset" or radially_magnetized(config.rotor):
         return True
     if config.solve_params is not None and config.solve_params.mesher == "triangle":
         return True
@@ -579,7 +615,9 @@ def draws_with_shared_builders(config: MotorConfig) -> bool:
 def geometry_drawing_setting() -> dict[str, object]:
     """How outlines are drawn in this process, as recorded with meshes and samples.
 
-    Empty for the default drawing, so meshes cached before the switch existed keep their keys.
+    Empty for the product's own drawing off the grid (COILEM_SHARED_GEOMETRY=0):
+    every mesh made by 0.6.0 and earlier was drawn that way, so those keep their
+    keys. The default drawing, the shared builders on the grid, names itself.
     """
     if shared_geometry_enabled():
         return {"builders": "shared", "grid_decimals": GEOMETRY_GRID_DECIMALS}

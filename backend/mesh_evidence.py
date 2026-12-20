@@ -111,6 +111,12 @@ def _sha256_json(payload: Any, cache: CanonicalTextCache | None = None) -> str:
     return digest.hexdigest()
 
 
+def _array_digest(values: list, cache: CanonicalTextCache | None) -> str:
+    """Order-sensitive SHA-256 using the existing signed-zero normalization."""
+    text = _canonical_text(values, cache) if cache is not None else _normalized_canonical_json(values)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def build_solve_mesh_evidence(
     solve_mesh_artifact: dict[str, Any],
     *,
@@ -186,6 +192,14 @@ def build_solve_mesh_evidence(
             }
         )
 
+    provenance = physics_contract.get("provenance") or {}
+    reuse = provenance.get("mesh_reuse") if isinstance(provenance, dict) else None
+    if not isinstance(reuse, dict):
+        reuse = {}
+    # Report the base angle alongside each rotated copy. Equal triangle counts
+    # do not imply equal topology, and slot rotations reuse the connectivity.
+    angle = solve_mesh_artifact.get("rotor_angle_mech_deg")
+    base_angle = reuse.get("rotated_from_rotor_angle_mech_deg", angle)
     geometry_payload = {
         "mesh": mesh,
         "element_region_ids": region_ids,
@@ -195,6 +209,9 @@ def build_solve_mesh_evidence(
         "schema_version": "openem.solve_mesh_evidence/v1",
         "contract_complete": contract_complete,
         "artifact_sha256": _sha256_json(solve_mesh_artifact, canonical_cache),
+        "coordinates_sha256": _array_digest(nodes, canonical_cache),
+        "connectivity_sha256": _array_digest(triangles, canonical_cache),
+        "base_rotor_angle_mech_deg": base_angle,
         "geometry_sha256": geometry_sha256 or _sha256_json(geometry_payload, canonical_cache),
         "physics_contract_sha256": _sha256_json(physics_contract, canonical_cache),
         "region_inventory_sha256": _sha256_json(region_inventory),

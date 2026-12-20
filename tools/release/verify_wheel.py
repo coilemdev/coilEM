@@ -113,8 +113,8 @@ def check_wheel(
     if wheel_platform in {"any", ""} or wheel_platform.startswith("linux_"):
         problems.append(f"{wheel_platform} is not a publishable platform tag")
 
-    # The runtime data files plus the benchmark suite, reference and records (#71).
-    packaged_data = (*resources.PACKAGED_DATA_FILES, *resources.benchmark_data_files(ROOT))
+    # Include the registered inputs needed by the grid, without the reference bundles.
+    packaged_data = (*resources.PACKAGED_DATA_FILES, *resources.grid_data_files(ROOT))
     with zipfile.ZipFile(path) as archive:
         names = set(archive.namelist())
         dist_info = f"{name.replace('-', '_')}-{version}.dist-info"
@@ -164,6 +164,10 @@ def check_wheel(
         private = packaged_private_evidence(names)
         if private:
             problems.append("private benchmark evidence is packaged (it is kept in the private repository): " + ", ".join(private))
+        prefix = f"backend/{resources.PACKAGED_DATA_DIR}/benchmarks/"
+        unexpected = sorted(name for name in names - set(required) - set(private) if name.startswith(prefix) and not name.endswith("/"))
+        if unexpected:
+            problems.append("unexpected benchmark files in wheel: " + ", ".join(unexpected))
         problems.extend(packaged_claims(archive, fingerprints))
         if problems:
             return problems

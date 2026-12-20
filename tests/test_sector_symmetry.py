@@ -660,6 +660,50 @@ def test_the_mesh_preview_says_where_the_solver_cuts_at_every_rotor_angle(fixtur
 
 
 @pytest.mark.parametrize(
+    "settings",
+    [{"COILEM_SHARED_GEOMETRY": "1"}, {"COILEM_SHARED_GEOMETRY": "0"}, {"COILEM_SHARED_GEOMETRY": "0", "COILEM_GEOMETRY_GRID": "1"}],
+    ids=["shared builders", "product drawing", "product drawing on the grid"],
+)
+@pytest.mark.parametrize("fixture", [OUTER_14P12S, "abcd-v1.7/fixtures/spm_8p12s_example_shoed__cogging.json"])
+def test_the_stator_of_a_sector_has_the_same_points_at_every_position(fixture, settings, monkeypatch) -> None:
+    """The coordinate grid moves each tooth of the full circle by its own billionth of a millimetre.
+
+    A sector cut from the gridded circle and turned to its first tooth then had stator points that
+    changed with the rotor position, and Gmsh meshed an outrunner's stator iron differently each
+    time. The mesher cuts the sector before the grid and rounds it in the frame it is meshed in.
+    """
+    from backend.geometry_ir_motor import build_geometry_ir as drawing_the_mesher_uses
+    from backend.gmsh_solver import _base_lc_mm, _drawing_to_cut, _sector_in_mesh_frame, _sector_ir_for_solve
+
+    for name in ("COILEM_SHARED_GEOMETRY", "COILEM_GEOMETRY_GRID"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in settings.items():
+        monkeypatch.setenv(name, value)
+    config = _config(fixture, symmetry="auto", mesh_density="coarse")
+    common = 360.0 / math.lcm(config.stator.slot_count, config.rotor.pole_count)
+    stator_kinds = {"StatorYoke", "StatorTooth", "SlotWinding", "SlotOpeningAir"}
+    found, teeth = [], set()
+    for turn in (0.0, -1.0 * common, -2.0 * common, -2.6 * common):
+        geom = compute_geometry(config)
+        _rotate_magnets_in_place(geom, math.radians(turn))
+        ir = drawing_the_mesher_uses(config, geom=geom, rotor_angle_deg=turn)
+        sector, reason = _sector_ir_for_solve(
+            config, _drawing_to_cut(config, ir, geom=geom, rotor_angle_deg=turn), _base_lc_mm(config, "coarse")
+        )
+        assert sector is not None, reason
+        teeth.add(round(math.degrees(sector.stator_start_rad) % 360.0, 6))
+        in_mesh_frame, _turn_back = _sector_in_mesh_frame(sector)
+        kinds = {region.region_id: region.kind for region in in_mesh_frame.ir.regions}
+        found.append({
+            (segment.start.x_mm, segment.start.y_mm)
+            for region_id, pieces in in_mesh_frame.pieces_by_region.items() if kinds[region_id] in stator_kinds
+            for piece in pieces for loop in (piece.outer, *piece.holes) for segment in loop.segments
+        })
+    assert len(teeth) > 1, "the sweep should cut the stator at more than one tooth"
+    assert found[0] and all(points == found[0] for points in found[1:])
+
+
+@pytest.mark.parametrize(
     "fixture",
     [OUTER_14P12S, "abcd-v1.7/fixtures/spm_8p12s_example_shoed__cogging.json", IPM_24S16P, ACCORD_TWO_LAYER],
 )

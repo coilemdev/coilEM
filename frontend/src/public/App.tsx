@@ -217,6 +217,8 @@ const DESIGN_FIELD_LABELS: Record<string, string> = {
   magnet_thickness_mm: 'Magnet thickness',
   magnet_width_mm: 'Magnet width',
   magnet_shape: 'Magnet shape',
+  magnet_mounting: 'Magnet mounting',
+  magnetization: 'Magnetization',
   magnet_edge_thickness_mm: 'Edge thickness',
   magnet_embrace: 'Magnet coverage',
   ipm_topology: 'IPM rotor layout',
@@ -279,6 +281,8 @@ function formatEditValue(field: string, value: unknown): string {
   }
   if (field === 'slot_bottom_radius_mm' && value == null) return 'Full round';
   if (field === 'magnet_shape') return value === 'bread_loaf' ? 'Bread-loaf' : value === 'rectangular' ? 'Rectangle' : 'Arc';
+  if (field === 'magnet_mounting') return value === 'inset' ? 'Inset' : 'Surface';
+  if (field === 'magnetization') return value === 'radial' ? 'Radial' : 'Parallel';
   if (field === 'ipm_topology' && typeof value === 'string') {
     if (value === 'pyleecan_holem50') return 'HoleM50 (experimental)';
     return value === 'v_shape' ? 'V-shape' : 'Flat / buried';
@@ -712,6 +716,20 @@ export function App({ initialNewDesign = false, initialExample }: {
         && (value === 'arc' || value === 'rectangular' || value === 'bread_loaf')) {
       if (config.rotor.magnet_shape === 'bread_loaf') lastBreadEdge.current = config.rotor.magnet_edge_thickness_mm;
       nextConfig = changeSurfaceShape(config, value, lastBreadEdge.current);
+    }
+    if (section === 'rotor' && field === 'magnet_mounting') {
+      // Surface is the design file's default and is left out of it.
+      const rotor = { ...config.rotor };
+      if (value === 'inset') rotor.magnet_mounting = 'inset';
+      else delete rotor.magnet_mounting;
+      nextConfig = { ...config, rotor };
+    }
+    if (section === 'rotor' && field === 'magnetization') {
+      // Parallel is the design file's default and is left out of it.
+      const rotor = { ...config.rotor };
+      if (value === 'radial') rotor.magnetization = 'radial';
+      else delete rotor.magnetization;
+      nextConfig = { ...config, rotor };
     }
     if (section === 'stator' && field === 'slot_shape'
         && (value === 'parallel_tooth' || value === 'constant_width_tooth' || value === 'parallel_slot' || value === 'round_bottom')) {
@@ -1813,8 +1831,11 @@ export function App({ initialNewDesign = false, initialExample }: {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // A refused preview leaves the last drawing stale. A successful response
+  // can also contain geometry errors. Neither should start a mesh request.
+  const geometryBlocksSolve = view === 'design' && (geometryStale || Boolean(geometry?.validation_errors.length));
   const changeWorkflowStep = (step: PublicWorkflowStep) => {
-    if (step === 'solve' && (!designPartsComplete(newDesignParts) || Object.values(designInputErrors).some(Boolean))) return;
+    if (step === 'solve' && (geometryBlocksSolve || !designPartsComplete(newDesignParts) || Object.values(designInputErrors).some(Boolean))) return;
     setView(step);
     if (step === 'solve' && guidedActive) setGuidedSolveSection('operating');
     if (step === 'solve' && !guidedActive && !mesh && busy !== 'mesh' && busy !== 'solve') {
@@ -1998,6 +2019,7 @@ export function App({ initialNewDesign = false, initialExample }: {
       elmerCapability={elmerCapability}
       experimentalRotors={experimentalRotors}
       geometryStale={geometryStale}
+      geometryBlocksSolve={geometryBlocksSolve}
       error={error}
       errorDetails={errorDetails}
       notice={notice}

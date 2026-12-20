@@ -95,6 +95,7 @@ export function designErrorText(error: PublicApiError, config: MotorConfig): str
 export function humanizeGeometryMessage(message: string): string {
   const labels: Record<string, string> = {
     magnet_shape: 'Magnet shape', magnet_edge_thickness_mm: 'Edge thickness', bread_loaf: 'Bread-loaf',
+    magnet_mounting: 'Magnet mounting', inset_arc: 'Inset magnets', magnetization: 'Magnetization',
     magnet_embrace: 'Saved magnet coverage', v_depth_mm: 'V Depth', v_angle_deg: 'V Angle', magnet_width_mm: 'Magnet Width',
     magnet_thickness_mm: 'Magnet Thick.', inner_web_thickness_mm: 'Inner Web',
     outer_bridge_thickness_mm: 'Minimum Outer Bridge', bridge_thickness_mm: 'Outer Bridge',

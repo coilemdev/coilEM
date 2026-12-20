@@ -205,6 +205,26 @@ def test_widest_v_angle_that_passes_validation_meshes(v_depth_mm: float, magnet_
     assert run_gmsh_mesh_preview(config, rotor_angle_deg=0)["mesh_qa"]["status"] == "pass"
 
 
+@pytest.mark.parametrize("v_angle_deg", [0.0, 5.0, 28.6, 30.0, 60.0, 120.0, 150.0, 174.0, 174.3, 175.0])
+def test_the_shared_builders_draw_every_v_angle_the_product_accepts(v_angle_deg: float, monkeypatch) -> None:
+    """The builders once refused a V under about 29 degrees or over about 174, which the product draws.
+
+    Small magnets set deep, so the same rotor is valid from one end of the range to the other.
+    """
+    from backend.geometry_ir_from_config import draws_with_shared_builders
+    from tools.compare_shared_geometry import compare, differences
+
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
+    config = MotorConfig.model_validate(
+        _wide_v_ipm_config(v_angle_deg=v_angle_deg, v_depth_mm=22.0, magnet_width_mm=4.0, magnet_thickness_mm=2.0)
+    )
+    assert validate_geometry(config) == []
+    assert draws_with_shared_builders(config)
+    difference = compare(config)
+    assert differences(difference) == {}
+    assert difference["outline_mm"] < 1e-9 and difference["shared_validation_issues"] == []
+
+
 def _ten_pole_example(v_angle_deg: float) -> dict:
     """The shipped 10-pole V-shape example (65 degrees) at another V angle."""
     raw = json.loads(

@@ -486,10 +486,9 @@ def estimate_iron_loss_and_density(
 def iron_loss_unavailable_reason(config: MotorConfig, angles_elec_deg: Sequence[float]) -> str | None:
     """Why a sweep cannot have iron loss, checked before any field is collected."""
 
-    steel = _stator_steel(config)
     if loss_grade(config) is None:
         return (
-            f"No loss data for {steel}; iron loss is available for {IRON_LOSS_STEEL}, for M400-50A in the "
+            f"No loss data for {_stator_steel_name(config)}; iron loss is available for {IRON_LOSS_STEEL}, for M400-50A in the "
             "pinned Pyleecan Prius, and for a custom steel imported with a loss table."
         )
     if config.solve_params is None or config.solve_params.rated_speed_rpm <= 0:
@@ -501,6 +500,14 @@ def iron_loss_unavailable_reason(config: MotorConfig, angles_elec_deg: Sequence[
 
 def _stator_steel(config: MotorConfig) -> str:
     return config.materials.stator_steel if config.materials else IRON_LOSS_STEEL
+
+
+def _stator_steel_name(config: MotorConfig) -> str:
+    """The stator steel as a message names it: a custom steel by its name, since its id is a hash of its curve."""
+
+    steel = _stator_steel(config)
+    custom = config.materials.custom_steels.get(steel) if config.materials else None
+    return custom.name if custom is not None else steel
 
 
 def _is_uniform_span(angles_elec_deg: Sequence[float], span_deg: float, minimum: int) -> bool:

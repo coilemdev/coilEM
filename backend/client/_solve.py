@@ -37,7 +37,10 @@ APP_SOLVE_DEFAULTS: dict[str, Any] = {"rotor_rotation_model": "remesh_per_step",
 # Iron loss and efficiency need the loaded sweep to cover one uniform electrical cycle. The app
 # requests a losses run whose plan does not already solve one as 360° at the plan's own step
 # (ensureLossesFullCycle in frontend/src/public/solvePlan.ts); the client does the same (#333).
-LOSSES_FULL_CYCLE_STEP_DEG: dict[str, float] = {"quick": 15.0, "standard": 7.5, "fine": 3.75}
+# The quick plan solves 25 positions (14.4°), not 24: a count that shares no factor with 6 puts
+# its positions on 25 different phases of the 60° torque ripple, so no ripple harmonic below
+# order 150 is read as average torque. 24 positions see four phases and read order 24 as average.
+LOSSES_FULL_CYCLE_STEP_DEG: dict[str, float] = {"quick": 14.4, "standard": 7.5, "fine": 3.75}
 _CUSTOM_SWEEP_RANGE_DEG = 360.0
 _CUSTOM_SWEEP_STEP_LIMITS_DEG = (0.5, 30.0)
 _DEFAULT_CUSTOM_STEP_DEG = 15.0
@@ -135,7 +138,7 @@ def losses_full_cycle(body: Mapping[str, Any]) -> dict[str, Any]:
 
     A plan that already solves a uniform 360° electrical cycle is kept: High
     accuracy, and Standard with Back EMF or six-step drive. Any other plan with
-    losses is requested as a 360° custom sweep at the plan's own step (15°,
+    losses is requested as a 360° custom sweep at the plan's own step (14.4°,
     7.5° or 3.75°; a custom plan keeps its step), with THD off, as the app
     sends it. The chosen plan and the saved setup are not changed.
     """
@@ -286,8 +289,8 @@ def check(
     """Run the app's pre-solve checks without solving.
 
     Raises :class:`InputError` for anything the app would refuse to solve,
-    and returns the app's non-blocking warnings: winding feasibility, and a
-    requested rotor iron loss this design cannot get. See :func:`prepare`
+    and returns the app's warnings about experimental geometry, winding
+    feasibility and unavailable rotor iron loss. See :func:`prepare`
     for the request and run setup the checks used.
     """
 
@@ -302,7 +305,7 @@ class PreparedSolve:
 
     ``request`` is the exact request :func:`solve` would send, ``setup`` which
     saved run setup it uses, and ``warnings`` the app's non-blocking warnings
-    (winding feasibility, and a requested rotor iron loss the design cannot get).
+    (experimental geometry, winding feasibility and unavailable rotor iron loss).
     """
 
     request: dict[str, Any]
@@ -337,12 +340,14 @@ def prepare(
     """
 
     from backend.geometry import winding_feasibility_warnings
+    from backend.geometry_shapes import experimental_warning
 
     body, use = _request(motor, operating_point, analyses=analyses, quality=quality, mesh=mesh, solve_params=solve_params, setup=setup)
     config = prepared_config(body)
     _raise_for_unsolvable(config)
     _raise_for_geometry(config)
-    return PreparedSolve(body, use, [*winding_feasibility_warnings(config), *rotor_loss_warnings(config)])
+    warnings = [*experimental_warning(config), *winding_feasibility_warnings(config), *rotor_loss_warnings(config)]
+    return PreparedSolve(body, use, warnings)
 
 
 # -- Worker processes and the main module ------------------------------------------

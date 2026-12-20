@@ -875,10 +875,13 @@ function ParametricMotor3D({
     requestRenderRef.current?.();
   }, [introProgress]);
 
-  const profile = config.topology === 'SPM' ? config.rotor.magnet_shape ?? 'arc' : 'arc';
+  // Inset magnets, like the flat-backed shapes, take the rotor outline from the preview.
+  const inset = config.topology === 'SPM' && config.rotor.magnet_mounting === 'inset';
+  const profile = config.topology === 'SPM' ? (inset ? 'inset' : config.rotor.magnet_shape ?? 'arc') : 'arc';
   const slotProfile = config.stator.slot_shape ?? 'parallel_tooth';
   const slotPreview = slotProfile !== 'parallel_tooth' && geometry?.metadata.slot_shape === slotProfile ? geometry : null;
-  const surfacePreview = profile !== 'arc' && geometry?.metadata.magnet_shape === profile ? geometry : null;
+  const surfacePreview = profile !== 'arc'
+    && (inset ? geometry?.metadata.magnet_mounting === 'inset' : geometry?.metadata.magnet_shape === profile) ? geometry : null;
   useEffect(() => {
     const slotted = slotPreview && slotStatorShapes(slotPreview);
     if (slotProfile !== 'parallel_tooth' && !slotted) return undefined;

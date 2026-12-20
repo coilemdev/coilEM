@@ -48,29 +48,21 @@ The [F source policy](phase-f-source-policy.json) retains the November 8 scoped
 owner review, both historical LRK failures and the two source cohorts. No
 uncertainty bound is claimed and no old gate is waived.
 
-## Run and reproduce
+## Historical reproduction
+
+The installed command now runs [Benchmark 2.0](../../docs/BENCHMARK_2.md).
+The archived protocol and its frozen reference bundles remain available
+for validation from a source checkout.
 
 ```sh
-coilem benchmark --list
-coilem benchmark --quick --out ../benchmark-output/af-quick
-coilem benchmark --phase E --phase F --out ../benchmark-output/ef
-coilem benchmark --out ../benchmark-output/af-full
-coilem benchmark --resume --out ../benchmark-output/af-full
+python -m tools.run_benchmarks --phases A B C D E F --out-dir ../benchmark-output/af-full
 ```
-
-Quick mode selects one complete-grid request per phase. It does not reduce
-angle grids or numerical gates. Old A-D platform records are retained as their
-original evidence; they cannot claim coverage of a new full A-F selection.
-Native runtime estimates are shown only when the selected record covers all
-selected cases. Fresh FEMM collection is separate: routine candidate runs read
-the frozen references and collect Magneto2D.
 
 `python -m tools.make_combined_protocol` reproduces the registered suite and
 new E/F bundle bytes from the committed collection results, measured requests,
 source policy and existing reviewed bundles. The loader verifies complete,
 nonoverlapping coverage, every dependency hash, each physical request and all
-component reviews. Installed wheels carry this entire data dependency closure;
-they need no Git checkout, FEMM installation or external adapter repository.
+component reviews. The installed wheel omits these reference bundles.
 
 The release numerical workflow's normal `registered` collection now measures
 A-F plus the separate complete Prius software collection. It builds and pins

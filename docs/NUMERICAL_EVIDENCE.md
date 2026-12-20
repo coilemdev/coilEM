@@ -143,9 +143,8 @@ remain separately identified in the frozen run evidence.
 
 ### Repeating A/B/C/D without FEMM
 
-An installed coilEM runs it with `coilem benchmark` and matches the result
-against the [published record](../benchmarks/records/README.md) for its
-platform. From a checkout, after installing the normal Python dependencies and
+The installed command now runs [Benchmark 2.0](BENCHMARK_2.md).
+To investigate the earlier protocol from a checkout with the Python dependencies and
 Rust toolchain, run:
 
 ```sh

@@ -6,15 +6,20 @@ returns that record for one design:
 
 - ``environment``: coilEM version, source commit, a digest of the backend
   sources (so an uncommitted edit shows), the Magneto2D executable, the
-  geometry switch and the solver settings set in the process. It is the same for
-  every design of a run; ``environment_sha256`` compares it at a glance.
+  drawing the process uses (``geometry_drawing``: the shared builders on the
+  coordinate grid by default, the product drawing off the grid with
+  ``COILEM_SHARED_GEOMETRY=0``) and the solver settings set in the process. It
+  is the same for every design of a run; ``environment_sha256`` compares it at
+  a glance.
 - ``drawing_versions`` (in ``environment``): the version of every builder
-  drawing, product shape and the Gmsh sizing rules. A version changes when an
-  outline or mesh changes on purpose, so two runs with equal tables drew and
-  meshed the same shapes the same way even when ``backend_sha256`` differs.
-- ``geometry``: which drawing the design got (the shared builders, or the
-  product drawing when the builders refuse it), the shape and mesh record its
-  solve metadata carries (``geometry_shapes``), and a fingerprint of the outline
+  drawing, product shape and the Gmsh sizing rules that drawing is meshed
+  under. A version changes when an outline or mesh changes on purpose, so two
+  runs with equal tables drew and meshed the same shapes the same way even
+  when ``backend_sha256`` differs.
+- ``geometry``: which drawing the design got (the shared builders; or the
+  product drawing, when the builders refuse the design or
+  ``COILEM_SHARED_GEOMETRY=0`` keeps it), the shape and mesh record its solve
+  metadata carries (``geometry_shapes``), and a fingerprint of the outline
   itself, so a change to a builder is visible even when no setting changed.
 - ``materials``: the steel curves, magnet and conductor models the solver used.
 - ``losses``: the stator iron loss coefficients and a digest of the loss code
@@ -182,12 +187,12 @@ def drawing_versions() -> dict[str, Any]:
     """The versions of every drawing and of the mesh sizing rules, as one table for the run."""
     from backend.geometry_ir_builders import DRAWING_VERSIONS  # noqa: PLC0415
     from backend.geometry_shapes import SHAPES  # noqa: PLC0415
-    from backend.mesh_policy import GMSH_MESH_POLICY_VERSION  # noqa: PLC0415
+    from backend.mesh_policy import gmsh_mesh_policy_version  # noqa: PLC0415
 
     return {
         "builders": dict(DRAWING_VERSIONS),
         "product_shapes": {name: shape.version for name, shape in sorted(SHAPES.items())},
-        "gmsh_mesh_policy": GMSH_MESH_POLICY_VERSION,
+        "gmsh_mesh_policy": gmsh_mesh_policy_version(),
     }
 
 

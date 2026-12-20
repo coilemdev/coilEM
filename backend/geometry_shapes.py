@@ -25,6 +25,8 @@ SHAPES = {
     "arc": Shape("magnet", "A-F 1.10.0 @ 5e6fab283d165dc9e2ccec7e1a477c7080a993c4"),
     "bread_loaf": Shape("magnet"),
     "rectangular": Shape("magnet"),
+    # An arc magnet with rotor steel between neighbouring magnets (rotor.magnet_mounting = "inset").
+    "inset_arc": Shape("magnet"),
     # Legacy wire id for the two independent widths (Tapered tooth in the UI).
     "parallel_tooth": Shape("slot", "A-F 1.10.0 @ 5e6fab283d165dc9e2ccec7e1a477c7080a993c4"),
     "constant_width_tooth": Shape("slot"),
@@ -33,16 +35,38 @@ SHAPES = {
 }
 
 
+def magnet_shape_id(rotor) -> str:
+    """The registry name of a surface-magnet rotor's drawing: its magnet shape, or inset_arc."""
+    if getattr(rotor, "magnet_mounting", "surface") == "inset":
+        return "inset_arc"
+    return rotor.magnet_shape
+
+
+def require_experimental(name: str) -> None:
+    """Refuse something that has no qualification record unless experimental geometry is switched on."""
+    if os.getenv("COILEM_EXPERIMENTAL_SHAPES") != "1":
+        raise ValueError(f"{name} is experimental. Set COILEM_EXPERIMENTAL_SHAPES=1 to enable experimental geometry.")
+
+
 def require_enabled(name: str) -> None:
     if name not in SHAPES:
         raise ValueError(f"Unknown geometry shape {name!r}.")
-    if SHAPES[name].status == "experimental" and os.getenv("COILEM_EXPERIMENTAL_SHAPES") != "1":
-        raise ValueError(f"{name} is experimental. Set COILEM_EXPERIMENTAL_SHAPES=1 to enable experimental geometry.")
+    if SHAPES[name].status == "experimental":
+        require_experimental(name)
+
+
+def radially_magnetized(rotor) -> bool:
+    """Whether a rotor's arc magnets are magnetized along the radius (rotor.magnetization = "radial")."""
+    return getattr(rotor, "magnetization", "parallel") == "radial"
 
 
 def experimental_warning(config):
     found = shape_metadata(config)
-    names = [found[part]["id"] for part in ("slot", "magnet") if part in found and found[part]["status"] == "experimental"]
+    names = []
+    for part in ("slot", "magnet"):
+        entry = found.get(part)
+        if entry and entry["status"] == "experimental":
+            names.append(f"{entry['id']} with radial magnetization" if entry.get("magnetization") == "radial" else entry["id"])
     return ["Experimental geometry: " + ", ".join(names)] if names else []
 
 
@@ -58,10 +82,13 @@ def shape_metadata(config):
 
     names = [config.stator.slot_shape]
     if config.topology == "SPM":
-        names.append(config.rotor.magnet_shape)
+        names.append(magnet_shape_id(config.rotor))
     drawing = "builders" if draws_with_shared_builders(config) else "analytic"
     found = {SHAPES[n].part: {"id": n, "status": SHAPES[n].status, "version": SHAPES[n].version, "drawing": drawing}
              for n in names}
+    if config.topology == "SPM" and radially_magnetized(config.rotor):
+        # The same outline with a different field in the magnets. Radial magnets have no record yet.
+        found["magnet"] |= {"magnetization": "radial", "status": "experimental"}
     params = config.solve_params
     mesher = getattr(params, "mesher", None) or "gmsh"
     density = getattr(params, "mesh_density", None)

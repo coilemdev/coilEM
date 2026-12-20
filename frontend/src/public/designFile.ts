@@ -32,7 +32,7 @@ export const DESIGN_FILE_EXTENSION = '.coilem';
 export const DESIGN_FILE_ACCEPT = `${DESIGN_FILE_EXTENSION},.openem,.json,application/json`;
 export const DESIGN_FILE_SCHEMA_VERSION = COILEM_SCHEMA_VERSION;
 /** Application version stamped into saved designs; tests/test_public_candidate.py keeps it in sync. */
-export const COILEM_APP_VERSION = '0.6.0';
+export const COILEM_APP_VERSION = '0.6.1';
 
 export interface ParsedDesignFile {
   name: string | null;
@@ -170,6 +170,21 @@ export function parseDesignFile(text: string): ParsedDesignFile {
       }
       config.rotor.magnet_edge_thickness_mm = edge;
     } else if (edge != null) throw new Error('Only bread-loaf magnets use edge thickness.');
+    const mounting = source.rotor.magnet_mounting;
+    if (mounting !== undefined && mounting !== 'surface') {
+      if (mounting !== 'inset' || config.topology !== 'SPM' || config.rotor.magnet_shape
+          || source.rotor_layout === 'outer' || source.geometry_reference) {
+        throw new Error('Inset magnets need an inner-rotor SPM design with arc magnets.');
+      }
+      config.rotor.magnet_mounting = 'inset';
+    }
+    const magnetization = source.rotor.magnetization;
+    if (magnetization !== undefined && magnetization !== 'parallel') {
+      if (magnetization !== 'radial' || config.topology !== 'SPM' || config.rotor.magnet_shape || source.geometry_reference) {
+        throw new Error('Radial magnetization needs an SPM design with arc magnets.');
+      }
+      config.rotor.magnetization = 'radial';
+    }
   }
   // Settings without a starter default, which the section merge does not carry. Saved setups
   // and their run labels depend on them, so they reopen as saved.
