@@ -97,9 +97,12 @@ point. Run the same inputs on your computer to inspect torque, back-EMF,
 cogging torque and flux density. [Check it yourself](#check-it-yourself)
 explains how to start with a short run.
 
-The full 0.6.1 report is pending. Mesh generation can vary across
-platforms, even with the same inputs. Compare the mesh and solver settings
-before interpreting a difference in the results.
+**[Windows report for 0.6.1](https://github.com/coilemdev/coilEM/tree/main/docs/benchmarks/0.6.1)**
+includes the measured commit, motor plots and machine-readable values and curves.
+Run `coilem benchmark --suite 2.0 --out benchmark-2-full` with a fresh output
+directory to compare your machine. Mesh generation can vary across platforms,
+even with the same inputs. Compare the mesh and solver settings before
+interpreting a difference in the results.
 
 ### Qualified and Experimental results
 

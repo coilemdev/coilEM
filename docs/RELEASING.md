@@ -220,10 +220,14 @@ Each release:
    checks that they agree. Update `CITATION.cff` and describe the release in
    `RELEASE_NOTES.md`. Run [Benchmark 2.0](BENCHMARK_2.md) on each target platform
    from a clean checkout of the pinned candidate. Use
-   `coilem benchmark --suite 2.0 --out <external-directory>`. Keep the
-   results, comparisons and review records in the private experiments
-   repository or its private workflow artifacts. Verify the public source
-   and wheels contain only benchmark inputs and the frozen historical records.
+   `coilem benchmark --suite 2.0 --out <external-directory>`. Keep run
+   directories, comparisons and review records in the private experiments
+   repository or its private workflow artifacts. For 0.6.1 the approved
+   public report is the [Windows Magneto2D run](benchmarks/0.6.1/README.md).
+   Verify the measured commit, all case hashes and the generated PDF before
+   submitting the report under `docs/benchmarks/0.6.1/`. Keep raw artifacts,
+   other platforms and qualification evidence private. Keep the report out
+   of the wheels.
 2. Merge, identify the full commit SHA on `main`, and rehearse its wheels on
    TestPyPI. Run the registered release qualification against that exact commit
    in the private experiments repository. A squash, merge, version change or

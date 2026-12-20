@@ -81,8 +81,9 @@ qualification, platform wheel acceptance and release review are pending. See
   meshes. These details appear in native sweep reports. Benchmark 2.0
   removes per-cell solver files after measurement, even with `--keep-runtime`.
   The same inputs can produce different meshes on different platforms.
-- **Local benchmark reports.** Benchmark 2.0 writes results to your output
-  directory. A full report from a pinned candidate is planned separately.
+- **Reproducible Windows report.** The [0.6.1 Benchmark 2.0 report](docs/benchmarks/0.6.1/README.md)
+  includes the measured source commit, plots, values and curves for all 124
+  cases. The CLI writes your own run to the output directory you choose.
 - **Clearer trust section in the README.** The README, which is also the PyPI
   project page, no longer says that every release is compared with FEMM or
   shows the qualification table as if it applied to this release. It says that

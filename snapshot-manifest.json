@@ -60,18 +60,18 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 11981,
-      "sha256": "b858505e92f1aea7fd0e4005e78be4ab5285fb60b0df68d1da7569fff22248d7"
+      "bytes": 11803,
+      "sha256": "304ebf8ed603c2cce3e3214e4a51d116e137efc4b4c293214accedaf780ca8c0"
     },
     {
       "path": "README.md",
-      "bytes": 10783,
-      "sha256": "cb16536fdba1c81cf52a1f4c4bed6cd0518d8dcc14ba96662aa962db2e016609"
+      "bytes": 11044,
+      "sha256": "c4c4365606b1c1dfdaad7b7d73baea9a82882f8a109383a3991591ad28981640"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 63479,
-      "sha256": "4f63945dfda7befd4d7d003ff690a8ff55d544a1011c39abf1253eba0138356f"
+      "bytes": 63580,
+      "sha256": "c47a7f0577a02a52c0503d4136b188255462d4f5e4edf3b20af0af23318e24ce"
     },
     {
       "path": "SECURITY.md",
@@ -6050,8 +6050,8 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 16028,
-      "sha256": "a9ab449e9ec94c58c89efca44fadbbb7bda348910dbc6b713dfb521137b21eff"
+      "bytes": 16274,
+      "sha256": "208d15580dd358d73110a91064a4dd5f1ef1366eef63fcd6d659a1b75848cb7d"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
@@ -6065,8 +6065,8 @@
     },
     {
       "path": "docs/VALIDATION.md",
-      "bytes": 57203,
-      "sha256": "9ac41c81c0212e5092602b8dcb47b9140652df2030536362f4dd9a4f43509480"
+      "bytes": 57360,
+      "sha256": "8a7fdc66e3d04b909e882337728c28cc1a3929f591c83c8a67f2b1d6d6f3fcb7"
     },
     {
       "path": "docs/VERIFICATION.md",
@@ -8655,8 +8655,8 @@
     },
     {
       "path": "tools/verify_snapshot.py",
-      "bytes": 31613,
-      "sha256": "f44cc3b86f5c15f11d273ef85aeb855a7b25cb5056f91f4c6c98e40983e44a64"
+      "bytes": 31671,
+      "sha256": "37db3eb9b8dc0035d745a7aefa2361d942c2ae68af5c42498233541e791243e7"
     },
     {
       "path": "benchmarks/reference-adapters/windows-femm42-v3-20261102/README.md",
@@ -21115,8 +21115,8 @@
     },
     {
       "path": "tests/test_private_evidence.py",
-      "bytes": 11616,
-      "sha256": "4d7f7cf484898d5d8ae61602f5cfb68b3aafc7c1ff38b261562a9096f0804333"
+      "bytes": 12499,
+      "sha256": "c62a276d6f1e37085322153043721e503fce8032bedd4d63fa76b1e649c06de4"
     },
     {
       "path": "tests/test_public_tree.py",
@@ -21125,8 +21125,8 @@
     },
     {
       "path": "tools/release/private_evidence.py",
-      "bytes": 7776,
-      "sha256": "fb0a85e75a21fc5a6a79c38a9eec1a25006df1b34290e428bac1b8ae9565cf9b"
+      "bytes": 7851,
+      "sha256": "aa7aa58a08aef16f5fbe3153779db403651237a930e8a23b00f853b583ba7003"
     },
     {
       "path": "tools/release/public_tree.py",
@@ -22237,6 +22237,26 @@
       "path": "tools/release/fixture_results.py",
       "bytes": 42808,
       "sha256": "734ad364d896213baf95d3e81724a7eeb595cf1d787a3eeea2158d80848da747"
+    },
+    {
+      "path": "docs/benchmarks/0.6.1/README.md",
+      "bytes": 3154,
+      "sha256": "4898b84ad24395ec9424f637f0232a1852626cd9a7deabdd8b0df10e039cf2ec"
+    },
+    {
+      "path": "docs/benchmarks/0.6.1/windows-x86_64.json",
+      "bytes": 517579,
+      "sha256": "a338e0b0a32b59b8bd622c2924918cbbe47ad76f922e88e6cf8aa42b618ae981"
+    },
+    {
+      "path": "docs/benchmarks/0.6.1/windows-x86_64.md",
+      "bytes": 38444,
+      "sha256": "1445508c35527539066a8ca9696c4c44080c9a2c9578c4efde780c7378fe6fcb"
+    },
+    {
+      "path": "docs/benchmarks/0.6.1/windows-x86_64.pdf",
+      "bytes": 716094,
+      "sha256": "4e4ec647bcf14fdf11835289c75a8b7ad941bfa9144e32bc0c7443c0fb9d2635"
     }
   ],
   "public_patches": [
@@ -56727,6 +56747,54 @@
       "path": "tests/test_shared_geometry.py",
       "source_sha256": "51ee25f6ae83f8aa129ff53848dd39a27dffa31751a9ad2748436f0aa1f7c7c0",
       "reason": "Use the drawn width axis for flat and V-shaped IPM bars, including square and narrow magnets."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "b858505e92f1aea7fd0e4005e78be4ab5285fb60b0df68d1da7569fff22248d7",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "README.md",
+      "source_sha256": "cb16536fdba1c81cf52a1f4c4bed6cd0518d8dcc14ba96662aa962db2e016609",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "4f63945dfda7befd4d7d003ff690a8ff55d544a1011c39abf1253eba0138356f",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "a9ab449e9ec94c58c89efca44fadbbb7bda348910dbc6b713dfb521137b21eff",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "9ac41c81c0212e5092602b8dcb47b9140652df2030536362f4dd9a4f43509480",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "tools/verify_snapshot.py",
+      "source_sha256": "f44cc3b86f5c15f11d273ef85aeb855a7b25cb5056f91f4c6c98e40983e44a64",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "tests/test_private_evidence.py",
+      "source_sha256": "4d7f7cf484898d5d8ae61602f5cfb68b3aafc7c1ff38b261562a9096f0804333",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "9ffcc4028c35ec6375a3d9106f5d8377c2bde017",
+      "path": "tools/release/private_evidence.py",
+      "source_sha256": "fb0a85e75a21fc5a6a79c38a9eec1a25006df1b34290e428bac1b8ae9565cf9b",
+      "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
     }
   ]
 }

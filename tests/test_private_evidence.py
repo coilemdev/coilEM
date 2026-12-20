@@ -93,7 +93,8 @@ def test_only_the_declared_evidence_roots_can_hold_private_files() -> None:
     assert private_evidence.EVIDENCE_ROOTS == (
         "benchmarks/fixture-results", "benchmarks/private-runs",
         "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
-        "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0")
+        "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0",
+        "docs/benchmarks/0.6.1")
     # The hardware comparisons already on public main stay public.
     for path in ("tests/test_loss_phase_g.py", "tests/_private_evidence.py", "tests/private_records_other/test_a.py",
                  "tests/fixtures/private_records/a.json", "tools/release/disclosure_fingerprints.json",
@@ -107,6 +108,21 @@ def test_only_the_declared_evidence_roots_can_hold_private_files() -> None:
         assert not private_evidence.in_evidence_root(path), path
     # Every file a private record test needs to run beside it is private with it.
     assert private_evidence.unclassified(["tests/private_records/data/case.json", "tests/private_records/conftest.py"]) == []
+
+
+def test_only_the_reviewed_windows_report_is_public_for_061() -> None:
+    root = "docs/benchmarks/0.6.1/"
+    assert private_evidence.is_public_definition(root + "README.md")
+    for extension, digest in {
+        "json": "a338e0b0a32b59b8bd622c2924918cbbe47ad76f922e88e6cf8aa42b618ae981",
+        "md": "1445508c35527539066a8ca9696c4c44080c9a2c9578c4efde780c7378fe6fcb",
+        "pdf": "4e4ec647bcf14fdf11835289c75a8b7ad941bfa9144e32bc0c7443c0fb9d2635",
+    }.items():
+        path = root + "windows-x86_64." + extension
+        assert private_evidence.is_public_definition(path)
+        assert hashlib.sha256((REPO_ROOT / path).read_bytes()).hexdigest() == digest
+    for name in ("macos-arm64.json", "comparison.md", "raw/windows-x86_64.json", "windows-x86_64.csv"):
+        assert private_evidence.unclassified([root + name]) == [root + name]
 
 
 def test_the_public_ci_gate_accepts_every_benchmark_file_changed_since_the_frozen_record() -> None:
