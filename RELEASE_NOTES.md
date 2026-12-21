@@ -1,7 +1,6 @@
-# coilEM 0.6.1 Developer Preview — release candidate
+# coilEM 0.6.1 Developer Preview
 
-This candidate is not published. It bundles Magneto2D 0.6.0. Private benchmark
-qualification, platform wheel acceptance and release review are pending. See
+Published December 20, 2026 (UTC). This release bundles Magneto2D 0.6.0. See
 [release status](PUBLICATION_STATUS.md).
 
 - **Shared geometry, on by default.** The composable stator and rotor builders
