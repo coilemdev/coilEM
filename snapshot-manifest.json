@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "35af25c312aeaffa0c50882235df6c3b331faed9",
+  "source_commit": "2ce094192a7b7ad6e447af5d01f7e87457bbe5bf",
   "history_transferred": false,
   "files": [
     {
@@ -60,8 +60,8 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 11803,
-      "sha256": "304ebf8ed603c2cce3e3214e4a51d116e137efc4b4c293214accedaf780ca8c0"
+      "bytes": 12857,
+      "sha256": "7641f221be398bafe2b4fd27a40f002853bda525ac8a0958168f2b471ed45a54"
     },
     {
       "path": "README.md",
@@ -70,8 +70,8 @@
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 63580,
-      "sha256": "c47a7f0577a02a52c0503d4136b188255462d4f5e4edf3b20af0af23318e24ce"
+      "bytes": 63479,
+      "sha256": "bd4af339ba7f42aed84fff1935bc0b562fe07092dc6e30688066baad89906ad8"
     },
     {
       "path": "SECURITY.md",
@@ -56795,6 +56795,18 @@
       "path": "tools/release/private_evidence.py",
       "source_sha256": "fb0a85e75a21fc5a6a79c38a9eec1a25006df1b34290e428bac1b8ae9565cf9b",
       "reason": "Include the Windows Magneto2D Benchmark 2.0 report measured on 9ffcc402 with reproduction instructions and file checks for coilEM 0.6.1."
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "304ebf8ed603c2cce3e3214e4a51d116e137efc4b4c293214accedaf780ca8c0",
+      "reason": "Record the 0.6.1 publication in the release status and notes"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "c47a7f0577a02a52c0503d4136b188255462d4f5e4edf3b20af0af23318e24ce",
+      "reason": "Record the 0.6.1 publication in the release status and notes"
     }
   ]
 }

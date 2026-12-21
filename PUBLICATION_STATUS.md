@@ -1,18 +1,34 @@
 # Release status
 
-Published December 18, 2026 (UTC): **coilEM 0.6.0 Developer Preview**, with
-**Magneto2D 0.6.0**, from `main` at `aa0d177c1d0b21086aa8960d306f3d2565a78bdb`
-(tag `v0.6.0`).
+Published December 20, 2026 (UTC): **coilEM 0.6.1 Developer Preview**, with
+**Magneto2D 0.6.0**, from `main` at `fc6ab3293ae0a4161c43da27f1d1c699e4756dad`
+(tag `v0.6.1`).
 
-## 0.6.1 release candidate
+## 0.6.1 publication
 
-The 0.6.1 candidate is on `main` and bundles Magneto2D 0.6.0. Shared geometry
-is on by default. Set `COILEM_SHARED_GEOMETRY=0` to select the 0.6.0 drawing
-where supported. The 0.6.0 benchmark record does not cover the changed
-geometry and mesh sources. Publication still requires qualification and
-review of the exact release commit, TestPyPI rehearsal, platform wheel
-acceptance and a release tag.
-See the [release notes](RELEASE_NOTES.md) and [release procedure](docs/RELEASING.md).
+The 0.6.1 release was merged into `main` by
+[PR #367](https://github.com/coilemdev/coilEM/pull/367). Two later pull
+requests completed it: [PR #372](https://github.com/coilemdev/coilEM/pull/372)
+keeps the magnet axes of flat and V-shape IPM rotors and checks resumed
+Benchmark 2.0 runs, and [PR #373](https://github.com/coilemdev/coilEM/pull/373)
+adds the Windows Benchmark 2.0 report. Four-platform wheel builds,
+installed-package acceptance and a TestPyPI rehearsal
+(`0.6.1.dev506744430861`) passed on the merge of PR #373 in run
+[`50674443086`](https://github.com/coilemdev/coilEM/actions/runs/50674443086).
+
+Tag run [`50682847792`](https://github.com/coilemdev/coilEM/actions/runs/50682847792)
+rebuilt the four wheels and reran installed-package acceptance. After the
+release owner approved the `pypi` environment, the run uploaded 0.6.1 to
+[PyPI](https://pypi.org/project/coilem/0.6.1/), PyPI install checks passed on
+all four platforms, and the
+[GitHub release](https://github.com/coilemdev/coilEM/releases/tag/v0.6.1) was
+published as Latest.
+
+Shared geometry is on by default. Set `COILEM_SHARED_GEOMETRY=0` to select the
+0.6.0 drawing where supported. This build has no published benchmark
+qualification: the 0.6.0 benchmark record does not cover the changed geometry
+and mesh sources. See the [release notes](RELEASE_NOTES.md) and
+[release procedure](docs/RELEASING.md).
 
 ## Benchmark publication
 
@@ -24,6 +40,10 @@ record used protocol 1.10.0 at `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`.
 Comparisons and internal review records stay private.
 
 ## 0.6.0 publication
+
+Published December 18, 2026 (UTC): coilEM 0.6.0 Developer Preview, with
+Magneto2D 0.6.0, from `main` at `aa0d177c1d0b21086aa8960d306f3d2565a78bdb`
+(tag `v0.6.0`).
 
 The 0.6.0 release was merged into `main` by
 [PR #365](https://github.com/coilemdev/coilem/pull/365). Four-platform wheel
