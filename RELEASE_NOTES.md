@@ -58,6 +58,16 @@ publication are pending; see [release status](PUBLICATION_STATUS.md).
   ([#370](https://github.com/coilemdev/coilem/issues/370)). Inset magnets that
   sit too close together are reported as a geometry problem, not a material
   one ([#369](https://github.com/coilemdev/coilem/issues/369)).
+- **The outrunner's Magnet Seat explains itself.** Under the field, Design now
+  says what the seat is, suggests a starting size and shows the ring wall that
+  the entered value leaves. A ring that is far too thin or too thick gets a
+  note, which does not block the design. The first value typed there is no
+  longer replaced by the default.
+- **Changed settings reach the worker processes on Linux.** With Python 3.14 or
+  newer, a script that changed a `COILEM_` environment setting between two
+  solves had its worker processes keep the earlier value. They now use the
+  settings in force when the solve starts. The app was not affected.
+- **Landing page.** The 3D motor no longer shows a shaft and front bearing.
 
 ## Known limitations
 
@@ -65,6 +75,11 @@ A distributed winding still needs the Very fine mesh when torque ripple
 matters, with either mesher, and Fine is not enough. On an 8-pole 48-slot and a
 12-pole 36-slot motor solved as a sector, the Normal and Fine meshes overstated
 the torque swing. Use Very fine when you need torque ripple for these windings.
+
+A motor solved as one sector can stop with a mesh quality error when the rotor
+is very close to half a pole pitch but not exactly on it, with either mesher.
+The solve stops instead of returning a wrong result. 0.6.1 does this too.
+Solving the full motor avoids it.
 
 The known limitations of 0.6.1, listed below, still apply.
 

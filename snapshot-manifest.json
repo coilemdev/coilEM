@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "510300bb715c68b7219a6fa0a6a0180c09c8ff64",
+  "source_commit": "d31454af44f69c93078525b3f31e18827b7619b0",
   "history_transferred": false,
   "files": [
     {
@@ -70,8 +70,8 @@
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 67946,
-      "sha256": "26db995bc1e0398efce49f84a6743f1727fafb98760b85869f526e3841095cb8"
+      "bytes": 68930,
+      "sha256": "b162d496da6e8eb354f5639ac092bb9470ea89070f70a97048645acf232ab2a5"
     },
     {
       "path": "SECURITY.md",
@@ -58429,6 +58429,12 @@
       "path": "tests/test_process_pool_cancellation.py",
       "source_sha256": "656e05aeeb0e5a2ff53e5c28ba3c8209675f43280f304592d5e0b222b9a4e701",
       "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "510300bb715c68b7219a6fa0a6a0180c09c8ff64",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "26db995bc1e0398efce49f84a6743f1727fafb98760b85869f526e3841095cb8",
+      "reason": "Complete the 0.6.2 release notes"
     },
     {
       "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
