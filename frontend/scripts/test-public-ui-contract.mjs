@@ -256,9 +256,8 @@ assert.match(workspaceSource, /Choose a supported steel/);
 assert.match(workspaceSource, /This project uses an unavailable steel/);
 assert.match(workspaceSource, /Converting changes the material model and predicted results/);
 assert.match(workspaceSource, />Convert project to M350-50A</);
-assert.match(workspaceSource, /Material not supported/);
-// Schema errors lead with their location; solve settings are not geometry (#19).
-assert.match(workspaceSource, /\/\^solve_\(params\|options\)\\b\/\.test\(error\)\) currentErrorTitle = 'Solve settings need attention'/);
+assert.match(workspaceSource, /designErrorTitle\(error\)/);
+// The heading itself, solve settings included (#19), is tested in test-design-errors.mjs.
 // Every stage shows the benchmark qualification the backend computed (#20).
 assert.match(workspaceSource, /function readQualification\(value: unknown\): PublicQualification \| null/);
 assert.match(workspaceSource, /docs\/VALIDATION\.md#qualification-status/);
@@ -454,8 +453,11 @@ assert.match(appSource, /slotShapes: \(capabilities as PublicJson\)\.experimenta
 assert.match(appSource, /surfaceMagnets: \(capabilities as PublicJson\)\.experimental_surface_magnets === true/);
 // The Triangle stator mesher is offered only where the backend reports the optional package.
 assert.match(appSource, /triangleMesher: \(capabilities as PublicJson\)\.triangle_mesher === true/);
-assert.match(workspaceSource, /selectedSolver !== 'elmer' && experimentalRotors\?\.triangleMesher\) \|\| triangleStator\) && \(\s*<div className="public-mesh-build" role="group" aria-label="Stator mesher">/);
-assert.equal(workspaceSource.split('aria-label="Stator mesher"').length - 1, 1);
+// It is one choice of the single Mesher picker, next to Gmsh and MagnetoMesh.
+assert.match(workspaceSource, /const triangleOffered = Boolean\(\(config\.topology === 'SPM' && !config\.geometry_reference && selectedSolver !== 'elmer' && experimentalRotors\?\.triangleMesher\) \|\| triangleStator\);/);
+assert.match(workspaceSource, /\.\.\.\(triangleOffered \? \[\{ value: 'triangle' as const, label: 'Triangle \(experimental\)'/);
+assert.equal(workspaceSource.split('id="public-mesher-label"').length - 1, 1);
+assert.doesNotMatch(workspaceSource, /aria-label="Stator mesher"/);
 assert.match(workspaceSource, /experimentalRotors\?\.slotShapes && \(\s*<div className="surface-choices slot-choices" role="group" aria-label="Slot shape">/);
 assert.match(workspaceSource, /experimentalRotors\?\.surfaceMagnets && \(\s*<div className="surface-choices" role="group" aria-label="Surface magnet shape">/);
 assert.equal((workspaceSource.match(/aria-label="Slot shape"/g) ?? []).length, 1);
@@ -949,6 +951,9 @@ assert.match(workspaceSource, /value=\{searchQuery\}/);
 assert.match(workspaceSource, /onMeshSettingChange\('mesh_density', choice\.value\)/);
 assert.match(workspaceSource, /checked=\{config\.solve_params\.corner_refinement\}/);
 assert.match(workspaceSource, /onMeshSettingChange\('corner_refinement', event\.target\.checked\)/);
+assert.match(workspaceSource, /id="public-mesher-label">Mesher<\/span>/);
+assert.match(workspaceSource, /onMeshSettingChange\('mesher', choice\.value\)/);
+assert.match(workspaceSource, /MagnetoMesh \(Experimental\)/);
 assert.doesNotMatch(workspaceSource, /defaultChecked/);
 assert.match(workspaceSource, /onSolvePlanChange\(plan\.value\)/);
 assert.match(workspaceSource, /lossesFullCycle \? 'Full-cycle step' : 'Custom\.\.\.'/);
@@ -1085,9 +1090,10 @@ assert.doesNotMatch(styleSource, /\.public-advanced-options > summary/);
 assert.doesNotMatch(workspaceSource, /className="public-result-metrics"/);
 assert.match(workspaceSource, /<section className="motor-constants public-result-list" aria-labelledby=\{resultsHeadingId\}>\s*<h3 id=\{resultsHeadingId\}>Performance<\/h3>/);
 assert.match(workspaceSource, /<td className="motor-constants-value">\{value\}<\/td>\s*<td className="motor-constants-unit">\{unit\}<\/td>/);
-for (const label of ['Average torque', 'Torque ripple', "'Back EMF'", 'thdLabel', "'Peak tooth B'", "'Peak yoke B'", "'Solver time'", "'Total elapsed'"]) {
+for (const label of ['Average torque', 'Torque ripple', "'Back EMF'", 'thdLabel', "'Solver time'", "'Total elapsed'"]) {
   assert.ok(workspaceSource.includes(`resultRow(${label.startsWith("'") || label === 'thdLabel' ? label : '`' + label}`), label);
 }
+assert.ok(workspaceSource.includes('statorLoading(result.summary).map(') && workspaceSource.includes('resultRow(peak.label, formatNumber(peak.valueT)'));
 assert.match(styleSource, /\.public-result-list \.is-group-start > \* \{ padding-top: 6px; border-top: 1px solid var\(--border-subtle\); \}/);
 // Design and Mesh views keep their controls in a resizable section below the motor.
 assert.match(workspaceSource, /style=\{\{ \['--viewport-dock-height' as never\]: `\$\{dockHeight\}px` \}\}/);
@@ -2222,10 +2228,12 @@ assert.match(landingMotorTypesSource, /name: 'V-shape IPM'[^\n]*status: 'experim
 assert.match(landingMotorTypesSource, /name: 'Outrunner'[^\n]*status: 'experimental'[^\n]*exampleId: 'spm-outrunner-14p12s'/);
 assert.match(landingMotorTypesSource, /name: 'Axial Flux'[^\n]*status: 'soon' \}/);
 assert.match(landingMotorTypesSource, /supported: 'Supported'[\s\S]*?experimental: 'Experimental'[\s\S]*?soon: 'Coming soon'/);
-// The hero motor is drawn as hardware: sealed bearings whose outer race stays
-// with the stator, a closed rear end cap, and hand-wound coils.
-assert.match(landingThreeSource, /rotorGroup\.add\(frontBearing\.inner, rearBearing\.inner\)/);
-assert.match(landingThreeSource, /motorGroup\.add\(frontBearing\.outer, rearBearing\.outer\)/);
+// The hero motor is drawn as hardware: a sealed rear bearing whose outer race
+// stays with the stator, a closed rear end cap, and hand-wound coils.
+// Nothing covers the face of the rotor: no shaft and no front bearing.
+assert.match(landingThreeSource, /rotorGroup\.add\(rearBearing\.inner\)/);
+assert.match(landingThreeSource, /motorGroup\.add\(rearBearing\.outer\)/);
+assert.doesNotMatch(landingThreeSource, /frontBearing|materials\.shaft|id: 'shaft'/);
 assert.match(landingThreeSource, /buildRearEndCap\(\)/);
 assert.match(landingThreeSource, /handWound: \{ strands: 42, endTurnRoundness: 0\.5, irregularity: 0\.14 \}/);
 // The Design tab's 3D view shares that look: sealed bearings whose seals stay

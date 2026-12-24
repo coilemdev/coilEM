@@ -85,7 +85,7 @@ ENUMS: dict[str, tuple[str, ...]] = {
     "solve_quality": ("quick", "standard", "fine", "custom"),
     "mesh_density": ("coarse", "normal", "fine", "very_fine"),
     "mesh_source": ("native",),
-    "mesher": ("gmsh", "triangle"),
+    "mesher": ("gmsh", "triangle", "magnetomesh"),
     "mesh_build": ("precise", "fast"),
     "symmetry": ("full", "auto"),
     "rotor_rotation_model": ("remesh_per_step",),
@@ -102,6 +102,7 @@ PRIUS_REFERENCE = "pyleecan_prius_2004"
 REFERENCE_CASES: dict[str, tuple[str | None, ...]] = {
     PRIUS_REFERENCE: ("prius-2004-tutorial-bemf-v1", "prius-2004-loaded-torque-v1"),
     "lrk_12s14p": (None, "lrk-12s14p-fixed-current-v1"),
+    "prius_gen4_energies_2024": (None,),
 }
 REFERENCE_REVISION = "prius-2004-v1"
 SOLVERS: tuple[str, ...] = ("magneto2d", "elmer")

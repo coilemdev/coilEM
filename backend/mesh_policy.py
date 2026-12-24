@@ -27,6 +27,9 @@ GMSH_MESH_POLICY_VERSION = "gmsh-sizing/2"
 #: The product's own drawing off the grid, as 0.6.0 and earlier meshed it. COILEM_SHARED_GEOMETRY=0 still gives it.
 GMSH_OFF_GRID_MESH_POLICY_VERSION = "gmsh-sizing/1"
 
+#: MagnetoMesh, by its own version (solvers/magnetomesh/Cargo.toml): its meshes change with its code.
+MAGNETOMESH_MESH_POLICY_VERSION = "magnetomesh/0.2.0"
+
 
 def gmsh_mesh_policy_version() -> str:
     """The Gmsh version for the drawing this process uses (see ``geometry_grid_enabled``)."""
@@ -43,4 +46,6 @@ def triangle_mesh_method(density: str | None) -> str:
 def mesh_policy_version(mesher: str | None, density: str | None) -> str:
     if mesher == "triangle":
         return triangle_mesh_method(density)
+    if mesher == "magnetomesh":
+        return MAGNETOMESH_MESH_POLICY_VERSION
     return gmsh_mesh_policy_version()

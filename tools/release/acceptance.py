@@ -9,6 +9,7 @@ the installed ``coilem --no-browser`` and checks, through HTTP only:
 - that ``coilem benchmark --quick --list`` lists the pinned Benchmark 2.0 cells;
 - a motor Preview solve, cylindrical and linear Halbach solves and a lesson solve;
 - the saved run's PDF, CSV and replay-package downloads;
+- the same motor meshed by MagnetoMesh, against the Gmsh solve;
 - that a second launch reuses the running server;
 - that Ctrl+C (CTRL_BREAK_EVENT on Windows) during a solve, once the solve
   stream reports Magneto2D at work, stops the server, leaves no Magneto2D
@@ -242,6 +243,14 @@ def quick_grid_listed(output: str) -> bool:
     )
 
 
+def magnetomesh_agrees(gmsh: dict, magnetomesh: dict, status: int) -> tuple[bool, str]:
+    """Check that MagnetoMesh made the mesh, and that its torque is within 1 % of the Gmsh solve."""
+    mesher = (magnetomesh.get("solve_metadata") or {}).get("mesher")
+    torques = [(result.get("summary") or {}).get("avg_torque_Nm") for result in (gmsh, magnetomesh)]
+    close = all(isinstance(value, float) for value in torques) and abs(torques[1] - torques[0]) <= 0.01 * abs(torques[0])
+    return mesher == "magnetomesh" and close, f"{status} mesher={mesher} torque Gmsh={torques[0]} MagnetoMesh={torques[1]}"
+
+
 class Acceptance:
     def __init__(self, work: Path) -> None:
         self.work = work
@@ -457,7 +466,8 @@ class Acceptance:
         preview = json.loads(json.dumps(MOTOR))
         preview["solve_params"].update({"solve_quality": "quick", "mesh_density": "coarse"})
         status, _, body = request("POST", base + "/solve", preview)
-        solved = status == 200 and "summary" in json.loads(body)
+        gmsh = json.loads(body) if status == 200 else {}
+        solved = "summary" in gmsh
         self.check("motor Preview solve", solved, "" if status == 200 else f"{status} {body[:200]!r}")
         for name, route, payload in (
             ("cylindrical Halbach solve", "/halbach/solve", CYLINDRICAL_HALBACH),
@@ -475,6 +485,11 @@ class Acceptance:
             for suffix, magic in (("report.pdf", b"%PDF"), ("report.csv", b""), ("package.zip", b"PK")):
                 status, _, body = request("GET", f"{run}/{suffix}")
                 self.check(f"download {suffix}", status == 200 and body.startswith(magic) and len(body) > 100, f"{status} {len(body)} bytes")
+
+        # An installed coilEM has no mesher library: MagnetoMesh runs inside the bundled Magneto2D.
+        preview["solve_params"]["mesher"] = "magnetomesh"
+        status, _, body = request("POST", base + "/solve", preview)
+        self.check("motor Preview solve with MagnetoMesh", *magnetomesh_agrees(gmsh, json.loads(body) if status == 200 else {}, status))
 
         second = self.launch(wait=True)
         assert isinstance(second, subprocess.CompletedProcess)

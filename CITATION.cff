@@ -8,7 +8,7 @@ abstract: >-
   finite-element solver.
 authors:
   - name: coilEM contributors
-version: 0.6.1
+version: 0.6.2
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/coilemdev/coilem"
 url: "https://coilem.com"

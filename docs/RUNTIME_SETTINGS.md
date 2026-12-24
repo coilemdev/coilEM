@@ -8,7 +8,7 @@ end in `.coilem`. Existing `.openem` files and lower-case schema keys remain com
 | `COILEM_USER_DATA_ROOT` | Override durable motor-run storage and the solver cache. |
 | `COILEM_SOLVE_WORKSPACE_MAX_BYTES` | Set the durable workspace budget; excludes the solver cache. |
 | `COILEM_SOLVE_CACHE_MAX_BYTES` | Set the solver-cache byte budget used by rolling cleanup; defaults to 2 GiB. |
-| `COILEM_MAGNETO2D_ALLOW_MESH_PROCESS_POOL` | Set to `0` to generate Gmsh meshes in the backend process; works in the installed app. |
+| `COILEM_MAGNETO2D_ALLOW_MESH_PROCESS_POOL` | Set to `0` to generate meshes in the backend process; works in the installed app. |
 | `COILEM_MAGNETO2D_ALLOW_PLAYBACK_PROCESS_POOL` | Set to `0` to use threads for playback rendering; works in the installed app. |
 | `COILEM_MAGNETO2D_ALLOW_FIELD_FRAME_PROCESS_POOL` | Set to `0` to extract field frames with one backend worker; works in the installed app. |
 | `COILEM_MAGNETO2D_ALLOW_PY_PROCESS_POOL` | Set to `0` to disable all Python process pools; works in the installed app. |
@@ -18,6 +18,7 @@ end in `.coilem`. Existing `.openem` files and lower-case schema keys remain com
 | `COILEM_ENABLE_ELMER` | Enable the optional external Elmer development lane when set to `1`. |
 | `COILEM_EXPERIMENTAL_ROTORS` | Accept experimental rotor families (the HoleM50 rotor of the ORNL 2004 Prius) when set to `1`. Off by default; results are labelled experimental and carry no qualification claim. |
 | `COILEM_SHARED_GEOMETRY` | Set to `0` to draw SPM, flat IPM and V-shape IPM designs with the per-topology drawing of 0.6.0, off the coordinate grid, instead of the shared builders. On by default; `0` is kept as a fallback for this release. A result records which drawing and mesh rules made it (`geometry_shapes` in its metadata), and meshes cached under one setting are not reused under the other. |
+| `COILEM_MESHER` | Source checkouts only: set to `magnetomesh` to mesh every design that names Gmsh with MagnetoMesh, for tests and comparisons. The app keeps showing the design's own choice; each result records the mesher that ran. `gmsh` or unset follows the design, and any other value stops the backend at start. An installed app ignores it, and Elmer always uses Gmsh. |
 | `COILEM_ELMER_HOME` | Pin Elmer discovery to an installation root or executable directory. |
 | `COILEM_ELMER_RETAIN_ARTIFACTS` | Retain successful raw Elmer cases for diagnostics when set to `1`. |
 | `COILEM_ELMER_RUN_ROOT` | Override the raw Elmer case directory, which has rolling retention. |
@@ -82,7 +83,8 @@ solves inherit only
 excluded. Numerical options are generated from the request; setting a native
 solver debug variable in your shell does not change an application solve.
 Python orchestration uses fixed defaults except for the four disable-only
-process-pool compatibility controls below. Shaft material selection and
+process-pool compatibility controls below and, in a source checkout,
+`COILEM_MESHER`. Shaft material selection and
 numerical diagnostic switches remain isolated. Gmsh initialization skips machine-local
 configuration files; mesh options come from the application and request. Build-tool discovery is separate from solver execution.
 
@@ -120,7 +122,7 @@ $env:COILEM_MAGNETO2D_ALLOW_PY_PROCESS_POOL = "0"
 .\.venv\Scripts\python.exe -m uvicorn backend.public_main:app --host 127.0.0.1 --port 8000
 ```
 
-Gmsh then generates meshes in the backend process, playback uses threads, and
+Gmsh then generates meshes in the backend process, MagnetoMesh in its threads, playback uses threads, and
 field-frame production uses one worker. The mesh runtime estimate follows the
 serial worker count. To disable only one pool, set its specific variable above
 to `0` and leave the shared variable unset. The shared off switch takes priority

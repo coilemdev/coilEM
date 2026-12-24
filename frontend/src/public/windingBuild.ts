@@ -22,6 +22,8 @@ export interface WindingBuildInput {
   windingType: 'concentrated' | 'distributed';
   /** Narrowest tooth width, which a tooth coil's wire has to bend round, in millimetres. */
   toothWidthMm: number;
+  /** The conductors are formed bars (hairpins) put in from the end of the stack: the round-wire rules do not apply. */
+  formedBars?: boolean;
 }
 
 /** Insulated wire takes this share of the slot before winding gets tight, and this much before it will not go in. */
@@ -76,7 +78,14 @@ export function suggestedStrands(turnDiameterMm: number, slotMouthMm: number): {
 const mm = (value: number) => `${Number(value.toFixed(2))} mm`;
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
-export function windingBuildChecks({ record, slotMouthMm, windingType, toothWidthMm }: WindingBuildInput): WindingBuildCheck[] {
+export function windingBuildChecks({ record, slotMouthMm, windingType, toothWidthMm, formedBars }: WindingBuildInput): WindingBuildCheck[] {
+  if (formedBars) {
+    return [{
+      severity: 'positive',
+      title: 'Hairpin winding',
+      copy: `${record.conductors_per_slot} formed bars per slot, put in from the end of the stack. The round-wire checks (slot fill, slot mouth, bending) are not run.`,
+    }];
+  }
   const checks: WindingBuildCheck[] = [];
   const insulated = insulatedDiameterMm(record.strand_diameter_mm);
   const fill = insulatedWireFill(record);

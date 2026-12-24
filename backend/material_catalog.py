@@ -103,6 +103,17 @@ MAGNET_PROPERTIES = {
         "density_kg_m3": 7450,
         "relative_permeability": 1.049,
     },
+    "Prius_Gen4_N40": {
+        # The Prius Gen 4 reference's N40 (Energies 2024, 17(19), 4796): Br fitted to the paper's
+        # back-EMF test at 20 C, mu_r 1.05 from its model file, Hc = Br / (mu0 mu_r).
+        "name": "Prius Gen 4 reference N40",
+        "remanence_T": 1.2843,
+        "coercivity_bH_kA_m": -973,
+        "coercivity_bM_kA_m": -79.6,
+        "max_energy_kJ_m3": 313,
+        "density_kg_m3": 7450,
+        "relative_permeability": 1.05,
+    },
     "Prius_2004_NdFeB": {
         "name": "Prius 2004 / Pyleecan NdFeB",
         "remanence_T": 1.24,

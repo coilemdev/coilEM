@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,13 @@ def test_packaged_reference_assets_are_the_same_fixed_model(installed: Path) -> 
     config = json.loads((installed / "reference_models/pyleecan_prius_2004_config.json").read_text(encoding="utf-8"))
     assert geometry["source_machine_sha256"] == prius.source()["source_machine_sha256"]
     assert config == prius.fixture()
+    from backend.reference_models import prius_gen4
+
+    for filename in ("prius_gen4_energies_2024.json", "prius_gen4_energies_2024_config.json"):
+        assert (installed / "reference_models" / filename).read_bytes() == (REPO_ROOT / "backend/reference_models" / filename).read_bytes()
+    # The drawing travels with its citation and licence.
+    assert prius_gen4.source()["source"]["license"] == "CC BY 4.0"
+    assert json.loads((installed / "reference_models/prius_gen4_energies_2024_config.json").read_text(encoding="utf-8")) == prius_gen4.fixture()
 
 
 def test_prebuilt_artifacts_need_their_sidecars(tmp_path: Path, monkeypatch) -> None:
@@ -281,3 +289,31 @@ def test_packaged_path_audit_runs_and_native_acceptance_is_not_compared(installe
             resources.data_file(f'benchmarks/thermal-v0.6/{record}')
     # Without the native comparison bundles an installed rating reports its interpolation check as NOT_COMPARED.
     assert thermal._acceptance(object()) is None
+
+
+def test_a_checkout_reports_its_own_commit(tmp_path: Path) -> None:
+    """#371: the snapshot's commit is not renewed by every commit, so it named an older tree."""
+
+    recorded = "a" * 40
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "snapshot-manifest.json").write_text(json.dumps({"source_commit": recorded}), encoding="utf-8")
+
+    def git(where: Path, *arguments: str) -> str:
+        identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+        return subprocess.run(["git", "-C", str(where), *identity, *arguments], capture_output=True, check=True, text=True).stdout.strip()
+
+    # A published source tree, also when it is unpacked inside another repository.
+    assert resources.source_checkout_commit(tree) == recorded
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "outer")
+    assert resources.source_checkout_commit(tree) == recorded
+    # A repository of its own, before and after its first commit, and a worktree of it.
+    git(tree, "init", "-q")
+    assert resources.source_checkout_commit(tree) == recorded
+    git(tree, "add", ".")
+    git(tree, "commit", "-q", "-m", "inner")
+    head = git(tree, "rev-parse", "HEAD")
+    assert resources.source_checkout_commit(tree) == head != recorded
+    git(tree, "worktree", "add", "-q", str(tmp_path / "side"))
+    assert resources.source_checkout_commit(tmp_path / "side") == head

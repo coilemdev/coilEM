@@ -8,6 +8,7 @@ import json
 import shutil
 import subprocess
 import zipfile
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -160,6 +161,30 @@ def test_audit_pins_list_each_pythons_exact_pins(tmp_path: Path) -> None:
     assert policy.main(["--audit-pins", str(tmp_path)]) == 0
     assert sorted(path.name for path in tmp_path.iterdir()) == [f"pins-{python}.txt" for python in policy.SUPPORTED_PYTHONS]
     assert (tmp_path / "pins-3.15.txt").read_text(encoding="utf-8").splitlines() == newest
+
+
+def test_audit_exceptions_lapse_after_their_date_or_with_their_version() -> None:
+    lock = [policy.Requirement("pillow==13.0.0"), policy.Requirement("idna==3.18")]
+    exception = {"id": "CVE-1", "package": "Pillow", "version": "13.0.0", "reason": "not used", "review_by": "2027-01-31"}
+    assert policy.audit_ignores([], lock, date(2027, 1, 1)) == []
+    assert policy.audit_ignores([exception], lock, date(2027, 1, 31)) == ["--ignore-vuln", "CVE-1"]
+    with pytest.raises(policy.PolicyError, match="CVE-1 .* lapsed after 2027-01-31"):
+        policy.audit_ignores([exception], lock, date(2027, 2, 1))
+    for moved in (["pillow==13.1.0"], ["idna==3.18"], ['pillow==13.0.0; python_version < "3.15"', 'pillow==13.1.0; python_version >= "3.15"']):
+        with pytest.raises(policy.PolicyError, match="no longer pins: remove it"):
+            policy.audit_ignores([exception], [policy.Requirement(pin) for pin in moved], date(2027, 1, 1))
+    with pytest.raises(policy.PolicyError, match="CVE-1 has no reason, review_by"):
+        policy.audit_ignores([{**exception, "reason": "", "review_by": ""}], lock, date(2027, 1, 1))
+
+
+def test_the_committed_audit_exceptions_match_the_lock_and_ci_uses_them() -> None:
+    # Checked on each exception's own last day, so only the CI audit turns red once one lapses.
+    lock = policy.read_lock(REPO_ROOT / "requirements.lock")
+    for exception in json.loads(policy.AUDIT_EXCEPTIONS.read_text(encoding="utf-8"))["exceptions"]:
+        assert policy.audit_ignores([exception], lock, date.fromisoformat(exception["review_by"])) == ["--ignore-vuln", exception["id"]]
+    workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "ignores=$(python -m tools.release.policy --audit-ignores)" in workflow
+    assert "--no-deps --disable-pip $ignores\n" in workflow
 
 
 def test_lock_must_hold_exact_pins(tmp_path: Path) -> None:
@@ -598,6 +623,20 @@ def _acceptance_module():
     acceptance = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(acceptance)
     return acceptance
+
+
+def test_acceptance_needs_magnetomesh_itself_and_a_matching_torque() -> None:
+    agrees = _acceptance_module().magnetomesh_agrees
+
+    def result(mesher, torque):
+        return {"solve_metadata": {"mesher": mesher}, "summary": {"avg_torque_Nm": torque}}
+
+    gmsh = result("gmsh", 0.5)
+    assert agrees(gmsh, result("magnetomesh", 0.499), 200)[0]
+    assert not agrees(gmsh, result("gmsh", 0.5), 200)[0]  # Gmsh stood in for it
+    assert not agrees(gmsh, result("magnetomesh", 0.52), 200)[0]
+    assert not agrees(gmsh, {}, 500)[0]
+    assert not agrees({}, result("magnetomesh", 0.499), 200)[0]
 
 
 def test_acceptance_takes_the_built_wheel_from_the_json_api(tmp_path, monkeypatch) -> None:

@@ -1214,6 +1214,22 @@ test('an outrunner is built rotor first, and a stator that overlaps it keeps its
     .toEqual(['section-rotor', 'section-stator', 'section-advanced', 'section-winding', 'section-materials']);
   await expect(rotor(page).getByRole('spinbutton', { name: 'Rotor OD', exact: true })).toBeFocused();
   await expect(page.locator('.public-viewport-message')).toHaveText('Enter the rotor outer diameter to start the drawing.');
+  // Magnet Seat says what it is, offers a start from the Rotor OD and questions a ring that is far too thick.
+  const seat = rotor(page).getByRole('spinbutton', { name: 'Magnet Seat', exact: true });
+  const seatRow = rotor(page).locator('[data-entry-field="rotor:Magnet Seat"]');
+  await rotor(page).getByRole('spinbutton', { name: 'Rotor OD', exact: true }).fill('100');
+  await expect(seatRow).toContainText('where the magnets sit. For a 100 mm rotor, start near 90.8 mm');
+  await page.screenshot({ path: info.outputPath('magnet-seat-suggestion.png') });
+  await seat.fill('5');
+  await expect(seatRow).toContainText('47.5 mm thick steel ring');
+  await expect(health(page)).toContainText('Magnet Seat needs review');
+  await expect(page.getByText('Magnet seat updated', { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('magnet-seat-too-small.png') });
+  await seat.fill('94');
+  await expect(seatRow).toContainText('Ring wall: 3 mm.');
+  await expect(seatRow.locator('.public-param-field-warning')).toHaveCount(0);
+  await expect(health(page)).not.toContainText('Magnet Seat needs review');
+  await page.screenshot({ path: info.outputPath('magnet-seat-entered.png') });
   for (const [name, value] of [['Rotor OD', '119.4'], ['Magnet Seat', '102.6'], ['Pole Count', '24'], ['Magnet Thick.', '4'], ['Magnet Width', '10']]) {
     await rotor(page).getByRole('spinbutton', { name, exact: true }).fill(value);
   }

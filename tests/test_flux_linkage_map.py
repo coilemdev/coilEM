@@ -150,6 +150,47 @@ def test_scope_key_follows_the_machine_not_the_operating_point():
     assert map_scope_key(_config(), "standard") != base
 
 
+def test_scope_key_names_the_mesher_that_runs(monkeypatch):
+    """A map made with COILEM_MESHER=magnetomesh is not reused as a Gmsh map, or the reverse."""
+
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    gmsh, chosen = map_scope_key(_config(mesher="gmsh")), map_scope_key(_config(mesher="magnetomesh"))
+    assert gmsh != chosen
+    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
+    assert map_scope_key(_config(mesher="gmsh")) == chosen
+    monkeypatch.setenv("COILEM_MESHER", "gmsh")
+    assert map_scope_key(_config(mesher="gmsh")) == gmsh
+    assert map_scope_key(_config(mesher="magnetomesh")) == chosen
+
+
+def test_scope_key_follows_the_mesher_code_only_where_it_makes_the_mesh(monkeypatch, tmp_path):
+    """Points solved with an older MagnetoMesh are not mixed with new ones."""
+
+    import backend.flux_linkage_map as maps
+
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    crate = tmp_path / "magnetomesh"
+    (crate / "src").mkdir(parents=True)
+    for name in ("Cargo.toml", "Cargo.lock", "src/size.rs"):
+        (crate / name).write_text("first")
+    monkeypatch.setattr(maps, "MAGNETOMESH_MANIFEST", crate / "Cargo.toml")
+    keys = lambda: (map_scope_key(_config(mesher="gmsh")), map_scope_key(_config(mesher="magnetomesh")))  # noqa: E731
+    first = keys()
+    (crate / "src/size.rs").write_text("second")
+    second = keys()
+    assert second[0] == first[0] and second[1] != first[1]
+
+    # An installed package has the solver that contains the mesher, and no mesher sources.
+    solver = tmp_path / "magneto2d"
+    solver.write_bytes(b"one")
+    monkeypatch.setattr(maps, "MAGNETOMESH_MANIFEST", tmp_path / "missing" / "Cargo.toml")
+    monkeypatch.setattr(maps, "ensure_magneto2d_binary", lambda: solver)
+    installed = keys()
+    assert installed[1] == keys()[1]
+    solver.write_bytes(b"another")
+    assert keys()[0] == installed[0] == first[0] and keys()[1] != installed[1]
+
+
 def test_a_stopped_speed_has_no_iron_loss_reference():
     with pytest.raises(ValueError, match="rated speed"):
         run_flux_linkage_map(_config(rated_speed_rpm=0), solve=FakeSolver(), peak_current_A=20.0)

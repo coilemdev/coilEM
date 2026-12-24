@@ -24,6 +24,9 @@ from backend.geometry_ir import GeometryIRLoop
 from backend.geometry_ir_motor import GeometryIR, GeometryIRRegion, build_geometry_ir
 from backend.geometry_ir_physics import ExcitationState, MagnetizationModel
 from backend.gmsh_mesh_rotation import meshed_region_areas_mm2
+from backend.magnetomesh_native import build_mesh_artifact_native, generate_raw_mesh_native
+from backend.magnetomesh_shim import active_magnetomesh_recorder, magnetomesh_recorder
+from backend.mesh_generator import is_magnetomesh_enabled
 from backend.models import MotorConfig
 from backend.reference_models import reference_model
 from backend.resources import package_resource
@@ -60,6 +63,18 @@ class GmshMeshQAError(ValueError):
 
 
 _GMSH_API_LOCK = threading.Lock()
+
+# At some rotor angles a magnet edge meets an air-gap corner, and the two computed
+# points differ by under a billionth of a millimetre yet round to different keys.
+# Gmsh merges such points itself; MagnetoMesh reads them as a gap in the outline,
+# so its geometry always merges them while it is built.
+_MAGNETOMESH_NEAR_POINT_MM = 1.0e-7
+
+
+def _mesh_api() -> Any:
+    """Return the active thread-local magnetomesh recorder, or the real gmsh API."""
+    recorder = active_magnetomesh_recorder()
+    return recorder if recorder is not None else gmsh
 
 
 def initialize_gmsh() -> None:
@@ -203,7 +218,7 @@ class _GmshGeometryBuilder:
     point_xy: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        self.center_tag = gmsh.model.geo.addPoint(0.0, 0.0, 0.0, self.base_lc_mm)
+        self.center_tag = _mesh_api().model.geo.addPoint(0.0, 0.0, 0.0, self.base_lc_mm)
 
     def point(
         self,
@@ -221,7 +236,7 @@ class _GmshGeometryBuilder:
             self._set_point_size(existing, requested_lc_mm)
             self._register_point_feature(existing, feature)
             return existing
-        tag = gmsh.model.geo.addPoint(x_mm, y_mm, 0.0, requested_lc_mm)
+        tag = _mesh_api().model.geo.addPoint(x_mm, y_mm, 0.0, requested_lc_mm)
         self.points[key] = tag
         self.point_xy[tag] = (x_mm, y_mm)
         self._set_point_size(tag, requested_lc_mm)
@@ -242,7 +257,7 @@ class _GmshGeometryBuilder:
             self._set_point_size(existing, requested_lc_mm)
             self._register_point_feature(existing, feature)
             return existing
-        tag = gmsh.model.geo.addPoint(x_mm, y_mm, 0.0, requested_lc_mm)
+        tag = _mesh_api().model.geo.addPoint(x_mm, y_mm, 0.0, requested_lc_mm)
         self.points[key] = tag
         self.point_xy[tag] = (x_mm, y_mm)
         self._set_point_size(tag, requested_lc_mm)
@@ -271,7 +286,7 @@ class _GmshGeometryBuilder:
         if reverse is not None:
             self._register_curve_feature(reverse, feature)
             return -reverse
-        tag = gmsh.model.geo.addLine(start, end)
+        tag = _mesh_api().model.geo.addLine(start, end)
         self.lines[(start, end)] = tag
         self._register_curve_feature(tag, feature)
         return tag
@@ -297,7 +312,7 @@ class _GmshGeometryBuilder:
         if reverse is not None:
             self._register_curve_feature(reverse, feature)
             return -reverse
-        tag = gmsh.model.geo.addCircleArc(start, center, end)
+        tag = _mesh_api().model.geo.addCircleArc(start, center, end)
         self.arcs[key] = tag
         self._register_curve_feature(tag, feature)
         return tag
@@ -371,13 +386,15 @@ class _GmshGeometryBuilder:
         self._add_surface(curves, region)
 
     def _add_surface(self, curves: list[int], region: str) -> None:
-        loop = gmsh.model.geo.addCurveLoop(curves)
-        surface = gmsh.model.geo.addPlaneSurface([loop])
+        api = _mesh_api()
+        loop = api.model.geo.addCurveLoop(curves)
+        surface = api.model.geo.addPlaneSurface([loop])
         self.surfaces_by_region.setdefault(region, []).append(surface)
 
     def apply_point_sizes(self) -> None:
+        api = _mesh_api()
         for tag, lc_mm in self.point_sizes.items():
-            gmsh.model.geo.mesh.setSize([(0, tag)], lc_mm)
+            api.model.geo.mesh.setSize([(0, tag)], lc_mm)
 
     def _set_point_size(self, tag: int, lc_mm: float) -> None:
         current = self.point_sizes.get(tag)
@@ -457,6 +474,7 @@ def run_gmsh_mesh_preview(
     *,
     rotor_angle_deg: float | None = None,
     rotor_loss_mesh: bool = False,
+    magnetomesh_threads: int = 0,
 ) -> dict[str, Any]:
     """Generate a Gmsh mesh preview and embedded Magneto2D solve-mesh artifact.
 
@@ -464,7 +482,8 @@ def run_gmsh_mesh_preview(
     (``ROTOR_LOSS_FEATURE_SIZE_SCALE``); SPM and IPM only.
     """
 
-    if not GMSH_AVAILABLE:
+    use_magnetomesh = is_magnetomesh_enabled(config)
+    if not use_magnetomesh and not GMSH_AVAILABLE:
         raise GmshUnavailableError(
             "Gmsh mesher is not available. Install the Python gmsh package "
             "in the backend environment to use the Gmsh mesh backend."
@@ -478,6 +497,18 @@ def run_gmsh_mesh_preview(
     density = config.solve_params.mesh_density or "normal"
 
     if str(config.topology).upper() in {"SPM", "IPM"}:
+        if use_magnetomesh:
+            # MagnetoMesh is completely thread-safe (per-call recorder, native Rust
+            # cdylib releasing the GIL) — no _GMSH_API_LOCK needed.
+            return _run_magnetomesh_ir_mesh_preview(
+                config,
+                geom=geom,
+                density=density,
+                rotor_angle_deg=rotor_angle_deg or 0.0,
+                start_time=start,
+                feature_size_scale=ROTOR_LOSS_FEATURE_SIZE_SCALE if rotor_loss_mesh else 1.0,
+                threads=magnetomesh_threads,
+            )
         # The Gmsh Python API owns process-global state and is not safe to
         # enter concurrently from FastAPI worker threads.
         with _GMSH_API_LOCK:
@@ -494,31 +525,50 @@ def run_gmsh_mesh_preview(
     if rotor_loss_mesh:
         raise ValueError("The rotor iron loss mesh is built for SPM and IPM motors only")
 
-    # Mesh preview runs in FastAPI's executor thread. The default Gmsh Python
-    # initialization installs a signal handler, which is only legal on the main
-    # Python thread.
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 5)
-            gmsh.option.setNumber("Mesh.LcIntegrationPrecision", _gmsh_lc_integration_precision(config))
-            gmsh.model.add("openem_motor_mesh")
-
-            builder = _GmshGeometryBuilder(base_lc_mm=_base_lc_mm(config, density))
+    if use_magnetomesh:
+        with magnetomesh_recorder() as recorder:
+            recorder.option.setNumber("General.Terminal", 0)
+            recorder.option.setNumber("Mesh.Algorithm", 5)
+            recorder.option.setNumber("Mesh.LcIntegrationPrecision", _gmsh_lc_integration_precision(config))
+            recorder.model.add("openem_motor_mesh")
+            builder = _GmshGeometryBuilder(
+                base_lc_mm=_base_lc_mm(config, density), near_point_tolerance_mm=_MAGNETOMESH_NEAR_POINT_MM
+            )
             _build_gmsh_surfaces(builder, geom)
             _mark_gmsh_physics_features(builder, geom)
             builder.apply_point_sizes()
-            gmsh.model.geo.synchronize()
             _apply_gmsh_physics_mesh_fields(builder, geom, config)
-            for region, surfaces in builder.surfaces_by_region.items():
-                if surfaces:
-                    gmsh.model.addPhysicalGroup(2, surfaces, name=region)
-            gmsh.model.mesh.generate(2)
+            raw_mesh = generate_raw_mesh_native(recorder.export_model(
+                repeats=(config.rotor.pole_count, config.stator.slot_count), threads=magnetomesh_threads,
+            ))
+        nodes_mm = raw_mesh["nodes"]
+        triangles = raw_mesh["triangles"]
+    else:
+        # Mesh preview runs in FastAPI's executor thread. The default Gmsh Python
+        # initialization installs a signal handler, which is only legal on the main
+        # Python thread.
+        with _GMSH_API_LOCK:
+            initialize_gmsh()
+            try:
+                gmsh.option.setNumber("General.Terminal", 0)
+                gmsh.option.setNumber("Mesh.Algorithm", 5)
+                gmsh.option.setNumber("Mesh.LcIntegrationPrecision", _gmsh_lc_integration_precision(config))
+                gmsh.model.add("openem_motor_mesh")
 
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        finally:
-            gmsh.finalize()
+                builder = _GmshGeometryBuilder(base_lc_mm=_base_lc_mm(config, density))
+                _build_gmsh_surfaces(builder, geom)
+                _mark_gmsh_physics_features(builder, geom)
+                builder.apply_point_sizes()
+                gmsh.model.geo.synchronize()
+                _apply_gmsh_physics_mesh_fields(builder, geom, config)
+                for region, surfaces in builder.surfaces_by_region.items():
+                    if surfaces:
+                        gmsh.model.addPhysicalGroup(2, surfaces, name=region)
+                gmsh.model.mesh.generate(2)
+
+                nodes_mm, triangles = _extract_gmsh_triangles()
+            finally:
+                gmsh.finalize()
 
     regions = _classify_triangles_by_centroid(nodes_mm, triangles, geom)
     solve_regions = [_PREVIEW_TO_SOLVE_REGION[region] for region in regions]
@@ -583,6 +633,402 @@ def run_gmsh_mesh_preview(
         "n_pole_pitches": config.rotor.pole_count,
         "total_span_deg": 360.0,
         "generation_time_ms": generation_time_ms,
+        "solve_mesh_artifact": solve_mesh_artifact,
+    }
+
+
+def _magnet_fields_by_region(ir: Any) -> tuple[dict[str, float | None], dict[str, MagnetizationModel]]:
+    """Return the one direction [deg] of each uniform magnet, and the field of each radial magnet."""
+    angles: dict[str, float | None] = {}
+    radial: dict[str, MagnetizationModel] = {}
+    for region in ir.regions:
+        magnet = region.resolved_magnet_spec
+        if magnet is not None and magnet.kind == "radial":
+            radial[region.region_id] = magnet
+        elif magnet is not None and magnet.kind != "uniform":
+            raise GmshMeshQAError("The production motor contract requires a uniform or radial magnet")
+        angles[region.region_id] = magnet.angle_deg if magnet is not None and magnet.kind == "uniform" else None
+    return angles, radial
+
+
+def _magnet_contract(
+    region_id: str, angles: dict[str, float | None], radial: dict[str, MagnetizationModel]
+) -> dict[str, Any]:
+    """Return the magnetization keys of a region's contract entry (none for a region that is no magnet)."""
+    field = radial.get(region_id)
+    if field is not None:
+        # No single angle: the elements carry the directions (element_magnetization).
+        return {"magnetization_kind": "radial", "magnetization_radial_sign": int(field.radial_sign or 1)}
+    angle = angles.get(region_id)
+    return {} if angle is None else {"magnetization_angle_deg": angle}
+
+
+def build_magnetomesh_ir_request(
+    config: MotorConfig,
+    *,
+    geom: MotorGeometry | None = None,
+    density: str | None = None,
+    rotor_angle_deg: float = 0.0,
+    feature_size_scale: float = 1.0,
+    threads: int = 0,
+    min_quality: float = 0.01,
+) -> dict[str, Any]:
+    """Build a compact ``magneto2d_mesh_request/v2`` JSON payload for SPM/IPM.
+
+    Records the exact geometry, periodic curve/surface ties, and physics size
+    fields via a thread-local recorder (zero Gmsh calls, zero global locks).
+    """
+
+    if config.solve_params is None:
+        raise ValueError("MagnetoMesh requires solve_params")
+    if geom is None:
+        geom = compute_geometry(config)
+        _rotate_magnets_in_place(geom, math.radians(rotor_angle_deg))
+    resolved_density = density or config.solve_params.mesh_density or "normal"
+
+    with solve_profile.span("mesh: describe the geometry"):
+        ir = build_geometry_ir(config, geom=geom, rotor_angle_deg=rotor_angle_deg)
+        ir_report = ir.validation_report()
+    if ir_report.issues:
+        joined = "; ".join(ir_report.issues)
+        raise GmshMeshQAError(f"Geometry IR failed before MagnetoMesh meshing: {joined}")
+
+    for region in ir.regions:
+        solve_kind = _ir_solve_region_kind(region)
+        if not _material_key_compatible_with_solve_kind(solve_kind, region.material_key):
+            raise GmshMeshQAError(
+                f"Region '{region.region_id}' material key '{region.material_key}' "
+                f"is not accepted by the solver for kind '{solve_kind}'"
+            )
+
+    base_lc_mm = _base_lc_mm(config, resolved_density)
+    sector, sector_fallback = _sector_ir_for_solve(config, ir, base_lc_mm)
+    mesh_sector, turn_back_rad = (None, 0.0) if sector is None else _sector_in_mesh_frame(sector)
+    if sector is not None:
+        ir = sector.ir
+
+    geometry_started = time.perf_counter()
+    with magnetomesh_recorder() as recorder:
+        recorder.option.setNumber("General.Terminal", 0)
+        recorder.option.setNumber("Mesh.Algorithm", 5)
+        recorder.option.setNumber("Mesh.LcIntegrationPrecision", _gmsh_lc_integration_precision(config))
+        recorder.model.add("openem_ir_motor_mesh")
+
+        builder = _GmshGeometryBuilder(
+            base_lc_mm=base_lc_mm,
+            near_point_tolerance_mm=_MAGNETOMESH_NEAR_POINT_MM,
+        )
+        if mesh_sector is not None:
+            region_by_surface = _build_sector_gmsh_surfaces(builder, mesh_sector)
+        else:
+            region_by_surface = _build_ir_gmsh_surfaces(builder, ir)
+        builder.apply_point_sizes()
+        recorder.model.geo.synchronize()
+        sector_curves = _tie_sector_curves(builder, mesh_sector) if mesh_sector is not None else []
+        if mesh_sector is not None:
+            _copy_stator_iron_pitches(builder, mesh_sector)
+        _apply_gmsh_physics_mesh_fields(
+            builder,
+            geom,
+            config,
+            airgap_width_mm=(
+                float(ir.metadata["airgap_rotor_side_radius_mm"]) - float(ir.metadata["airgap_stator_side_radius_mm"])
+                if is_outer_rotor(config) else None
+            ),
+            feature_size_scale=feature_size_scale,
+        )
+        for region in ir.regions:
+            surfaces = builder.surfaces_by_region.get(region.region_id, [])
+            if surfaces:
+                recorder.model.addPhysicalGroup(
+                    2,
+                    surfaces,
+                    name=_gmsh_physical_name(region),
+                )
+        model_dict = recorder.export_model(
+            repeats=(config.rotor.pole_count, config.stator.slot_count), threads=threads,
+        )
+    solve_profile.record("mesh: build geometry and size fields", time.perf_counter() - geometry_started)
+
+    # The same ampere-turns and coil-side split the Gmsh artifact uses
+    # (_current_density_by_ir_region); MagnetoMesh divides by its own meshed areas.
+    phase_ampere_turns = ExcitationState.from_motor_config(config, float(rotor_angle_deg)).phase_ampere_turns_a or {}
+
+    magnetization_by_region, radial_field_by_region = _magnet_fields_by_region(ir)
+
+    stator_outer_radius_mm = config.stator.OD_mm / 2.0
+    refined_gmsh = _gmsh_corner_refinement_enabled(config)
+    if str(config.topology).upper() == "SPM" and geom.magnets:
+        airgap_inner_radius_mm = max(magnet.outer_radius_mm for magnet in geom.magnets)
+    else:
+        airgap_inner_radius_mm = config.rotor.OD_mm / 2.0
+    stator_inner_radius_mm = config.stator.ID_mm / 2.0
+    airgap_outer_radius_mm = stator_inner_radius_mm
+    magnet_outer_radius_mm = airgap_inner_radius_mm
+    slot_outer_radius_mm = _slot_outer_radius_mm(geom)
+    outer_rotor_info = None
+    if is_outer_rotor(config):
+        if not builder.dirichlet_curves:
+            raise GmshMeshQAError("An outer-rotor geometry must tag its A=0 boundary curves")
+        airgap_inner_radius_mm = float(ir.metadata["airgap_stator_side_radius_mm"])
+        airgap_outer_radius_mm = float(ir.metadata["airgap_rotor_side_radius_mm"])
+        magnet_outer_radius_mm = airgap_outer_radius_mm
+        outer_rotor_info = {
+            "tooth_sample_radius_mm": float(ir.metadata["tooth_sample_radius_mm"]),
+            "yoke_sample_radius_mm": float(ir.metadata["yoke_sample_radius_mm"]),
+        }
+
+    region_contracts: list[dict[str, Any]] = []
+    region_requests: list[dict[str, Any]] = []
+    for region in ir.regions:
+        entry: dict[str, Any] = {
+            "id": region.region_id,
+            "kind": _ir_solve_region_kind(region),
+            "geometry_ir_kind": region.kind,
+            "material": region.material_key,
+            "motion_group": region.motion_group,
+        }
+        if region.source_group is not None:
+            entry["source_group"] = region.source_group
+        # MagnetoMesh reads each element's direction from this entry.
+        entry.update(_magnet_contract(region.region_id, magnetization_by_region, radial_field_by_region))
+        winding = _winding_contract_metadata(config, region, None, geom, None)
+        if winding is not None:
+            entry["winding"] = winding
+        region_contracts.append(entry)
+
+        reg_req: dict[str, Any] = {
+            "id": region.region_id,
+            "expected_area_mm2": float(region.area_mm2) if region.area_mm2 > 1.0e-9 else None,
+        }
+        if region.kind == "SlotWinding":
+            side = region.resolved_winding_spec
+            if side is None:
+                raise GmshMeshQAError(f"Missing winding assignment for {region.region_id}")
+            reg_req["ampere_turns_a"] = float(phase_ampere_turns.get(side.phase, 0.0))
+            reg_req["direction"] = str(side.direction)
+            reg_req["turn_fraction"] = float(side.turn_fraction)
+        region_requests.append(reg_req)
+
+    provenance_block = build_topology_provenance(config)
+    mesh_info: dict[str, Any] = {
+        "num_nodes": 0,
+        "num_triangles": 0,
+        "pole_pitch_deg": 360.0 / max(1, config.rotor.pole_count),
+        "n_pole_pitches": sector.symmetry.n_pole_pitches if sector is not None else config.rotor.pole_count,
+        "total_span_deg": sector.symmetry.span_deg if sector is not None else 360.0,
+        "angular_divisions": 0,
+        "radial_rings": 0,
+        "mesh_density": f"gmsh_{resolved_density}",
+        **_gmsh_refinement_profile_metadata(config),
+        **_gmsh_mesh_size_metadata(config, builder.base_lc_mm),
+        "corner_refinement": refined_gmsh,
+        "radial_layers": ["geometry_ir"],
+        "physics_aware_refinement": True,
+        "refinement_features": sorted(
+            set(builder.points_by_feature.keys()) | set(builder.curves_by_feature.keys())
+        ),
+        "geometry_ir_version": ir.version,
+        "airgap_inner_radius_mm": airgap_inner_radius_mm,
+        "airgap_outer_radius_mm": airgap_outer_radius_mm,
+        "mesh_source": "gmsh",
+        "mesher": "magnetomesh",
+        "mesh_source_detail": "geometry_ir_magnetomesh",
+        "magnet_outer_radius_mm": magnet_outer_radius_mm,
+        "magnet_embrace": config.rotor.magnet_embrace,
+        "stator_inner_radius_mm": stator_inner_radius_mm,
+        "stator_slot_outer_radius_mm": slot_outer_radius_mm,
+        "stator_outer_radius_mm": stator_outer_radius_mm,
+        "topology_provenance": provenance_block,
+        "gmsh_physical_names": {
+            region.region_id: _gmsh_physical_name(region) for region in ir.regions
+        },
+    }
+    if outer_rotor_info is not None:
+        mesh_info["rotor_layout"] = "outer"
+        mesh_info["outer_rotor"] = outer_rotor_info
+    if sector is not None:
+        mesh_info["sector"] = {
+            "repeats": sector.symmetry.repeats,
+            "anti_periodic": sector.symmetry.anti_periodic,
+            "slots": sector.symmetry.slots_per_sector,
+            "stator_start_deg": math.degrees(sector.stator_start_rad),
+            "rotor_start_deg": math.degrees(sector.rotor_start_rad),
+            "mid_gap_radius_mm": sector.mid_gap_radius_mm,
+        }
+        if sector.first_tooth_rad is not None:
+            mesh_info["sector"]["first_tooth_deg"] = math.degrees(sector.first_tooth_rad)
+            mesh_info["sector"]["min_mid_gap_offset_mm"] = sector.min_mid_gap_offset_mm
+            mesh_info["sector"]["snap_moves"] = sector.snap_moves
+    elif sector_fallback is not None:
+        mesh_info["sector_fallback_reason"] = sector_fallback
+
+    artifact_template: dict[str, Any] = {
+        "mesh": {
+            "nodes": [],
+            "length_units": "mm",
+            "triangles": [],
+            "regions": [],
+            "boundary_nodes": [],
+            "sector_edge_pairs": [],
+            "info": mesh_info,
+        },
+        "element_region_ids": [],
+        "element_magnetization": [],
+        "element_current_density_a_per_m2": [],
+        "topology_provenance": provenance_block,
+        "rotor_angle_mech_deg": rotor_angle_deg,
+        "physics_contract": {
+            "version": "magneto2d_imported_physics/v0",
+            "topology_hint": config.topology,
+            "geometry_ir_version": ir.version,
+            "units": {
+                "length": "mm",
+                "angle": "deg",
+                "current_density": "A_per_m2",
+                "magnetization_angle": "deg",
+            },
+            "motion": {
+                "rotor_angle_mech_deg": rotor_angle_deg,
+                "rotor_state": "baked_in_mesh",
+            },
+            "boundary_policy": {
+                "outer_boundary": "dirichlet_az_zero",
+                "sector_edges": (
+                    "none" if sector is None
+                    else "anti_periodic" if sector.symmetry.anti_periodic else "periodic"
+                ),
+            },
+            "regions": region_contracts,
+            "provenance": {
+                "mesh_source": "gmsh",
+                "mesh_generator": "magnetomesh",
+                "geometry_source": ir.version,
+                "topology_provenance": provenance_block,
+                "region_source": "geometry_ir",
+                "current_density_source": "geometry_ir_winding_table",
+                "magnetization_source": "geometry_ir",
+                "material_assignment_source": "geometry_ir",
+                "element_region_sources": [],
+                "element_current_density_sources": [],
+                "element_magnetization_sources": [],
+                "element_material_sources": [],
+            },
+        },
+    }
+
+    boundary_req: dict[str, Any] = (
+        {"curves": sorted(int(c) for c in builder.dirichlet_curves)}
+        if outer_rotor_info is not None
+        else {"outer_radius_mm": float(stator_outer_radius_mm)}
+    )
+    sector_req: dict[str, Any] | None = None
+    if sector is not None:
+        span = sector.symmetry.span_rad
+        cut_angles = sorted({
+            round(value % (2.0 * math.pi), 15)
+            for value in (
+                sector.stator_start_rad,
+                sector.stator_start_rad + span,
+                sector.rotor_start_rad,
+                sector.rotor_start_rad + span,
+            )
+        })
+        sector_req = {
+            "curve_pairs": [
+                {
+                    "master_curve": int(master),
+                    "slave_curve": int(slave),
+                    "rotation_rad": float(pair.rotation_rad),
+                }
+                for pair, master, slave in sector_curves
+            ],
+            "turn_back_rad": float(turn_back_rad),
+            "cut_angles_rad": cut_angles,
+        }
+
+    return {
+        "version": "magneto2d_mesh_request/v2",
+        "model": model_dict,
+        "surface_regions": [
+            [int(surface), str(region_id)]
+            for surface, region_id in sorted(region_by_surface.items())
+        ],
+        "regions": region_requests,
+        "boundary": boundary_req,
+        "sector": sector_req,
+        "min_quality": float(min_quality),
+        "artifact": artifact_template,
+    }
+
+
+def _run_magnetomesh_ir_mesh_preview(
+    config: MotorConfig,
+    *,
+    geom: MotorGeometry,
+    density: str,
+    rotor_angle_deg: float,
+    start_time: float,
+    feature_size_scale: float = 1.0,
+    threads: int = 0,
+) -> dict[str, Any]:
+    """Generate an IR-driven MagnetoMesh mesh in-process via native Rust."""
+
+    request = build_magnetomesh_ir_request(
+        config,
+        geom=geom,
+        density=density,
+        rotor_angle_deg=rotor_angle_deg,
+        feature_size_scale=feature_size_scale,
+        threads=threads,
+    )
+    with solve_profile.span("mesh: MagnetoMesh generates mesh and QA"):
+        try:
+            response = build_mesh_artifact_native(request)
+        except RuntimeError as exc:
+            raise GmshMeshQAError(str(exc)) from exc
+
+    solve_mesh_artifact = response["solve_mesh_artifact"]
+    mesh_qa = response["mesh_qa"]
+    reference = reference_model(config)
+    if reference is not None and reference.exact_currents is not None:
+        reference.exact_currents(solve_mesh_artifact, config, rotor_angle_deg)
+
+    mesh = solve_mesh_artifact["mesh"]
+    nodes_mm = mesh["nodes"]
+    triangles = mesh["triangles"]
+    element_region_ids = solve_mesh_artifact["element_region_ids"]
+    generation_time_ms = int((time.monotonic() - start_time) * 1000)
+
+    contract_regions = solve_mesh_artifact["physics_contract"]["regions"]
+    contract_region_by_id = {entry["id"]: entry for entry in contract_regions}
+    preview_by_id = {
+        region_id: _preview_region_for_contract_entry(entry)
+        for region_id, entry in contract_region_by_id.items()
+    }
+    regions = [preview_by_id[region_id] for region_id in element_region_ids]
+
+    return {
+        "config_summary": {
+            "topology": config.topology,
+            "ipm_topology": getattr(config.rotor, "ipm_topology", None),
+            "slots": config.stator.slot_count,
+            "poles": config.rotor.pole_count,
+            "stator_od_mm": config.stator.OD_mm,
+            "rotor_od_mm": config.rotor.OD_mm,
+            "magnet_thickness_mm": config.rotor.magnet_thickness_mm,
+            "stack_length_mm": config.stator.stack_length_mm,
+        },
+        "mesh_info": mesh["info"],
+        "mesh_qa": mesh_qa,
+        "nodes_mm": nodes_mm,
+        "triangles": triangles,
+        "regions": regions,
+        "element_region_ids": element_region_ids,
+        "n_pole_pitches": mesh["info"]["n_pole_pitches"],
+        "total_span_deg": mesh["info"]["total_span_deg"],
+        "generation_time_ms": generation_time_ms,
+        "mesh_core_ms": float(response.get("mesh_core_ms", 0.0)),
         "solve_mesh_artifact": solve_mesh_artifact,
     }
 
@@ -893,7 +1339,7 @@ def _copy_stator_iron_pitches(builder: _GmshGeometryBuilder, sector: SectorIR) -
                 return 0
             ties.append((surface, master[0]))
     for surface, master_surface in ties:
-        gmsh.model.mesh.setPeriodic(2, [surface], [master_surface], transform)
+        _mesh_api().model.mesh.setPeriodic(2, [surface], [master_surface], transform)
         copied += 1
     return copied
 
@@ -953,7 +1399,7 @@ def _build_sector_gmsh_surfaces(
             _curve_loop_from_ir_loop(builder, region, hole, reverse=True, plain_points=cut_points)
             for hole in piece.holes
         ]
-        surface = gmsh.model.geo.addPlaneSurface([outer_loop, *hole_loops])
+        surface = _mesh_api().model.geo.addPlaneSurface([outer_loop, *hole_loops])
         surface_of[(region_id, index)] = surface
         region_by_surface[surface] = region_id
     # Each region's surfaces in piece order, as the pitch copying looks them up.
@@ -1005,7 +1451,7 @@ def _tie_sector_curves(
         master = _builder_curve_tag(builder, pair.kind, pair.master_start, pair.master_end)
         slave = _builder_curve_tag(builder, pair.kind, pair.slave_start, pair.slave_end)
         cos_a, sin_a = math.cos(pair.rotation_rad), math.sin(pair.rotation_rad)
-        gmsh.model.mesh.setPeriodic(
+        _mesh_api().model.mesh.setPeriodic(
             1,
             [slave],
             [master],
@@ -1123,8 +1569,8 @@ def _build_ir_gmsh_surfaces(
                     reverse=True,
                 )
                 surfaces = [
-                    gmsh.model.geo.addPlaneSurface([midpoint_outer, inner_loop]),
-                    gmsh.model.geo.addPlaneSurface([outer_loop, midpoint_inner]),
+                    _mesh_api().model.geo.addPlaneSurface([midpoint_outer, inner_loop]),
+                    _mesh_api().model.geo.addPlaneSurface([outer_loop, midpoint_inner]),
                 ]
                 builder.surfaces_by_region.setdefault(region.region_id, []).extend(
                     surfaces
@@ -1138,7 +1584,7 @@ def _build_ir_gmsh_surfaces(
             _curve_loop_from_ir_loop(builder, region, loop, reverse=True)
             for loop in region.loops[1:]
         ]
-        surface = gmsh.model.geo.addPlaneSurface([outer_loop, *hole_loops])
+        surface = _mesh_api().model.geo.addPlaneSurface([outer_loop, *hole_loops])
         builder.surfaces_by_region.setdefault(region.region_id, []).append(surface)
         region_by_surface[surface] = region.region_id
     return region_by_surface
@@ -1196,7 +1642,7 @@ def _central_circle_curve_loop(
         )
     if reverse:
         curves = [-curve for curve in reversed(curves)]
-    return gmsh.model.geo.addCurveLoop(curves)
+    return _mesh_api().model.geo.addCurveLoop(curves)
 
 
 def _curve_loop_from_ir_loop(
@@ -1253,7 +1699,7 @@ def _curve_loop_from_ir_loop(
 
     if reverse:
         curves = [-curve for curve in reversed(curves)]
-    return gmsh.model.geo.addCurveLoop(curves)
+    return _mesh_api().model.geo.addCurveLoop(curves)
 
 
 def _ir_point_feature(region: GeometryIRRegion) -> str | None:
@@ -1311,6 +1757,7 @@ _QA_MAGNET_GRADES = {
     "Prius_2004_NdFeB",
     "ORNL_Prius_2004_NdFeB",
     "LRK_NdFeB_40MGOe",
+    "Prius_Gen4_N40",
 }
 
 
@@ -1420,16 +1867,7 @@ def _build_ir_solve_mesh_artifact(
         _ir_solve_region_kind(region_by_id[region_id])
         for region_id in element_region_ids
     ]
-    # One direction for a whole magnet, or a radial field with its own direction in every element.
-    magnetization_by_region: dict[str, float | None] = {}
-    radial_field_by_region: dict[str, MagnetizationModel] = {}
-    for region in ir.regions:
-        magnet = region.resolved_magnet_spec
-        if magnet is not None and magnet.kind == "radial":
-            radial_field_by_region[region.region_id] = magnet
-        elif magnet is not None and magnet.kind != "uniform":
-            raise GmshMeshQAError("The production motor contract requires a uniform or radial magnet")
-        magnetization_by_region[region.region_id] = magnet.angle_deg if magnet is not None and magnet.kind == "uniform" else None
+    magnetization_by_region, radial_field_by_region = _magnet_fields_by_region(ir)
     coil_side_area_mm2 = meshed_region_areas_mm2(
         nodes_mm,
         triangles,
@@ -1492,14 +1930,7 @@ def _build_ir_solve_mesh_artifact(
         }
         if region.source_group is not None:
             entry["source_group"] = region.source_group
-        mag_angle = magnetization_by_region.get(region.region_id)
-        if mag_angle is not None:
-            entry["magnetization_angle_deg"] = mag_angle
-        radial_field = radial_field_by_region.get(region.region_id)
-        if radial_field is not None:
-            # No single angle: the elements carry the directions (element_magnetization).
-            entry["magnetization_kind"] = "radial"
-            entry["magnetization_radial_sign"] = int(radial_field.radial_sign or 1)
+        entry.update(_magnet_contract(region.region_id, magnetization_by_region, radial_field_by_region))
         current_density = current_density_by_region.get(region.region_id)
         if current_density is not None:
             entry["current_density_a_per_m2"] = current_density
@@ -1998,7 +2429,7 @@ def _gmsh_corner_refinement_enabled(config: MotorConfig) -> bool:
     if solve_params is None:
         return False
     return (
-        str(getattr(solve_params, "mesher", "") or "").lower() in {"gmsh", "triangle"}
+        str(getattr(solve_params, "mesher", "") or "").lower() in {"gmsh", "triangle", "magnetomesh"}
         and bool(getattr(solve_params, "corner_refinement", False))
     )
 
@@ -2096,6 +2527,23 @@ def _v_shape_corner_patch() -> tuple[float, float, float, int]:
     )
 
 
+def _reference_mesh_sizes(config: MotorConfig, density: str | None = None):
+    """The element sizes a drawn reference names for a mesh level; None for other designs."""
+    reference = reference_model(config)
+    if reference is None or reference.mesh_sizes is None:
+        return None
+    return reference.mesh_sizes(density or getattr(getattr(config, "solve_params", None), "mesh_density", None) or "normal")
+
+
+def _magnet_corner_patch(config: MotorConfig) -> tuple[float, float, float, int] | None:
+    """Size, radius, transition (mm) and sampling of the wide fine patch round magnet and pocket corners, if any."""
+    sizes = _reference_mesh_sizes(config)
+    if sizes is not None:
+        # A drawing's outline points are not all corners, so it names its own patch.
+        return None if sizes.corner_patch_mm is None else (*sizes.corner_patch_mm, _v_shape_corner_patch()[3])
+    return _v_shape_corner_patch() if _is_v_shape_ipm(config) else None
+
+
 def _gmsh_mesh_size_metadata(config: MotorConfig, base_lc_mm: float) -> dict[str, Any]:
     metadata: dict[str, Any] = {
         "gmsh_base_lc_mm": base_lc_mm,
@@ -2104,9 +2552,9 @@ def _gmsh_mesh_size_metadata(config: MotorConfig, base_lc_mm: float) -> dict[str
     if _gmsh_corner_refinement_enabled(config):
         profile = _gmsh_refined_mesh_profile()
         metadata["gmsh_far_lc_mm"] = _gmsh_refined_far_lc_mm(profile, base_lc_mm)
-    if _is_v_shape_ipm(config):
-        size, radius, _transition, _sampling = _v_shape_corner_patch()
-        metadata["gmsh_v_shape_corner_patch_mm"] = {"size": size, "radius": radius}
+    patch = _magnet_corner_patch(config)
+    if patch is not None:
+        metadata["gmsh_v_shape_corner_patch_mm"] = {"size": patch[0], "radius": patch[1]}
     return metadata
 
 
@@ -2203,11 +2651,12 @@ def _gmsh_refined_shaft_threshold(
 
 
 def _apply_gmsh_refined_size_options(*, min_lc_mm: float, max_lc_mm: float) -> None:
-    gmsh.option.setNumber("Mesh.MeshSizeMin", min_lc_mm)
-    gmsh.option.setNumber("Mesh.MeshSizeMax", max_lc_mm)
-    gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
-    gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
+    api = _mesh_api()
+    api.option.setNumber("Mesh.MeshSizeMin", min_lc_mm)
+    api.option.setNumber("Mesh.MeshSizeMax", max_lc_mm)
+    api.option.setNumber("Mesh.MeshSizeFromPoints", 0)
+    api.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
+    api.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
 
 
 def _apply_gmsh_physics_mesh_fields(
@@ -2335,13 +2784,14 @@ def _apply_gmsh_physics_mesh_fields(
                 )
             )
 
-    if magnet_points and _is_v_shape_ipm(config):
+    corner_patch = _magnet_corner_patch(config) if magnet_points else None
+    if corner_patch is not None:
         # V-shape rotors: leakage through the bridges depends on the field in
         # the steel around each pocket corner, not only at the corner itself.
         # Without a fine mesh over this wider patch, torque and back EMF read
         # several percent high (#285), so it applies with or without the
         # Corner refinement option.
-        patch_size, patch_radius, patch_transition, patch_sampling = _v_shape_corner_patch()
+        patch_size, patch_radius, patch_transition, patch_sampling = corner_patch
         fields.append(
             _add_threshold_field(
                 size_min_scale=feature_size_scale,
@@ -2478,9 +2928,10 @@ def _apply_gmsh_physics_mesh_fields(
             ),
             max_lc_mm=far_lc,
         )
-    min_field = gmsh.model.mesh.field.add("Min")
-    gmsh.model.mesh.field.setNumbers(min_field, "FieldsList", fields)
-    gmsh.model.mesh.field.setAsBackgroundMesh(min_field)
+    api = _mesh_api()
+    min_field = api.model.mesh.field.add("Min")
+    api.model.mesh.field.setNumbers(min_field, "FieldsList", fields)
+    api.model.mesh.field.setAsBackgroundMesh(min_field)
 
 
 def _add_threshold_field(
@@ -2495,19 +2946,20 @@ def _add_threshold_field(
     size_min_scale: float = 1.0,
 ) -> int:
     size_min_mm *= size_min_scale
-    distance_field = gmsh.model.mesh.field.add("Distance")
+    api = _mesh_api()
+    distance_field = api.model.mesh.field.add("Distance")
     if points:
-        gmsh.model.mesh.field.setNumbers(distance_field, "PointsList", points)
+        api.model.mesh.field.setNumbers(distance_field, "PointsList", points)
     if curves:
-        gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", curves)
-    gmsh.model.mesh.field.setNumber(distance_field, "Sampling", sampling)
+        api.model.mesh.field.setNumbers(distance_field, "CurvesList", curves)
+    api.model.mesh.field.setNumber(distance_field, "Sampling", sampling)
 
-    threshold_field = gmsh.model.mesh.field.add("Threshold")
-    gmsh.model.mesh.field.setNumber(threshold_field, "InField", distance_field)
-    gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", size_min_mm)
-    gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", size_max_mm)
-    gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", dist_min_mm)
-    gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", dist_max_mm)
+    threshold_field = api.model.mesh.field.add("Threshold")
+    api.model.mesh.field.setNumber(threshold_field, "InField", distance_field)
+    api.model.mesh.field.setNumber(threshold_field, "SizeMin", size_min_mm)
+    api.model.mesh.field.setNumber(threshold_field, "SizeMax", size_max_mm)
+    api.model.mesh.field.setNumber(threshold_field, "DistMin", dist_min_mm)
+    api.model.mesh.field.setNumber(threshold_field, "DistMax", dist_max_mm)
     return threshold_field
 
 
@@ -2626,7 +3078,9 @@ def _base_lc_mm(config: MotorConfig, density: str) -> float:
         # Outrunners are mostly small: the absolute floor, calibrated on inner
         # rotors of 30 mm and up, would leave a tooth tip one element thick.
         floor_mm = config.stator.OD_mm * 0.015 * (1.0 if density == "normal" else 0.75)
-    return max(floor_mm, config.stator.OD_mm * 0.015 * density_scale)
+    base_lc_mm = max(floor_mm, config.stator.OD_mm * 0.015 * density_scale)
+    sizes = _reference_mesh_sizes(config, density)
+    return base_lc_mm if sizes is None else base_lc_mm * sizes.base_size_scale
 
 
 def _feature_lc_mm(base_lc_mm: float, feature: str) -> float:

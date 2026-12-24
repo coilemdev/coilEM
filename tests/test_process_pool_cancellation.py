@@ -200,3 +200,29 @@ def test_marker_write_failure_still_joins_and_unregisters_workers(monkeypatch):
     assert not _process_pool._LIVE_POOLS
     assert not flag.path.parent.exists()
     assert all(not worker.is_alive() for worker in workers)
+
+
+def test_a_failed_solve_drops_the_mesh_threads_queue():
+    """A plain thread pool works through its queue first, so Cancel would wait for every queued mesh."""
+    stopped, started, ran = threading.Event(), threading.Event(), []
+
+    def mesh(index: int) -> None:
+        ran.append(index)
+        started.set()
+        assert stopped.wait(timeout=20), "a running task is told that its solve is over"
+
+    with pytest.raises(SolveCancelledError):
+        with _process_pool.cancellable_thread_pool(1, stopped) as pool:
+            futures = [pool.submit(mesh, index) for index in range(20)]
+            assert started.wait(timeout=20)
+            raise SolveCancelledError("cancelled")
+    assert ran == [0]
+    assert all(future.cancelled() for future in futures[1:])
+
+
+def test_mesh_threads_finish_their_queue_after_a_good_solve():
+    stopped = threading.Event()
+    with _process_pool.cancellable_thread_pool(2, stopped) as pool:
+        futures = [pool.submit(pow, 2, index) for index in range(8)]
+    assert [future.result() for future in futures] == [2**index for index in range(8)]
+    assert not stopped.is_set()

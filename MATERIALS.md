@@ -46,6 +46,12 @@ figure, extrapolated from points measured at H ≈ −7.2 to −4.7 kOe; ORNL st
 no test temperature and says only that the magnets appear sintered. The grade
 exists for the ORNL Prius benchmark case.
 
+`Prius_Gen4_N40` is the magnet of the fourth-generation Prius reference: Br =
+1.2843 T at 20 °C, the value Gierczynski et al. fitted to their back-EMF test,
+and relative permeability 1.05, the value in their machine model
+([Energies 2024, 17(19), 4796](https://doi.org/10.3390/en17194796), CC BY 4.0).
+The grade exists for that reference only.
+
 ### Magnet temperature
 
 A motor solve can set a magnet temperature (Solve → Operating point → Magnet
@@ -73,7 +79,9 @@ Above a grade's maximum operating temperature the run carries a warning: the
 magnet risks irreversible demagnetisation, which coilEM does not model.
 Ferrite_Y30, Prius_2004_NdFeB and ORNL_Prius_2004_NdFeB have no cited
 coefficients, so a magnet temperature is refused for them. The pinned Prius
-reference keeps its published 20 and 60 °C cases and their own Br factor.
+reference keeps its published 20 and 60 °C cases and their own Br factor. The
+Prius Gen 4 reference runs at 20 or 40 °C, the temperatures of the paper's
+back-EMF and torque tests, with the paper's −0.12 %/°C for Br.
 
 ### Halbach coercivity and temperature policy
 

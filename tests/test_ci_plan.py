@@ -116,3 +116,15 @@ def test_main_writes_boolean_and_matrix_outputs(monkeypatch, tmp_path, capsys):
     assert values['runtime'] == 'true'
     assert json.loads(values['runtime_matrix'])['include'] == ci_plan.FULL_MATRIX
     assert json.loads(capsys.readouterr().out)['runtime'] is True
+
+
+def test_ci_builds_and_tests_every_native_crate():
+    """The Python tests load the mesher library, which building the solver does not produce."""
+    workflow = (ci_plan.ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+    runtime = workflow.split('\n  runtime:\n', 1)[1].split('run: python -m pytest', 1)[0]
+    native = workflow.split('\n  native-tests:\n', 1)[1].split('\n  performance-acceptance:\n', 1)[0]
+    for crate in ('magneto2d', 'magnetomesh'):
+        manifest = f'--manifest-path solvers/{crate}/Cargo.toml'
+        assert f'cargo build --release --locked {manifest}' in runtime
+        assert f'cargo test --locked {manifest}' in runtime
+        assert f'cargo test --locked {manifest}' in native

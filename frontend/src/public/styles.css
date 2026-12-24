@@ -18,9 +18,10 @@
 * { box-sizing: border-box; }
 
 .public-param-row input[aria-invalid="true"] { border-color: var(--warning, #e7a04d); }
-.public-param-row.has-field-error, .public-param-row.has-field-warning { flex-wrap: wrap; }
+.public-param-row.has-field-error, .public-param-row.has-field-warning, .public-param-row.has-field-note { flex-wrap: wrap; }
 .public-param-field-error { flex-basis: 100%; color: #fca5a5; font-size: 11px; line-height: 1.45; }
 .public-param-field-warning { flex-basis: 100%; color: #fcd98a; font-size: 11px; line-height: 1.45; }
+.public-param-field-note { flex-basis: 100%; color: var(--text-tertiary); font-size: 11px; line-height: 1.45; }
 .public-entry-guidance { padding: 8px 0; color: var(--text-tertiary); font-size: 11px; line-height: 1.5; }
 .public-parameter-panel .topo-card:not(.active) .topo-icon { color: var(--text-tertiary); }
 .public-arrangement-preview { position: fixed; z-index: 1100; width: min(350px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 16px; border: 1px solid rgba(143, 163, 184, .28); border-radius: 14px; color: #e5edf5; background: #111720; box-shadow: 0 18px 55px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .035) inset; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }

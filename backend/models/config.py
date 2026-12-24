@@ -454,7 +454,8 @@ class MaterialsConfig(BaseModel):
     # Keep in sync with backend.material_catalog.MAGNET_PROPERTIES keys. Unknown
     # grades must 422 at config parse time — never crash post-solve demag.
     magnet_grade: Literal[
-        "N35", "N42", "N48", "N52", "N48SH", "Ferrite_Y30", "Prius_2004_NdFeB", "ORNL_Prius_2004_NdFeB", "LRK_NdFeB_40MGOe"
+        "N35", "N42", "N48", "N52", "N48SH", "Ferrite_Y30", "Prius_2004_NdFeB", "ORNL_Prius_2004_NdFeB", "LRK_NdFeB_40MGOe",
+        "Prius_Gen4_N40"
     ] = Field(default="N42", description="Magnet grade")
     conductor: Literal["copper", "aluminum"] = Field(
         default="copper", description="Conductor material"
@@ -502,9 +503,13 @@ class SolveParams(BaseModel):
         default="native",
         description="Gmsh-native Magneto2D mesh source.",
     )
-    mesher: Literal["gmsh", "triangle"] = Field(
+    mesher: Literal["gmsh", "triangle", "magnetomesh"] = Field(
         default="gmsh",
-        description="Gmsh (default) or experimental Triangle stator with a Gmsh rotor.",
+        description=(
+            "2D mesh generator. 'gmsh' is the benchmark-qualified default; "
+            "'triangle' is an experimental Triangle stator with a Gmsh rotor; "
+            "'magnetomesh' uses the native Rust mesher (experimental, faster meshing)."
+        ),
     )
     corner_refinement: bool = Field(
         default=False,
@@ -835,7 +840,7 @@ class MotorConfig(BaseModel):
     """Complete motor configuration."""
 
     schema_version: str = Field(default="1.0", description="Schema version")
-    geometry_reference: Optional[Literal["pyleecan_prius_2004", "lrk_12s14p"]] = Field(
+    geometry_reference: Optional[Literal["pyleecan_prius_2004", "lrk_12s14p", "prius_gen4_energies_2024"]] = Field(
         default=None, description="Pinned published geometry; its geometry, winding and materials are fixed"
     )
     reference_case: Optional[Literal["prius-2004-tutorial-bemf-v1", "prius-2004-loaded-torque-v1", "lrk-12s14p-fixed-current-v1"]] = None

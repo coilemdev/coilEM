@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from backend import __version__, crash_report, self_upgrade, update_check
 from backend.custom_materials import SteelImportRequest, import_steel
 from backend.elmer.capabilities import discover_elmer
+from backend.mesh_generator import mesher_from_environment
 from backend.platform_info import get_platform_info
 from backend.public_material_catalog import (
     PublicMaterialCatalogResponse,
@@ -390,6 +391,8 @@ def create_app(*, bound_port: int | None = None, ui_bundle: Path | None = None) 
     ``Host`` port, and the built UI bundle.
     """
 
+    # A misspelt COILEM_MESHER stops the start with its reason; every solve would fail on it later.
+    mesher_from_environment()
     application = FastAPI(
         title="coilEM Local API",
         description="Local Magneto2D API with feature-gated Elmer testing support.",

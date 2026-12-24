@@ -203,6 +203,25 @@ class GeometryIRRegion(AnalyticRegion):
         )
 
 
+def drawing_magnet_issues(ir: AnalyticGeometry, issues: tuple[str, ...]) -> list[str]:
+    """Count the magnets against the number a drawing gives for one pole.
+
+    ``validate_geometry_ir`` expects one magnet per pole, or two for the paired
+    layouts. A reference drawing with another number says so in its metadata
+    (``magnets_per_pole``), and that number is checked here instead.
+    """
+
+    per_pole = ir.metadata.get("magnets_per_pole")
+    if not per_pole:
+        return list(issues)
+    magnets = sum(1 for region in ir.regions if region.kind == "Magnet")
+    kept = [issue for issue in issues if not (issue.startswith("expected ") and issue.endswith(f" Magnet regions, found {magnets}"))]
+    expected = ir.pole_count * int(per_pole)
+    if magnets != expected:
+        kept.append(f"expected {expected} Magnet regions, found {magnets}")
+    return kept
+
+
 @dataclass(frozen=True)
 class GeometryIR(AnalyticGeometry):
     regions: tuple[GeometryIRRegion, ...]
@@ -216,7 +235,7 @@ class GeometryIR(AnalyticGeometry):
 
     def validation_report(self) -> GeometryIRValidationReport:
         report = validate_geometry_ir(self)
-        issues = list(report.issues)
+        issues = drawing_magnet_issues(self, report.issues)
         if self.topology.upper() not in {"SPM", "IPM"}:
             issues.append(f"Unsupported motor topology {self.topology}")
         for region in self.regions:

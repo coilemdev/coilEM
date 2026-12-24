@@ -109,10 +109,10 @@ def winding_resistance(
         strands = wire.strands_in_hand
         turn_area_mm2 = strands * math.pi * strand_diameter_mm**2 / 4.0
         if published:
-            notes.append(
+            notes.append(reference.wire_note or (
                 f"The reference's published conductor: {strands} strands of {strand_diameter_mm} mm wire, "
                 f"with a {wire.end_turn_extension_mm} mm straight overhang at each end (Pyleecan Toyota_Prius.json)."
-            )
+            ))
     else:
         wire_source = "derived"
         strands = 1

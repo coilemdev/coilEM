@@ -4,7 +4,7 @@ import { importTypeScriptModule } from './import-typescript-module.mjs';
 
 const { cloneDefaultConfig } = await importTypeScriptModule(new URL('../src/public/model.ts', import.meta.url));
 const { parseDesignFile } = await importTypeScriptModule(new URL('../src/public/designFile.ts', import.meta.url));
-const { buildIssues, enteredRotorRegions, withEnteredRotor, signedBuildAirgap, designSectionOrder, designPartsOrder, fitUnbuiltParts, newBuildConfig, windingFits, fittingSlotCounts } = await importTypeScriptModule(new URL('../src/public/progressiveDesign.ts', import.meta.url));
+const { buildIssues, enteredRotorRegions, withEnteredRotor, signedBuildAirgap, designSectionOrder, designPartsOrder, fitUnbuiltParts, magnetSeatGuide, startingMagnetSeatMm, newBuildConfig, windingFits, fittingSlotCounts } = await importTypeScriptModule(new URL('../src/public/progressiveDesign.ts', import.meta.url));
 const { buildDimensionAnnotations, designFieldDimension } = await importTypeScriptModule(new URL('../src/public/dimensionAnnotations.ts', import.meta.url));
 
 const all = { stator: true, slots: true, teeth: true, rotor: true, magnets: true, winding: true };
@@ -103,4 +103,35 @@ assert.match(buildIssues(innerUnwound, all).find((issue) => issue.label === 'Pol
 const drawnWinding = fitUnbuiltParts(unwound, { stator: true, slots: true, rotor: true, magnets: true });
 assert.deepEqual([drawnWinding.winding.type, drawnWinding.winding.layers], ['concentrated', 2], 'an outrunner placeholder winding is one it can draw');
 assert.equal(fitUnbuiltParts(innerUnwound, { stator: true, slots: true, rotor: true, magnets: true }).winding.type, 'distributed', 'an inrunner keeps its distributed placeholder');
+// Magnet Seat explains itself under the field, suggests a start from the Rotor OD and shows the ring it leaves.
+const ringOf = (OD_mm, ID_mm, pole_count = 14) => ({ ...outer, rotor: { ...outer.rotor, OD_mm, ID_mm, pole_count } });
+const seatFields = (...labels) => Object.fromEntries(labels.map((label) => [`rotor:${label}`, true]));
+const about = "Inner diameter of the rotor's steel ring, where the magnets sit.";
+assert.equal(magnetSeatGuide(cloneDefaultConfig()), null, 'an inrunner has no Magnet Seat');
+assert.deepEqual(magnetSeatGuide(ringOf(100, 5), {}), { note: `${about} It is smaller than the Rotor OD.`, warning: null });
+assert.deepEqual(magnetSeatGuide(ringOf(100, 5), seatFields('Rotor OD')),
+  { note: `${about} For a 100 mm rotor, start near 90.8 mm (a 4.6 mm ring wall).`, warning: null }, 'an unentered seat is not judged');
+assert.deepEqual(magnetSeatGuide(ringOf(100, 94), seatFields('Rotor OD', 'Magnet Seat')), { note: `${about} Ring wall: 3 mm.`, warning: null });
+// The reported entry: a 5 mm seat in a 100 mm rotor, before any pole count is chosen.
+assert.equal(magnetSeatGuide(ringOf(100, 5), seatFields('Rotor OD', 'Magnet Seat')).warning,
+  'This makes a 47.5 mm thick steel ring and leaves only a 5 mm hole for the magnets and stator. Try a Magnet Seat near 90.8 mm (a 4.6 mm wall).');
+assert.equal(magnetSeatGuide(ringOf(100, 99.8), seatFields('Rotor OD', 'Magnet Seat')).warning,
+  'A 0.1 mm ring wall is too thin to carry the flux of the magnets. Try a Magnet Seat near 90.8 mm (a 4.6 mm wall).');
+// Advice waits for the pole count where some count would suit the ring.
+assert.equal(magnetSeatGuide(ringOf(100, 97.6, 10), seatFields('Rotor OD', 'Magnet Seat')).warning, null);
+assert.equal(magnetSeatGuide(ringOf(100, 97.6, 10)).warning,
+  'A 1.2 mm ring wall is too thin to carry the flux of 10 poles. Try a Magnet Seat near 88.8 mm (a 5.6 mm wall).');
+// A seat outside the ring is Rotor OD's error, and advice never contradicts itself or a starting size.
+assert.deepEqual(magnetSeatGuide(ringOf(100, 130)), { note: about, warning: null });
+for (const od of [10, 23.7, 35, 100, 250, 450]) {
+  assert.equal(magnetSeatGuide(ringOf(od, startingMagnetSeatMm(od)), seatFields('Rotor OD', 'Magnet Seat')).warning, null, `starting seat for ${od} mm`);
+  for (let poles = 2; poles <= 64; poles += 2) for (const seat of [od * 0.05, od * 0.999]) {
+    const better = Number(magnetSeatGuide(ringOf(od, seat, poles)).warning?.match(/near ([\d.]+) mm/)?.[1]);
+    if (better) assert.equal(magnetSeatGuide(ringOf(od, better, poles)).warning, null, `${better} mm suggested for ${od} mm, ${poles} poles`);
+  }
+}
+// No outrunner the project ships or benchmarks is told off for its ring.
+for (const [od, seat, poles] of [[35, 31.8, 14], [35, 31.5, 14], [30.78, 28, 14], [51.8, 46.8, 10], [23.7, 21.1, 12], [59.7, 54.7, 28], [113, 106, 30], [92, 88.4, 40], [84, 81, 40]]) {
+  assert.equal(magnetSeatGuide(ringOf(od, seat, poles)).warning, null, `${od}/${seat} mm, ${poles} poles`);
+}
 console.log('Outrunner design guides: specific overlap messages, Magnet Seat guide and the entered rotor drawing passed.');

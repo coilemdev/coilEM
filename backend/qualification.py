@@ -10,6 +10,7 @@ from __future__ import annotations
 from fractions import Fraction
 from typing import Literal, TypedDict
 
+from backend.mesh_generator import effective_mesh_generator
 from backend.models import MotorConfig
 from backend.models.performance import (
     COGGING_TORQUE_QUALIFIED_REASON,
@@ -204,6 +205,9 @@ def classify_qualification(config: MotorConfig) -> Qualification:
     steels = {config.materials.stator_steel, config.materials.rotor_steel}
     if status == "qualified" and steels != {_QUALIFIED_STEEL}:
         status, reason = "experimental", f"Custom steel: the benchmark qualified only the bundled {_QUALIFIED_STEEL} curve."
+    # Before the Gmsh settings below, which MagnetoMesh does not use.
+    if status == "qualified" and effective_mesh_generator(config) != "gmsh":
+        status, reason = "experimental", "MagnetoMesh native mesher: the benchmark measured Gmsh meshes."
     if status == "qualified" and config.solve_params is not None and config.solve_params.mesh_build == "fast":
         status, reason = "experimental", "Fast mesh build: the benchmark measured meshes built with Precise node placement."
     if status == "qualified" and config.solve_params is not None and config.solve_params.symmetry != "full":

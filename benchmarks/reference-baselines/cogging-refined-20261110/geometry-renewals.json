@@ -461,6 +461,97 @@
           "old_graph_projection_differences": 0
         }
       }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a",
+      "renewed_sha256": "95d7172bad055a6201d147157ef5753cf2a21d402e9aa956eb0834b21672dc88",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-21",
+      "change": "Add the magnet grade 'Prius_Gen4_N40' to materials.magnet_grade and the reference id 'prius_gen4_energies_2024' to geometry_reference, for the fourth-generation Prius reference fixture. Both are new choices and no default changes. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py on a27be5d0 and on cc0ef6d5 in the same environment. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh. This covers only the unchanged defaults; the new reference draws from its own pinned drawing.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-21 for the fourth-generation Prius reference to join the 0.6.2 release candidate."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a",
+      "renewed_sha256": "0d55db5ce99b29ddc121f1a59b688a8cc20f43826f2eb7a352e98fbcbdc806f9",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-21",
+      "change": "MagnetoMesh mesher option. The registered cogging cases retain their original defaults.",
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "95d7172bad055a6201d147157ef5753cf2a21d402e9aa956eb0834b21672dc88",
+      "renewed_sha256": "08cea2cc79ddb3b66999a77cd839f7892e4f3a49244a232df1a8f3f21a931bf5",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-21",
+      "change": "Merge of the MagnetoMesh mesher option with the fourth-generation Prius choices. solve_params.mesher gains 'magnetomesh'; Gmsh stays the default and no default changes. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py on 4aa2298a and on the merge d1ec701e in the same environment. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh. This covers only the unchanged Gmsh defaults.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-21 for the MagnetoMesh pull request to land on the private 0.6.2 release branch."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "08cea2cc79ddb3b66999a77cd839f7892e4f3a49244a232df1a8f3f21a931bf5",
+      "renewed_sha256": "304256947de97eeec730696b9ebc2f78484b3a0fb7c8be931a42e280ddc6ad45",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-21",
+      "change": "The description of solve_params.mesher says 'faster meshing' instead of 'much faster'. No field, default or check changes. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py on c42f31b0 and on 12c42096 in the same environment. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-21 for the MagnetoMesh speed wording to be corrected on the private 0.6.2 release branch."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
     }
   ]
 }

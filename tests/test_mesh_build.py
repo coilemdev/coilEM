@@ -72,6 +72,19 @@ def test_fast_meshes_are_experimental(monkeypatch) -> None:
     assert fast["reason"] == "Fast mesh build: the benchmark measured meshes built with Precise node placement."
 
 
+def test_magnetomesh_does_not_use_the_mesh_build(monkeypatch) -> None:
+    """It is a Gmsh setting, which the app hides with MagnetoMesh: a value left from before says nothing."""
+    monkeypatch.setattr("backend.qualification.evidence_matches_runtime", lambda: True)
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    configs = {build: _config(build) for build in ("precise", "fast")}
+    for config in configs.values():
+        config.solve_params.mesher = "magnetomesh"
+        assert classify_qualification(config)["reason"].startswith("MagnetoMesh native mesher")
+        settings = dict(dict(_design_setting_groups(config.model_dump(mode="json")))["Solve plan"])
+        assert "Mesh build" not in settings
+    assert build_magneto2d_mesh_signature(configs["fast"]) == build_magneto2d_mesh_signature(configs["precise"])
+
+
 def test_fast_shortens_only_the_meshing_part_of_the_estimate() -> None:
     precise = estimate_solve(_config("precise"), mesh_elements=30_000)
     fast = estimate_solve(_config("fast"), mesh_elements=30_000)

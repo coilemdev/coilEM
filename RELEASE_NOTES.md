@@ -1,3 +1,73 @@
+# coilEM 0.6.2 Developer Preview — release candidate
+
+This candidate is not published. It bundles Magneto2D 0.6.2. Benchmark
+qualification, platform wheel acceptance, the private release review and
+publication are pending; see [release status](PUBLICATION_STATUS.md).
+
+- **Fourth-generation Prius traction motor as a reference.** Under
+  **Examples → Benchmarks**, **Prius Gen 4 8p48s · Peak torque** opens the
+  motor of Gierczynski et al.,
+  [Energies 2024, 17(19), 4796](https://doi.org/10.3390/en17194796) (CC BY
+  4.0), built from the paper's one-pole drawing and steel curve: 8 poles of
+  three magnets each, 48 slots and a hairpin winding. Its geometry, winding
+  and materials are fixed. The operating point and the accuracy are set in
+  Solve, with the magnets at 20 or 40 °C, the temperatures of the paper's
+  back-EMF and torque tests. The hairpin conductors are entered as round wire
+  of the same copper area: the phase resistance comes out above the paper's,
+  and the extra loss of hairpins at speed is not modelled. The steel has no
+  loss table, so iron loss and efficiency are unavailable. The reference is
+  not one of the benchmark's motors and is not qualified.
+- **MagnetoMesh, an experimental second mesher.** Under **Mesh preparation**
+  in the advanced Solve settings, the **Mesher** choice gains **MagnetoMesh
+  (Experimental)**, a 2D mesher written in Rust that runs inside coilEM and
+  Magneto2D. Gmsh stays the default, and a design keeps using it unless
+  MagnetoMesh is chosen. Each result records the mesher that made its mesh.
+  Halbach arrays, the lesson fields and the Elmer solver still use Gmsh. The
+  benchmark's qualification covers Gmsh only.
+- **Faster hand-off of meshes to the solver.** Solve meshes reach Magneto2D as
+  finished text instead of being rebuilt on the way, with either mesher. The
+  results are the same.
+- **Magneto2D 0.6.2.** The solver's version, 0.6.0 since coilEM 0.5.8, moves so
+  that a result names the solver that made it. In this release the solver gains
+  the built-in MagnetoMesh mesher, the new mesh hand-off and the magnet grade of
+  the Prius reference.
+- **HoleM50 rotors keep their own mesh.** Solving two variants of this
+  experimental rotor in one process could reuse the first one's mesh for the
+  second. Each variant now gets its own.
+- **A tooth shoe as tall as the slot is refused before meshing.** On an inner
+  rotor, Design and `coilem check` accepted such a stator and the solve then
+  failed with a mesh-quality message. Both now name the shoe height and the
+  tallest shoe that fits: it has to leave 0.5 mm of the slot for the winding,
+  as an outer rotor already required
+  ([#368](https://github.com/coilemdev/coilem/issues/368)).
+- **Reports from a Git checkout name its own commit.** They named the commit of
+  the last published snapshot. Installed packages were stamped correctly
+  ([#371](https://github.com/coilemdev/coilem/issues/371)).
+- **One peak flux density for a stator drawn in one part.** The published Prius
+  drawings do not separate the teeth from the yoke. Results, reports and Compare
+  showed "Peak tooth B 0.00 T" for them, and the whole stator's peak as the
+  yoke's. They now show one value, "Peak stator B".
+- **No false iron loss on a Coarse mesh.** On some motors solved as a sector,
+  the Coarse mesh of the stator changed between rotor positions, and the changes
+  counted as iron loss, so the loss read far too high. It now reads close to the
+  Normal mesh. The Preview plan uses this mesh. Results on Normal and finer
+  meshes change very little, and saved torque-speed maps are computed again.
+- **Clearer names.** Results and the PDF report name the accuracy plan you
+  chose when losses extend its sweep, instead of "Custom"; experimental shapes
+  are named in words by the command line, the Python client and saved runs
+  ([#370](https://github.com/coilemdev/coilem/issues/370)). Inset magnets that
+  sit too close together are reported as a geometry problem, not a material
+  one ([#369](https://github.com/coilemdev/coilem/issues/369)).
+
+## Known limitations
+
+A distributed winding still needs the Very fine mesh when torque ripple
+matters, with either mesher, and Fine is not enough. On an 8-pole 48-slot and a
+12-pole 36-slot motor solved as a sector, the Normal and Fine meshes overstated
+the torque swing. Use Very fine when you need torque ripple for these windings.
+
+The known limitations of 0.6.1, listed below, still apply.
+
 # coilEM 0.6.1 Developer Preview
 
 Published December 20, 2026 (UTC). This release bundles Magneto2D 0.6.0. See

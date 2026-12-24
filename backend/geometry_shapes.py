@@ -15,6 +15,8 @@ class Shape:
     # outline for the same parameters. tests/fixtures/geometry_reference.json
     # pins each version's outlines.
     version: str = "1"
+    # What warnings call the shape, in the app's words.
+    label: str = ""
 
     @property
     def status(self):
@@ -22,16 +24,16 @@ class Shape:
 
 
 SHAPES = {
-    "arc": Shape("magnet", "A-F 1.10.0 @ 5e6fab283d165dc9e2ccec7e1a477c7080a993c4"),
-    "bread_loaf": Shape("magnet"),
-    "rectangular": Shape("magnet"),
+    "arc": Shape("magnet", "A-F 1.10.0 @ 5e6fab283d165dc9e2ccec7e1a477c7080a993c4", label="arc magnets"),
+    "bread_loaf": Shape("magnet", label="bread-loaf magnets"),
+    "rectangular": Shape("magnet", label="rectangular magnets"),
     # An arc magnet with rotor steel between neighbouring magnets (rotor.magnet_mounting = "inset").
-    "inset_arc": Shape("magnet"),
+    "inset_arc": Shape("magnet", label="inset magnets"),
     # Legacy wire id for the two independent widths (Tapered tooth in the UI).
-    "parallel_tooth": Shape("slot", "A-F 1.10.0 @ 5e6fab283d165dc9e2ccec7e1a477c7080a993c4"),
-    "constant_width_tooth": Shape("slot"),
-    "parallel_slot": Shape("slot"),
-    "round_bottom": Shape("slot"),
+    "parallel_tooth": Shape("slot", "A-F 1.10.0 @ 5e6fab283d165dc9e2ccec7e1a477c7080a993c4", label="tapered teeth"),
+    "constant_width_tooth": Shape("slot", label="parallel teeth"),
+    "parallel_slot": Shape("slot", label="parallel slots"),
+    "round_bottom": Shape("slot", label="round-bottom slots"),
 }
 
 
@@ -66,8 +68,12 @@ def experimental_warning(config):
     for part in ("slot", "magnet"):
         entry = found.get(part)
         if entry and entry["status"] == "experimental":
-            names.append(f"{entry['id']} with radial magnetization" if entry.get("magnetization") == "radial" else entry["id"])
-    return ["Experimental geometry: " + ", ".join(names)] if names else []
+            label = SHAPES[entry["id"]].label
+            names.append(f"{label} with radial magnetization" if entry.get("magnetization") == "radial" else label)
+    if not names:
+        return []
+    text = ", ".join(names)
+    return [f"Experimental geometry: {text[0].upper()}{text[1:]}"]
 
 
 def shape_metadata(config):
@@ -78,6 +84,7 @@ def shape_metadata(config):
     the shared builders. ``mesh`` names the mesher and its sizing-rule version.
     """
     from backend.geometry_ir_from_config import draws_with_shared_builders
+    from backend.mesh_generator import effective_mesh_generator
     from backend.mesh_policy import mesh_policy_version
 
     names = [config.stator.slot_shape]
@@ -89,9 +96,9 @@ def shape_metadata(config):
     if config.topology == "SPM" and radially_magnetized(config.rotor):
         # The same outline with a different field in the magnets. Radial magnets have no record yet.
         found["magnet"] |= {"magnetization": "radial", "status": "experimental"}
-    params = config.solve_params
-    mesher = getattr(params, "mesher", None) or "gmsh"
-    density = getattr(params, "mesh_density", None)
+    # The mesher that runs, which COILEM_MESHER can choose for a design that names Gmsh.
+    mesher = effective_mesh_generator(config)
+    density = getattr(config.solve_params, "mesh_density", None)
     found["mesh"] = {"id": mesher, "status": "qualified" if mesher == "gmsh" else "experimental",
                      "version": mesh_policy_version(mesher, density)}
     return found

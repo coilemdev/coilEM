@@ -14,6 +14,7 @@ MAGNETO2D_EXECUTABLE_NAME = "magneto2d.exe" if os.name == "nt" else "magneto2d"
 MAGNETO2D_BINARY_ENV = "COILEM_MAGNETO2D_BINARY"
 # Source-checkout build locations; an installed package ships its own binary.
 MAGNETO2D_MANIFEST = REPO_ROOT / "solvers" / "magneto2d" / "Cargo.toml"
+MAGNETOMESH_MANIFEST = REPO_ROOT / "solvers" / "magnetomesh" / "Cargo.toml"
 MAGNETO2D_BINARY = REPO_ROOT / "solvers" / "magneto2d" / "target" / "release" / MAGNETO2D_EXECUTABLE_NAME
 _MAGNETO2D_BUILD_LOCK = threading.Lock()
 

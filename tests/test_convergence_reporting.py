@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
-from backend.convergence_reporting import convergence_report
+from backend.convergence_reporting import accuracy_plan, convergence_report
 from backend.models import MotorConfig
 from backend.models.config import SolveOptionsConfig
 from backend.public_main import app
@@ -220,3 +220,25 @@ def test_native_serialized_field_evidence_reaches_the_public_convergence_report(
     assert all(p["stopping_ratio"] is not None for p in report["positions"])
     assert all(p["record"]["residual_definition"] for p in report["positions"])
     assert all(p["record"]["iterations"] > 0 for p in report["positions"])
+
+
+@pytest.mark.parametrize(("step", "mesh", "losses", "plan"), [
+    (14.4, "coarse", True, "Preview"),
+    (14.4, "normal", True, "Preview"),
+    (7.5, "normal", True, "Standard"),
+    (7.5, "fine", True, "Custom"),
+    (2.0, "normal", True, "Custom"),
+    (14.4, "coarse", False, "Custom"),
+])
+def test_a_loss_sweep_keeps_the_name_of_its_plan(step, mesh, losses, plan):
+    """#370: Preview with losses is sent as a custom 360 degree sweep at Preview's own step."""
+
+    result = mixed_result()
+    result["solve_metadata"].update(solve_quality="custom", mesh_density=mesh)
+    result["torque_waveform"]["electrical_angle_deg"] = [step * k for k in range(round(360 / step) + 1)]
+    result["summary"]["loss_breakdown"] = {"status": "partial"} if losses else None
+    assert accuracy_plan(result) == plan
+    assert rows(convergence_report(result))["accuracy_plan"] == plan
+    # A custom sweep over part of a cycle is the user's own.
+    result["torque_waveform"]["electrical_angle_deg"] = [step * k for k in range(5)]
+    assert accuracy_plan(result) == "Custom"

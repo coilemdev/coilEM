@@ -42,6 +42,7 @@ def preview_regions_from_geometry_ir(
             slotless_diagnostic=slotless_diagnostic,
             labeled_magnet_poles=labeled_magnet_poles,
             ipm_topology=ir.ipm_topology,
+            magnets_per_pole=ir.metadata.get("magnets_per_pole"),
         )
         if style is None:
             continue
@@ -68,6 +69,7 @@ def _preview_style_for_ir_region(
     slotless_diagnostic: bool,
     labeled_magnet_poles: set[int],
     ipm_topology: str | None,
+    magnets_per_pole: int | None = None,
 ) -> tuple[str, str, str, str | None, list[float] | None] | None:
     kind = region.kind
 
@@ -92,7 +94,7 @@ def _preview_style_for_ir_region(
         return ("shaft", "#2D3748", "Shaft", None, None)
 
     if kind == "Magnet":
-        return _magnet_style(region, labeled_magnet_poles, ipm_topology=ipm_topology)
+        return _magnet_style(region, labeled_magnet_poles, ipm_topology=ipm_topology, magnets_per_pole=magnets_per_pole)
 
     if kind == "MagnetPocketAir":
         return _pocket_air_style(region)
@@ -129,6 +131,7 @@ def _magnet_style(
     labeled_magnet_poles: set[int],
     *,
     ipm_topology: str | None,
+    magnets_per_pole: int | None = None,
 ) -> tuple[str, str, str, str | None, list[float] | None]:
     polarity = "N"
     source = region.source_group or ""
@@ -144,7 +147,7 @@ def _magnet_style(
         polarity = "N" if mx * cx + my * cy >= 0 else "S"
 
     magnet_idx = _trailing_index(region.region_id)
-    pole_idx = _magnet_pole_key(magnet_idx, ipm_topology)
+    pole_idx = _magnet_pole_key(magnet_idx, ipm_topology, magnets_per_pole)
     fill = "#E53E3E" if polarity == "N" else "#3182CE"
     label = f"Magnet {polarity} {pole_idx}"
     region_type = f"magnet_{polarity.lower()}_{pole_idx}"
@@ -161,7 +164,9 @@ def _magnet_style(
     return (region_type, fill, label, text_label, text_position)
 
 
-def _magnet_pole_key(magnet_idx: int, ipm_topology: str | None) -> int:
+def _magnet_pole_key(magnet_idx: int, ipm_topology: str | None, magnets_per_pole: int | None = None) -> int:
+    if magnets_per_pole:
+        return magnet_idx // int(magnets_per_pole)
     if ipm_topology in {"v_shape", "pyleecan_holem50"}:
         return magnet_idx // 2
     return magnet_idx

@@ -25,6 +25,7 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/git/db
           solvers/magneto2d/target
-        key: ${{ runner.os }}-${{ runner.arch }}-cargo-v2-${{ inputs.cache-group }}-${{ steps.compiler.outputs.hash }}-${{ hashFiles('solvers/magneto2d/Cargo.lock') }}-${{ hashFiles('solvers/magneto2d/Cargo.toml', 'solvers/magneto2d/src/**') }}
+          solvers/magnetomesh/target
+        key: ${{ runner.os }}-${{ runner.arch }}-cargo-v2-${{ inputs.cache-group }}-${{ steps.compiler.outputs.hash }}-${{ hashFiles('solvers/magneto2d/Cargo.lock', 'solvers/magnetomesh/Cargo.lock') }}-${{ hashFiles('solvers/magneto2d/Cargo.toml', 'solvers/magneto2d/src/**', 'solvers/magnetomesh/Cargo.toml', 'solvers/magnetomesh/src/**') }}
         restore-keys: |
-          ${{ runner.os }}-${{ runner.arch }}-cargo-v2-${{ inputs.cache-group }}-${{ steps.compiler.outputs.hash }}-${{ hashFiles('solvers/magneto2d/Cargo.lock') }}-
+          ${{ runner.os }}-${{ runner.arch }}-cargo-v2-${{ inputs.cache-group }}-${{ steps.compiler.outputs.hash }}-${{ hashFiles('solvers/magneto2d/Cargo.lock', 'solvers/magnetomesh/Cargo.lock') }}-

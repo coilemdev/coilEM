@@ -88,4 +88,10 @@ assert.equal(awgNote(1.42), 'AWG 15–16');
 assert.equal(awgNote(11.7), '> AWG 8');
 assert.equal(awgNote(0.05), '< AWG 36');
 
+// Hairpins are formed bars put in from the end: one note, and none of the round-wire warnings.
+const hairpin = windingBuildChecks({ record: record({ conductors_per_slot: 8, strand_diameter_mm: 3.052, slot_area_mm2: 64.58 }), slotMouthMm: 1.2, windingType: 'distributed', toothWidthMm: 5, formedBars: true });
+assert.deepEqual(hairpin.map((check) => [check.severity, check.title]), [['positive', 'Hairpin winding']]);
+assert.match(hairpin[0].copy, /^8 formed bars per slot/);
+assert.ok(titles({ record: record({ conductors_per_slot: 8, strand_diameter_mm: 3.052, slot_area_mm2: 64.58 }), slotMouthMm: 1.2 }).length > 1);
+
 console.log('winding build checks passed');

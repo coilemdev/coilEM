@@ -45,7 +45,8 @@ class SolveSummary(BaseModel):
     Kt_Nm_per_A: float | None = None
     Ke_Vs_per_rad_mech: float | None = Field(default=None, ge=0)
     lambda_pm_Wb: float | None = Field(default=None, ge=0)
-    peak_flux_density_teeth_T: float = Field(ge=0)
+    # None when the drawing has no separate teeth; the yoke value then covers the whole stator.
+    peak_flux_density_teeth_T: float | None = Field(ge=0)
     peak_flux_density_yoke_T: float = Field(ge=0)
     rms_flux_density_teeth_T: float | None = Field(default=None, ge=0)
     rms_flux_density_yoke_T: float | None = Field(default=None, ge=0)

@@ -6,7 +6,7 @@ import os
 import signal
 import threading
 from collections.abc import Callable, Iterator
-from concurrent.futures import FIRST_COMPLETED, Executor, Future, ProcessPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, Executor, Future, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from multiprocessing import get_context
 from pathlib import Path
@@ -177,6 +177,25 @@ def cancellable_process_pool(workers: int, *, start_method: str | None = None) -
                 raise
             else:
                 pool.shutdown(wait=True)
+
+
+@contextmanager
+def cancellable_thread_pool(workers: int, stopped: threading.Event) -> Iterator[ThreadPoolExecutor]:
+    """A thread pool that drops its queue when the solve using it fails or is cancelled.
+
+    A plain ``with ThreadPoolExecutor()`` first works through everything queued.
+    ``stopped`` is set too, for tasks to check between their steps.
+    """
+
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        yield pool
+    except BaseException:
+        stopped.set()
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)
 
 
 def completed_process_futures(

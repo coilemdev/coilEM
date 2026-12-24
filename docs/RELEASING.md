@@ -47,6 +47,10 @@ image, `manylinux_2_28`, exceeds the 2.27 floor.
 - CI audits each supported Python's pins with pip-audit. `python -m
   tools.release.policy --audit-pins DIR` writes them without markers,
   because pip-audit skips pins whose markers do not match its interpreter.
+  An advisory with no fixed release can be listed in
+  `tools/release/audit_exceptions.json` with the pinned version, a reason and a
+  `review_by` date. The audit fails again when that date passes, or when the
+  lock moves to another version and the exception is still there.
 - CI audits the locked frontend dependencies with `npm run audit:deps`
   (`frontend/scripts/audit-dependencies.mjs`). It fails on any high or critical
   npm advisory unless `frontend/audit-exceptions.json` lists it with a reason,

@@ -17,6 +17,7 @@ reaches a lower peak is reused for it.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import math
@@ -28,6 +29,8 @@ from typing import Any, Callable, Literal, Sequence
 
 from backend.benchmark_suite.record import installed_physics_hashes
 from backend.iron_loss import loss_grade
+from backend.magneto2d_adapter import MAGNETOMESH_MANIFEST, ensure_magneto2d_binary
+from backend.mesh_generator import effective_mesh_generator
 from backend.models import MotorConfig, SolveOptionsConfig
 from backend.models.performance import FluxLinkageMap, FluxLinkageMapPoint, dq_currents
 from backend.solver_contract import SolveCancelledError
@@ -99,6 +102,33 @@ _MAP_SOURCES = (
 )
 
 
+# The mesher is compiled into the solver, and a source checkout can also load it as a library. The
+# benchmark's identity leaves it out: the benchmark measured Gmsh meshes.
+_MAGNETOMESH_SOURCES = ("mesh_generator.py", "magnetomesh_shim.py", "magnetomesh_native.py")
+
+
+@functools.lru_cache(maxsize=4)
+def _file_sha256(path: str, _mtime_ns: int, _size: int) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def magnetomesh_identity() -> dict[str, str]:
+    """Hashes of the MagnetoMesh code that makes a map's meshes."""
+
+    root = Path(__file__).resolve().parent
+    found = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in _MAGNETOMESH_SOURCES}
+    crate = MAGNETOMESH_MANIFEST.parent
+    if MAGNETOMESH_MANIFEST.is_file():
+        for path in (crate / "Cargo.lock", *sorted((crate / "src").rglob("*.rs"))):
+            found[path.relative_to(crate).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    else:
+        # An installed package has no mesher sources, so the solver that contains it stands for them.
+        solver = ensure_magneto2d_binary()
+        stat = solver.stat()
+        found["magneto2d"] = _file_sha256(str(solver), stat.st_mtime_ns, stat.st_size)
+    return found
+
+
 def map_computation_identity(config: MotorConfig) -> dict[str, Any]:
     """Identify installed physics and map processing, without Git or frozen guards.
 
@@ -118,12 +148,15 @@ def map_computation_identity(config: MotorConfig) -> dict[str, Any]:
     root = Path(__file__).resolve().parent
     processing = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in _MAP_SOURCES}
     grade = loss_grade(config)
-    return {
+    identity = {
         "physics": physics,
         "solver": solver,
         "map_processing": processing,
         "iron_loss": asdict(grade) if grade is not None else None,
     }
+    if effective_mesh_generator(config) == "magnetomesh":
+        identity["magnetomesh"] = magnetomesh_identity()
+    return identity
 
 
 def map_scope_key(config: MotorConfig, preset: MapPreset = "preview") -> str:
@@ -143,6 +176,8 @@ def map_scope_key(config: MotorConfig, preset: MapPreset = "preview") -> str:
     solve_params = dict(raw.get("solve_params") or {})
     for name in _OPERATING_POINT_FIELDS:
         solve_params.pop(name, None)
+    # COILEM_MESHER can override a design that names Gmsh; the map is keyed by the mesher that runs.
+    solve_params["mesher"] = effective_mesh_generator(config)
     raw["solve_params"] = solve_params
     raw.pop("name", None)
     raw["__map_preset__"] = {"name": preset, **_PRESETS[preset]}

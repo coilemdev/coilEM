@@ -63,6 +63,28 @@ def _stopping_ratio(record: dict) -> float | None:
     return min(min(ratios), float_info.max) if ratios else None
 
 
+def accuracy_plan(result: Mapping[str, Any], quality: Any = None) -> str | None:
+    """The name of the accuracy plan a run was solved with.
+
+    A plan that does not solve a full cycle is sent as a custom 360° sweep at its own step when
+    losses are requested (``ensureLossesFullCycle`` in the app, ``LOSSES_FULL_CYCLE_STEP_DEG`` in
+    the client). Such a run keeps the plan's name (#370): 14.4° is Preview's step, and 7.5° on the
+    normal mesh is every setting of Standard's.
+    """
+    metadata = _mapping(result.get("solve_metadata"))
+    quality = metadata.get("solve_quality") if quality is None else quality
+    angles = _list(_mapping(result.get("torque_waveform")).get("electrical_angle_deg"))
+    if (quality == "custom" and _mapping(result.get("summary")).get("loss_breakdown") is not None
+            and len(angles) > 1 and all(map(_finite, (angles[0], angles[1], angles[-1])))):
+        step = angles[1] - angles[0]
+        if angles[-1] - angles[0] >= 360.0 - step - 1e-6:
+            if abs(step - 14.4) < 1e-6:
+                return "Preview"
+            if abs(step - 7.5) < 1e-6 and metadata.get("mesh_density") == "normal":
+                return "Standard"
+    return {"quick": "Preview", "standard": "Standard", "fine": "High accuracy", "custom": "Custom"}.get(quality)
+
+
 def convergence_report(result: Mapping[str, Any]) -> dict[str, Any]:
     """Describe only recorded evidence, without modifying the result or inputs."""
     metadata = _mapping(result.get("solve_metadata"))
@@ -128,10 +150,9 @@ def convergence_report(result: Mapping[str, Any]) -> dict[str, Any]:
     label = {"not_recorded": "Not recorded", "review": "Review convergence", "partial": "Incomplete records", "ok": "Within recorded limits"}[status]
     if status == "ok" and not nonlinear:
         label = "Linear solves"
-    plan = {"quick": "Preview", "standard": "Standard", "fine": "High accuracy", "custom": "Custom"}.get(metadata.get("solve_quality"))
     iteration_text = f"{max(solved)} / {_number(median(solved))}" if solved else "Not applicable" if recorded and not nonlinear else "Not recorded"
     summary = [
-        _row("accuracy_plan", "Accuracy plan", plan),
+        _row("accuracy_plan", "Accuracy plan", accuracy_plan(result)),
         _row("mesh_density", "Mesh density", metadata.get("mesh_density")),
         _row("mesh_elements", "Mesh elements, first position", metadata.get("mesh_element_count")),
         _row("iterations_max_median", "Iterations (max / median)", iteration_text),

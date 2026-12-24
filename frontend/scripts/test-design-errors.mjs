@@ -7,12 +7,22 @@ import { importTypeScriptModule } from './import-typescript-module.mjs';
 const {
   designErrorSection,
   designErrorText,
+  designErrorTitle,
   parallelPathsMessage,
   enteredGeometryError,
   humanizeGeometryMessage,
 } = await importTypeScriptModule(new URL('../src/public/designErrors.ts', import.meta.url));
 const { coilsPerPhase } = await importTypeScriptModule(new URL('../src/public/toothCoils.ts', import.meta.url));
 const { cloneDefaultConfig } = await importTypeScriptModule(new URL('../src/public/model.ts', import.meta.url));
+
+// #369: "rotor steel" in a dimension error is not a material fault.
+assert.equal(designErrorTitle('Inset magnets need at least 0.5 mm of rotor steel between them, got 0.258 mm. Reduce magnet width.'), 'Geometry needs attention');
+assert.equal(designErrorTitle('Elmer v1 requires M350-50A stator and rotor steel'), 'Material not supported');
+assert.equal(designErrorTitle('solve_params.rotor_step_deg: out of range'), 'Solve settings need attention');
+// #368: the shoe refusal (backend/geometry.py) is not a winding fault.
+assert.equal(designErrorTitle('The 2.5mm tooth shoe leaves 0.00mm of the 2.40mm slot depth. Use a shoe of at most 1.90mm or deepen the slots.'), 'Design needs attention');
+assert.equal(designErrorTitle('Unbalanced winding'), 'Winding needs attention');
+assert.equal(designErrorTitle('Review the design.'), 'Design needs attention');
 
 function design(slots, poles, type, layers, paths) {
   const config = cloneDefaultConfig();
@@ -106,6 +116,9 @@ assert.deepEqual(enteredGeometryError('rotor.v_depth_mm', 'Pocket overlaps the s
 });
 assert.equal(enteredGeometryError('stator.slot_count', 'Unbalanced winding'), null);
 assert.equal(enteredGeometryError(null, 'Unknown fault'), null);
+// The same rotor field is an inrunner's shaft bore and an outrunner's Magnet Seat.
+assert.equal(humanizeGeometryMessage('Review rotor.ID_mm.'), 'Review Shaft Bore.');
+assert.equal(humanizeGeometryMessage('Review rotor.ID_mm.', true), 'Review Magnet Seat.');
 assert.equal(humanizeGeometryMessage('Increase v_depth_mm, reduce magnet_width_mm or magnet_thickness_mm, and review rotor OD_mm.'),
   'Increase V Depth, reduce Magnet Width or Magnet Thick., and review Rotor OD.');
 const vMotor = cloneDefaultConfig();

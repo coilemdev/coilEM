@@ -84,6 +84,49 @@ export function newBuildConfig(layout: RotorLayout): MotorConfig {
   return config;
 }
 
+/** An outrunner's starting Magnet Seat, from its Rotor OD alone: the shipped outrunner's ring proportions. */
+export function startingMagnetSeatMm(rotorOdMm: number): number {
+  return Number((rotorOdMm - 2 * Math.max(0.8, rotorOdMm * 0.046)).toFixed(1));
+}
+
+/** What an outrunner's Magnet Seat is, a size to start from, and advice when the steel ring it
+ * leaves is far too thin or thick. `fields` lists what a new design has entered; without it all is.
+ *
+ * Half of each magnet's flux runs along the ring, so the ring needs about a fifth of a pole pitch
+ * (0.8 T in an 80% wide magnet against 1.6 T in the steel). The advice allows a wide margin, and
+ * until the poles are entered it speaks only when no pole count would suit the ring. */
+export function magnetSeatGuide(config: MotorConfig, fields?: Record<string, boolean>): { note: string; warning: string | null } | null {
+  if (config.rotor_layout !== 'outer') return null;
+  const entered = (label: string) => !fields || Boolean(fields[`rotor:${label}`]);
+  const od = config.rotor.OD_mm;
+  const seat = config.rotor.ID_mm ?? 0;
+  const about = "Inner diameter of the rotor's steel ring, where the magnets sit.";
+  const size = (value: number) => `${Number(value.toFixed(value < 1 ? 2 : 1))} mm`;
+  const wallAt = (diameter: number) => (od - diameter) / 2;
+  if (!entered('Rotor OD')) return { note: `${about} It is smaller than the Rotor OD.`, warning: null };
+  if (!entered('Magnet Seat')) {
+    const start = startingMagnetSeatMm(od);
+    return { note: `${about} For a ${size(od)} rotor, start near ${size(start)} (a ${size(wallAt(start))} ring wall).`, warning: null };
+  }
+  const wall = wallAt(seat);
+  // A seat outside the ring is an error on Rotor OD, not advice.
+  if (!(seat > 0 && wall > 0)) return { note: about, warning: null };
+  const note = `${about} Ring wall: ${size(wall)}.`;
+  const poles = entered('Pole Count') && config.rotor.pole_count >= 2 ? config.rotor.pole_count : null;
+  const neededWall = (count: number) => Math.PI * seat / count / 5;
+  const better = poles
+    ? Number((od - 2 * Math.max(0.8, 0.03 * od, wallAt(od / (1 + 2 * Math.PI / (5 * poles))))).toFixed(1))
+    : startingMagnetSeatMm(od);
+  const fix = `Try a Magnet Seat near ${size(better)} (a ${size(wallAt(better))} wall).`;
+  if (wall < neededWall(poles ?? 64) * 5 / 8) {
+    return { note, warning: `A ${size(wall)} ring wall is too thin to carry the flux of ${poles ? `${poles} poles` : 'the magnets'}. ${fix}` };
+  }
+  if (wall > Math.max(0.15 * od, 1.5 * neededWall(poles ?? 2))) {
+    return { note, warning: `This makes a ${size(wall)} thick steel ring and leaves only a ${size(seat)} hole for the magnets and stator. ${fix}` };
+  }
+  return { note, warning: null };
+}
+
 /** Adapt unentered defaults; touching one field does not confirm its siblings. */
 export function fitUnbuiltParts(config: MotorConfig, built: BuiltParts, fields?: Record<string, boolean>): MotorConfig {
   const next = structuredClone(config);
@@ -106,7 +149,7 @@ export function fitUnbuiltParts(config: MotorConfig, built: BuiltParts, fields?:
   }
   // An entered outrunner Rotor OD carries a thin back-iron ring until its Magnet Seat is entered.
   if (statorFollowsRotor && fields?.['rotor:Rotor OD'] && !fields['rotor:Magnet Seat']) {
-    r.ID_mm = Number((r.OD_mm - 2 * Math.max(0.8, r.OD_mm * 0.046)).toFixed(1));
+    r.ID_mm = startingMagnetSeatMm(r.OD_mm);
   }
   // The new-design UI has no shaft-bore input yet. Keep that hidden default
   // inside a small inner rotor rather than blocking an otherwise valid OD.

@@ -13,9 +13,13 @@ for a supported platform and Python version. An optional accelerator
 
     python -m tools.release.policy [--json] [--github-output FILE]
     python -m tools.release.policy --audit-pins DIR
+    python -m tools.release.policy --audit-ignores
 
 ``--audit-pins`` writes each supported Python's pins without markers, for
 pip-audit, which skips pins whose markers do not match its own interpreter.
+``--audit-ignores`` prints the pip-audit arguments for the reviewed advisories
+in ``audit_exceptions.json``. It fails once an exception's ``review_by`` date
+has passed, or when the lock no longer pins the version it was reviewed for.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ import sys
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from packaging.requirements import Requirement
@@ -34,6 +39,7 @@ from packaging.tags import Tag
 from packaging.utils import canonicalize_name, parse_wheel_filename
 
 ROOT = Path(__file__).resolve().parents[2]
+AUDIT_EXCEPTIONS = Path(__file__).with_name("audit_exceptions.json")
 SUPPORTED_PYTHONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
 # Packages coilEM uses only when installed, each with a tested fallback, so a
 # pin may skip a Python whose wheels would raise the platform floor. orjson's
@@ -139,6 +145,25 @@ def audit_pins(requirements: list[Requirement], python: str) -> list[str]:
         for requirement in requirements
         if any(applies(requirement, target, python) for target in TARGETS)
     ]
+
+
+def audit_ignores(exceptions: list[dict[str, str]], requirements: list[Requirement], today: date) -> list[str]:
+    """pip-audit arguments for the reviewed advisories that still hold ``today``."""
+
+    arguments = []
+    for exception in exceptions:
+        missing = [key for key in ("id", "package", "version", "reason", "review_by") if not exception.get(key)]
+        if missing:
+            raise PolicyError(f"audit exception {exception.get('id', '?')} has no {', '.join(missing)}")
+        name, version = exception["package"], exception["version"]
+        pinned = {pinned_version(item) for item in requirements if canonicalize_name(item.name) == canonicalize_name(name)}
+        if pinned != {version}:
+            raise PolicyError(f"audit exception {exception['id']} was reviewed for {name}=={version}, which the lock no longer pins: remove it")
+        if today > date.fromisoformat(exception["review_by"]):
+            lapsed = f"audit exception {exception['id']} ({name}=={version}) lapsed after {exception['review_by']}"
+            raise PolicyError(f"{lapsed}: update {name}, or review it again")
+        arguments += ["--ignore-vuln", exception["id"]]
+    return arguments
 
 
 def pypi_wheel_files(name: str, version: str) -> list[str]:
@@ -258,9 +283,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the policy as JSON")
     parser.add_argument("--github-output", type=Path, help="append `policy=<json>` for a GitHub Actions step")
     parser.add_argument("--audit-pins", type=Path, metavar="DIR", help="write pins-<python>.txt for each supported Python and exit")
+    parser.add_argument("--audit-ignores", action="store_true", help="print pip-audit's arguments for the reviewed advisories and exit")
     args = parser.parse_args(argv)
     try:
         requirements = read_lock(args.lock)
+        if args.audit_ignores:
+            exceptions = json.loads(AUDIT_EXCEPTIONS.read_text(encoding="utf-8"))["exceptions"]
+            print(" ".join(audit_ignores(exceptions, requirements, date.today())))
+            return 0
         if args.audit_pins:
             check_markers(requirements)
             args.audit_pins.mkdir(parents=True, exist_ok=True)

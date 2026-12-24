@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from backend.mesh_generator import effective_mesh_generator
 from backend.models import MotorConfig
 from backend.reference_models import reference_model
 from backend.solver_environment import solver_setting
@@ -25,6 +26,7 @@ from backend.solver_environment import solver_setting
 # reuses those labels, so a v4 mesh would drive the old slot map.
 MAGNETO2D_MESH_SIGNATURE_VERSION = "magneto2d_mesh_signature/v5"
 TOPOLOGY_PROVENANCE_SCHEMA_VERSION = "openem.topology_provenance.v1"
+HOLEM50_DIMENSIONS = tuple(f"holem50_{axis}{index}_mm" for axis in "wh" for index in range(5))
 
 
 def _section(config: MotorConfig | Mapping[str, Any], name: str) -> Any:
@@ -112,6 +114,13 @@ def build_topology_geometry_provenance(
     model = reference_model(_value(config, "geometry_reference"))
     if model is not None:
         reference = {"geometry_reference": model.reference_id, "geometry_asset_sha256": model.geometry_asset_sha256()}
+    # The HoleM50 pocket is drawn from these ten dimensions and nothing above names them,
+    # so two such rotors would otherwise share one signature and one cached mesh. A
+    # reference model is drawn from its asset (hashed above) and no other rotor family
+    # reads them, so every other signature stays as it was.
+    holem50 = {}
+    if model is None and _value(rotor, "ipm_topology") == "pyleecan_holem50":
+        holem50 = {"holem50": {name: _value(rotor, name) for name in HOLEM50_DIMENSIONS}}
 
     return {
         "schema_version": TOPOLOGY_PROVENANCE_SCHEMA_VERSION,
@@ -156,6 +165,7 @@ def build_topology_geometry_provenance(
             "outer_bridge_thickness_mm": _value(rotor, "outer_bridge_thickness_mm"),
             "flux_barrier_count": _value(rotor, "flux_barrier_count"),
             "barrier_widths_mm": _value(rotor, "barrier_widths_mm"),
+            **holem50,
         },
         "winding": winding_payload,
         "derived": {
@@ -182,7 +192,11 @@ SLIDING_AIRGAP = "conforming_sliding_airgap/v2"
 
 
 def uses_sliding_airgap(config: MotorConfig | Mapping[str, Any]) -> bool:
-    """Triangle stators require a sliding band. Gmsh keeps its bread-loaf opt-out."""
+    """Triangle stators require a sliding band. Gmsh keeps its bread-loaf opt-out.
+
+    MagnetoMesh meshes the whole motor again at each position, also when
+    COILEM_MESHER chooses it for a design that names Gmsh.
+    """
     params = _section(config, "solve_params")
     # A plain dict may leave the mesher out; it is Gmsh then, as in the mesh policy below.
     mesher = _value(params, "mesher") or "gmsh"
@@ -197,6 +211,7 @@ def uses_sliding_airgap(config: MotorConfig | Mapping[str, Any]) -> bool:
         _value(_section(config, "rotor"), "magnet_shape") == "bread_loaf"
         and _value(config, "topology") == "SPM"
         and mesher == "gmsh"
+        and effective_mesh_generator(config) == "gmsh"
         and _value(params, "symmetry", "full") == "full"
         and _value(params, "rotor_rotation_model") == "remesh_per_step"
         and solver_setting("COILEM_SLIDING_AIRGAP", "1") != "0"
@@ -220,8 +235,9 @@ def build_mesh_policy_provenance(
     }
     # Precise is the node placement every earlier mesh used, so it adds no key:
     # those meshes keep their signatures and evidence hashes, and Fast ones differ.
+    # It is a Gmsh setting: MagnetoMesh makes the same mesh with either value.
     mesh_build = _value(solve_params, "mesh_build", "precise")
-    if mesh_build != "precise":
+    if mesh_build != "precise" and effective_mesh_generator(config) != "magnetomesh":
         policy["mesh_build"] = mesh_build
     # The full circle is what every earlier mesh covered, so it adds no key
     # either; a sector request gets its own signature and cache entries.
@@ -243,6 +259,10 @@ def build_mesh_policy_provenance(
     drawing = geometry_drawing_setting()
     if drawing:
         policy["geometry_drawing"] = drawing
+    # Gmsh and Triangle add no key, so their signatures and evidence hashes stay
+    # identical; MagnetoMesh (chosen in the design or by COILEM_MESHER) gets its own.
+    if effective_mesh_generator(config) == "magnetomesh":
+        policy["mesh_generator"] = "magnetomesh"
     return policy
 
 

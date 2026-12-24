@@ -253,6 +253,17 @@ export function sharedSparklinePaths(
   return series.map((samples) => sparklinePath(samples, width, height, margin, scale));
 }
 
+/**
+ * The stator's peak flux densities. A published drawing can have teeth and yoke in one part: it has no
+ * tooth value, and its yoke value covers the whole stator. Runs solved before 0.6.2 stored 0 for the teeth.
+ */
+export function statorLoading(summary: { peak_flux_density_teeth_T: number | null; peak_flux_density_yoke_T: number }): Array<{ label: string; valueT: number }> {
+  const { peak_flux_density_teeth_T: teeth, peak_flux_density_yoke_T: yoke } = summary;
+  return teeth == null || (teeth === 0 && yoke > 0)
+    ? [{ label: 'Peak stator B', valueT: yoke }]
+    : [{ label: 'Peak tooth B', valueT: teeth }, { label: 'Peak yoke B', valueT: yoke }];
+}
+
 /** The flux-density scale's top: 2 T, or the next 0.5 T above a higher peak. */
 export function loadingScaleMaxT(peaks: readonly number[]): number {
   const highest = Math.max(0, ...peaks.filter((value) => Number.isFinite(value)));

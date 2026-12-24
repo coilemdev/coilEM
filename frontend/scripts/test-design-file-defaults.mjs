@@ -214,6 +214,20 @@ fastDesign.solve_params.mesh_build = 'fast';
 assert.equal(parseDesignFile(serializeDesignFile(fastDesign, 'Fast mesh')).config.solve_params.mesh_build, 'fast');
 console.log('mesh build defaults passed');
 
+// Mesher: new designs and files saved before MagnetoMesh existed use Gmsh; a design
+// saved with MagnetoMesh keeps it, and legacy/unknown meshers fall back to Gmsh.
+assert.equal(cloneDefaultConfig().solve_params.mesher, 'gmsh');
+const beforeMesher = JSON.parse(serializeDesignFile(cloneDefaultConfig(), 'Before mesher'));
+delete beforeMesher.solve_params.mesher;
+assert.equal(parseDesignFile(JSON.stringify(beforeMesher)).config.solve_params.mesher, 'gmsh');
+const magnetoMeshDesign = cloneDefaultConfig();
+magnetoMeshDesign.solve_params.mesher = 'magnetomesh';
+assert.equal(parseDesignFile(serializeDesignFile(magnetoMeshDesign, 'MagnetoMesh')).config.solve_params.mesher, 'magnetomesh');
+const oddMesher = JSON.parse(serializeDesignFile(cloneDefaultConfig(), 'Odd mesher'));
+oddMesher.solve_params.mesher = 'spade';
+assert.equal(parseDesignFile(JSON.stringify(oddMesher)).config.solve_params.mesher, 'gmsh');
+console.log('mesher defaults passed');
+
 // Solved region: new designs and files saved before it existed solve the full
 // motor, as the benchmark measured; a design saved as a sector keeps it, and
 // an unknown value falls back to the full motor.
@@ -290,3 +304,29 @@ assert.equal(parseDesignFile(serializeDesignFile(outer, 'Outrunner')).config.rot
 assert.equal(parseDesignFile(serializeDesignFile(cloneDefaultConfig(), 'Inrunner')).config.rotor_layout, undefined);
 assert.equal(JSON.parse(serializeDesignFile(cloneDefaultConfig(), 'Inrunner')).rotor_layout, undefined);
 console.log('rotor layout preserved on save/reopen');
+
+// The Prius Gen 4 reference has no registered case: it opens with its operating point from Solve and
+// keeps one of the paper's two magnet temperatures (20 C stays unset, 40 C is written down).
+{
+  const text = await readFile(new URL('../src/public/examples/prius-gen4-energies-2024.coilem', import.meta.url), 'utf8');
+  const gen4 = parseDesignFile(text).config;
+  assert.equal(gen4.geometry_reference, 'prius_gen4_energies_2024');
+  assert.equal(gen4.reference_case, null);
+  assert.equal(gen4.solve_params.magnet_temperature_C, 40);
+  const saved = JSON.parse(serializeDesignFile(gen4, 'Prius Gen 4'));
+  assert.match(saved.reference_notice.source, /10\.3390\/en17194796/);
+  assert.match(saved.reference_notice.license, /CC BY 4\.0/);
+  assert.equal(parseDesignFile(JSON.stringify(saved)).config.solve_params.magnet_temperature_C, 40);
+  const raw = JSON.parse(text);
+  raw.solve_params.magnet_temperature_C = null;
+  assert.equal(parseDesignFile(JSON.stringify(raw)).config.solve_params.magnet_temperature_C, null);
+  // The Python client writes the 20 C down; the app keeps it unset, as it saves it.
+  raw.solve_params.magnet_temperature_C = 20;
+  assert.equal(parseDesignFile(JSON.stringify(raw)).config.solve_params.magnet_temperature_C, null);
+  raw.solve_params.magnet_temperature_C = 60;
+  assert.throws(() => parseDesignFile(JSON.stringify(raw)), /fixed magnet temperature/);
+  raw.solve_params.magnet_temperature_C = 40;
+  raw.reference_case = 'prius-2004-loaded-torque-v1';
+  assert.throws(() => parseDesignFile(JSON.stringify(raw)), /registered case/);
+  console.log('Prius Gen 4 reference opens without a case and keeps its magnet temperature and source notice');
+}

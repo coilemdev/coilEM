@@ -1,0 +1,14 @@
+{
+  "schema": "coilem.python_audit_exceptions/v1",
+  "exceptions": [
+    {
+      "id": "CVE-2026-137940",
+      "url": "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9",
+      "package": "pillow",
+      "version": "13.0.0",
+      "severity": "moderate",
+      "reason": "A division in Pillow's ImageMath can crash the process on a crafted image. coilEM never uses ImageMath, and the only images it handles are the ones it draws itself. Every Pillow release up to 13.0.0, the newest, is affected, and Pillow is needed for the field playback and the PDF report.",
+      "review_by": "2027-01-31"
+    }
+  ]
+}

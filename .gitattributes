@@ -21,6 +21,8 @@ benchmarks/qualification-34de0f4ca160/** -text -eol whitespace=cr-at-eol
 benchmarks/qualification-e9eb89e818ed/** -text -eol whitespace=cr-at-eol
 # The LRK reference source drawing is bound to its audited SHA-256.
 backend/reference_models/lrk_12s14p_source.json -text -eol whitespace=cr-at-eol
+# The Prius Gen 4 reference drawing is bound to its SHA-256.
+backend/reference_models/prius_gen4_energies_2024.json -text -eol whitespace=cr-at-eol
 # The reference adapter verifies imported request and review-receipt bytes.
 tools/femm_reference/data/** -text -eol whitespace=cr-at-eol
 benchmarks/cogging-refined-v1/**/*.json -text -eol whitespace=cr-at-eol

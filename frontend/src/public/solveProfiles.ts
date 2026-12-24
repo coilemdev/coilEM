@@ -16,7 +16,7 @@ type Parameters = MotorConfig['solve_params'];
 const ENUMS = {
   current_amplitude_convention: ['rms', 'peak', 'plateau'], excitation_mode: ['sinusoidal', 'ideal_six_step_120'],
   phase_connection: ['wye'], solve_quality: ['quick', 'standard', 'fine', 'custom'],
-  mesh_density: ['coarse', 'normal', 'fine', 'very_fine'], mesh_source: ['native'], mesher: ['gmsh', 'triangle'],
+  mesh_density: ['coarse', 'normal', 'fine', 'very_fine'], mesh_source: ['native'], mesher: ['gmsh', 'triangle', 'magnetomesh'],
   mesh_build: ['precise', 'fast'], symmetry: ['full', 'auto'], rotor_rotation_model: ['remesh_per_step'], torque_method: ['contour', 'arkkio', 'weighted_stress'],
   nonlinear_solver: ['picard', 'newton'], linear_solver_preconditioner: ['direct', 'ic0', 'jacobi'],
 } as const satisfies { [K in keyof Parameters]?: readonly Parameters[K][] };
@@ -202,7 +202,7 @@ function parseProfile(raw: unknown): SolveProfile {
     || !Number.isInteger(raw.version) || (raw.version as number) < 1
     || typeof raw.includesNumerics !== 'boolean' || !record(raw.parameters) || !record(raw.outputs)
     || !['q_axis', 'pyleecan_d_axis'].includes(String(raw.angleConvention))
-    || !new Set<unknown>([null, 'pyleecan_prius_2004', 'lrk_12s14p']).has(raw.referenceModel)
+    || !new Set<unknown>([null, 'pyleecan_prius_2004', 'lrk_12s14p', 'prius_gen4_energies_2024']).has(raw.referenceModel)
     || (raw.includesNumerics && !['magneto2d', 'elmer'].includes(String(raw.solver)))
     // Published references solve on Magneto2D only.
     || (raw.referenceModel != null && raw.solver === 'elmer')) throw new Error('This file has an invalid saved run setup.');
@@ -235,7 +235,8 @@ function parseProfile(raw: unknown): SolveProfile {
   if (!profile.outputs.rotor_iron_loss) delete profile.outputs.rotor_iron_loss;
   if (profile.referenceModel) {
     const cases = profile.referenceModel === 'pyleecan_prius_2004'
-      ? ['prius-2004-tutorial-bemf-v1', 'prius-2004-loaded-torque-v1'] : [null, 'lrk-12s14p-fixed-current-v1'];
+      ? ['prius-2004-tutorial-bemf-v1', 'prius-2004-loaded-torque-v1']
+      : profile.referenceModel === 'lrk_12s14p' ? [null, 'lrk-12s14p-fixed-current-v1'] : [null];
     if (!cases.includes((raw.referenceCase ?? null) as string | null)) throw new Error('This setup names an incompatible reference case.');
     profile.referenceCase = (raw.referenceCase ?? null) as SolveProfile['referenceCase'];
   }

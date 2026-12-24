@@ -1,0 +1,232 @@
+{
+  "openem_schema_version": 4,
+  "openem_version": "0.6.1",
+  "name": "Prius Gen 4 8p48s",
+  "description": "Fourth-generation Toyota Prius traction motor from the published drawing: 250 A peak at the paper's peak-torque point (id -202.7 A, iq 146.3 A), 550 rpm, magnets at 40 C.",
+  "reference_notice": {
+    "source": "M. Gierczynski, R. Jakubowski, E. Kupiec, M. Seredynski, M. Jaworski, L. M. Grzesiak, \"Modeling of the Fourth-Generation Toyota Prius Traction Machine as the Reference for Future Designs\", Energies 2024, 17(19), 4796, https://doi.org/10.3390/en17194796 (supplementary files S1 and S3)",
+    "license": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+    "modification_notice": "Adapted by coilEM: the one-pole drawing is traced into closed regions and repeated eight times, with the stator turned -3.75 degrees and the rotor -22.5 degrees; the eight conductors of each slot are one winding region; the shaft is air; the lamination stacking factor 0.97 is folded into the steel curve.",
+    "affiliation_notice": "Adapted from the article's supplementary files. No affiliation with or endorsement by its authors, the publisher or Toyota."
+  },
+  "schema_version": "1.0",
+  "geometry_reference": "prius_gen4_energies_2024",
+  "reference_case": null,
+  "topology": "IPM",
+  "stator": {
+    "OD_mm": 215.0,
+    "ID_mm": 141.7,
+    "slot_count": 48,
+    "stack_length_mm": 59.7,
+    "slot_opening_mm": 3.5413,
+    "tooth_width_mm": 5.55,
+    "yoke_thickness_mm": 15.3318,
+    "tooth_shoe_enabled": false,
+    "tooth_shoe_height_mm": 1.5,
+    "tooth_shoe_overhang_mm": 1.5
+  },
+  "rotor": {
+    "OD_mm": 140.4,
+    "ID_mm": 47.0,
+    "magnet_thickness_mm": 3.4,
+    "magnet_width_mm": 14.2,
+    "pole_count": 8,
+    "magnet_embrace": 0.67,
+    "bridge_thickness_mm": 1.5,
+    "ipm_topology": "v_shape",
+    "flat_buried_magnet_shape": "straight",
+    "side_bridge_thickness_mm": 1.2,
+    "pocket_clearance_mm": 0.0,
+    "magnet_angle_deg": 0.0,
+    "v_angle_deg": 60.0,
+    "v_depth_mm": 16.0,
+    "inner_web_thickness_mm": 8.0,
+    "outer_bridge_thickness_mm": 1.5,
+    "holem50_w0_mm": 42.0,
+    "holem50_w1_mm": 0.0,
+    "holem50_w2_mm": 0.0,
+    "holem50_w3_mm": 14.0,
+    "holem50_w4_mm": 18.9,
+    "holem50_h0_mm": 10.96,
+    "holem50_h1_mm": 1.5,
+    "holem50_h2_mm": 1.0,
+    "holem50_h3_mm": 6.5,
+    "holem50_h4_mm": 0.0,
+    "flux_barrier_count": null,
+    "barrier_widths_mm": null
+  },
+  "winding": {
+    "type": "distributed",
+    "turns_per_coil": 8,
+    "layers": 1,
+    "parallel_paths": 1,
+    "coil_span": 6,
+    "wire": null
+  },
+  "materials": {
+    "stator_steel": "custom:17bc10b561b8202523bc4ec207dd9547cf946b7fec0d4f246b7b1592c4e05560",
+    "rotor_steel": "custom:17bc10b561b8202523bc4ec207dd9547cf946b7fec0d4f246b7b1592c4e05560",
+    "magnet_grade": "Prius_Gen4_N40",
+    "conductor": "copper",
+    "custom_steels": {
+      "custom:17bc10b561b8202523bc4ec207dd9547cf946b7fec0d4f246b7b1592c4e05560": {
+        "id": "custom:17bc10b561b8202523bc4ec207dd9547cf946b7fec0d4f246b7b1592c4e05560",
+        "name": "Prius Gen 4 27HF1500",
+        "source": "Gierczynski et al., Energies 2024, 17(19), 4796, doi:10.3390/en17194796, Supplementary File S1 (CC BY 4.0); stacking factor 0.97 folded into B",
+        "lamination_thickness_mm": 0.27,
+        "bh_curve": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.19400101787601978,
+            27.0
+          ],
+          [
+            0.2910012139114013,
+            32.2
+          ],
+          [
+            0.3880013873273158,
+            36.8
+          ],
+          [
+            0.4850015607432303,
+            41.4
+          ],
+          [
+            0.5820017530087007,
+            46.5
+          ],
+          [
+            0.6790019716635494,
+            52.3
+          ],
+          [
+            0.7760022317874211,
+            59.2
+          ],
+          [
+            0.8730025673095165,
+            68.1
+          ],
+          [
+            0.9700030121590363,
+            79.9
+          ],
+          [
+            1.0670036907430493,
+            97.9
+          ],
+          [
+            1.1640049385836513,
+            131.0
+          ],
+          [
+            1.2610080299108224,
+            213.0
+          ],
+          [
+            1.3580195281399345,
+            518.0
+          ],
+          [
+            1.4550595645967122,
+            1580.0
+          ],
+          [
+            1.552139863704938,
+            3710.0
+          ],
+          [
+            1.6492654017473753,
+            7040.0
+          ],
+          [
+            1.7200477005565746,
+            12017.274
+          ],
+          [
+            1.76609065527749,
+            27101.866
+          ],
+          [
+            1.8032353963448586,
+            52776.531
+          ],
+          [
+            1.8510789478473173,
+            89937.128
+          ],
+          [
+            1.9144333071285988,
+            140071.42
+          ],
+          [
+            1.9969521927665157,
+            205632.0
+          ],
+          [
+            2.1041415115927227,
+            290884.72
+          ],
+          [
+            2.2465956517856562,
+            404224.0
+          ],
+          [
+            2.451385298885249,
+            567178.77
+          ],
+          [
+            2.9952947808430777,
+            1000000.0
+          ]
+        ],
+        "curve_sha256": "fc62d31a1ffafa59c79da4325b5b541237d9ae151acf212ece1c71d21feb75f6"
+      }
+    }
+  },
+  "solve_params": {
+    "solve_quality": "custom",
+    "rotor_sweep_range_deg": 360.0,
+    "rotor_step_deg": 6.0,
+    "mesh_density": "normal",
+    "mesh_source": "native",
+    "mesher": "gmsh",
+    "corner_refinement": false,
+    "mesh_build": "precise",
+    "slot_sidewall_refinement": false,
+    "current_amplitude_A": 250.0,
+    "current_amplitude_convention": "peak",
+    "current_angle_deg": 54.18,
+    "excitation_mode": "sinusoidal",
+    "commutation_advance_deg": 0.0,
+    "phase_connection": "wye",
+    "rated_speed_rpm": 550,
+    "magnet_temperature_C": 40,
+    "winding_temperature_C": null,
+    "mechanical_loss_W": null,
+    "motor_input_dc_bus_V": 600.0,
+    "max_nonlinear_iterations": 200,
+    "nonlinear_solver": "newton",
+    "linear_solver_preconditioner": "direct",
+    "linear_steel_mu_rel": null,
+    "magneto2d_workers": null,
+    "stream_noload_field_lines": null,
+    "field_composition_source": "resultant",
+    "rotor_rotation_model": "remesh_per_step",
+    "torque_method": "weighted_stress"
+  },
+  "solve_options": {
+    "torque_sweep": true,
+    "back_emf": true,
+    "flux_density": false,
+    "cogging_torque": false,
+    "losses_efficiency": true,
+    "torque_speed_envelope": false,
+    "thd_analysis": false
+  },
+  "torque_speed_analysis": null
+}

@@ -333,7 +333,10 @@ function describeDesignEdit(
     ? windingLayerWording(previous.stator.slot_count, previous.rotor.pole_count, previous.winding.type, previous.rotor_layout === 'outer')
     : null;
   const label = field === 'tooth_width_mm' && next.stator.slot_shape === 'constant_width_tooth'
-    ? 'Tooth width' : layerWording?.label ?? DESIGN_FIELD_LABELS[field] ?? field.replace(/_/g, ' ');
+    ? 'Tooth width'
+    // An outrunner's rotor inner diameter is its Magnet Seat field.
+    : section === 'rotor' && field === 'ID_mm' && next.rotor_layout === 'outer' ? 'Magnet seat'
+    : layerWording?.label ?? DESIGN_FIELD_LABELS[field] ?? field.replace(/_/g, ' ');
   const previousAirgap = magneticAirgapMm(previous);
   const nextAirgap = magneticAirgapMm(next);
   const previousQ = slotsPerPolePerPhase(previous);
@@ -745,8 +748,9 @@ export function App({ initialNewDesign = false, initialExample }: {
     }
     // Confirmation and this edit share one React event. Include the current
     // field before checking whether an unchanged default reveals another part.
-    const magnetLabel = section === 'rotor' ? { magnet_thickness_mm: 'Magnet Thick.', magnet_width_mm: 'Magnet Width', v_angle_deg: 'V Angle', v_depth_mm: 'V Depth' }[field] : undefined;
-    const confirmed = enteredFields && { ...enteredFields, ...(magnetLabel ? { [`rotor:${magnetLabel}`]: true } : {}) };
+    // Without its own label here, a first Rotor OD or Magnet Seat would be refitted as if it were not entered.
+    const rotorLabel = section === 'rotor' ? { OD_mm: 'Rotor OD', ID_mm: 'Magnet Seat', magnet_thickness_mm: 'Magnet Thick.', magnet_width_mm: 'Magnet Width', v_angle_deg: 'V Angle', v_depth_mm: 'V Depth' }[field] : undefined;
+    const confirmed = enteredFields && { ...enteredFields, ...(rotorLabel ? { [`rotor:${rotorLabel}`]: true } : {}) };
     let nextParts = newDesignParts ? revealEditedPart(newDesignParts, section, field) : null;
     if (nextParts && confirmed) nextParts = { ...nextParts,
       magnets: Boolean(confirmed['rotor:Magnet Thick.'] && confirmed['rotor:Magnet Width']

@@ -14,7 +14,19 @@ from typing import Any, Callable
 _MODULES = {
     "pyleecan_prius_2004": "backend.reference_models.prius",
     "lrk_12s14p": "backend.reference_models.lrk",
+    "prius_gen4_energies_2024": "backend.reference_models.prius_gen4",
 }
+
+
+@dataclass(frozen=True)
+class ReferenceMeshSizes:
+    """Element sizes for one mesh level of a drawn reference."""
+
+    # Multiplies the base element size the mesher derives from the stator diameter.
+    base_size_scale: float = 1.0
+    # Size, radius and transition (mm) of the fine patch round every magnet and
+    # pocket outline point; None for no patch.
+    corner_patch_mm: tuple[float, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -58,8 +70,13 @@ class ReferenceModel:
     published_winding_label: str | None = None
     # Published conductor, used when the design names no wire.
     wire: Any = None
+    # What that conductor stands for, said with the resistance; None for the Pyleecan wording.
+    wire_note: str | None = None
     # Rows for the report's "Published software reference" settings group.
     report_settings: Callable[[dict[str, Any], dict[str, Any]], list[tuple[str, str]]] | None = None
+    # (mesh level) -> element sizes for this drawing, where the sizes the mesher
+    # uses for a generic rotor do not fit it.
+    mesh_sizes: Callable[[str], ReferenceMeshSizes] | None = None
 
 
 def reference_model(source: Any) -> ReferenceModel | None:

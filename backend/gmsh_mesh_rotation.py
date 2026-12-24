@@ -291,11 +291,15 @@ def _slot_index_angular_direction(
 
     sin_sum: dict[int, float] = {}
     cos_sum: dict[int, float] = {}
+    slot_of_region: dict[str, int | None] = {}
     for tri, region_id in zip(triangles, element_region_ids):
-        match = _SLOT_REGION_RE.match(str(region_id))
-        if match is None:
+        name = str(region_id)
+        if name not in slot_of_region:
+            match = _SLOT_REGION_RE.match(name)
+            slot_of_region[name] = None if match is None else int(match.group("index"))
+        idx = slot_of_region[name]
+        if idx is None:
             continue
-        idx = int(match.group("index"))
         cx = sum(nodes[node][0] for node in tri) / 3.0
         cy = sum(nodes[node][1] for node in tri) / 3.0
         angle = math.atan2(cy, cx)

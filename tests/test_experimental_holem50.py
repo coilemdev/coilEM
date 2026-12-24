@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 PRIUS_FIXTURE = REPO_ROOT / "benchmarks/main-20261009-bad71d9/fixtures/ornl_prius_2004_ipm.json"
 MAPPING = json.loads((REPO_ROOT / "docs/hardware-validation/ornl-prius-2004/holem50-mapping.json").read_text(encoding="utf-8"))
 SPM_CONFIG = json.loads((REPO_ROOT / "tests/fixtures/spm_4p12s_simple.json").read_text(encoding="utf-8"))
+PHASE_B_REQUESTS = REPO_ROOT / "docs/hardware-validation/ornl-prius-2004/phase-b/requests"
 PUBLIC_IPM_MESSAGE = "The public launch supports flat-buried and V-shape IPM only."
 
 
@@ -184,3 +185,33 @@ def test_mapped_rotor_meshes_and_solves_at_no_load(tmp_path, monkeypatch):
     assert metadata["mesh_element_count"] > 10_000
     assert math.isfinite(summary["back_emf_fundamental_V"]) and summary["back_emf_fundamental_V"] > 0
     assert summary["lambda_pm_Wb"] > 0
+
+
+@pytest.mark.weekly
+def test_holem50_solves_do_not_depend_on_the_order_they_run_in(tmp_path, monkeypatch):
+    """A then B then A in one process gives what each rotor gives on its own."""
+
+    import backend.solver as solver
+    from tools import experimental_solve
+
+    monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path))
+
+    def run(name: str) -> tuple[int, list[float]]:
+        body = json.loads((PHASE_B_REQUESTS / f"{name}.json").read_text(encoding="utf-8"))
+        body["solve_params"].update(current_amplitude_A=0.0, mesh_density="coarse", rotor_sweep_range_deg=30.0)
+        body["solve_options"]["torque_sweep"] = False
+        result = experimental_solve.solve(body)["result"]
+        return result["solve_metadata"]["mesh_element_count"], result["back_emf_waveform"]["phase_a_V"]
+
+    def alone(name: str) -> tuple[int, list[float]]:
+        solver.clear_per_angle_gmsh_mesh_cache()
+        return run(name)
+
+    narrow, wide = "magnet-length-18.3", "magnet-length-18.6"
+    narrow_alone, wide_alone = alone(narrow), alone(wide)
+    assert narrow_alone[1] != wide_alone[1]
+    solver.clear_per_angle_gmsh_mesh_cache()
+    for name, expected in ((narrow, narrow_alone), (wide, wide_alone), (narrow, narrow_alone)):
+        elements, waveform = run(name)
+        assert elements == expected[0]
+        assert waveform == pytest.approx(expected[1], rel=1e-9, abs=1e-9)

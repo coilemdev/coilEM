@@ -32,7 +32,7 @@ export const DESIGN_FILE_EXTENSION = '.coilem';
 export const DESIGN_FILE_ACCEPT = `${DESIGN_FILE_EXTENSION},.openem,.json,application/json`;
 export const DESIGN_FILE_SCHEMA_VERSION = COILEM_SCHEMA_VERSION;
 /** Application version stamped into saved designs; tests/test_public_candidate.py keeps it in sync. */
-export const COILEM_APP_VERSION = '0.6.1';
+export const COILEM_APP_VERSION = '0.6.2';
 
 export interface ParsedDesignFile {
   name: string | null;
@@ -54,6 +54,7 @@ const IPM_TOPOLOGIES = new Set(['flat_buried', 'v_shape', 'pyleecan_holem50']);
 const FLAT_BURIED_MAGNET_SHAPES = new Set(['straight', 'legacy_arc']);
 const SOLVE_QUALITIES = new Set(['quick', 'standard', 'fine', 'custom']);
 const MESH_DENSITIES = new Set(['coarse', 'normal', 'fine', 'very_fine']);
+const MESHERS = new Set(['gmsh', 'triangle', 'magnetomesh']);
 const NONLINEAR_SOLVERS = new Set(['picard', 'newton']);
 const SOLVE_SYMMETRIES = new Set(['auto', 'full']);
 const CURRENT_CONVENTIONS = new Set(['rms', 'peak', 'plateau']);
@@ -240,8 +241,13 @@ export function parseDesignFile(text: string): ParsedDesignFile {
     const caseId = source.reference_case;
     const registered = typeof caseId === 'string' && Object.prototype.hasOwnProperty.call(reference.cases, caseId)
       ? reference.cases[caseId] : caseId == null && reference.caseOptional ? { magnetTemperatureC: null } : null;
-    const temperature = registered?.magnetTemperatureC ?? null;
-    if (!registered || !isRecord(source.solve_params) || (source.solve_params.magnet_temperature_C ?? null) !== temperature) {
+    // Without a case, a reference that lists magnet temperatures keeps the saved one of them. The app
+    // stores the first as unset; the Python client can write it down.
+    const written = isRecord(source.solve_params) ? source.solve_params.magnet_temperature_C ?? null : null;
+    const saved = caseId == null && reference.magnetTemperaturesC?.[0] === written ? null : written;
+    const listed = typeof saved === 'number' && caseId == null && Boolean(reference.magnetTemperaturesC?.includes(saved));
+    const temperature = listed ? saved as number : registered?.magnetTemperatureC ?? null;
+    if (!registered || !isRecord(source.solve_params) || saved !== temperature) {
       throw new Error('The published reference requires a registered case and its fixed magnet temperature.');
     }
     config.reference_case = (caseId ?? null) as MotorConfig['reference_case'];
@@ -301,7 +307,7 @@ export function parseDesignFile(text: string): ParsedDesignFile {
   }
   solve.phase_connection = 'wye';
   solve.mesh_source = 'native';
-  solve.mesher = solve.mesher === 'triangle' ? 'triangle' : 'gmsh';
+  if (!MESHERS.has(solve.mesher)) solve.mesher = defaults.solve_params.mesher;
   if (solve.mesher === 'triangle' && (config.topology !== 'SPM' || config.geometry_reference || solve.symmetry === 'auto')) {
     throw new Error('Triangle requires a generated full-circle SPM design.');
   }

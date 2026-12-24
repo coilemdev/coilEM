@@ -25,6 +25,7 @@ from backend.geometry_drawer import compute_geometry
 from backend.geometry_ir_motor import build_geometry_ir
 from backend.gmsh_mesh_rotation import full_cycle_congruent_bases, gmsh_mesh_reuse_enabled, slot_congruence_groups
 from backend.magneto2d_adapter import get_cached_solve_mesh_artifact
+from backend.mesh_generator import is_magnetomesh_enabled
 from backend.models import MotorConfig
 from backend.sector_geometry import detect_sector_symmetry
 from backend.solver import _cogging_angle_grid, _gmsh_pipeline_worker_count
@@ -42,6 +43,9 @@ _REFERENCE_MESH_WORKERS = 8
 # Fast mesh build (solve_params.mesh_build): the meshing stage took 0.47x
 # (IPM 14p) and 0.71x (SPM 24p) of its Precise time in one timed pass.
 _FAST_MESH_FACTOR = 0.6
+# MagnetoMesh native Rust mesher (solve_params.mesher == "magnetomesh"):
+# meshes in parallel threads; the factor includes Python/JSON prep.
+_MAGNETOMESH_FACTOR = 0.08
 # Seconds per loaded position per 1000 elements: its field solve, playback and saving.
 _FINALIZE_S_PER_KELEMENT = 0.0098
 # Registered full-motor SPM pilot: 925.75 summed pose seconds / 385 poses /
@@ -191,7 +195,9 @@ def estimate_solve(config: MotorConfig, *, mesh_elements: int | None = None, sol
     kelements = elements / 1000.0
     workers = mesh_workers(work["mesh_jobs"])
     mesh_s = _MESH_S_PER_KELEMENT * work["base_meshes"] * kelements * min(_REFERENCE_MESH_WORKERS, work["mesh_jobs"]) / workers
-    if config.solve_params is not None and config.solve_params.mesh_build == "fast":
+    if solver_id != "elmer" and is_magnetomesh_enabled(config):
+        mesh_s *= _MAGNETOMESH_FACTOR
+    elif config.solve_params is not None and config.solve_params.mesh_build == "fast":
         mesh_s *= _FAST_MESH_FACTOR
     seconds = _FIXED_S + mesh_s + _FINALIZE_S_PER_KELEMENT * work["loaded"] * kelements
     rotor_positions = work.get("rotor_iron_loss", 0) if solver_id != "elmer" else 0
