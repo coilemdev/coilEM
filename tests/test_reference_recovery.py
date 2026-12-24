@@ -174,7 +174,16 @@ def test_worker_deadline_is_enforced_without_a_controller(tmp_path):
 
 
 def test_interrupt_retains_results_written_between_controller_polls(tmp_path, monkeypatch):
-    args = setup_run(tmp_path, '    return {"status":"COMPLETE"}', cases='{"a":"A","b":"B"}')
+    # Hold both workers until the controller has polled them once. On a busy
+    # runner they could both finish before its first poll, which then ended the
+    # run without the sleep that this test interrupts.
+    polled = tmp_path / "polled"
+    args = setup_run(
+        tmp_path,
+        '    while not Path(__file__).with_name("polled").exists():\n'
+        '        time.sleep(.02)\n    return {"status":"COMPLETE"}',
+        cases='{"a":"A","b":"B"}', timeout=WORKER_START_LIMIT_S,
+    )
     original_sleep = time.sleep
     interrupted = False
 
@@ -182,6 +191,7 @@ def test_interrupt_retains_results_written_between_controller_polls(tmp_path, mo
         nonlocal interrupted
         if interrupted:
             return original_sleep(seconds)
+        polled.touch()
         deadline = time.monotonic() + WORKER_START_LIMIT_S
         while len(list(args.out_dir.glob("jobs/*/result.json"))) != 2:
             assert time.monotonic() < deadline

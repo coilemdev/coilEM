@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+  "source_commit": "510300bb715c68b7219a6fa0a6a0180c09c8ff64",
   "history_transferred": false,
   "files": [
     {
@@ -26,7 +26,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "bytes": 17933,
-      "sha256": "f2e44fb5aab9ba63b9276f583f9a253db5be8416d8be94fee53f5c85c5cd45bd"
+      "sha256": "b220c972e8bf77478212fc00d750d2f0424e97d974d946af747d66a7aa7279a0"
     },
     {
       "path": ".github/workflows/release-benchmarks.yml",
@@ -530,8 +530,8 @@
     },
     {
       "path": "backend/public_field_playback.py",
-      "bytes": 53007,
-      "sha256": "29d4488a44a82aac12faaef14ef5e81b13db0da50b55fd679071bdfe31e46281"
+      "bytes": 53067,
+      "sha256": "92a24270527454ad8153de82eac589550d4f09f0bb31fabe8755ac6ac1345c36"
     },
     {
       "path": "backend/public_field_playback_contract.py",
@@ -660,8 +660,8 @@
     },
     {
       "path": "backend/solver/_process_pool.py",
-      "bytes": 8230,
-      "sha256": "751c1c1d74382ec944a2492018395c972644901198c36bc0212d29b9a7249573"
+      "bytes": 8928,
+      "sha256": "bcaf0c4725d8728f13bf7236d81d201532b00997e23d90fad930777f87fb073e"
     },
     {
       "path": "backend/solver/convergence.py",
@@ -8330,8 +8330,8 @@
     },
     {
       "path": "tests/test_reference_recovery.py",
-      "bytes": 16750,
-      "sha256": "f651972d415bd4a15ab6416ea655ca3a76a2f000d139196d56b89c1b0d0f3708"
+      "bytes": 17175,
+      "sha256": "fecbc933e67a9ff1b4404914f3593ee7b796b82254b3e9924d55e20d41400a10"
     },
     {
       "path": "tests/test_reference_runner.py",
@@ -8415,8 +8415,8 @@
     },
     {
       "path": "tests/test_windows_playback_pool.py",
-      "bytes": 4989,
-      "sha256": "34e570ee8f3cbc740b73ba71c03e953a653616d96486d1f5d5ca8ccb81d5fdc4"
+      "bytes": 4796,
+      "sha256": "c8152b4879a3a2c935026fda73562d5417f5fdc968750943e97f3db4f60ab295"
     },
     {
       "path": "tools/analyze_benchmark_runtime.py",
@@ -16730,8 +16730,8 @@
     },
     {
       "path": "tests/test_process_pool_cancellation.py",
-      "bytes": 9553,
-      "sha256": "656e05aeeb0e5a2ff53e5c28ba3c8209675f43280f304592d5e0b222b9a4e701"
+      "bytes": 11056,
+      "sha256": "fb635cb9686a2412b57a6158c21d55e73ea58d0aa7af4c3751322f55ca44e7d5"
     },
     {
       "path": "benchmarks/qualification-4b41f837f3d8/macos-arm64/carry-receipt.json",
@@ -58395,6 +58395,42 @@
       "reason": "Allow the unfixed Pillow ImageMath advisory in the dependency audit until 2027-01-31"
     },
     {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "f2e44fb5aab9ba63b9276f583f9a253db5be8416d8be94fee53f5c85c5cd45bd",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "backend/public_field_playback.py",
+      "source_sha256": "29d4488a44a82aac12faaef14ef5e81b13db0da50b55fd679071bdfe31e46281",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "backend/solver/_process_pool.py",
+      "source_sha256": "751c1c1d74382ec944a2492018395c972644901198c36bc0212d29b9a7249573",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "tests/test_reference_recovery.py",
+      "source_sha256": "f651972d415bd4a15ab6416ea655ca3a76a2f000d139196d56b89c1b0d0f3708",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "tests/test_windows_playback_pool.py",
+      "source_sha256": "34e570ee8f3cbc740b73ba71c03e953a653616d96486d1f5d5ca8ccb81d5fdc4",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "tests/test_process_pool_cancellation.py",
+      "source_sha256": "656e05aeeb0e5a2ff53e5c28ba3c8209675f43280f304592d5e0b222b9a4e701",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
       "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
       "path": ".gitattributes",
       "source_sha256": "3b561b860efe5309ba36ad98a68a1e357af7d13fa052ed6ab197764615583815",
@@ -58524,6 +58560,12 @@
       "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
       "path": "backend/preview_from_ir.py",
       "source_sha256": "8228181019b98d2f5e4c4bc3cb65b69c3d2f00e613cdf4777630dbb74c92a613",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/public_field_playback.py",
+      "source_sha256": "29d4488a44a82aac12faaef14ef5e81b13db0da50b55fd679071bdfe31e46281",
       "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
     },
     {
@@ -58810,8 +58852,20 @@
     },
     {
       "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_reference_recovery.py",
+      "source_sha256": "f651972d415bd4a15ab6416ea655ca3a76a2f000d139196d56b89c1b0d0f3708",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
       "path": "tests/test_release_tools.py",
       "source_sha256": "db2c2053f12614798e43b6c1b8370ec2297a145914deca219c7a60e5fa386bb9",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_windows_playback_pool.py",
+      "source_sha256": "34e570ee8f3cbc740b73ba71c03e953a653616d96486d1f5d5ca8ccb81d5fdc4",
       "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
     },
     {

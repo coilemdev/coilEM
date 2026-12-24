@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import signal
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import FIRST_COMPLETED, Executor, Future, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from multiprocessing import get_context
@@ -124,16 +124,29 @@ def _stop_pool_workers(pool: ProcessPoolExecutor) -> None:
             pass
 
 
-def initialize_pool_worker() -> None:
-    """Let the Windows parent own console cancellation and pool shutdown."""
+def coilem_settings() -> dict[str, str]:
+    """This process's ``COILEM_*`` environment, for ``initialize_pool_worker``."""
+    return {name: value for name, value in os.environ.items() if name.startswith("COILEM_")}
+
+
+def initialize_pool_worker(settings: Mapping[str, str]) -> None:
+    """Give a new worker its parent's settings, and on Windows leave console signals to the parent.
+
+    Workers do not always inherit the settings: Linux starts them from a fork
+    server by default from Python 3.14, and that server keeps the environment
+    it was started with, so a ``COILEM_*`` value set later never reached them.
+    """
+    for name in coilem_settings().keys() - settings.keys():
+        del os.environ[name]
+    os.environ.update(settings)
     if os.name == "nt":
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         signal.signal(signal.SIGBREAK, signal.SIG_IGN)
 
 
-def _initialize_worker(cancelled_path: str) -> None:
+def _initialize_worker(cancelled_path: str, settings: Mapping[str, str]) -> None:
     global _worker_cancelled
-    initialize_pool_worker()
+    initialize_pool_worker(settings)
     _worker_cancelled = _CancellationFlag(cancelled_path)
 
 
@@ -158,7 +171,7 @@ def cancellable_process_pool(workers: int, *, start_method: str | None = None) -
             max_workers=workers,
             mp_context=context,
             initializer=_initialize_worker,
-            initargs=(str(cancelled.path),),
+            initargs=(str(cancelled.path), coilem_settings()),
         )
         # Registered until shutdown returns: application exit usually finds the
         # solver already waiting there for running tasks after its cancellation.
