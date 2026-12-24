@@ -49,6 +49,7 @@ from backend.machine_constants import compute_machine_constants
 from backend.magnet_temperature import magnet_temperature_record
 from backend.magneto2d_adapter import (
     Magneto2DUnsupportedError,
+    _validate_non_spm_imported_physics_artifact,
     build_magneto2d_payload,
     cancel_active_magneto2d_processes,
     estimate_magneto2d_cogging_positions,
@@ -59,7 +60,8 @@ from backend.magneto2d_adapter import (
     run_magneto2d_batch_reports,
     run_magneto2d_report,
 )
-from backend.mesh_evidence import build_solve_mesh_evidence
+from backend.mesh_evidence import CanonicalTextCache, build_solve_mesh_evidence
+from backend.mesh_generator import is_magnetomesh_enabled
 from backend.models import (
     BackEMFWaveform,
     IronLoss,
@@ -73,6 +75,7 @@ from backend.models import (
     SolveSummary,
     TorqueWaveform,
 )
+from backend.packed_mesh import PackedSolveMesh, unpacked
 from backend.reference_models import reference_model
 from backend.rotor_layout import is_outer_rotor
 from backend.solver._mesh_pool import (
@@ -82,6 +85,7 @@ from backend.solver._mesh_pool import (
 )
 from backend.solver._process_pool import (
     cancellable_process_pool,
+    cancellable_thread_pool,
     check_process_worker_cancelled,
     completed_process_futures,
 )
@@ -428,8 +432,12 @@ class _GmshMeshProducer:
     def build(
         config: MotorConfig,
         rotor_angle_mech_deg: float,
+        *,
+        magnetomesh_threads: int = 0,
     ) -> tuple[dict[str, Any], int]:
-        mesh_preview = run_gmsh_mesh_preview(config, rotor_angle_deg=rotor_angle_mech_deg)
+        mesh_preview = run_gmsh_mesh_preview(
+            config, rotor_angle_deg=rotor_angle_mech_deg, magnetomesh_threads=magnetomesh_threads
+        )
         artifact = mesh_preview.get("solve_mesh_artifact")
         if not isinstance(artifact, dict):
             raise ValueError("Gmsh mesh preview did not include a solve mesh artifact")
@@ -655,7 +663,7 @@ def _rebake_gmsh_artifact_for_config(
 # slot-pitch congruence grouping; all-or-nothing keeps the two mechanisms
 # composable and covers the MTPA case exactly.
 
-_PER_ANGLE_GMSH_MESH_CACHE: OrderedDict[tuple[str, int], dict[str, Any]] = OrderedDict()
+_PER_ANGLE_GMSH_MESH_CACHE: OrderedDict[tuple[str, int], dict[str, Any] | PackedSolveMesh] = OrderedDict()
 _PER_ANGLE_GMSH_MESH_CACHE_LOCK = threading.Lock()
 
 
@@ -698,13 +706,14 @@ def _angle_mesh_cache_scope_key(
     ).hexdigest()
 
 
-def _angle_mesh_cache_store(scope: str, angle_key: int, artifact: dict[str, Any]) -> None:
+def _angle_mesh_cache_store(scope: str, angle_key: int, artifact: dict[str, Any] | PackedSolveMesh) -> None:
     max_entries = _angle_mesh_cache_max_entries()
     if max_entries <= 0:
         return
     # Deep-copied BEFORE the artifact is handed to solve threads so the
-    # cached entry can never see downstream mutation.
-    copied = copy_json_like(artifact)
+    # cached entry can never see downstream mutation. A packed mesh is
+    # immutable text, so the cache and the solves share it.
+    copied = artifact if isinstance(artifact, PackedSolveMesh) else copy_json_like(artifact)
     with _PER_ANGLE_GMSH_MESH_CACHE_LOCK:
         _PER_ANGLE_GMSH_MESH_CACHE[(scope, angle_key)] = copied
         _PER_ANGLE_GMSH_MESH_CACHE.move_to_end((scope, angle_key))
@@ -776,10 +785,10 @@ def _noload_report_cache_store(key: tuple[str, int, str], report: dict[str, Any]
 def _angle_mesh_cache_take_all(
     scope: str,
     angle_keys: list[int],
-) -> dict[int, dict[str, Any]] | None:
+) -> dict[int, dict[str, Any] | PackedSolveMesh] | None:
     """Return cached base artifacts for EVERY requested angle, or None."""
     with _PER_ANGLE_GMSH_MESH_CACHE_LOCK:
-        entries: dict[int, dict[str, Any]] = {}
+        entries: dict[int, dict[str, Any] | PackedSolveMesh] = {}
         for angle_key in angle_keys:
             entry = _PER_ANGLE_GMSH_MESH_CACHE.get((scope, angle_key))
             if entry is None:
@@ -913,6 +922,9 @@ def _prepare_gmsh_mesh_group_in_subprocess(
     lanes: tuple[bool, bool],
     derived: list[tuple[float, bool, bool]],
     cached_artifact: dict[str, Any] | None = None,
+    *,
+    magnetomesh_threads: int = 0,
+    canonical_cache: CanonicalTextCache | None = None,
 ) -> dict[str, Any]:
     """Build (or re-bake) one base mesh and its congruent meshes in a worker process.
 
@@ -924,6 +936,9 @@ def _prepare_gmsh_mesh_group_in_subprocess(
     for about half a second per position, while the solves waited. These are
     the same steps, in the same order and with the same functions, as the
     main-thread path, so the meshes and their evidence are the same.
+    ``magnetomesh_threads`` is this worker's share of the machine for the
+    MagnetoMesh mesher (0 lets it take every core); Gmsh ignores it.
+    ``canonical_cache`` receives the texts written for the evidence.
     """
 
     check_mesh_worker_cancelled()
@@ -932,14 +947,17 @@ def _prepare_gmsh_mesh_group_in_subprocess(
     started = time.perf_counter()
     if cached_artifact is None:
         with solve_profile.span("mesh worker: build base mesh"):
-            artifact, generation_time_ms = _GmshMeshProducer.build(config, rotor_angle_mech_deg)
+            artifact, generation_time_ms = _GmshMeshProducer.build(
+                config, rotor_angle_mech_deg, magnetomesh_threads=magnetomesh_threads
+            )
     else:
         with solve_profile.span("mesh worker: re-bake cached mesh"):
             artifact = _rebake_gmsh_artifact_for_config(cached_artifact, config)
         generation_time_ms = int((time.perf_counter() - started) * 1000.0)
     check_mesh_worker_cancelled()
     # One cache for the group: a rotated mesh shares most arrays with its base.
-    canonical_cache: dict[int, tuple[Any, str]] = {}
+    if canonical_cache is None:
+        canonical_cache = {}
     with solve_profile.span("mesh worker: evidence hashes"):
         evidence = _solve_mesh_evidence_pair(
             artifact, loaded=lanes[0], noload=lanes[1], canonical_cache=canonical_cache
@@ -971,6 +989,157 @@ def _prepare_gmsh_mesh_group_in_subprocess(
     }
 
 
+def _prepare_packed_mesh_group_in_subprocess(
+    config_payload: dict[str, Any],
+    rotor_angle_mech_deg: float,
+    lanes: tuple[bool, bool],
+    derived: list[tuple[float, bool, bool]],
+    cached_artifact: PackedSolveMesh | None = None,
+    *,
+    magnetomesh_threads: int = 0,
+    reuse_solutions: bool = False,
+) -> dict[str, Any]:
+    """Build a mesh group as ``_prepare_gmsh_mesh_group_in_subprocess`` does, and return it packed.
+
+    Each mesh comes back as the text its loaded solve reads, plus the text of
+    its zero-current copy where a no-load solve will read one. The checks a
+    solve makes on its mesh, and the comparison that decides whether a congruent
+    position can reuse the base solve (``reuse_solutions``), are made here too.
+    """
+
+    canonical_cache: CanonicalTextCache = {}
+    group = _prepare_gmsh_mesh_group_in_subprocess(
+        config_payload,
+        rotor_angle_mech_deg,
+        lanes,
+        derived,
+        cached_artifact.unpack() if cached_artifact is not None else None,
+        magnetomesh_threads=magnetomesh_threads,
+        canonical_cache=canonical_cache,
+    )
+    config = MotorConfig.model_validate(config_payload)
+    noload_config = _config_with_phase_current(config, 0.0)
+    base = group["artifact"]
+
+    def packed(
+        artifact: dict[str, Any], *, loaded_solve: bool, noload_solve: bool
+    ) -> tuple[PackedSolveMesh, PackedSolveMesh | None]:
+        check_mesh_worker_cancelled()
+        if loaded_solve:
+            _validate_non_spm_imported_physics_artifact(config, artifact)
+        zero_current = None
+        if noload_solve:
+            zeroed = _zero_current_solve_mesh_artifact(artifact)
+            _validate_non_spm_imported_physics_artifact(noload_config, zeroed)
+            zero_current = PackedSolveMesh.pack(zeroed, canonical_cache)
+        return PackedSolveMesh.pack(artifact, canonical_cache), zero_current
+
+    with solve_profile.span("mesh worker: write the solver's mesh text"):
+        base_mesh, base_noload = packed(base, loaded_solve=lanes[0], noload_solve=lanes[1])
+        packed_derived = []
+        for (_angle, loaded, noload), (artifact, rotation_ms, evidence) in zip(derived, group["derived"], strict=True):
+            currents_match = (
+                reuse_solutions and lanes[0] and loaded and slot_current_pattern_matches(base, artifact)
+            )
+            mesh, noload_mesh = packed(
+                artifact,
+                loaded_solve=loaded and not currents_match,
+                noload_solve=noload and not (reuse_solutions and lanes[1]),
+            )
+            packed_derived.append((mesh, rotation_ms, evidence, noload_mesh, currents_match))
+    return {
+        "artifact": base_mesh,
+        "generation_time_ms": group["generation_time_ms"],
+        "evidence": group["evidence"],
+        "noload_artifact": base_noload,
+        "derived": packed_derived,
+    }
+
+
+def _prepare_magnetomesh_group_in_thread(
+    config: MotorConfig,
+    rotor_angle_mech_deg: float,
+    lanes: tuple[bool, bool],
+    derived: list[tuple[float, bool, bool]],
+    cached_artifact: dict[str, Any] | None = None,
+    *,
+    mesh_threads: int = 1,
+    stopped: threading.Event | None = None,
+) -> dict[str, Any]:
+    """Build one magnetomesh group in a worker thread, where worker processes are off.
+
+    MagnetoMesh uses a thread-local recorder and releases the Python GIL during
+    the native Rust call, so the meshing itself runs in parallel. Rotating the
+    congruent meshes and hashing every mesh's evidence is Python that holds the
+    GIL, and it outweighs the meshing, so worker processes are used when allowed.
+    ``stopped`` ends the group between two meshes once its solve is over.
+    """
+
+    def check_stopped() -> None:
+        if stopped is not None and stopped.is_set():
+            raise SolveCancelledError("Solve cancelled before this mesh group was finished.")
+
+    check_stopped()
+    worker_started = time.perf_counter()
+    started = time.perf_counter()
+    if cached_artifact is None:
+        with solve_profile.span("mesh worker: build base mesh"):
+            mesh_preview = run_gmsh_mesh_preview(
+                config,
+                rotor_angle_deg=rotor_angle_mech_deg,
+                magnetomesh_threads=mesh_threads,
+            )
+            artifact = mesh_preview.get("solve_mesh_artifact")
+            if not isinstance(artifact, dict):
+                raise ValueError("MagnetoMesh preview did not include a solve mesh artifact")
+            generation_time_ms = int(mesh_preview.get("generation_time_ms", 0) or 0)
+    else:
+        with solve_profile.span("mesh worker: re-bake cached mesh"):
+            artifact = _rebake_gmsh_artifact_for_config(cached_artifact, config)
+        generation_time_ms = int((time.perf_counter() - started) * 1000.0)
+    canonical_cache: dict[int, tuple[Any, str]] = {}
+    with solve_profile.span("mesh worker: evidence hashes"):
+        evidence = _solve_mesh_evidence_pair(
+            artifact, loaded=lanes[0], noload=lanes[1], canonical_cache=canonical_cache
+        )
+    derived_meshes: list[tuple[dict[str, Any], int, tuple[dict[str, Any] | None, dict[str, Any] | None]]] = []
+    for target_rotor_angle_mech_deg, loaded, noload in derived:
+        check_stopped()
+        rotation_started = time.perf_counter()
+        derived_artifact = _rotate_gmsh_artifact_for_config(
+            artifact,
+            config,
+            float(target_rotor_angle_mech_deg),
+        )
+        rotation_ms = int((time.perf_counter() - rotation_started) * 1000.0)
+        solve_profile.record("mesh worker: rotate to a matching position", rotation_ms / 1000.0)
+        with solve_profile.span("mesh worker: evidence hashes"):
+            derived_evidence = _solve_mesh_evidence_pair(
+                derived_artifact, loaded=loaded, noload=noload, canonical_cache=canonical_cache
+            )
+        derived_meshes.append((derived_artifact, rotation_ms, derived_evidence))
+    solve_profile.record(
+        "mesh worker: one group, total", time.perf_counter() - worker_started, derived=len(derived_meshes)
+    )
+    return {
+        "artifact": artifact,
+        "generation_time_ms": generation_time_ms,
+        "evidence": evidence,
+        "derived": derived_meshes,
+    }
+
+
+def _peak_tooth_flux_density(results: dict[str, Any]) -> float | None:
+    """The peak in the teeth, or None for a drawing without separate teeth.
+
+    Magneto2D reports 0 for a region without elements. A stator that carries flux
+    has some in its teeth, so 0 beside a yoke value means there are no tooth elements.
+    """
+
+    teeth = float(results["peak_b_tooth_t"])
+    return None if teeth == 0.0 and float(results["peak_b_yoke_t"]) > 0.0 else teeth
+
+
 def _config_with_magneto2d_workers(config: MotorConfig, workers: int) -> MotorConfig:
     cloned = config.model_copy(deep=True)
     if cloned.solve_params is not None:
@@ -989,7 +1158,7 @@ def _config_with_gmsh_remesh_per_step(config: MotorConfig) -> MotorConfig:
     if (
         topology == "SPM"
         or mesh_source != "native"
-        or mesher not in {"gmsh", "triangle"}
+        or mesher not in {"gmsh", "triangle", "magnetomesh"}
         or rotor_rotation_model == "remesh_per_step"
     ):
         return config
@@ -1564,10 +1733,14 @@ def _solve_with_per_angle_producer_meshes(
                 )
 
         mesh_jobs = [mesh_jobs_by_key[key] for key in sorted(mesh_jobs_by_key)]
+        uses_magnetomesh = producer.source == "gmsh" and is_magnetomesh_enabled(config)
+        # MagnetoMesh can also mesh in threads, so it stays parallel where
+        # worker processes are off; Gmsh then meshes one position at a time.
+        uses_magnetomesh_threads = uses_magnetomesh and not _gmsh_mesh_process_pool_enabled()
         producer_workers = _gmsh_pipeline_worker_count(
             "COILEM_MAGNETO2D_GMSH_PRODUCER_WORKERS",
             len(mesh_jobs),
-            uses_process_pool=True,
+            uses_process_pool=not uses_magnetomesh_threads,
         )
         solve_workers = _gmsh_pipeline_worker_count(
             "COILEM_MAGNETO2D_GMSH_SOLVE_WORKERS",
@@ -1627,7 +1800,7 @@ def _solve_with_per_angle_producer_meshes(
         def run_pipeline_solve(
             lane: Literal["loaded", "noload"],
             job: dict[str, Any],
-            solve_mesh_artifact: dict[str, Any],
+            solve_mesh_artifact: dict[str, Any] | PackedSolveMesh,
         ) -> tuple[str, dict[str, Any], dict[str, Any], float]:
             solve_config = loaded_solve_config if lane == "loaded" else noload_solve_config
             if solve_config is None:
@@ -1668,12 +1841,13 @@ def _solve_with_per_angle_producer_meshes(
         def handle_mesh_ready(
             solve_pool: ThreadPoolExecutor,
             job: dict[str, Any],
-            solve_mesh_artifact: dict[str, Any],
+            solve_mesh_artifact: dict[str, Any] | PackedSolveMesh,
             generation_time_ms: int,
             *,
             submit_loaded: bool = True,
             submit_no_load: bool = True,
             evidence: tuple[dict[str, Any] | None, dict[str, Any] | None] | None = None,
+            noload_artifact: PackedSolveMesh | None = None,
         ) -> None:
             nonlocal mesh_generation_time_ms
             mesh_generation_time_ms += int(generation_time_ms)
@@ -1702,7 +1876,9 @@ def _solve_with_per_angle_producer_meshes(
                     run_pipeline_solve,
                     "noload",
                     job,
-                    _zero_current_solve_mesh_artifact(solve_mesh_artifact),
+                    noload_artifact
+                    if noload_artifact is not None
+                    else _zero_current_solve_mesh_artifact(unpacked(solve_mesh_artifact)),
                 )
                 solve_futures[noload_solve_future] = ("noload", job)
 
@@ -1759,7 +1935,7 @@ def _solve_with_per_angle_producer_meshes(
         # that built them; _rebake_gmsh_artifact_for_config rewrites them
         # for this config before use.
         cache_scope: str | None = None
-        cached_base_artifacts: dict[int, dict[str, Any]] | None = None
+        cached_base_artifacts: dict[int, dict[str, Any] | PackedSolveMesh] | None = None
         # The sliding template already caches the material mesh. A second
         # deep copy per angle can exhaust memory on distributed windings.
         if producer.source == "gmsh" and not triangle_sliding and _angle_mesh_cache_enabled():
@@ -1842,7 +2018,8 @@ def _solve_with_per_angle_producer_meshes(
         ) -> None:
             # ``prepared`` is a mesh worker's result for this group: its
             # congruent meshes and every mesh's evidence, built off this
-            # thread with the same steps as below.
+            # thread with the same steps as below. A worker process sends
+            # its meshes packed (``PackedSolveMesh``).
             # Populate the per-angle cache BEFORE the artifact is
             # handed to solve threads (store deep-copies internally).
             # Artifacts re-baked from a cache hit are already cached under
@@ -1858,14 +2035,19 @@ def _solve_with_per_angle_producer_meshes(
                 solve_mesh_artifact,
                 generation_time_ms,
                 evidence=prepared["evidence"] if prepared is not None else None,
+                noload_artifact=prepared.get("noload_artifact") if prepared is not None else None,
             )
             emit_mesh_ready_tick(float(job["angle_elec_deg"]))
             for derived_index, (derived_job, n_slots) in enumerate(
                 derived_jobs_by_base_key.get(int(job["angle_key"]), [])
             ):
                 derived_evidence = None
+                derived_noload = None
+                currents_match: bool | None = None
                 if prepared is not None:
-                    derived_artifact, rotation_ms, derived_evidence = prepared["derived"][derived_index]
+                    derived_artifact, rotation_ms, derived_evidence, *packed_extras = prepared["derived"][derived_index]
+                    if packed_extras:
+                        derived_noload, currents_match = packed_extras
                 else:
                     rotation_started = time.perf_counter()
                     derived_artifact = _rotate_gmsh_artifact_for_config(
@@ -1882,8 +2064,10 @@ def _solve_with_per_angle_producer_meshes(
                     solve_reuse_active
                     and bool(job["run_loaded"])
                     and bool(derived_job["run_loaded"])
-                    and slot_current_pattern_matches(
-                        solve_mesh_artifact, derived_artifact
+                    and (
+                        currents_match
+                        if currents_match is not None
+                        else slot_current_pattern_matches(solve_mesh_artifact, derived_artifact)
                     )
                 )
                 reuse_no_load = (
@@ -1917,33 +2101,61 @@ def _solve_with_per_angle_producer_meshes(
                     submit_loaded=not reuse_loaded,
                     submit_no_load=not reuse_no_load,
                     evidence=derived_evidence,
+                    noload_artifact=derived_noload,
                 )
                 emit_mesh_ready_tick(float(derived_job["angle_elec_deg"]))
+
+        mesh_threads_stopped = threading.Event()
 
         def prepare_mesh_group(
             mesh_pool: Any,
             job: dict[str, Any],
-            cached_artifact: dict[str, Any] | None = None,
+            cached_artifact: dict[str, Any] | PackedSolveMesh | None = None,
+            *,
+            mesh_threads: int = 1,
         ) -> Future[dict[str, Any]]:
             """Send one mesh group (base mesh plus congruent meshes) to a worker."""
+            derived_specs = [
+                (float(derived_job["rotor_angle_mech_deg"]), *solve_lanes(derived_job))
+                for derived_job, _n_slots in derived_jobs_by_base_key.get(int(job["angle_key"]), [])
+            ]
+            if uses_magnetomesh_threads:
+                return mesh_pool.submit(
+                    _prepare_magnetomesh_group_in_thread,
+                    excitation_config,
+                    float(job["rotor_angle_mech_deg"]),
+                    solve_lanes(job),
+                    derived_specs,
+                    unpacked(cached_artifact) if cached_artifact is not None else None,
+                    mesh_threads=mesh_threads,
+                    stopped=mesh_threads_stopped,
+                )
+            if isinstance(cached_artifact, dict):
+                cached_artifact = PackedSolveMesh.pack(cached_artifact)
             return mesh_pool.submit(
-                _prepare_gmsh_mesh_group_in_subprocess,
+                _prepare_packed_mesh_group_in_subprocess,
                 config_payload,
                 float(job["rotor_angle_mech_deg"]),
                 solve_lanes(job),
-                [
-                    (float(derived_job["rotor_angle_mech_deg"]), *solve_lanes(derived_job))
-                    for derived_job, _n_slots in derived_jobs_by_base_key.get(int(job["angle_key"]), [])
-                ],
+                derived_specs,
                 cached_artifact,
+                magnetomesh_threads=mesh_threads if uses_magnetomesh else 0,
+                reuse_solutions=solve_reuse_active,
             )
 
         def run_mesh_groups(
             solve_pool: ThreadPoolExecutor,
-            cached: dict[int, dict[str, Any]] | None,
+            cached: dict[int, dict[str, Any] | PackedSolveMesh] | None,
         ) -> None:
-            """Prepare every mesh group in worker processes; dispatch each as it lands."""
-            with gmsh_mesh_process_pool(producer_workers) as mesh_pool:
+            """Prepare every mesh group in parallel workers; dispatch each as it lands."""
+            host_cpus = os.cpu_count() or 1
+            mesh_threads = max(1, host_cpus // max(1, min(producer_workers, len(producer_jobs))))
+            pool_ctx: Any = (
+                cancellable_thread_pool(producer_workers, mesh_threads_stopped)
+                if uses_magnetomesh_threads
+                else gmsh_mesh_process_pool(producer_workers)
+            )
+            with pool_ctx as mesh_pool:
                 mesh_futures: dict[Future[dict[str, Any]], dict[str, Any]] = {}
                 # Progress is emitted on mesh COMPLETION (see
                 # emit_mesh_ready_tick); submission-time ticks all fire
@@ -1954,7 +2166,14 @@ def _solve_with_per_angle_producer_meshes(
                     if check_cancelled is not None:
                         check_cancelled()
                     cached_artifact = cached[int(job["angle_key"])] if cached is not None else None
-                    mesh_futures[prepare_mesh_group(mesh_pool, job, cached_artifact)] = job
+                    mesh_futures[
+                        prepare_mesh_group(
+                            mesh_pool,
+                            job,
+                            cached_artifact,
+                            mesh_threads=mesh_threads,
+                        )
+                    ] = job
                 solve_profile.mark(f"mesh groups submitted ({len(mesh_futures)} groups, {producer_workers} workers)")
                 for mesh_future in completed_mesh_futures(mesh_futures, check_cancelled):
                     job = mesh_futures[mesh_future]
@@ -2068,7 +2287,7 @@ def _solve_with_per_angle_producer_meshes(
                     for job in producer_jobs:
                         rebake_started = time.perf_counter()
                         solve_mesh_artifact = _rebake_gmsh_artifact_for_config(
-                            cached_base_artifacts[int(job["angle_key"])],
+                            unpacked(cached_base_artifacts[int(job["angle_key"])]),
                             excitation_config,
                         )
                         handle_group_mesh_ready(
@@ -2237,11 +2456,11 @@ def _solve_with_per_angle_producer_meshes(
                             file=sys.stderr,
                             flush=True,
                         )
-                        artifact = (
-                            entry["artifact"]
-                            if lane == "loaded"
-                            else _zero_current_solve_mesh_artifact(entry["artifact"])
-                        )
+                        # The worker did not check this mesh for a solve, so
+                        # hand it over unpacked: the solve then checks it.
+                        artifact = unpacked(entry["artifact"])
+                        if lane != "loaded":
+                            artifact = _zero_current_solve_mesh_artifact(artifact)
                         fallback_future = solve_pool.submit(
                             run_pipeline_solve, lane, derived_job, artifact,
                         )
@@ -3459,6 +3678,8 @@ class Magneto2DSolver(Solver):
         if getattr(solve_params, "mesher", None) == "triangle":
             # The native per-angle report omits Python-only mesh annotations.
             mesh_source_detail = "triangle_stator_gmsh_rotor"
+        if mesh_source_detail is None and is_magnetomesh_enabled(config):
+            mesh_source_detail = "geometry_ir_magnetomesh"
         geometry_ir_version = mesh_info.get("geometry_ir_version") if isinstance(mesh_info, dict) else None
         physics_contract_version = None
         region_source = "native_generated_mesh"
@@ -3568,7 +3789,7 @@ class Magneto2DSolver(Solver):
                 Kt_Nm_per_A=kt_const,
                 Ke_Vs_per_rad_mech=ke_const,
                 lambda_pm_Wb=lambda_pm_const,
-                peak_flux_density_teeth_T=single_results["peak_b_tooth_t"],
+                peak_flux_density_teeth_T=_peak_tooth_flux_density(single_results),
                 peak_flux_density_yoke_T=single_results["peak_b_yoke_t"],
                 rms_flux_density_teeth_T=steel_b_rms.get("teeth") if steel_b_rms else None,
                 rms_flux_density_yoke_T=steel_b_rms.get("yoke") if steel_b_rms else None,
@@ -3628,7 +3849,7 @@ class Magneto2DSolver(Solver):
             iron_loss_density=iron_loss_density,
             solve_metadata=SolveMetadata(
                 geometry_shapes=shape_metadata(config),
-                solver_name="magneto2d-rust-0.6.0",
+                solver_name="magneto2d-rust-0.6.2",
                 reference_model=(
                     {"geometry_reference": config.geometry_reference, "case_id": config.reference_case,
                      "geometry_asset_sha256": build_topology_geometry_provenance(config)["geometry_asset_sha256"],
@@ -3685,7 +3906,11 @@ class Magneto2DSolver(Solver):
                 postprocess_time_s=postprocess_time_s,
                 solve_time_s=total_time_s,
                 solver_cpu_time_s=total_time_s,
-                mesher=getattr(config.solve_params, "mesher", "gmsh"),
+                mesher=(
+                    "magnetomesh"
+                    if is_magnetomesh_enabled(config)
+                    else getattr(config.solve_params, "mesher", "gmsh")
+                ),
                 mesh_density=getattr(config.solve_params, "mesh_density", None),
                 mesh_source=mesh_source_val,
                 mesh_source_detail=mesh_source_detail,
@@ -3964,7 +4189,7 @@ class Magneto2DSolver(Solver):
             mesh_source = getattr(solve_params, "mesh_source", "native")
             mesher = getattr(solve_params, "mesher", "gmsh")
             uses_remesh_per_step = getattr(solve_params, "rotor_rotation_model", "fixed_mesh") == "remesh_per_step"
-            per_angle_gmsh_mesh = mesh_source == "native" and mesher in {"gmsh", "triangle"} and uses_remesh_per_step
+            per_angle_gmsh_mesh = mesh_source == "native" and mesher in {"gmsh", "triangle", "magnetomesh"} and uses_remesh_per_step
             solve_mesh_artifact = None if uses_remesh_per_step else get_cached_solve_mesh_artifact(solve_mesh_key, config)
             if per_angle_gmsh_mesh:
                 sweep_report, single_report = self._solve_with_per_angle_gmsh_meshes(
@@ -3998,7 +4223,7 @@ class Magneto2DSolver(Solver):
                     solve_mesh_artifact=solve_mesh_artifact if isinstance(solve_mesh_artifact, dict) else None,
                     solve_mesh_key=solve_mesh_key,
                 )
-            if mesh_source == "native" and mesher in {"gmsh", "triangle"} and solve_mesh_artifact is None:
+            if mesh_source == "native" and mesher in {"gmsh", "triangle", "magnetomesh"} and solve_mesh_artifact is None:
                 gmsh_start = time.perf_counter()
                 gmsh_mesh = run_gmsh_mesh_preview(config)
                 _emit_solver_timing(

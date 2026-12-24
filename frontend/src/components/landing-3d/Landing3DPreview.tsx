@@ -33,7 +33,7 @@ const TOOTH_SHOE_OVERHANG = 1.5 * VISUAL_SCALE;
 const YOKE_TOOTH_WIDTH = 26.2 * VISUAL_SCALE;
 const MAGNET_OUT_R = 29.5;
 const MAGNET_IN_R = 27.5;
-const SHAFT_R = 2.75;
+const BEARING_BORE_R = 2.75;
 const HUB_R = 8;
 const POLES = 8;
 const SLOTS = 12;
@@ -113,14 +113,13 @@ const VIEW_STATES: ViewState[] = [
   { solid: 0.56, wire: 0.04, mesh: 0.13, airgap: 0.14, labels: 0, flux: 1, heatmap: 1 },
 ];
 const PREVIEW_MODES = ['geometry', 'mesh', 'field'] as const satisfies readonly LandingPreviewMode[];
-const SHAFT_OVERHANG_SCALE = 0.5;
 const MOTOR_VIEW_DISTANCE_SCALE = 1.06;
 const MOTOR_PORTRAIT_DISTANCE_SCALE = 1.3;
 // Keep the engineering overlays just ahead of the exploded stator face.
 const ANALYSIS_LAYER_EXPLODED_OFFSET_Z = 180;
 const EXPLODED_SCENE_OFFSET_Z = -45;
 
-type LandingPartId = 'housing' | 'stator' | 'windings' | 'airgap' | 'magnets' | 'rotor' | 'bearings' | 'shaft';
+type LandingPartId = 'housing' | 'stator' | 'windings' | 'airgap' | 'magnets' | 'rotor' | 'bearing';
 
 const LANDING_PARTS: ReadonlyArray<{ id: LandingPartId; label: string }> = [
   { id: 'housing', label: 'Housing' },
@@ -129,14 +128,13 @@ const LANDING_PARTS: ReadonlyArray<{ id: LandingPartId; label: string }> = [
   { id: 'airgap', label: 'Air gap' },
   { id: 'magnets', label: 'Magnets' },
   { id: 'rotor', label: 'Rotor' },
-  { id: 'bearings', label: 'Bearings' },
-  { id: 'shaft', label: 'Shaft' },
+  { id: 'bearing', label: 'Bearing' },
 ];
 
 const MODE_HIDDEN_PARTS: Record<LandingPreviewMode, readonly LandingPartId[]> = {
   geometry: [],
-  mesh: ['housing', 'windings', 'bearings', 'shaft'],
-  field: ['housing', 'windings', 'rotor', 'bearings', 'shaft'],
+  mesh: ['housing', 'windings', 'bearing'],
+  field: ['housing', 'windings', 'rotor', 'bearing'],
 };
 
 const EXPLODE_PHASES: Record<LandingPartId, readonly [number, number]> = {
@@ -147,8 +145,7 @@ const EXPLODE_PHASES: Record<LandingPartId, readonly [number, number]> = {
   airgap: [0.36, 0.54],
   magnets: [0.54, 0.72],
   rotor: [0.72, 0.80],
-  bearings: [0.80, 0.92],
-  shaft: [0.92, 1],
+  bearing: [0.80, 1],
 };
 
 const createDefaultPartVisibility = (): Record<LandingPartId, boolean> => ({
@@ -158,8 +155,7 @@ const createDefaultPartVisibility = (): Record<LandingPartId, boolean> => ({
   airgap: true,
   magnets: true,
   rotor: true,
-  bearings: true,
-  shaft: true,
+  bearing: true,
 });
 
 const renderTargetColor = (hex: string, scale = 0.72) => {
@@ -570,9 +566,6 @@ export const Landing3DPreview: React.FC = () => {
         phaseC: enamelledCopper(),
         liner: physical({ color: 0xd8cdb0, metalness: 0.02, roughness: 0.8 }, 0.26),
         rotor: physical({ color: 0x8c939d, metalness: 0.9, roughness: 0.36 }, 0.7),
-        // Ground steel shaft and bearing races.
-        shaft: physical({ color: 0xc9d0d9, metalness: 0.95, roughness: 0.2 }, 0.62),
-        shaftKey: physical({ color: 0x4b5563, metalness: 0.85, roughness: 0.35 }, 0.62),
         sleeve: physical({
           color: 0xd7dde5,
           metalness: 0.9,
@@ -585,6 +578,7 @@ export const Landing3DPreview: React.FC = () => {
         // red north, blue south, as in the Design view.
         magN: physical({ color: renderTargetColor('#ef4444'), emissive: 0x120304, metalness: 0.62, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25 }, 0.88),
         magS: physical({ color: renderTargetColor('#3b82f6'), emissive: 0x030a18, metalness: 0.62, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25 }, 0.88),
+        // Ground steel bearing races.
         bearingRace: physical({ color: 0xbfc7d2, metalness: 0.95, roughness: 0.18 }, 0.58),
         bearingSeal: physical({ color: 0x1b1f27, metalness: 0.08, roughness: 0.58, clearcoat: 0.22, clearcoatRoughness: 0.42, envMapIntensity: 0.35 }, 0.58),
         bearingSealLip: physical({ color: 0x0f1218, metalness: 0.05, roughness: 0.7 }, 0.58),
@@ -609,8 +603,7 @@ export const Landing3DPreview: React.FC = () => {
         materials.magS,
       ]);
       tagMaterials('rotor', [materials.rotor]);
-      tagMaterials('bearings', [materials.bearingRace, materials.bearingSeal, materials.bearingSealLip]);
-      tagMaterials('shaft', [materials.shaft, materials.shaftKey]);
+      tagMaterials('bearing', [materials.bearingRace, materials.bearingSeal, materials.bearingSealLip]);
       tagMaterials('housing', [materials.housing]);
 
       const motorGroup = new THREE.Group();
@@ -678,30 +671,7 @@ export const Landing3DPreview: React.FC = () => {
       coreGeo.rotateX(Math.PI / 2);
       const bearingWidth = STACK * 0.13;
       const bearingZ = STACK / 2 + bearingWidth + STACK * 0.115 / 2;
-      const bearingOuterZ = bearingZ + bearingWidth / 2;
-      const originalShaftLength = STACK * 1.83;
-      const originalShaftCenterZ = STACK * 0.11;
-      const originalShaftFrontZ = originalShaftCenterZ + originalShaftLength / 2;
-      const originalShaftRearZ = originalShaftCenterZ - originalShaftLength / 2;
-      const shaftFrontZ = bearingOuterZ
-        + (originalShaftFrontZ - bearingOuterZ) * SHAFT_OVERHANG_SCALE;
-      const shaftRearZ = -bearingOuterZ
-        - (-bearingOuterZ - originalShaftRearZ) * SHAFT_OVERHANG_SCALE;
-      const shaftLength = shaftFrontZ - shaftRearZ;
-      const shaftCenterZ = (shaftFrontZ + shaftRearZ) / 2;
-      const shaftGeo = new THREE.CylinderGeometry(SHAFT_R, SHAFT_R, shaftLength, 48);
-      shaftGeo.rotateX(Math.PI / 2);
-      shaftGeo.translate(0, 0, shaftCenterZ);
       addPart(coreGeo, materials.rotor, 0x94a3b8, rotorGroup, wireRotorGroup);
-      addPart(shaftGeo, materials.shaft, 0x64748b, rotorGroup, wireRotorGroup);
-      const shaftKeyLength = Math.max(1.2, shaftFrontZ - bearingOuterZ - 0.5);
-      const shaftKeyGeo = new THREE.BoxGeometry(SHAFT_R * 0.52, SHAFT_R * 0.18, shaftKeyLength);
-      shaftKeyGeo.translate(
-        SHAFT_R * 0.94,
-        0,
-        bearingOuterZ + 0.25 + shaftKeyLength / 2,
-      );
-      rotorGroup.add(new THREE.Mesh(shaftKeyGeo, materials.shaftKey));
 
       const magnetHalfSpanDeg = THREE.MathUtils.radToDeg(15.7 / (MAGNET_IN_R + MAGNET_OUT_R));
       const magnetGeo = magnetGeometry(MAGNET_IN_R, MAGNET_OUT_R, magnetHalfSpanDeg, EDGE_BEVEL * 0.6);
@@ -738,13 +708,14 @@ export const Landing3DPreview: React.FC = () => {
       sleeveGeo.rotateX(Math.PI / 2);
       rotorGroup.add(new THREE.Mesh(sleeveGeo, materials.sleeve));
 
-      // Sealed (2RS-style) bearings, as fitted to most motors. Only the inner
-      // race turns with the shaft; the outer race and its rubber seals stay
-      // put in the end bell.
+      // A sealed (2RS-style) bearing, as fitted to most motors, seated in the
+      // rear end cap. Only the inner race turns with the rotor; the outer race
+      // and its rubber seals stay put. The shaft and the front bearing are left
+      // out so nothing covers the face of the rotor.
       const buildLandingBearing = (z: number) => {
         const inner = new THREE.Group();
         const outer = new THREE.Group();
-        const boreRadius = SHAFT_R;
+        const boreRadius = BEARING_BORE_R;
         const outerRadius = HUB_R;
         const width = bearingWidth;
         const radialBuild = outerRadius - boreRadius;
@@ -774,10 +745,9 @@ export const Landing3DPreview: React.FC = () => {
         outer.position.z = z;
         return { inner, outer };
       };
-      const frontBearing = buildLandingBearing(bearingZ);
       const rearBearing = buildLandingBearing(-bearingZ);
-      rotorGroup.add(frontBearing.inner, rearBearing.inner);
-      motorGroup.add(frontBearing.outer, rearBearing.outer);
+      rotorGroup.add(rearBearing.inner);
+      motorGroup.add(rearBearing.outer);
 
       // A closed rear end cap: a cup on the back of the stator whose hub seats
       // the rear bearing. The front is left open, as a motor looks with its
@@ -801,18 +771,6 @@ export const Landing3DPreview: React.FC = () => {
         return group;
       };
       motorGroup.add(buildRearEndCap());
-
-      // Shaft shoulders: the larger journal each bearing's inner race seats
-      // against, so the bearings are located on the shaft instead of floating
-      // off the rotor face.
-      const shoulderRadius = SHAFT_R + (HUB_R - SHAFT_R) * 0.26;
-      const shoulderLength = bearingZ - bearingWidth / 2 - STACK / 2;
-      [1, -1].forEach((side) => {
-        const shoulderGeo = new THREE.CylinderGeometry(shoulderRadius, shoulderRadius, shoulderLength, 48);
-        shoulderGeo.rotateX(Math.PI / 2);
-        shoulderGeo.translate(0, 0, side * (STACK / 2 + shoulderLength / 2));
-        rotorGroup.add(new THREE.Mesh(shoulderGeo, materials.shaft));
-      });
 
       const laminationMaterial = new THREE.MeshBasicMaterial({
         map: makeLaminationTexture(),
@@ -1215,14 +1173,9 @@ export const Landing3DPreview: React.FC = () => {
           if (partId === 'airgap') targetOffsetZ = 105;
           if (partId === 'magnets') targetOffsetZ = 50;
           if (partId === 'rotor') targetOffsetZ = -5;
-          if (partId === 'shaft') targetOffsetZ = -101.5;
-          // The rear end cap ends up behind the shaft.
-          if (partId === 'housing') targetOffsetZ = -120;
-          if (partId === 'bearings') {
-            let ancestor: THREE.Object3D | null = object.parent;
-            while (ancestor && Math.abs(ancestor.position.z) < 0.01) ancestor = ancestor.parent;
-            targetOffsetZ = (ancestor?.position.z ?? 1) >= 0 ? -72.375 : -14.625;
-          }
+          if (partId === 'bearing') targetOffsetZ = -35;
+          // The rear end cap ends up behind its bearing.
+          if (partId === 'housing') targetOffsetZ = -100;
           if (targetOffsetZ !== 0) {
             if (captureAnchors && !explodePartRefs.has(partId)) {
               explodePartRefs.set(partId, object);
@@ -1250,8 +1203,7 @@ export const Landing3DPreview: React.FC = () => {
         radius: number;
       }> = [
         { id: 'housing', text: 'Housing', tone: 'cyan', radius: STATOR_OD_R },
-        { id: 'shaft', text: 'Shaft', tone: 'cyan', radius: SHAFT_R },
-        { id: 'bearings', text: 'Bearings', tone: 'cyan', radius: HUB_R },
+        { id: 'bearing', text: 'Bearing', tone: 'cyan', radius: HUB_R },
         { id: 'rotor', text: 'Rotor core', tone: 'amber', radius: MAGNET_IN_R },
         { id: 'magnets', text: 'Magnets', tone: 'amber', radius: MAGNET_OUT_R },
         { id: 'airgap', text: 'Air gap', tone: 'cyan', radius: TOOTH_BORE_R },

@@ -12,6 +12,7 @@ import priusTutorial from './examples/prius-2004-tutorial-bemf-v1.coilem?raw';
 import priusLoaded from './examples/prius-2004-loaded-torque-v1.coilem?raw';
 import lrkSixStep from './examples/lrk-12s14p-six-step.coilem?raw';
 import lrkFixedCurrent from './examples/lrk-12s14p-fixed-current-v1.coilem?raw';
+import priusGen4 from './examples/prius-gen4-energies-2024.coilem?raw';
 
 import { parseDesignFile } from './designFile';
 import { cloneDefaultConfig, type MotorConfig } from './model';
@@ -31,7 +32,8 @@ export type PublicExampleId =
   | 'joint-outrunner-36s40p'
   | 'drone-outrunner-36s40p-b'
   | 'lrk-12s14p-six-step'
-  | 'lrk-12s14p-fixed-current-v1';
+  | 'lrk-12s14p-fixed-current-v1'
+  | 'prius-gen4-energies-2024';
 
 export interface PublicExampleOption {
   id: PublicExampleId;
@@ -63,6 +65,7 @@ const PENDING_DATA_RIGHTS_SHOWN = import.meta.env.VITE_COILEM_LRK_EXAMPLES === '
 export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
   { id: 'prius-2004-tutorial-bemf-v1', label: 'Pyleecan Prius 8p48s · BEMF', detail: '1000 rpm · 20°C · no load · software reference', benchmark: true, layout: 'inner' },
   { id: 'prius-2004-loaded-torque-v1', label: 'Pyleecan Prius 8p48s · Loaded torque', detail: '2000 rpm · 60°C · 250 A peak · software reference', benchmark: true, layout: 'inner' },
+  { id: 'prius-gen4-energies-2024', label: 'Prius Gen 4 8p48s · Peak torque', detail: '550 rpm · 40°C · 250 A peak · published drawing and tests', benchmark: true, layout: 'inner' },
   { id: 'spm-8p12s', label: 'SPM 8p/12s', detail: 'Starter motor', layout: 'inner' },
   { id: 'rotating-field-6p36s', label: 'SPM 6p/36s', detail: 'Three pole pairs · distributed winding', layout: 'inner' },
   { id: 'spm-outrunner-14p12s', label: 'SPM outrunner 14p/12s', detail: 'Outer rotor · drone class · tooth coils', experimentalDesign: true, layout: 'outer' },
@@ -150,6 +153,7 @@ const BUNDLED_EXAMPLE_FILES: Record<Exclude<PublicExampleId, 'spm-8p12s'>, strin
   'drone-outrunner-36s40p-b': droneOutrunner36s40pB,
   'lrk-12s14p-six-step': lrkSixStep,
   'lrk-12s14p-fixed-current-v1': lrkFixedCurrent,
+  'prius-gen4-energies-2024': priusGen4,
 };
 
 export function createPublicExampleDesign(exampleId: PublicExampleId): { name: string; config: MotorConfig } {

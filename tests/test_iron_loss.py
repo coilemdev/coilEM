@@ -11,6 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 import backend.iron_loss as iron_loss_module
+from backend.gmsh_solver import GMSH_AVAILABLE
 from backend.iron_loss import (
     LOSS_GRADES,
     M350_50A_LOSS,
@@ -24,10 +25,16 @@ from backend.iron_loss import (
     harmonic_iron_loss,
     stator_flux_history,
 )
+from backend.magnetomesh_native import magnetomesh_cdylib_available
 from backend.models import IronLoss, MotorConfig
 from backend.public_routes import solve as public_solve
 from backend.reference_models import prius
+from backend.solver import Magneto2DSolver
 
+HIGH_POLE = (
+    Path(__file__).resolve().parents[1]
+    / "benchmarks/windows-native-20261018-f390b25/fixtures/spm_14p12s_high_pole__analytical.json"
+)
 CONFIG = MotorConfig.model_validate(
     json.loads((Path(__file__).resolve().parent / "fixtures" / "spm_4p12s_simple.json").read_text(encoding="utf-8"))
 )
@@ -223,6 +230,83 @@ def test_rotated_copy_positions_are_located_in_their_own_mesh():
     assert history.distinct_meshes == 2
     # The field sits on fixed cells in space, so every reference element reads its own cell's value.
     np.testing.assert_allclose(history.bx_t[1], history.bx_t[0])
+
+
+def _alternating_mesh_history(flipped_rows: int, positions: int = 24, cells: int = 12):
+    """Half a cycle of a field that varies in space; the first rows of cells flip their diagonal at every other position.
+
+    Returns the history, and the one from a mesh that stays the same.
+    """
+
+    nodes, triangles, cell_of = _grid_mesh(cells=cells)
+    flipped = triangles.copy()
+    for index in range(0, len(triangles), 2):
+        if cell_of[index][0] < flipped_rows:
+            n0, n1, n3 = triangles[index]
+            n2 = triangles[index + 1][2]
+            flipped[index], flipped[index + 1] = [n0, n1, n2], [n1, n3, n2]
+
+    def frame(mesh, theta):
+        x, y = nodes[mesh].mean(axis=1).T
+        return _frame(nodes, mesh, (1.0 + 0.9 * np.sin(5.0 * x)) * math.cos(theta), 0.2 * y * math.sin(theta))
+
+    angles = [math.pi * k / positions for k in range(positions)]
+    return (
+        stator_flux_history([frame(flipped if k % 2 else triangles, theta) for k, theta in enumerate(angles)]),
+        stator_flux_history([frame(triangles, theta) for theta in angles]),
+    )
+
+
+def _loss_w(history) -> float:
+    return harmonic_iron_loss(
+        history, electrical_frequency_hz=233.0, stack_length_m=STACK_M, machine_scale=1.0, half_wave=True
+    ).total_w
+
+
+def test_a_stator_mesh_that_alternates_between_positions_adds_no_loss(monkeypatch):
+    alternating, steady = _alternating_mesh_history(flipped_rows=12)
+    assert _loss_w(alternating) == pytest.approx(_loss_w(steady), rel=0.1)
+    # Reading the other triangles directly counts their jumps as loss.
+    monkeypatch.setattr(iron_loss_module, "_without_mesh_jumps", lambda _s, _m, _c, bx, by, _moved: (bx, by))
+    assert _loss_w(_alternating_mesh_history(flipped_rows=12)[0]) > 1.6 * _loss_w(steady)
+
+
+def test_elements_found_in_every_mesh_keep_their_own_values():
+    alternating, steady = _alternating_mesh_history(flipped_rows=5)
+    kept = slice(5 * 12 * 2, None)
+    assert alternating.distinct_meshes == 2
+    np.testing.assert_array_equal(alternating.bx_t[:, kept], steady.bx_t[:, kept])
+    np.testing.assert_array_equal(alternating.by_t[:, kept], steady.by_t[:, kept])
+    assert _loss_w(alternating) == pytest.approx(_loss_w(steady), rel=0.1)
+
+
+@pytest.mark.parametrize("mesher", ["gmsh", "magnetomesh"])
+def test_a_coarse_sector_gives_about_the_iron_loss_of_a_finer_mesh(monkeypatch, mesher):
+    """This motor's Coarse stator mesh changes at every other position, which once added false loss."""
+
+    if mesher == "gmsh" and not GMSH_AVAILABLE:
+        pytest.skip("Gmsh is not installed")
+    if mesher == "magnetomesh" and not magnetomesh_cdylib_available():
+        pytest.skip("MagnetoMesh is not built")
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    raw = json.loads(HIGH_POLE.read_text(encoding="utf-8"))
+    raw = raw.get("config", raw)
+    raw["solve_params"].update(
+        mesher=mesher, corner_refinement=True, symmetry="auto", solve_quality="custom",
+        nonlinear_solver="newton", max_nonlinear_iterations=200,
+        excitation_mode="sinusoidal", current_amplitude_convention="peak", current_amplitude_A=0.0,
+        current_angle_deg=0.0, rotor_step_deg=7.5, rotor_sweep_range_deg=172.5,
+    )
+    raw["solve_options"] = {
+        "torque_sweep": True, "back_emf": False, "cogging_torque": False, "flux_density": False,
+        "thd_analysis": False, "losses_efficiency": True,
+    }
+
+    def iron_loss_w(mesh_density):
+        raw["solve_params"]["mesh_density"] = mesh_density
+        return Magneto2DSolver().solve(MotorConfig.model_validate(raw)).summary.iron_loss.iron_loss_W
+
+    assert iron_loss_w("coarse") == pytest.approx(iron_loss_w("normal"), rel=0.25)
 
 
 def _locate_one_point_at_a_time(points: np.ndarray, corners: np.ndarray) -> np.ndarray:

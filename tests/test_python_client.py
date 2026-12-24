@@ -284,11 +284,28 @@ def test_shallow_slots_fail_before_meshing(monkeypatch) -> None:
     coilem.check(motor.replace(stator={"yoke_thickness_mm": 19.5}))
 
 
+@pytest.mark.parametrize("shared", ["0", "1"])
+def test_a_shoe_as_tall_as_the_slot_fails_before_meshing(monkeypatch, shared) -> None:
+    """#368: the outline crosses itself at the slot bottom, and only the mesher noticed."""
+
+    monkeypatch.setenv("COILEM_SHARED_GEOMETRY", shared)
+    motor = _spm_motor().replace(stator={"tooth_shoe_enabled": True, "tooth_shoe_height_mm": 2.5, "tooth_shoe_overhang_mm": 0.5})
+    deepest_yoke = (motor.stator.OD_mm - motor.stator.ID_mm) / 2
+    for depth in (2.4, 2.5, 2.9):
+        with pytest.raises(coilem.InputError, match="tooth shoe leaves") as caught:
+            coilem.check(motor.replace(stator={"yoke_thickness_mm": deepest_yoke - depth}))
+        assert caught.value.field == "stator.tooth_shoe_height_mm"
+        assert f"at most {depth - 0.5:.2f}mm" in caught.value.suggestion
+        assert "winding" not in str(caught.value)  # the app would head it "Winding needs attention"
+    coilem.check(motor.replace(stator={"yoke_thickness_mm": deepest_yoke - 3.0}))
+    coilem.check(motor.replace(stator={"yoke_thickness_mm": deepest_yoke - 2.4, "tooth_shoe_enabled": False}))
+
+
 @pytest.mark.parametrize(("rotor", "shape"), [
     ({}, None),
-    ({"magnet_mounting": "inset"}, "inset_arc"),
-    ({"magnetization": "radial"}, "arc with radial magnetization"),
-    ({"magnet_mounting": "inset", "magnetization": "radial"}, "inset_arc with radial magnetization"),
+    ({"magnet_mounting": "inset"}, "Inset magnets"),
+    ({"magnetization": "radial"}, "Arc magnets with radial magnetization"),
+    ({"magnet_mounting": "inset", "magnetization": "radial"}, "Inset magnets with radial magnetization"),
 ])
 def test_experimental_warning_in_preflight(monkeypatch, rotor, shape) -> None:
     monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")

@@ -50,6 +50,7 @@ PHYSICS_PYTHON_SOURCES = (
     "backend/reference_models/__init__.py",
     "backend/reference_models/prius.py",
     "backend/reference_models/lrk.py",
+    "backend/reference_models/prius_gen4.py",
     "backend/iron_loss.py",
     "backend/rotor_iron_loss.py",
     "backend/rotor_layout.py",
@@ -75,6 +76,8 @@ PHYSICS_DATA_SOURCES = (
     "backend/reference_models/pyleecan_prius_2004_config.json",
     "backend/reference_models/lrk_12s14p_source.json",
     "backend/reference_models/lrk_12s14p_config.json",
+    "backend/reference_models/prius_gen4_energies_2024.json",
+    "backend/reference_models/prius_gen4_energies_2024_config.json",
 )
 # Packages whose version can change a mesh, and so a result, with no source
 # change (#194). numpy is left out for now: the lock pins a different numpy for

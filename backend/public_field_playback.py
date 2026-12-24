@@ -1254,12 +1254,13 @@ def _playback_executor(frame_count: int) -> Executor:
     from backend.solver import _playback_process_pool_enabled
 
     if frame_count >= _PLAYBACK_PROCESS_MIN_FRAMES and _playback_process_pool_enabled():
-        from backend.solver._process_pool import initialize_pool_worker
+        from backend.solver._process_pool import coilem_settings, initialize_pool_worker
 
         return ProcessPoolExecutor(
             max_workers=max(1, min(_PLAYBACK_MAX_PROCESSES, os.cpu_count() or 1, frame_count)),
             mp_context=get_context("spawn" if os.name == "nt" else None),
             initializer=initialize_pool_worker,
+            initargs=(coilem_settings(),),
         )
     return ThreadPoolExecutor(
         max_workers=max(1, min(4, frame_count)),

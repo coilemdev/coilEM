@@ -99,6 +99,9 @@ MAGNET_SOLVER_INPUTS: dict[
     "Prius_2004_NdFeB": ("Prius 2004 NdFeB preset", 1.24, 1.05, None),
     # The LRK reference's linear magnet; its source is the reference asset.
     "LRK_NdFeB_40MGOe": ("LRK reference NdFeB 40 MGOe", 1.2905298196199053, 1.049, None),
+    # The Prius Gen 4 reference's N40: Br fitted by the paper to its back-EMF test at 20 C,
+    # mu_r from the paper's model file; its source is the reference asset.
+    "Prius_Gen4_N40": ("Prius Gen 4 reference N40", 1.2843, 1.05, None),
     # Br 1.23-1.24 T and Hc 875 kA/m read from the figure; mu_r = Br / (mu0 Hc).
     "ORNL_Prius_2004_NdFeB": ("ORNL 2004 Prius NdFeB", 1.235, 1.12, ORNL_PRIUS_MAGNET_SOURCE),
 }

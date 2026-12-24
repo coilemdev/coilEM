@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "2ce094192a7b7ad6e447af5d01f7e87457bbe5bf",
+  "source_commit": "d31454af44f69c93078525b3f31e18827b7619b0",
   "history_transferred": false,
   "files": [
     {
       "path": ".gitattributes",
-      "bytes": 3310,
-      "sha256": "3b561b860efe5309ba36ad98a68a1e357af7d13fa052ed6ab197764615583815"
+      "bytes": 3458,
+      "sha256": "d82bdc63e2339fb2d2d34c2e0f702bc5146f11b9cdadead6ed56afb26bacd46d"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 17311,
-      "sha256": "b6e0e4020584eb78cded5444a7ce85aba812db29ab3bd66f1de11ed5619fb5e3"
+      "bytes": 17933,
+      "sha256": "b220c972e8bf77478212fc00d750d2f0424e97d974d946af747d66a7aa7279a0"
     },
     {
       "path": ".github/workflows/release-benchmarks.yml",
@@ -46,7 +46,7 @@
     {
       "path": "CITATION.cff",
       "bytes": 580,
-      "sha256": "55fc45ec8bd04e827e27860ff5d1e3e40021a3dcb7673d426d9751d61250f678"
+      "sha256": "7af3e053d5eb37bb6d2bed57835960d3116fc52391e8b9f64baf4c183799d2a3"
     },
     {
       "path": "LICENSE",
@@ -55,23 +55,23 @@
     },
     {
       "path": "MATERIALS.md",
-      "bytes": 37770,
-      "sha256": "4e9373b66d74381a06993a6ab529be1ef8575a771ea2fc7da22053b8cd21a21d"
+      "bytes": 38262,
+      "sha256": "f5a11e4571c19879ac4b869070d3c0e5134e2029f4dd05c7fe824b31ff5592aa"
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 12857,
-      "sha256": "7641f221be398bafe2b4fd27a40f002853bda525ac8a0958168f2b471ed45a54"
+      "bytes": 13457,
+      "sha256": "c0b858f55208ab088e579fc5bc0d92f0b60446024eb3c5eb7ed293dc5cddd0a0"
     },
     {
       "path": "README.md",
       "bytes": 11044,
-      "sha256": "c4c4365606b1c1dfdaad7b7d73baea9a82882f8a109383a3991591ad28981640"
+      "sha256": "9d5e023e8d12fdc4ad1941eb86ac5465dd9a528c44e32a85e373bf924835339d"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 63479,
-      "sha256": "bd4af339ba7f42aed84fff1935bc0b562fe07092dc6e30688066baad89906ad8"
+      "bytes": 68930,
+      "sha256": "b162d496da6e8eb354f5639ac092bb9470ea89070f70a97048645acf232ab2a5"
     },
     {
       "path": "SECURITY.md",
@@ -96,7 +96,7 @@
     {
       "path": "backend/__init__.py",
       "bytes": 53,
-      "sha256": "efdae6038b75073a9f1eabc46b639028c527753f9fc51481401ca10fbc84d583"
+      "sha256": "407ff8094d0510b1216b139398a8a64d36e20304c7a3034f58f3a43af2213938"
     },
     {
       "path": "backend/airgap_sampling.py",
@@ -160,8 +160,8 @@
     },
     {
       "path": "backend/benchmark_suite/physics.py",
-      "bytes": 5172,
-      "sha256": "af04ac5c645d67bcad4a2ceac83810a092bfef12a50ca5d93408d40db1988483"
+      "bytes": 5349,
+      "sha256": "bf06669889725ecac78c5c23911bf1cc2c0d6f6c207fb20dedce3ea5a359f3e3"
     },
     {
       "path": "backend/benchmark_suite/record.py",
@@ -220,8 +220,8 @@
     },
     {
       "path": "backend/elmer/adapter.py",
-      "bytes": 42934,
-      "sha256": "ed9eb8881e2b974467c3f511bcec556717d5184b5ff32d79abf156d8242e085f"
+      "bytes": 43173,
+      "sha256": "e80b74a78477520bad2734243a1e1b93d9fb9d8c68d7d3d4cb82a75c6e360ae1"
     },
     {
       "path": "backend/elmer/capabilities.py",
@@ -290,13 +290,13 @@
     },
     {
       "path": "backend/flux_linkage_map.py",
-      "bytes": 18527,
-      "sha256": "faa0e0f53c3373870cfc32052fe6a925fb501180069a4650beb57b6f8d2cf056"
+      "bytes": 20240,
+      "sha256": "f034a4b1ed188172b3d758739457d8f73bdf844582959fe9fee1e2ff3cc67769"
     },
     {
       "path": "backend/geometry.py",
-      "bytes": 65583,
-      "sha256": "53ab0dd31dc65541c6160c51523ab4f74334f200f8cd22c28044abd99b16f7e7"
+      "bytes": 66778,
+      "sha256": "8ffab5f0a57bc904b16a34de195bcff20abe3c99852785bde9b9ca6af5a0f4b0"
     },
     {
       "path": "backend/geometry_drawer.py",
@@ -315,13 +315,13 @@
     },
     {
       "path": "backend/gmsh_mesh_rotation.py",
-      "bytes": 44241,
-      "sha256": "609984687a2f0f8bf5e3bab5bc9f41d2629836857e7cf4b173552a9a69beae1e"
+      "bytes": 44432,
+      "sha256": "73e75c5a364cddf328d6aab38928720c87435bef8bf41016a5c0139a405d28c9"
     },
     {
       "path": "backend/gmsh_solver.py",
-      "bytes": 112715,
-      "sha256": "1692b6fedb18bde26748ed9cd3fe67c1e2f394ffd2069aa0838cbee4a014f04b"
+      "bytes": 132573,
+      "sha256": "5ac3a46ecb919ce937979ec48ded7812b24da78719bd6481996d19afe3a3db4d"
     },
     {
       "path": "backend/halbach/__init__.py",
@@ -390,8 +390,8 @@
     },
     {
       "path": "backend/iron_loss.py",
-      "bytes": 27163,
-      "sha256": "1f4f4b4f55bc0a2d1070013951eb1f6e18915bc721f3fa9d3759a8acf821910a"
+      "bytes": 31243,
+      "sha256": "b7f9b269c2ba4a5b8e6d622955f21260a613bd1b766d3ea6e1bb443e9d53dd68"
     },
     {
       "path": "backend/launcher.py",
@@ -430,13 +430,13 @@
     },
     {
       "path": "backend/magneto2d_adapter/__init__.py",
-      "bytes": 80600,
-      "sha256": "cf8049b3cca99666c2eb7fbf49b4961bef2456560302f7e22fabe31898472de1"
+      "bytes": 84776,
+      "sha256": "06e4147bf6618af14d90d5bb31a2fe2284b23982807058419bec60112c71b653"
     },
     {
       "path": "backend/magneto2d_adapter/_state.py",
-      "bytes": 2122,
-      "sha256": "71cba96ae3c9685381a77c76fcd736728d10da0d842a4e436c729d2b320c87f5"
+      "bytes": 2198,
+      "sha256": "1c51aac9dfa3367204d75ed80882ad5a44a1d6d63c67099c79cc96b392450489"
     },
     {
       "path": "backend/magneto2d_adapter/streaming.py",
@@ -445,8 +445,8 @@
     },
     {
       "path": "backend/material_catalog.py",
-      "bytes": 5010,
-      "sha256": "80e4d2aa946e72a36e9a54e73c54bed51ce1e98053acad19b5fdd6b920f55262"
+      "bytes": 5477,
+      "sha256": "bca634688c47fe8212129c852cb97df6e374cb505e3c19d3c199100ff4523e8f"
     },
     {
       "path": "backend/material_contract.py",
@@ -455,8 +455,8 @@
     },
     {
       "path": "backend/mesh_evidence.py",
-      "bytes": 9561,
-      "sha256": "f243724b108cf0447a5a14bb629d3e1c2a387a100db49826ba5d3058b2a9c5a0"
+      "bytes": 11008,
+      "sha256": "bf1d129309e53a314d179ec87131e8aa15480d4ee684be60de9be410af85b069"
     },
     {
       "path": "backend/mesh_profiles/gmsh_profiles.json",
@@ -470,8 +470,8 @@
     },
     {
       "path": "backend/models/config.py",
-      "bytes": 48064,
-      "sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a"
+      "bytes": 48322,
+      "sha256": "304256947de97eeec730696b9ebc2f78484b3a0fb7c8be931a42e280ddc6ad45"
     },
     {
       "path": "backend/models/errors.py",
@@ -500,8 +500,8 @@
     },
     {
       "path": "backend/models/result.py",
-      "bytes": 9953,
-      "sha256": "1afaebbfa3d42d9f75cc8952a248e7617af6d386d458ffa173bd40f54cf74491"
+      "bytes": 10056,
+      "sha256": "8159cbbe59c072172aac4a1c2efdfc65e7c4900acf61918654c0f945522cbd76"
     },
     {
       "path": "backend/models/waveforms.py",
@@ -525,13 +525,13 @@
     },
     {
       "path": "backend/preview_from_ir.py",
-      "bytes": 11329,
-      "sha256": "8228181019b98d2f5e4c4bc3cb65b69c3d2f00e613cdf4777630dbb74c92a613"
+      "bytes": 11643,
+      "sha256": "abda170fcdc6d8f8f508f8ba8d6b6da7db02c4e42f0a18bd859ff8e2040b7fbb"
     },
     {
       "path": "backend/public_field_playback.py",
-      "bytes": 53007,
-      "sha256": "29d4488a44a82aac12faaef14ef5e81b13db0da50b55fd679071bdfe31e46281"
+      "bytes": 53067,
+      "sha256": "92a24270527454ad8153de82eac589550d4f09f0bb31fabe8755ac6ac1345c36"
     },
     {
       "path": "backend/public_field_playback_contract.py",
@@ -540,23 +540,23 @@
     },
     {
       "path": "backend/public_main.py",
-      "bytes": 17855,
-      "sha256": "742e616b5f26e9062de0c3a131b399a46b18afeb6651c3e14261c0a300653136"
+      "bytes": 18044,
+      "sha256": "ccf5645a91e859f37c82b0ddf7ef361d49a6863dab6cccdd1b9dd8425af11e54"
     },
     {
       "path": "backend/public_material_catalog.py",
-      "bytes": 10383,
-      "sha256": "51bd3790fc6e954a4aacf1fcd9c099eb04585d295133198f4fd4639e085f33b3"
+      "bytes": 10623,
+      "sha256": "49d08d5cb08c87b830bb30e5645b6190ed078ff1b0478790fd9f3edf816984a6"
     },
     {
       "path": "backend/public_policy.py",
-      "bytes": 15675,
-      "sha256": "fd12f93655cda80b5ee2aaf60a68248969e5df391b6d5214959b6520a7cf50a3"
+      "bytes": 15706,
+      "sha256": "46e603c1f2f089891a49d4c6da365dfb8ca802f5853d34d0faa0bc133fe8501f"
     },
     {
       "path": "backend/public_report.py",
-      "bytes": 112771,
-      "sha256": "0ed73c4aee8898e695ab52d698d39bb6ef58cbc660e5c2f5de76100f1f86b200"
+      "bytes": 114259,
+      "sha256": "123639419832afa690857c91fd7cb86a8deda267ad52b878034899301dc321a0"
     },
     {
       "path": "backend/public_routes/__init__.py",
@@ -605,13 +605,13 @@
     },
     {
       "path": "backend/qualification.py",
-      "bytes": 13311,
-      "sha256": "2e50db575bf8177ededc4cb52e9f14b9cf12d8bfb36cff8585013cbda1b544f9"
+      "bytes": 13624,
+      "sha256": "1f0540f19ab1dd83252c51f7ce18a1b8126dd4a57048626ae30a63b71e8be7ee"
     },
     {
       "path": "backend/reference_models/__init__.py",
-      "bytes": 3956,
-      "sha256": "54139a8d1c84f8385902914495500072c1f00e15cbe2aa7ac9cfb3c71cb6ec5b"
+      "bytes": 4772,
+      "sha256": "02fc77489167cf6d499bd2993df393991d99f208ba3f46e16efff07ee7dea727"
     },
     {
       "path": "backend/reference_models/prius.py",
@@ -630,13 +630,13 @@
     },
     {
       "path": "backend/resources.py",
-      "bytes": 13467,
-      "sha256": "3e09f64a5b09c3bb4cdf12c93ee0cf042f9f273f061b03ae9e24186de23c83db"
+      "bytes": 14121,
+      "sha256": "bb18da7e36e696cb06cf3695f61b7fa5d64b71d949f760ba8b44fa8ecc0b888e"
     },
     {
       "path": "backend/solve_estimate.py",
-      "bytes": 12230,
-      "sha256": "3a1d8093886cc78be5805c1574f7426599768016044379998a36f85cca312abf"
+      "bytes": 12560,
+      "sha256": "14ba910a5a725211866f4c7a329d13a92c9e3b739cbde4a8d54f2a82220cde92"
     },
     {
       "path": "backend/solve_workspace.py",
@@ -645,8 +645,8 @@
     },
     {
       "path": "backend/solver/__init__.py",
-      "bytes": 185123,
-      "sha256": "95cb546bb1323c19922e9b7783307fb9a9f2b5f539880da12acc2640e9676839"
+      "bytes": 195787,
+      "sha256": "00aa4075c0833e85affdbb877c0e44651f127be9ef9e83d5fc64a2a1c9f0e1ad"
     },
     {
       "path": "backend/solver/_helpers.py",
@@ -660,8 +660,8 @@
     },
     {
       "path": "backend/solver/_process_pool.py",
-      "bytes": 7605,
-      "sha256": "e6b3cbb66051e883349dc641357140b30fb6897040e5649ab69242864d09d51d"
+      "bytes": 8928,
+      "sha256": "bcaf0c4725d8728f13bf7236d81d201532b00997e23d90fad930777f87fb073e"
     },
     {
       "path": "backend/solver/convergence.py",
@@ -690,8 +690,8 @@
     },
     {
       "path": "backend/topology_provenance.py",
-      "bytes": 13747,
-      "sha256": "531ca225bf7e8a788ab7c30c70df5c7241ca33a80e6c4da3dcbcfa4412a44028"
+      "bytes": 15031,
+      "sha256": "3c9f11a378b15d3ced6a3eea451d74860e68c18b5fe93440ca1dd2f418398367"
     },
     {
       "path": "backend/torque_metrics.py",
@@ -705,8 +705,8 @@
     },
     {
       "path": "backend/winding_resistance.py",
-      "bytes": 11682,
-      "sha256": "76fa16b5621c134477835e22271885dd0a54fc5163d6e36b3f0362826fa6edff"
+      "bytes": 11707,
+      "sha256": "2267ae22f45e0305f61c170b1cf5043b1a5b50686631750391c33a7b86bcd669"
     },
     {
       "path": "backend/winding_utils.py",
@@ -5961,7 +5961,7 @@
     {
       "path": "docs/GETTING_STARTED.md",
       "bytes": 18362,
-      "sha256": "e711b1e2641cf9358ad25f9cb31f7c43a94b43c84f6197501c5654c5de7b1c84"
+      "sha256": "ed3bb7e86574d5cf8a22223fe9c486002fa9b032bbb379bd5c3aab3debda8634"
     },
     {
       "path": "docs/HALBACH_ARRAY.md",
@@ -5975,8 +5975,8 @@
     },
     {
       "path": "docs/MAGNETO2D.md",
-      "bytes": 56460,
-      "sha256": "918ae1b983cc06e67dd87265e755bc492012807bc08bc53a00c3e2612194f811"
+      "bytes": 56940,
+      "sha256": "e091edf36d2a8917e082a312d132522c7bd013aad21307733473e98a6866ead9"
     },
     {
       "path": "docs/NONLINEAR_CONVERGENCE.md",
@@ -6050,13 +6050,13 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 16274,
-      "sha256": "208d15580dd358d73110a91064a4dd5f1ef1366eef63fcd6d659a1b75848cb7d"
+      "bytes": 16550,
+      "sha256": "9895bf6956a0ff41c1379f89755dc9b3194e0b40a0a586fa64ec2b1d77a37e55"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
-      "bytes": 9689,
-      "sha256": "dbda8d326ba335a101a3217b100522ac158a2ddadfaf10fc3e913a3cc1d4f450"
+      "bytes": 10132,
+      "sha256": "e8f3a24262703b0b70dcc6876192da16934f5e43cbae5618b018da48196a9958"
     },
     {
       "path": "docs/TEACHING_MULTIPOLE_MOTOR.md",
@@ -6416,12 +6416,12 @@
     {
       "path": "frontend/package-lock.json",
       "bytes": 64759,
-      "sha256": "214863c4064b9f43040c1128a7c3d191c9ad5fbef61e9dd703889fe14b38d0c4"
+      "sha256": "ba1482a8d191897393e93c7764b6372ffd3927225243ee3b2ccf1c41497bb607"
     },
     {
       "path": "frontend/package.json",
       "bytes": 6107,
-      "sha256": "d3e6e714f6659f96141dcb2acf27c3a13c76b4d30ebd7a605e161be1679dd702"
+      "sha256": "444d52a8e21aef8dfb25b6c91105f246e9c4aadb2531743a4849800f31954439"
     },
     {
       "path": "frontend/playwright.public.config.ts",
@@ -6475,13 +6475,13 @@
     },
     {
       "path": "frontend/scripts/test-design-errors.mjs",
-      "bytes": 7210,
-      "sha256": "bd406d503aed50d8e5095439d498bee68aefdf0a9c66a130bbf3bc79143f9905"
+      "bytes": 8347,
+      "sha256": "aecbf7bb3c2aa142542bc19d5eced7528bf5c2265669ea28abfc0e695fb214b8"
     },
     {
       "path": "frontend/scripts/test-design-file-defaults.mjs",
-      "bytes": 18638,
-      "sha256": "5bc27e8e12c3cdb9af3cbfdfe576aa09435ece1a8a0782d3b512d03a9c78e6d0"
+      "bytes": 21276,
+      "sha256": "785a7d7faf7d2a0cb573724668dff2b1e334c7ba94c6f4baff1bb3d38dfc182a"
     },
     {
       "path": "frontend/scripts/test-dq-view.mjs",
@@ -6555,8 +6555,8 @@
     },
     {
       "path": "frontend/scripts/test-outrunner-design-guides.mjs",
-      "bytes": 9444,
-      "sha256": "a8604a869f5ee01428fa164dbc5af40a5bd691b02e5e0edeea48c9d797787437"
+      "bytes": 12486,
+      "sha256": "e03eef36aad792e5ab9b49ec59081ea3f3a396c8590008a22d250f1d680cf89b"
     },
     {
       "path": "frontend/scripts/test-performance-view.mjs",
@@ -6590,13 +6590,13 @@
     },
     {
       "path": "frontend/scripts/test-public-ui-contract.mjs",
-      "bytes": 204644,
-      "sha256": "93425d87ca3b5b1b1ffd7727f02ee386d3415b6c3a128db30547e030dfd532ff"
+      "bytes": 205264,
+      "sha256": "a95e5e5ba222ea5c35e64fd5c42a84fe3a26b44324993a1cf4392d6285e9f0a1"
     },
     {
       "path": "frontend/scripts/test-result-summary.mjs",
-      "bytes": 10337,
-      "sha256": "514ad05c4f9e5a55dcc20ad366a5869a09fe5492eef072967768f0a0a271d734"
+      "bytes": 11033,
+      "sha256": "1a602a50623cf6ea22f056bab092e8e33c66ce85c732f163a0a82b29bbae52ca"
     },
     {
       "path": "frontend/scripts/test-solve-progress.mjs",
@@ -6645,8 +6645,8 @@
     },
     {
       "path": "frontend/src/components/landing-3d/Landing3DPreview.tsx",
-      "bytes": 71438,
-      "sha256": "581c1905e6239d1d0cb7575ce0b23cdeba4ad812e1610023fafec259010f9103"
+      "bytes": 68765,
+      "sha256": "2575918d655b4b3c45bc4bb47ffa5ae3c9237727dfaeaf0a1da6c9f812899f97"
     },
     {
       "path": "frontend/src/components/landing-3d/LandingHalbachPreview.tsx",
@@ -7015,8 +7015,8 @@
     },
     {
       "path": "frontend/src/public/App.tsx",
-      "bytes": 92738,
-      "sha256": "9e51c8ac3b3d29634c5310947ab8682d26defad40118efcbb25abebf4c1a3ee0"
+      "bytes": 93057,
+      "sha256": "93372683850edaa8206e082c48f0a452ce2938f818c8cb811a8c7300aa018d1e"
     },
     {
       "path": "frontend/src/public/BldcTorqueCurrentChart.tsx",
@@ -7030,8 +7030,8 @@
     },
     {
       "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "bytes": 336729,
-      "sha256": "d175329c73508748f488054065e6cc43ae18cab1c9915e529c4c6f39004b2824"
+      "bytes": 339116,
+      "sha256": "de83cbd3593e4901e24dcd5326320eb05176def9ef1755edf91e16251aa45659"
     },
     {
       "path": "frontend/src/public/CustomSteelImport.tsx",
@@ -7115,8 +7115,8 @@
     },
     {
       "path": "frontend/src/public/ResultSummary.tsx",
-      "bytes": 13624,
-      "sha256": "809153faca25fc256cad4adf526b27b146b36321b28ab963955424f3e35c44bd"
+      "bytes": 13549,
+      "sha256": "fe77673a507dc72afa4a56ac1e4cc6d830e8739e37549e97fb2a8c3a1218dfca"
     },
     {
       "path": "frontend/src/public/WorkspaceErrorBoundary.tsx",
@@ -7205,13 +7205,13 @@
     },
     {
       "path": "frontend/src/public/designErrors.ts",
-      "bytes": 10007,
-      "sha256": "289725892c8c047f395c0d8cfd183b0f9df79c8fbd5bfd9f6ff9201335dd9a99"
+      "bytes": 10834,
+      "sha256": "672c790ba909058bc2286dd79a89ed9118dc003c0cd017f00477f3bcc308ae00"
     },
     {
       "path": "frontend/src/public/designFile.ts",
-      "bytes": 22229,
-      "sha256": "2348a7d6f12b04ad1eca27db4bf44f599ff0363886bd5afcde7ec481350d699b"
+      "bytes": 22791,
+      "sha256": "3a2803ca1082e8f704de639d5ad49149814c105052516bf135a6a221fda114b3"
     },
     {
       "path": "frontend/src/public/designViewMemory.ts",
@@ -7235,8 +7235,8 @@
     },
     {
       "path": "frontend/src/public/exampleDesigns.ts",
-      "bytes": 9392,
-      "sha256": "64d20fcc5a90ff5dd90797558907fc461d19b367c5080d942e237aef1b4c90a7"
+      "bytes": 9724,
+      "sha256": "b0d9a565d2f5f9a561c2d13f053ac552d796b59bca75c137a7ea5861e5f7301c"
     },
     {
       "path": "frontend/src/public/examples/honda_accord_2005.coilem",
@@ -7450,8 +7450,8 @@
     },
     {
       "path": "frontend/src/public/model.ts",
-      "bytes": 27434,
-      "sha256": "8a286a354c8195601bf5bedc8f8b3b649e5bcf5145430892f8b3b155aa7550db"
+      "bytes": 27698,
+      "sha256": "fd33a852b3dea1be12cb1cacf78f12ef3ef884894841e9bd99c2a064682bece4"
     },
     {
       "path": "frontend/src/public/motor3DCamera.ts",
@@ -7520,8 +7520,8 @@
     },
     {
       "path": "frontend/src/public/resultMetrics.ts",
-      "bytes": 13195,
-      "sha256": "b1ceb70dd2d39075eef0c9642d33b36ddd17ecc9d519309a1f898c599d2482ab"
+      "bytes": 13861,
+      "sha256": "861260a9ce2f36c148438446cd8926d7686e5ed07fd33535874c93d94202a9dd"
     },
     {
       "path": "frontend/src/public/solvePlan.ts",
@@ -7535,8 +7535,8 @@
     },
     {
       "path": "frontend/src/public/styles.css",
-      "bytes": 376336,
-      "sha256": "06e5639388a598440e7ee0a9ce4e3fde9a29516a50709ddb865f5e378fd1ce79"
+      "bytes": 376482,
+      "sha256": "c816e251a8f3101520115d891d914fac26863e1c368a54d37f679b4330eb377d"
     },
     {
       "path": "frontend/src/public/toothCoils.ts",
@@ -7710,13 +7710,13 @@
     },
     {
       "path": "solvers/magneto2d/Cargo.lock",
-      "bytes": 28550,
-      "sha256": "e872a0dec8193fad35f4465881cf72f16466fc22fb009aa969129a40ac6a9d4c"
+      "bytes": 28662,
+      "sha256": "ee07d2e6fbe2929cc009f2dafcc780f6a7779eda2f20084441323002db8501a0"
     },
     {
       "path": "solvers/magneto2d/Cargo.toml",
-      "bytes": 522,
-      "sha256": "f6d50b1cae24d1020b1538cd023ba6565bbab96a760670a69272395c49e913c6"
+      "bytes": 564,
+      "sha256": "6abe0514aca1c1b53f961f614d089c3a949ffde5a68d19a6972466df0932ebe3"
     },
     {
       "path": "solvers/magneto2d/build.rs",
@@ -7735,8 +7735,8 @@
     },
     {
       "path": "solvers/magneto2d/src/lib.rs",
-      "bytes": 7320,
-      "sha256": "16130a039f710cc6d74b6564af5a066358b2fc5a3895caa37660cc47d484ef84"
+      "bytes": 9022,
+      "sha256": "f5c1fca6f245851189f9bb9c05a8ffe41af44385a35a2767d137c54f9ffd12b0"
     },
     {
       "path": "solvers/magneto2d/src/magnet_fraction.rs",
@@ -7750,8 +7750,8 @@
     },
     {
       "path": "solvers/magneto2d/src/materials.rs",
-      "bytes": 33005,
-      "sha256": "bd0ea38b6bd405657ace25496711b59cd447e3e5e4fed47b9e0014b0ce0a0699"
+      "bytes": 33178,
+      "sha256": "68bf83400ee070e6e952517136e41aaa75a1390f0efa31b9a54f8677c22b5e9a"
     },
     {
       "path": "solvers/magneto2d/src/mesh.rs",
@@ -7795,8 +7795,8 @@
     },
     {
       "path": "solvers/magneto2d/src/run_config.rs",
-      "bytes": 26385,
-      "sha256": "7a588d6e47cacbfbf2ecf046f0b8fb0d028cd5b5bc85d39c3fa08fc528c66e54"
+      "bytes": 27368,
+      "sha256": "b51a5c3ff9c3a9ab1ed523424b4ce6947fe6fdbd264b77db3619f96d2d848262"
     },
     {
       "path": "solvers/magneto2d/src/schema.rs",
@@ -7820,8 +7820,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/mod.rs",
-      "bytes": 158313,
-      "sha256": "bf8de55ab88aea6a862f911a0520a8aa37e3b81a74a060599eb180cbaffdd619"
+      "bytes": 159396,
+      "sha256": "543f6da0ec8790d2ffaa536fa0d77ef5aca9370dcc27c4d71caab2bcb94aa95d"
     },
     {
       "path": "solvers/magneto2d/src/solve/model/ipm.rs",
@@ -7865,8 +7865,8 @@
     },
     {
       "path": "solvers/magneto2d/src/solve/types.rs",
-      "bytes": 16633,
-      "sha256": "fadabe6ebaaea02219c925791e337d582f6144320a0f2fe18a176dcda63db8fc"
+      "bytes": 19489,
+      "sha256": "e27f7d67c5958dfedb43a3299781e2ac9b02e8acccb6bf459ad63d6ddb713379"
     },
     {
       "path": "solvers/magneto2d/src/sources.rs",
@@ -8040,8 +8040,8 @@
     },
     {
       "path": "tests/test_experimental_holem50.py",
-      "bytes": 9315,
-      "sha256": "70d6a99d99fa8a41439115e0a7231cb25eaece32f35df77f4daef5d041dc842c"
+      "bytes": 10795,
+      "sha256": "2571befc3e1a08d1442365a34332dc0bc12377137a390e1965f685080d3d7afb"
     },
     {
       "path": "tests/test_experimental_rotor_switch.py",
@@ -8065,8 +8065,8 @@
     },
     {
       "path": "tests/test_flux_linkage_map.py",
-      "bytes": 13232,
-      "sha256": "e4ed5eb160c26e7779954a0128986c688252e0200cfdfcf92e92247590ee90b5"
+      "bytes": 15159,
+      "sha256": "49dbbc9984b85280f6ee12c4312edb68b1bc32e9cbe90d18763e99fe3503b3b4"
     },
     {
       "path": "tests/test_gmsh_sigpipe.py",
@@ -8105,13 +8105,13 @@
     },
     {
       "path": "tests/test_installed_resources.py",
-      "bytes": 15741,
-      "sha256": "4cd3de1dc22980f63dd216561462d687610b80308873e9d6060679b9d6227811"
+      "bytes": 17768,
+      "sha256": "ad808b495a0d2284bb8adf95af348f802ba457fd6c6e87afd7995a6f09a939cc"
     },
     {
       "path": "tests/test_iron_loss.py",
-      "bytes": 18597,
-      "sha256": "f21888734fbf377f8e11d9bd1ad20b7bbaadfce4b3d2987c023964f9b6c92ab9"
+      "bytes": 22589,
+      "sha256": "67e1d18014a3c182cc37bb25117dadb11036fa0a0c063626aab044babb53c8a1"
     },
     {
       "path": "tests/test_late_reference_comparison.py",
@@ -8170,8 +8170,8 @@
     },
     {
       "path": "tests/test_mesh_build.py",
-      "bytes": 3873,
-      "sha256": "8a358d109a4d6e553b2def6b435c70dbf6e395cba595708c3f7e927498aa96f2"
+      "bytes": 4709,
+      "sha256": "1a3d444a2e3ddf111d392439f00d00b30146453a3ea1d0d7ea95b7769fabe1af"
     },
     {
       "path": "tests/test_mesh_signature_tooth_shoe.py",
@@ -8255,8 +8255,8 @@
     },
     {
       "path": "tests/test_public_candidate.py",
-      "bytes": 20627,
-      "sha256": "633ee1196230b31b84fd0f765b3c53b6b35e17d914dbe52bac3683cc93b46872"
+      "bytes": 20769,
+      "sha256": "e081a2d960d2991898a7235562ad6333ae54f58aa4ff3de3b32f3870471a84ad"
     },
     {
       "path": "tests/test_public_field_playback.py",
@@ -8290,8 +8290,8 @@
     },
     {
       "path": "tests/test_public_validation_errors.py",
-      "bytes": 4126,
-      "sha256": "b0948ca263c6662671bd38068bbd40255d93ac27ce362e579b581f4dd27ee03c"
+      "bytes": 4144,
+      "sha256": "b816468586442a220a4f43a8fbe12b4650bc81dc2737a28a395448101d90ecf8"
     },
     {
       "path": "tests/test_public_validation_fixtures.py",
@@ -8330,8 +8330,8 @@
     },
     {
       "path": "tests/test_reference_recovery.py",
-      "bytes": 16750,
-      "sha256": "f651972d415bd4a15ab6416ea655ca3a76a2f000d139196d56b89c1b0d0f3708"
+      "bytes": 17175,
+      "sha256": "fecbc933e67a9ff1b4404914f3593ee7b796b82254b3e9924d55e20d41400a10"
     },
     {
       "path": "tests/test_reference_runner.py",
@@ -8345,8 +8345,8 @@
     },
     {
       "path": "tests/test_release_tools.py",
-      "bytes": 40293,
-      "sha256": "db2c2053f12614798e43b6c1b8370ec2297a145914deca219c7a60e5fa386bb9"
+      "bytes": 42764,
+      "sha256": "5a3a4052941ab4aa08ac183689a76e919e82d8f7530dd56d8a7b6606995ede18"
     },
     {
       "path": "tests/test_shoed_benchmark_case.py",
@@ -8415,8 +8415,8 @@
     },
     {
       "path": "tests/test_windows_playback_pool.py",
-      "bytes": 4989,
-      "sha256": "34e570ee8f3cbc740b73ba71c03e953a653616d96486d1f5d5ca8ccb81d5fdc4"
+      "bytes": 4796,
+      "sha256": "c8152b4879a3a2c935026fda73562d5417f5fdc968750943e97f3db4f60ab295"
     },
     {
       "path": "tools/analyze_benchmark_runtime.py",
@@ -8550,8 +8550,8 @@
     },
     {
       "path": "tools/release/acceptance.py",
-      "bytes": 34764,
-      "sha256": "8519415385efe2cc8e61c18475f892fb2f4f50a8e73e2d94ad20c5365c48b9d5"
+      "bytes": 35826,
+      "sha256": "e31982294f306be2805dab92864c25c820f3ea40ccd4673a054cc20b1a31424a"
     },
     {
       "path": "tools/release/artifacts.py",
@@ -8585,8 +8585,8 @@
     },
     {
       "path": "tools/release/policy.py",
-      "bytes": 12479,
-      "sha256": "283cd858c24eab613e4b9300fc6949fd1c0876d8a2e0a363bd3ed1ec750440e0"
+      "bytes": 14419,
+      "sha256": "c83b547a41a51f4cccf2cf24bdfe0be9a8075245fef6abb7ffa9d1a9fa559627"
     },
     {
       "path": "tools/release/qualification.py",
@@ -11675,8 +11675,8 @@
     },
     {
       "path": "frontend/scripts/test-run-comparison.mjs",
-      "bytes": 42603,
-      "sha256": "a62bdbce89ddb66be75b5d425af8fc1becb90a4e4f309501e0bbca65e214f9e2"
+      "bytes": 43527,
+      "sha256": "15e39ccebaecc7bab9684a57771cb53470416a8fcb8f12928cf8cc20096645c1"
     },
     {
       "path": "frontend/src/public/runComparison.ts",
@@ -12100,8 +12100,8 @@
     },
     {
       "path": "backend/convergence_reporting.py",
-      "bytes": 10548,
-      "sha256": "800adf9f97415e829eb4a9f7c4a368386b87d9340a1c19675253c368cf060353"
+      "bytes": 11733,
+      "sha256": "5a148f9e7dd7b863baa12f31682d6e102aa64d6763b534b1aa9b483c98678fad"
     },
     {
       "path": "docs/SOLVER_CONVERGENCE.md",
@@ -12115,8 +12115,8 @@
     },
     {
       "path": "tests/test_convergence_reporting.py",
-      "bytes": 10620,
-      "sha256": "347bbd9f61a5f561b0b07e21eecc567ad92d7f315db1c747f662dfac13752323"
+      "bytes": 11701,
+      "sha256": "2d7efcebb5b3c21dd0d99d355763303eb748770b12bc3dedddc1de639b6c8b41"
     },
     {
       "path": "tests/fixtures/convergence_report_snapshot.txt",
@@ -12190,8 +12190,8 @@
     },
     {
       "path": "tools/qualification_carry.py",
-      "bytes": 21045,
-      "sha256": "70cc5459f901cff300da8cb105705015c68853c3a0bbbd578b7f824c6559ab03"
+      "bytes": 21218,
+      "sha256": "6b779bccd944f27f1ff1822ab7f596be5725bbf2eb2e184947cc5b89c319b553"
     },
     {
       "path": "tools/qualification_publish.py",
@@ -13145,8 +13145,8 @@
     },
     {
       "path": "frontend/src/public/publishedReferences.ts",
-      "bytes": 4367,
-      "sha256": "2586b62d144b8fc5d90171ea1a0c8fc0575eb750a264a5a82ca1d99661ca0159"
+      "bytes": 6679,
+      "sha256": "30940fbd7c7e9040db57c40398a3375dfd92e2c98bca3ed8149e62e08b2f4660"
     },
     {
       "path": "frontend/src/public/rpmSteps.ts",
@@ -16730,8 +16730,8 @@
     },
     {
       "path": "tests/test_process_pool_cancellation.py",
-      "bytes": 8428,
-      "sha256": "8b8acc78bf52956535085870f31396dde242e53d57066f5e5531a07e583bbf8d"
+      "bytes": 11056,
+      "sha256": "fb635cb9686a2412b57a6158c21d55e73ea58d0aa7af4c3751322f55ca44e7d5"
     },
     {
       "path": "benchmarks/qualification-4b41f837f3d8/macos-arm64/carry-receipt.json",
@@ -17605,8 +17605,8 @@
     },
     {
       "path": "backend/client/_solve.py",
-      "bytes": 38308,
-      "sha256": "30634f238f7578e790b182e6a0a32860e3825a7dd924f2771e9980d0a7b746c3"
+      "bytes": 38323,
+      "sha256": "1399720b8b138bd9206b5754790bb21920ff891fc8f8fce016fa7c31c34f892f"
     },
     {
       "path": "backend/input_advisories.py",
@@ -17680,8 +17680,8 @@
     },
     {
       "path": "frontend/scripts/test-winding-build.mjs",
-      "bytes": 4606,
-      "sha256": "99c9e908321222b8bf9b1adba76aed5c6b910e6cb192d884f12bf6a76121138d"
+      "bytes": 5228,
+      "sha256": "9381dab82567fbf23ece53259e9002c3f907ae14fb27cc1f42b894374aaea298"
     },
     {
       "path": "frontend/scripts/test-winding-turn-dots.mjs",
@@ -17720,8 +17720,8 @@
     },
     {
       "path": "frontend/src/public/progressiveDesign.ts",
-      "bytes": 24845,
-      "sha256": "3324ac7249e567a7d34a751b52c20ca52542e361673bef7095d5da6f9a8752c7"
+      "bytes": 27546,
+      "sha256": "6ca3117fc9db068c3d18683e245fd6cf658a38890497287169ad53be56dda2fe"
     },
     {
       "path": "frontend/src/public/ringShape.ts",
@@ -17760,8 +17760,8 @@
     },
     {
       "path": "frontend/src/public/windingBuild.ts",
-      "bytes": 7641,
-      "sha256": "b578bb92dd13c0b21d21a8102d2ec268d7751582108c32cd9cac835a758a0a12"
+      "bytes": 8072,
+      "sha256": "185ba6b61a6857364198bc246eb375fa8bbff516a438e3663a87e3fa57b10e00"
     },
     {
       "path": "frontend/src/public/windingTurnDots.ts",
@@ -17780,8 +17780,8 @@
     },
     {
       "path": "frontend/tests/progressive-design.spec.ts",
-      "bytes": 100828,
-      "sha256": "41b657cbdd81046a14ed5bbb95f19a3e7dff70b1e54b3d76d42254f50b10443e"
+      "bytes": 102036,
+      "sha256": "6f59288e95f2f6c2ee1808a0f7c46f017e7c76665e8d18b3f7bba1cb612cacfc"
     },
     {
       "path": "frontend/tests/viewport-harness.tsx",
@@ -17805,13 +17805,13 @@
     },
     {
       "path": "tests/test_python_client.py",
-      "bytes": 39485,
-      "sha256": "abc8944c62dd67eacd93c490bdc7d2d0bde162605cee3deb3bd340a53884d445"
+      "bytes": 40626,
+      "sha256": "6b0219c54353f021ac9b7c3619bf23e33a37152b8edbaddc1abf934ccb29cfb1"
     },
     {
       "path": "tests/test_release_priority_report.py",
-      "bytes": 3236,
-      "sha256": "b148b0e8de1c771ed0d6536b5d18e95523f8f383e0c7b7080722835eaa2e7421"
+      "bytes": 4843,
+      "sha256": "a7f59452327c5b539dccbe8bbe945597f62307f624d7ab7ba74ebb9ad5b71ad2"
     },
     {
       "path": "tests/test_solve_profile.py",
@@ -18710,8 +18710,8 @@
     },
     {
       "path": ".github/actions/rust-cache/action.yml",
-      "bytes": 1431,
-      "sha256": "8fdb55b9ebafbadfc8546d7c9d8d3a156d45fd296b67699329caf1995c9a79f6"
+      "bytes": 1600,
+      "sha256": "4f5c57636cdc1e23a6814dfbac7705eabef5fd94e51ab303f111946592561602"
     },
     {
       "path": "docs/CI.md",
@@ -18730,8 +18730,8 @@
     },
     {
       "path": "tests/test_ci_plan.py",
-      "bytes": 5193,
-      "sha256": "e14c9b0296ecde34353183966b8a3b5645f33313f35ece462cd5c648d98d9f20"
+      "bytes": 5923,
+      "sha256": "09fc3a59d57b7cae60177d5e765111da25a81fcc455883fe35163c45ab42658b"
     },
     {
       "path": "tools/ci_plan.py",
@@ -18765,8 +18765,8 @@
     },
     {
       "path": "frontend/src/public/solveProfiles.ts",
-      "bytes": 20088,
-      "sha256": "757d43c27a6d278b2d8c98132fb5ca57e0adec16dff6c089e74f2e43933de120"
+      "bytes": 20188,
+      "sha256": "92f1e59b836aff0c427b7a3747e9a270c23d5a924724b75065617e19403a0ce0"
     },
     {
       "path": "frontend/tests/solve-profiles.spec.ts",
@@ -18785,8 +18785,8 @@
     },
     {
       "path": "frontend/src/public/runInputChanges.ts",
-      "bytes": 11441,
-      "sha256": "59b94c2629dfd879aa2180683ddbb402fb82cd4ef4d2df92138c7e12df695f0e"
+      "bytes": 11575,
+      "sha256": "7a0e244c99f138d2c59423634b424bde9b1fa6b5488e4af323bd6af392675dc0"
     },
     {
       "path": "frontend/src/public/multiRunComparison.ts",
@@ -18855,8 +18855,8 @@
     },
     {
       "path": "backend/client/_setups.py",
-      "bytes": 32207,
-      "sha256": "ea40cf25faa02acc397030ec1877c9ec4deb57966c3e7072f371582e59a387da"
+      "bytes": 32263,
+      "sha256": "93d852cbccf17ab8a9f4433815c1f2c9d4ca6bb7cafa4c0682987486c9bde9b1"
     },
     {
       "path": "backend/client/reference_setups.json",
@@ -18886,7 +18886,7 @@
     {
       "path": "tests/fixtures/run_setup_parity.json",
       "bytes": 239981,
-      "sha256": "116499dd14258d3edb7c2711c0f9e2311c1df9fe9e6a5bdf49e3192f8890f567"
+      "sha256": "1f01cbae24b0dbb706114fabe1a87a510ea66bb6777fb5c7ff42dee7fefc39e7"
     },
     {
       "path": "tests/test_cli.py",
@@ -18910,8 +18910,8 @@
     },
     {
       "path": "frontend/src/public/comparisonMetrics.ts",
-      "bytes": 4572,
-      "sha256": "2294509c7d0276b6d94795ef46eb84a1ba0eef1fbb040c484e9cc4bf454af2b4"
+      "bytes": 4877,
+      "sha256": "0164391c4dc010f2a1b03a53999a075f5dfd8310fc4aa8744fed74c055a3d673"
     },
     {
       "path": "benchmarks/qualification-5e6fab283d16/macos-arm64/carry-receipt.json",
@@ -19805,8 +19805,8 @@
     },
     {
       "path": "backend/sector_geometry.py",
-      "bytes": 66790,
-      "sha256": "a7904092b818179f873f14db6a20d3dcb3af5ca2a9aaae1cc12ca538a40810bd"
+      "bytes": 67034,
+      "sha256": "af42dbcff2b8af9515af25314d30c6baf8a1ca3416f990eaeac1878fb8f6ea0a"
     },
     {
       "path": "backend/sector_tiling.py",
@@ -20200,8 +20200,8 @@
     },
     {
       "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
-      "bytes": 28253,
-      "sha256": "8d5caeb1a7c346346594adaf6290e5bcfe5704a7e2715e9a6b9de20a203a1b85"
+      "bytes": 33416,
+      "sha256": "34916cbb696c3f0b49342d6164cf5edf16f6fcee090c706afc778575ce966b72"
     },
     {
       "path": "docs/ROTOR_IRON_LOSS.md",
@@ -21000,8 +21000,8 @@
     },
     {
       "path": "frontend/src/public/meshLabels.ts",
-      "bytes": 506,
-      "sha256": "f369c6d44e1c761fcc4eb5d2ad7a67f20a705fc46d02e51ee1ed1ba3889b9aca"
+      "bytes": 913,
+      "sha256": "99838afd945fc553de7b3441947dd5584a8afc121a38394dea23cc6f82f9f34b"
     },
     {
       "path": "frontend/src/public/runRecords.ts",
@@ -21920,8 +21920,8 @@
     },
     {
       "path": "backend/geometry_ir_motor.py",
-      "bytes": 21136,
-      "sha256": "94a4e746b0e53ca52ac89d317851041767c086475c6df5bd1f09e1ae9d63aeb8"
+      "bytes": 22030,
+      "sha256": "9c4ea42ae86f3bbd54f5a809732c9bceace28910182e0b66d5b89e2896d7c9fa"
     },
     {
       "path": "backend/geometry_ir_physics.py",
@@ -21950,8 +21950,8 @@
     },
     {
       "path": "backend/geometry_shapes.py",
-      "bytes": 7373,
-      "sha256": "472fda915627565f37264f003784c34f15968f08ee5e71119abc3a6ef658540c"
+      "bytes": 7863,
+      "sha256": "22b568f6bba8418618a737774ad4f30545cf7c1a4bae36986db8f513f9559382"
     },
     {
       "path": "benchmarks/shapes-v1.0/README.md",
@@ -21965,8 +21965,8 @@
     },
     {
       "path": "tests/test_surface_shapes.py",
-      "bytes": 22095,
-      "sha256": "d746b996d55f9781d7b9e985a0ead5a0e61b12e25a1400e709b33676eda2b0ff"
+      "bytes": 22122,
+      "sha256": "a3cd6b2216fa837afa894caa0f6be78a56ab076465123ca2257ded682e0a7161"
     },
     {
       "path": "tools/shape_benchmark.py",
@@ -22060,8 +22060,8 @@
     },
     {
       "path": "tests/test_slot_shapes.py",
-      "bytes": 12533,
-      "sha256": "7a453cef5b36e77279c8bed55d8924158386646272233d1db39f5c55be1a9cbb"
+      "bytes": 12759,
+      "sha256": "26acb337837ed3017434e303d1558473c5df75175494c6fad28da5a7efa0c0f0"
     },
     {
       "path": "backend/triangle_stator.py",
@@ -22075,8 +22075,8 @@
     },
     {
       "path": "backend/mesh_policy.py",
-      "bytes": 2375,
-      "sha256": "aedf42eae1d9d558d40e15478b42116654c00436062b7c568b6ab8596784f3b0"
+      "bytes": 2611,
+      "sha256": "fdd2a08f09aad1228e7e973b6f74ef86c099ffbcaf8bf980963dc686b46ad3d9"
     },
     {
       "path": "tests/fixtures/dataset_stator_specs.json",
@@ -22220,8 +22220,8 @@
     },
     {
       "path": "tests/test_radial_magnets.py",
-      "bytes": 14285,
-      "sha256": "46fb20ac00584bd68bd004857180aea48526e1a79e3b277d93d6a7efade20428"
+      "bytes": 14566,
+      "sha256": "ef936cd411f3cf825cf7268aed1a8988c21fb8039ae54ce52907c687df00cb57"
     },
     {
       "path": "tools/benchmark_design.py",
@@ -22257,6 +22257,146 @@
       "path": "docs/benchmarks/0.6.1/windows-x86_64.pdf",
       "bytes": 716094,
       "sha256": "4e4ec647bcf14fdf11835289c75a8b7ad941bfa9144e32bc0c7443c0fb9d2635"
+    },
+    {
+      "path": "backend/magnetomesh_native.py",
+      "bytes": 7927,
+      "sha256": "69e03e11ee76fd9a82d31742a0b7df78b536374539c2f5562086479dd9da7aa7"
+    },
+    {
+      "path": "backend/magnetomesh_shim.py",
+      "bytes": 10921,
+      "sha256": "8ccfd35ce97aa7a975f50a11a8e1eaf2aed5caa8fa57b1158927a7755381bfd9"
+    },
+    {
+      "path": "backend/mesh_generator.py",
+      "bytes": 3625,
+      "sha256": "04a4ddc06904dd4dfa916bcf0a2bf3d2fc97fb99ffb402ef588a119645832ef3"
+    },
+    {
+      "path": "solvers/magnetomesh/.gitignore",
+      "bytes": 8,
+      "sha256": "44c92e3a70ad3307b7056871c2bdb096d8bfa9373f5bf06a79bb6324a20ff2fb"
+    },
+    {
+      "path": "solvers/magnetomesh/Cargo.lock",
+      "bytes": 2670,
+      "sha256": "8038273c1ee5363ddacf31904927c7bf6a677b6be2d3e63010f02446ca5130cc"
+    },
+    {
+      "path": "solvers/magnetomesh/Cargo.toml",
+      "bytes": 631,
+      "sha256": "740c54114242db4873e27b217a677a7d95b26db6cc480abd1a176cbd410ef53c"
+    },
+    {
+      "path": "solvers/magnetomesh/LICENSE",
+      "bytes": 34020,
+      "sha256": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee"
+    },
+    {
+      "path": "solvers/magnetomesh/src/artifact.rs",
+      "bytes": 26829,
+      "sha256": "c2bcba248a9724b8c6e3bbecda9c7c2b2b5573b257aa2dfe9a27801b843cb9eb"
+    },
+    {
+      "path": "solvers/magnetomesh/src/cdt.rs",
+      "bytes": 40927,
+      "sha256": "5e3b8fa8d0a12e5484e207e467abd8da02b339bd9586ee8aa34e2973b0852e2d"
+    },
+    {
+      "path": "solvers/magnetomesh/src/curve.rs",
+      "bytes": 20044,
+      "sha256": "edac6409c53e25c0bd5f24551ae7a1922f789a10cebc6e58e97eb8505275e034"
+    },
+    {
+      "path": "solvers/magnetomesh/src/ffi.rs",
+      "bytes": 4788,
+      "sha256": "ffbfd6947104c95641905cb9da68d3e73bc8979bed418ddaaef512f3accfe956"
+    },
+    {
+      "path": "solvers/magnetomesh/src/lib.rs",
+      "bytes": 28381,
+      "sha256": "6c588ef20aa91c124224ea7fadea59942223a914c264b093d3923c8bd8ab68ce"
+    },
+    {
+      "path": "solvers/magnetomesh/src/main.rs",
+      "bytes": 2759,
+      "sha256": "b0c41b2d6af57fed32df4a8233ed892d2db66784c893804c9c2153d89ca24da5"
+    },
+    {
+      "path": "solvers/magnetomesh/src/model.rs",
+      "bytes": 5499,
+      "sha256": "7cad395e4e4d8fc9136e999088b12fa1cb77f6ab05a2d157b22a550c61a59acb"
+    },
+    {
+      "path": "solvers/magnetomesh/src/predicates.rs",
+      "bytes": 12049,
+      "sha256": "7613e9ae11c37a74d394d43d5708f3daaea32dc6d2d6ba4924be7bc073cc9525"
+    },
+    {
+      "path": "solvers/magnetomesh/src/size.rs",
+      "bytes": 14013,
+      "sha256": "1e2e51cdeb190c4f3e2faff89ab4ef633004dded6c4fff361cd52c7ac3dd05e0"
+    },
+    {
+      "path": "solvers/magnetomesh/tests/integration.rs",
+      "bytes": 17237,
+      "sha256": "a5b05ed6b894d2829876c5fb625974bdda06ca981cadf88f69524e82780f8c26"
+    },
+    {
+      "path": "tests/test_magnetomesh.py",
+      "bytes": 31927,
+      "sha256": "9da1a7a5c150bdcb37599509670ee7818cf43a6c9c4fdef5b1fd3734985cce21"
+    },
+    {
+      "path": "backend/packed_mesh.py",
+      "bytes": 2419,
+      "sha256": "ae14544cdfa9a9ee9e18477e0c0157399f38905436616a40df82ec065bd4babc"
+    },
+    {
+      "path": "tests/test_packed_mesh.py",
+      "bytes": 10749,
+      "sha256": "4ed61ae15abe299f7cac3e67d9fa5aa224fbed3e8d0533e54d2f1e020dcdbee3"
+    },
+    {
+      "path": "backend/reference_models/prius_gen4.py",
+      "bytes": 17421,
+      "sha256": "2b121ee381490ed70afaa722c3c99cb17ecde80c877e78e7f0c54b0ced23bbbe"
+    },
+    {
+      "path": "backend/reference_models/prius_gen4_energies_2024.json",
+      "bytes": 106191,
+      "sha256": "69f1e3f543be5bf571223560c0f0f63e57287041ce287a879bedd3b5cfbd2fef"
+    },
+    {
+      "path": "backend/reference_models/prius_gen4_energies_2024_config.json",
+      "bytes": 4758,
+      "sha256": "7a491a5db27be8fbcccf3bd7005eacb79e3c13238c9151ae08d03ff1a7c31369"
+    },
+    {
+      "path": "frontend/src/public/examples/prius-gen4-energies-2024.coilem",
+      "bytes": 6751,
+      "sha256": "1ca69340d21c2d2628b694bc360257499bb3abbac6a5aa756221e302b26d730c"
+    },
+    {
+      "path": "tests/test_prius_gen4_reference.py",
+      "bytes": 15812,
+      "sha256": "241d192fb9d8fb93da0c061e306c171e09692fe3313d22295d389af070ee017b"
+    },
+    {
+      "path": "tools/export_prius_gen4_reference.py",
+      "bytes": 37312,
+      "sha256": "2235f6156693a6ceb2bab90b40c429cd04d37d6d1e44a05211e5afbe469bb8e9"
+    },
+    {
+      "path": "tests/test_mesh_signature_geometry_fields.py",
+      "bytes": 6467,
+      "sha256": "b17898e744813896a316c56cc09f75d2878152f994763cbca9133cdc6cce240b"
+    },
+    {
+      "path": "tools/release/audit_exceptions.json",
+      "bytes": 638,
+      "sha256": "6257e9bf5042db42bb933bda64812f73e9cacbc5592847f5ce341102f8e40e6f"
     }
   ],
   "public_patches": [
@@ -56807,6 +56947,2118 @@
       "path": "RELEASE_NOTES.md",
       "source_sha256": "c47a7f0577a02a52c0503d4136b188255462d4f5e4edf3b20af0af23318e24ce",
       "reason": "Record the 0.6.1 publication in the release status and notes"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "1692b6fedb18bde26748ed9cd3fe67c1e2f394ffd2069aa0838cbee4a014f04b",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "cf8049b3cca99666c2eb7fbf49b4961bef2456560302f7e22fabe31898472de1",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/models/config.py",
+      "source_sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/public_policy.py",
+      "source_sha256": "fd12f93655cda80b5ee2aaf60a68248969e5df391b6d5214959b6520a7cf50a3",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/public_report.py",
+      "source_sha256": "0ed73c4aee8898e695ab52d698d39bb6ef58cbc660e5c2f5de76100f1f86b200",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/qualification.py",
+      "source_sha256": "2e50db575bf8177ededc4cb52e9f14b9cf12d8bfb36cff8585013cbda1b544f9",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "3a1d8093886cc78be5805c1574f7426599768016044379998a36f85cca312abf",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "95cb546bb1323c19922e9b7783307fb9a9f2b5f539880da12acc2640e9676839",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "531ca225bf7e8a788ab7c30c70df5c7241ca33a80e6c4da3dcbcfa4412a44028",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "5bc27e8e12c3cdb9af3cbfdfe576aa09435ece1a8a0782d3b512d03a9c78e6d0",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "93425d87ca3b5b1b1ffd7727f02ee386d3415b6c3a128db30547e030dfd532ff",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "d175329c73508748f488054065e6cc43ae18cab1c9915e529c4c6f39004b2824",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "2348a7d6f12b04ad1eca27db4bf44f599ff0363886bd5afcde7ec481350d699b",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "8a286a354c8195601bf5bedc8f8b3b649e5bcf5145430892f8b3b155aa7550db",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "e872a0dec8193fad35f4465881cf72f16466fc22fb009aa969129a40ac6a9d4c",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "f6d50b1cae24d1020b1538cd023ba6565bbab96a760670a69272395c49e913c6",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "solvers/magneto2d/src/lib.rs",
+      "source_sha256": "16130a039f710cc6d74b6564af5a066358b2fc5a3895caa37660cc47d484ef84",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "solvers/magneto2d/src/run_config.rs",
+      "source_sha256": "7a588d6e47cacbfbf2ecf046f0b8fb0d028cd5b5bc85d39c3fa08fc528c66e54",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "bf8de55ab88aea6a862f911a0520a8aa37e3b81a74a060599eb180cbaffdd619",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "solvers/magneto2d/src/solve/types.rs",
+      "source_sha256": "fadabe6ebaaea02219c925791e337d582f6144320a0f2fe18a176dcda63db8fc",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/scripts/test-run-comparison.mjs",
+      "source_sha256": "a62bdbce89ddb66be75b5d425af8fc1becb90a4e4f309501e0bbca65e214f9e2",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "30634f238f7578e790b182e6a0a32860e3825a7dd924f2771e9980d0a7b746c3",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "757d43c27a6d278b2d8c98132fb5ca57e0adec16dff6c089e74f2e43933de120",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/src/public/runInputChanges.ts",
+      "source_sha256": "59b94c2629dfd879aa2180683ddbb402fb82cd4ef4d2df92138c7e12df695f0e",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "ea40cf25faa02acc397030ec1877c9ec4deb57966c3e7072f371582e59a387da",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/src/public/meshLabels.ts",
+      "source_sha256": "f369c6d44e1c761fcc4eb5d2ad7a67f20a705fc46d02e51ee1ed1ba3889b9aca",
+      "reason": "MagnetoMesh, a native Rust 2D mesher, joins Gmsh and the Triangle stator as an experimental mesher choice"
+    },
+    {
+      "base_commit": "b1705ea1e86b722127a771ad98067da93ef51b69",
+      "path": "solvers/magnetomesh/src/cdt.rs",
+      "source_sha256": "1bb58e3805ce53feee809e28f084e0e8512b755d56ae9828fafd1b690fe122bf",
+      "reason": "MagnetoMesh refines air-gap strips that have no interior points"
+    },
+    {
+      "base_commit": "dbd36b9f976eff9365d4e7767e05178d6a264ca6",
+      "path": "backend/resources.py",
+      "source_sha256": "3e09f64a5b09c3bb4cdf12c93ee0cf042f9f273f061b03ae9e24186de23c83db",
+      "reason": "Renew the cogging geometry review for the MagnetoMesh mesher option and pin the packaged benchmark data"
+    },
+    {
+      "base_commit": "dbd36b9f976eff9365d4e7767e05178d6a264ca6",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "8d5caeb1a7c346346594adaf6290e5bcfe5704a7e2715e9a6b9de20a203a1b85",
+      "reason": "Renew the cogging geometry review for the MagnetoMesh mesher option and pin the packaged benchmark data"
+    },
+    {
+      "base_commit": "b9872d61ae9e20963f6f1c978ea744f960d6936f",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "7019478009197a9deefd7c8df1504074212dd943a0ca876ed699c933756a7c2e",
+      "reason": "MagnetoMesh prepares meshes in the shared worker processes, so hashing them no longer queues on the GIL"
+    },
+    {
+      "base_commit": "b9872d61ae9e20963f6f1c978ea744f960d6936f",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "29f81aae66c29ec2f9e308df613e0ac3237fccb90519bd75966e49493760d4ae",
+      "reason": "MagnetoMesh prepares meshes in the shared worker processes, so hashing them no longer queues on the GIL"
+    },
+    {
+      "base_commit": "8d2f313b5068b7efe0bc57aea36ee355b011aba6",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "a071ee7d2d9951a798808fee66e12815b43a80e752e2c38f1130427f0612c099",
+      "reason": "MagnetoMesh geometry merges corners a rounding error apart, which it used to reject as a gap in the outline"
+    },
+    {
+      "base_commit": "8d2f313b5068b7efe0bc57aea36ee355b011aba6",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "e85c32ca4fb6d0e3be66004da9d87ad4c28427fb92e245ac16bf461529d556bc",
+      "reason": "MagnetoMesh geometry merges corners a rounding error apart, which it used to reject as a gap in the outline"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "b6e0e4020584eb78cded5444a7ce85aba812db29ab3bd66f1de11ed5619fb5e3",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "c36d08bd887bf1a0bb1ba7f46e4901cc476f7ebefa2e71fdebea2e4a0916345d",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "b9e6679c0d96c9ff9c12a05a134812d14188ef761328b8f3ac14ae34fbcb2bba",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/magneto2d_adapter/_state.py",
+      "source_sha256": "71cba96ae3c9685381a77c76fcd736728d10da0d842a4e436c729d2b320c87f5",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "bd1c563678ab0cdb674baf0ff1888fd9e337eeaecb9789f7b4f5cbdf2b8dfa44",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "45a918f856f7ace08da15cc72b79604ea3f97623959f2296a05d45b0f446c41e",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "solvers/magneto2d/src/lib.rs",
+      "source_sha256": "8c4efda6bc16d1d2a814ac43dfcee3135dbbc99daf8164ed6da9bbe1d36953eb",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": ".github/actions/rust-cache/action.yml",
+      "source_sha256": "8fdb55b9ebafbadfc8546d7c9d8d3a156d45fd296b67699329caf1995c9a79f6",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "tests/test_ci_plan.py",
+      "source_sha256": "e14c9b0296ecde34353183966b8a3b5645f33313f35ece462cd5c648d98d9f20",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "tests/test_radial_magnets.py",
+      "source_sha256": "46fb20ac00584bd68bd004857180aea48526e1a79e3b277d93d6a7efade20428",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/magnetomesh_native.py",
+      "source_sha256": "fa96409e1552bf2bbf6e222b3078d570a7afc77d38e8cf91cf31ebfb367d0cf3",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/magnetomesh_shim.py",
+      "source_sha256": "6568f8c7dc1a78cd0a29380f2bd303a75492c9a463ba06f33c11bb6b8c292b15",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "backend/mesh_generator.py",
+      "source_sha256": "c6142eb42f2a2e3b3f49816abb1dbbc8ed97fef53b1430ec0a5d02f80404e605",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "solvers/magnetomesh/src/artifact.rs",
+      "source_sha256": "2492b73e7cdea2ec8d37d18712b15dab2c2cf7aec2838b8453f5f68e20753c6e",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "b36c1af20c23640ca63e95af2956c1ff218329a7",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "e082c2022040ff0cc4b7e100fe41382a7c2d865d9659935ac788ea9689ecf559",
+      "reason": "Let installed copies mesh with MagnetoMesh, honour the magnet options in it, and build its library in CI"
+    },
+    {
+      "base_commit": "de2216417d5098545d4bc7d8df6d28c0d95d2c26",
+      "path": "backend/gmsh_mesh_rotation.py",
+      "source_sha256": "609984687a2f0f8bf5e3bab5bc9f41d2629836857e7cf4b173552a9a69beae1e",
+      "reason": "Hand solve meshes from the mesh workers to the solver as finished text"
+    },
+    {
+      "base_commit": "de2216417d5098545d4bc7d8df6d28c0d95d2c26",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "ed2153c5f0299367e9914d7bda542c0e0cee6b7ac748b1237fd78c213743ccf3",
+      "reason": "Hand solve meshes from the mesh workers to the solver as finished text"
+    },
+    {
+      "base_commit": "de2216417d5098545d4bc7d8df6d28c0d95d2c26",
+      "path": "backend/mesh_evidence.py",
+      "source_sha256": "f243724b108cf0447a5a14bb629d3e1c2a387a100db49826ba5d3058b2a9c5a0",
+      "reason": "Hand solve meshes from the mesh workers to the solver as finished text"
+    },
+    {
+      "base_commit": "de2216417d5098545d4bc7d8df6d28c0d95d2c26",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "598a3fff175e8f2302980cecaaff42df2796312022d5e4d70e564bc7fe66999d",
+      "reason": "Hand solve meshes from the mesh workers to the solver as finished text"
+    },
+    {
+      "base_commit": "dc66dd1400504b3bd471b76345ee43bd0b8b74b2",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "166df754e02e33baa2cdb7549fa7006fe94473160c031e121112030f29cd0ddb",
+      "reason": "Give MagnetoMesh's full circles a node count that shares no factor with the poles or slots"
+    },
+    {
+      "base_commit": "dc66dd1400504b3bd471b76345ee43bd0b8b74b2",
+      "path": "backend/magnetomesh_shim.py",
+      "source_sha256": "1799bb09ee2948e3dc4704f26424c278f801b7e07e7f1c3a99190cce7df288e6",
+      "reason": "Give MagnetoMesh's full circles a node count that shares no factor with the poles or slots"
+    },
+    {
+      "base_commit": "dc66dd1400504b3bd471b76345ee43bd0b8b74b2",
+      "path": "solvers/magnetomesh/src/curve.rs",
+      "source_sha256": "0a4f89ae427c03a264add3940c03a7042402c2f8422f7504dea935dc7529d929",
+      "reason": "Give MagnetoMesh's full circles a node count that shares no factor with the poles or slots"
+    },
+    {
+      "base_commit": "dc66dd1400504b3bd471b76345ee43bd0b8b74b2",
+      "path": "solvers/magnetomesh/src/lib.rs",
+      "source_sha256": "f1998528369b99363776c70e76ab74950a127fe3777cf87e4e5ee72768cd25dc",
+      "reason": "Give MagnetoMesh's full circles a node count that shares no factor with the poles or slots"
+    },
+    {
+      "base_commit": "dc66dd1400504b3bd471b76345ee43bd0b8b74b2",
+      "path": "solvers/magnetomesh/src/model.rs",
+      "source_sha256": "b047ac0bb2f0c603ce721b0b98f2964646d4bfda82d3f2d613adc5d6a922c0db",
+      "reason": "Give MagnetoMesh's full circles a node count that shares no factor with the poles or slots"
+    },
+    {
+      "base_commit": "dc66dd1400504b3bd471b76345ee43bd0b8b74b2",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "122ed7391b0fb4e1cdccf9e4249622092960a61d530eee4de8609c4e4ad0943a",
+      "reason": "Give MagnetoMesh's full circles a node count that shares no factor with the poles or slots"
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "CITATION.cff",
+      "source_sha256": "55fc45ec8bd04e827e27860ff5d1e3e40021a3dcb7673d426d9751d61250f678",
+      "reason": "Start the 0.6.2 release candidate: version number, release notes and status."
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "README.md",
+      "source_sha256": "c4c4365606b1c1dfdaad7b7d73baea9a82882f8a109383a3991591ad28981640",
+      "reason": "Start the 0.6.2 release candidate: version number, release notes and status."
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "backend/__init__.py",
+      "source_sha256": "efdae6038b75073a9f1eabc46b639028c527753f9fc51481401ca10fbc84d583",
+      "reason": "Start the 0.6.2 release candidate: version number, release notes and status."
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "e711b1e2641cf9358ad25f9cb31f7c43a94b43c84f6197501c5654c5de7b1c84",
+      "reason": "Start the 0.6.2 release candidate: version number, release notes and status."
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "214863c4064b9f43040c1128a7c3d191c9ad5fbef61e9dd703889fe14b38d0c4",
+      "reason": "Start the 0.6.2 release candidate: version number, release notes and status."
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "frontend/package.json",
+      "source_sha256": "d3e6e714f6659f96141dcb2acf27c3a13c76b4d30ebd7a605e161be1679dd702",
+      "reason": "Start the 0.6.2 release candidate: version number, release notes and status."
+    },
+    {
+      "base_commit": "fc6ab3293ae0a4161c43da27f1d1c699e4756dad",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "116499dd14258d3edb7c2711c0f9e2311c1df9fe9e6a5bdf49e3192f8890f567",
+      "reason": "Start the 0.6.2 release candidate: version number, release notes and status."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": ".gitattributes",
+      "source_sha256": "3b561b860efe5309ba36ad98a68a1e357af7d13fa052ed6ab197764615583815",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "MATERIALS.md",
+      "source_sha256": "4e9373b66d74381a06993a6ab529be1ef8575a771ea2fc7da22053b8cd21a21d",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "766598549c0f3de27cad6be6b570b855708d4b303a4d608399c3f19d9de2e8f5",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "391d125e8240812b89a792b24de5514d9a2baf90f746d8a00c26524bb2a9e5c9",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "af04ac5c645d67bcad4a2ceac83810a092bfef12a50ca5d93408d40db1988483",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "1692b6fedb18bde26748ed9cd3fe67c1e2f394ffd2069aa0838cbee4a014f04b",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/material_catalog.py",
+      "source_sha256": "80e4d2aa946e72a36e9a54e73c54bed51ce1e98053acad19b5fdd6b920f55262",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/models/config.py",
+      "source_sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/preview_from_ir.py",
+      "source_sha256": "8228181019b98d2f5e4c4bc3cb65b69c3d2f00e613cdf4777630dbb74c92a613",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/public_material_catalog.py",
+      "source_sha256": "51bd3790fc6e954a4aacf1fcd9c099eb04585d295133198f4fd4639e085f33b3",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/reference_models/__init__.py",
+      "source_sha256": "54139a8d1c84f8385902914495500072c1f00e15cbe2aa7ac9cfb3c71cb6ec5b",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/resources.py",
+      "source_sha256": "3e09f64a5b09c3bb4cdf12c93ee0cf042f9f273f061b03ae9e24186de23c83db",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/winding_resistance.py",
+      "source_sha256": "76fa16b5621c134477835e22271885dd0a54fc5163d6e36b3f0362826fa6edff",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "5bc27e8e12c3cdb9af3cbfdfe576aa09435ece1a8a0782d3b512d03a9c78e6d0",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "d175329c73508748f488054065e6cc43ae18cab1c9915e529c4c6f39004b2824",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "e9583eb2c3c37306aedfc834d0e9c6c22e7222f0e6aa262023777c9a30d21b57",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/src/public/exampleDesigns.ts",
+      "source_sha256": "64d20fcc5a90ff5dd90797558907fc461d19b367c5080d942e237aef1b4c90a7",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "8a286a354c8195601bf5bedc8f8b3b649e5bcf5145430892f8b3b155aa7550db",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "solvers/magneto2d/src/materials.rs",
+      "source_sha256": "bd0ea38b6bd405657ace25496711b59cd447e3e5e4fed47b9e0014b0ce0a0699",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "tests/test_installed_resources.py",
+      "source_sha256": "4cd3de1dc22980f63dd216561462d687610b80308873e9d6060679b9d6227811",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "tests/test_public_validation_errors.py",
+      "source_sha256": "b0948ca263c6662671bd38068bbd40255d93ac27ce362e579b581f4dd27ee03c",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "tools/qualification_carry.py",
+      "source_sha256": "70cc5459f901cff300da8cb105705015c68853c3a0bbbd578b7f824c6559ab03",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/src/public/publishedReferences.ts",
+      "source_sha256": "2586b62d144b8fc5d90171ea1a0c8fc0575eb750a264a5a82ca1d99661ca0159",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/scripts/test-winding-build.mjs",
+      "source_sha256": "99c9e908321222b8bf9b1adba76aed5c6b910e6cb192d884f12bf6a76121138d",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/src/public/windingBuild.ts",
+      "source_sha256": "b578bb92dd13c0b21d21a8102d2ec268d7751582108c32cd9cac835a758a0a12",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "757d43c27a6d278b2d8c98132fb5ca57e0adec16dff6c089e74f2e43933de120",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "ea40cf25faa02acc397030ec1877c9ec4deb57966c3e7072f371582e59a387da",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/sector_geometry.py",
+      "source_sha256": "a7904092b818179f873f14db6a20d3dcb3af5ca2a9aaae1cc12ca538a40810bd",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "a27be5d09e6f64adbac31333ed4d9b9aa7c75eb0",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "94a4e746b0e53ca52ac89d317851041767c086475c6df5bd1f09e1ae9d63aeb8",
+      "reason": "Add the fourth-generation Prius traction motor as a reference fixture."
+    },
+    {
+      "base_commit": "cc0ef6d52653fa58682ce31343ac814f6170fc06",
+      "path": "backend/resources.py",
+      "source_sha256": "1ce7fd08f0856f092f47f0f26b97a35d186307e1c6b6183489eac970ca8a4d17",
+      "reason": "Renew the geometry review and benchmark data pin for the Prius Gen 4 reference's settings."
+    },
+    {
+      "base_commit": "cc0ef6d52653fa58682ce31343ac814f6170fc06",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "8d5caeb1a7c346346594adaf6290e5bcfe5704a7e2715e9a6b9de20a203a1b85",
+      "reason": "Renew the geometry review and benchmark data pin for the Prius Gen 4 reference's settings."
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": ".gitattributes",
+      "source_sha256": "3b561b860efe5309ba36ad98a68a1e357af7d13fa052ed6ab197764615583815",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "CITATION.cff",
+      "source_sha256": "55fc45ec8bd04e827e27860ff5d1e3e40021a3dcb7673d426d9751d61250f678",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "MATERIALS.md",
+      "source_sha256": "4e9373b66d74381a06993a6ab529be1ef8575a771ea2fc7da22053b8cd21a21d",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "7641f221be398bafe2b4fd27a40f002853bda525ac8a0958168f2b471ed45a54",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "README.md",
+      "source_sha256": "c4c4365606b1c1dfdaad7b7d73baea9a82882f8a109383a3991591ad28981640",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "bd4af339ba7f42aed84fff1935bc0b562fe07092dc6e30688066baad89906ad8",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/__init__.py",
+      "source_sha256": "efdae6038b75073a9f1eabc46b639028c527753f9fc51481401ca10fbc84d583",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "af04ac5c645d67bcad4a2ceac83810a092bfef12a50ca5d93408d40db1988483",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "b5154f43c674305e646ef28b46e12d6e728fc3bbe9250a95c50f8d2b76c4bbde",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/material_catalog.py",
+      "source_sha256": "80e4d2aa946e72a36e9a54e73c54bed51ce1e98053acad19b5fdd6b920f55262",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/models/config.py",
+      "source_sha256": "0d55db5ce99b29ddc121f1a59b688a8cc20f43826f2eb7a352e98fbcbdc806f9",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/preview_from_ir.py",
+      "source_sha256": "8228181019b98d2f5e4c4bc3cb65b69c3d2f00e613cdf4777630dbb74c92a613",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/public_material_catalog.py",
+      "source_sha256": "51bd3790fc6e954a4aacf1fcd9c099eb04585d295133198f4fd4639e085f33b3",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/reference_models/__init__.py",
+      "source_sha256": "54139a8d1c84f8385902914495500072c1f00e15cbe2aa7ac9cfb3c71cb6ec5b",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/resources.py",
+      "source_sha256": "8c4235b4feee407cf7a5d8af618368ed872441109accd2848fa9b61a8398257f",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/winding_resistance.py",
+      "source_sha256": "76fa16b5621c134477835e22271885dd0a54fc5163d6e36b3f0362826fa6edff",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "e711b1e2641cf9358ad25f9cb31f7c43a94b43c84f6197501c5654c5de7b1c84",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "214863c4064b9f43040c1128a7c3d191c9ad5fbef61e9dd703889fe14b38d0c4",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/package.json",
+      "source_sha256": "d3e6e714f6659f96141dcb2acf27c3a13c76b4d30ebd7a605e161be1679dd702",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "2c566d792ce483d2489592ce5381b1f96a24498fe3c4f923af8cba8bd53c5cc6",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "1038ef380b9b754a7cb7b5d75861ad232fc60dab12f87d80ad7d33413e8e891e",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "408f7a2dd60f9e2c3a7d75060c74d77031b3958b71d9b56a26ee5acfd637f980",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/src/public/exampleDesigns.ts",
+      "source_sha256": "64d20fcc5a90ff5dd90797558907fc461d19b367c5080d942e237aef1b4c90a7",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "afa37d0b8470b8579e1af3dbdb287af020ba989cd8dba59f0c2d4af8921c2ca2",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "solvers/magneto2d/src/materials.rs",
+      "source_sha256": "bd0ea38b6bd405657ace25496711b59cd447e3e5e4fed47b9e0014b0ce0a0699",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "tests/test_installed_resources.py",
+      "source_sha256": "4cd3de1dc22980f63dd216561462d687610b80308873e9d6060679b9d6227811",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "tests/test_public_validation_errors.py",
+      "source_sha256": "b0948ca263c6662671bd38068bbd40255d93ac27ce362e579b581f4dd27ee03c",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "tools/qualification_carry.py",
+      "source_sha256": "70cc5459f901cff300da8cb105705015c68853c3a0bbbd578b7f824c6559ab03",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/src/public/publishedReferences.ts",
+      "source_sha256": "2586b62d144b8fc5d90171ea1a0c8fc0575eb750a264a5a82ca1d99661ca0159",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/scripts/test-winding-build.mjs",
+      "source_sha256": "99c9e908321222b8bf9b1adba76aed5c6b910e6cb192d884f12bf6a76121138d",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/src/public/windingBuild.ts",
+      "source_sha256": "b578bb92dd13c0b21d21a8102d2ec268d7751582108c32cd9cac835a758a0a12",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "6a85a25aa0002043c6c222f71182725cf60ee17f716ecd2296eb9ad2898a0e61",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "4728c56be9303a2aedae5ee79bf6c6baa8d4bf2368fde89e19ef4457c2259721",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "116499dd14258d3edb7c2711c0f9e2311c1df9fe9e6a5bdf49e3192f8890f567",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/sector_geometry.py",
+      "source_sha256": "a7904092b818179f873f14db6a20d3dcb3af5ca2a9aaae1cc12ca538a40810bd",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "4f71a0d813a1909d5ad5c8f6812f4817ab9272dc8c49008f12a84ca4e299c6c1",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "49484ab9469928aa83fead8de22a18f755af137a",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "94a4e746b0e53ca52ac89d317851041767c086475c6df5bd1f09e1ae9d63aeb8",
+      "reason": "Merge MagnetoMesh and the 0.6.2 release branch"
+    },
+    {
+      "base_commit": "d1ec701e500731d1c88106e5a54a39df295dd442",
+      "path": "backend/resources.py",
+      "source_sha256": "c098bcc7a671f36493f33d8bff0d853e4783574009e4c929d6c98b381c4a5c20",
+      "reason": "Renew the geometry review for the merged mesher and Prius settings"
+    },
+    {
+      "base_commit": "d1ec701e500731d1c88106e5a54a39df295dd442",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "e62bedabebface4b9dc8f3de429a37afff00fe32ea3f3285c8a2d2a3e30925af",
+      "reason": "Renew the geometry review for the merged mesher and Prius settings"
+    },
+    {
+      "base_commit": "7b5917e060e769550433b49b0763f683ee8009be",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "7547b5f0bd5d7746d3433cf3c2eb2ca45d99bdd361cbdb1f07266b0fdf5ab3e7",
+      "reason": "Give each HoleM50 rotor its own cached mesh"
+    },
+    {
+      "base_commit": "7b5917e060e769550433b49b0763f683ee8009be",
+      "path": "tests/test_experimental_holem50.py",
+      "source_sha256": "70d6a99d99fa8a41439115e0a7231cb25eaece32f35df77f4daef5d041dc842c",
+      "reason": "Give each HoleM50 rotor its own cached mesh"
+    },
+    {
+      "base_commit": "f8cb415eb9446fbf18c3caa82626eda4d6eef8fe",
+      "path": "backend/flux_linkage_map.py",
+      "source_sha256": "faa0e0f53c3373870cfc32052fe6a925fb501180069a4650beb57b6f8d2cf056",
+      "reason": "Key saved torque-speed maps by the mesher that runs"
+    },
+    {
+      "base_commit": "f8cb415eb9446fbf18c3caa82626eda4d6eef8fe",
+      "path": "tests/test_flux_linkage_map.py",
+      "source_sha256": "e4ed5eb160c26e7779954a0128986c688252e0200cfdfcf92e92247590ee90b5",
+      "reason": "Key saved torque-speed maps by the mesher that runs"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "a003e036e2b482c56e5eb3b211e399ec55af5c5142edce4c5043d5e0b9d6cff0",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "README.md",
+      "source_sha256": "24ce5680f0eb698c639524fa0bfcf6547d9c8c43f64258382c7cc791c7b566d3",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "2c859730870e75ee2da9d451421ed6c917c3b4f7136e58d7df93bb76f02b78bd",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "1f53ceb06ce6e53d5c0291424d032fd8aec14f80180516aa2ab4d0626fb44a6e",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "c42367bc270b06bcb6541dcc62d7379d537b09607a5560f445f68acb3704ac70",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "918ae1b983cc06e67dd87265e755bc492012807bc08bc53a00c3e2612194f811",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "f95e93ca48614fecaa9063727f66dc9c1df2d49653f2c40e53544e5a304d52b0",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "0835dab80fd55472a70c11b4ac93efa56113aebdf2bd1b7d7feeaa5645cec943",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "d5fc057218c6723fb30ab05d14b55e4335c69beb",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "633ee1196230b31b84fd0f765b3c53b6b35e17d914dbe52bac3683cc93b46872",
+      "reason": "Magneto2D 0.6.2"
+    },
+    {
+      "base_commit": "5c7709f9fb4b4413b06afb0eb09e07cebe4b75a9",
+      "path": "tests/test_release_tools.py",
+      "source_sha256": "db2c2053f12614798e43b6c1b8370ec2297a145914deca219c7a60e5fa386bb9",
+      "reason": "Test MagnetoMesh in the installed-package acceptance"
+    },
+    {
+      "base_commit": "5c7709f9fb4b4413b06afb0eb09e07cebe4b75a9",
+      "path": "tools/release/acceptance.py",
+      "source_sha256": "8519415385efe2cc8e61c18475f892fb2f4f50a8e73e2d94ad20c5365c48b9d5",
+      "reason": "Test MagnetoMesh in the installed-package acceptance"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "333561e46d243e10412e7fe1d6f583843135a9521caed90e7be6a7e44dda0bbe",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "backend/geometry.py",
+      "source_sha256": "53ab0dd31dc65541c6160c51523ab4f74334f200f8cd22c28044abd99b16f7e7",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "backend/public_report.py",
+      "source_sha256": "2dbd05e377df9a25fd3bac1cb736b69bb3e61bf636582d4452a82ccafe5b456d",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "backend/resources.py",
+      "source_sha256": "5f70d820d9b0aaaf68d675dca18859d3774a6832ed2384adf0be6f0df28c8dd4",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "frontend/scripts/test-design-errors.mjs",
+      "source_sha256": "bd406d503aed50d8e5095439d498bee68aefdf0a9c66a130bbf3bc79143f9905",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "bd2c0ab97a322c2cb58e92719510b81f2439c5d483c5f1bbfa88048ffadb15b8",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "781906b9086e9dbaf2cf8fe829a0c71856252b10378c8a239ddf6d28fae2184b",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "289725892c8c047f395c0d8cfd183b0f9df79c8fbd5bfd9f6ff9201335dd9a99",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "tests/test_installed_resources.py",
+      "source_sha256": "dc393fc33cac88fdc20cbf180ee7814dd83520b16ea265f80a1251acf1e1cec0",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "backend/convergence_reporting.py",
+      "source_sha256": "800adf9f97415e829eb4a9f7c4a368386b87d9340a1c19675253c368cf060353",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "tests/test_convergence_reporting.py",
+      "source_sha256": "347bbd9f61a5f561b0b07e21eecc567ad92d7f315db1c747f662dfac13752323",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "tests/test_python_client.py",
+      "source_sha256": "abc8944c62dd67eacd93c490bdc7d2d0bde162605cee3deb3bd340a53884d445",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "472fda915627565f37264f003784c34f15968f08ee5e71119abc3a6ef658540c",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "d746b996d55f9781d7b9e985a0ead5a0e61b12e25a1400e709b33676eda2b0ff",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "45b30e71b79a044ae79cf6d3aaf820ffe23a7936",
+      "path": "tests/test_radial_magnets.py",
+      "source_sha256": "6e5807fdd4f1af2bb91f00564467d8af5bddea4810afe45be0a6b748e9d84edc",
+      "reason": "Fix the four bugs reported on 0.6.1 and correct the MagnetoMesh speed wording"
+    },
+    {
+      "base_commit": "c42f31b038f336915394a551fa6527b4b102e6ba",
+      "path": "backend/models/config.py",
+      "source_sha256": "08cea2cc79ddb3b66999a77cd839f7892e4f3a49244a232df1a8f3f21a931bf5",
+      "reason": "Correct the MagnetoMesh speed wording in the settings schema"
+    },
+    {
+      "base_commit": "12c420964b1e58b0e8f6a9f87870e92e11388790",
+      "path": "backend/resources.py",
+      "source_sha256": "19acb7a4099c0f03a03123302bcbce0ead401f39f1cd12af20f60ab3defad4ac",
+      "reason": "Renew the geometry review for the mesher wording"
+    },
+    {
+      "base_commit": "12c420964b1e58b0e8f6a9f87870e92e11388790",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "c0987b7849c2d6e686e6c360fc78a0c6421591802b6ffde121ee79a8726adc89",
+      "reason": "Renew the geometry review for the mesher wording"
+    },
+    {
+      "base_commit": "2d73584c43ee4f4d22116b0959c6a1e8d97982a7",
+      "path": "backend/geometry.py",
+      "source_sha256": "fccfef7465f4574fe4693001145d868a3973c8c646bf662670a6047f4a4c38db",
+      "reason": "Reword the tooth-shoe refusal"
+    },
+    {
+      "base_commit": "2d73584c43ee4f4d22116b0959c6a1e8d97982a7",
+      "path": "frontend/scripts/test-design-errors.mjs",
+      "source_sha256": "81665c06f2dd5b1623339a9396b96a2a28d3e06f4333f00951d2bbf95939feea",
+      "reason": "Reword the tooth-shoe refusal"
+    },
+    {
+      "base_commit": "2d73584c43ee4f4d22116b0959c6a1e8d97982a7",
+      "path": "tests/test_python_client.py",
+      "source_sha256": "48e5a2364ca2c2a57b0d2f7c681b3b4acfb59df750a951e3980101d2265a674a",
+      "reason": "Reword the tooth-shoe refusal"
+    },
+    {
+      "base_commit": "6cd278e77da3ae4769cce6c85df192b3eefe0e83",
+      "path": "tests/test_slot_shapes.py",
+      "source_sha256": "7a453cef5b36e77279c8bed55d8924158386646272233d1db39f5c55be1a9cbb",
+      "reason": "Expect slot shapes to be named in words"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "9dfcf4f4877e70e9e377edd261822d702700e080cc8f1a9021a8b0fbe8e2989c",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/elmer/adapter.py",
+      "source_sha256": "ed9eb8881e2b974467c3f511bcec556717d5184b5ff32d79abf156d8242e085f",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/flux_linkage_map.py",
+      "source_sha256": "d1f264757249649931004941e6bb44d3cb236f28026b4a2e6dd5742e1409e215",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/models/result.py",
+      "source_sha256": "1afaebbfa3d42d9f75cc8952a248e7617af6d386d458ffa173bd40f54cf74491",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/public_main.py",
+      "source_sha256": "742e616b5f26e9062de0c3a131b399a46b18afeb6651c3e14261c0a300653136",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/public_report.py",
+      "source_sha256": "701ea7ed9c7a0a503110df6e93bd9537e9054f921467eef49505605f98af650d",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/qualification.py",
+      "source_sha256": "e244722df93b171adb086453cf204d00c739b18c92ec8eeaa48b53fc0f6a7d98",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "879992535440db8dccc1943a6731d15ccaa38882e713f371a4639cfac9852c73",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/solver/_process_pool.py",
+      "source_sha256": "e6b3cbb66051e883349dc641357140b30fb6897040e5649ab69242864d09d51d",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "a68846b6afcb4e9c79a86daa97ae22eaa8af62c97f1a21e151e5101d4b028566",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "dbda8d326ba335a101a3217b100522ac158a2ddadfaf10fc3e913a3cc1d4f450",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "fdaa65872243540ec1ef0a4fcd3d8f969143d5b14cdc3bb59b102a81cb21b4c8",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "8d7d31c07ba90558399cc96f66736a62211f0a7da6aaa8cd3212a15713735550",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/scripts/test-result-summary.mjs",
+      "source_sha256": "514ad05c4f9e5a55dcc20ad366a5869a09fe5492eef072967768f0a0a271d734",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "d10365bf7521f509db4cd61c93b60fdf9c56fe75f8f11c8aea1840295f0e135f",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/src/public/ResultSummary.tsx",
+      "source_sha256": "809153faca25fc256cad4adf526b27b146b36321b28ab963955424f3e35c44bd",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "5d1414eb3c8b989e340fa8436c4957148c58dfb7440e02e35d252b35e33d6b4e",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "8defb75e59b4b6a501e5057b2b0a9bdb4b5ead8574276348bf072df2bbe053ab",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/src/public/resultMetrics.ts",
+      "source_sha256": "b1ceb70dd2d39075eef0c9642d33b36ddd17ecc9d519309a1f898c599d2482ab",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "tests/test_flux_linkage_map.py",
+      "source_sha256": "d01ed9b09d4f1c4a629c2f0db793f749381fac474998e6949187c25a6b075230",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "tests/test_mesh_build.py",
+      "source_sha256": "8a358d109a4d6e553b2def6b435c70dbf6e395cba595708c3f7e927498aa96f2",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/scripts/test-run-comparison.mjs",
+      "source_sha256": "2739b036a6546178a758b3d5925a9a02a97aecf5b5298809d477cc1f2680d3ea",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "tests/test_process_pool_cancellation.py",
+      "source_sha256": "8b8acc78bf52956535085870f31396dde242e53d57066f5e5531a07e583bbf8d",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "tests/test_release_priority_report.py",
+      "source_sha256": "b148b0e8de1c771ed0d6536b5d18e95523f8f383e0c7b7080722835eaa2e7421",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "frontend/src/public/comparisonMetrics.ts",
+      "source_sha256": "2294509c7d0276b6d94795ef46eb84a1ba0eef1fbb040c484e9cc4bf454af2b4",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "ed93ee33368281956be830627ae3e72f2358304e1b29a6e1d211c6ea455da845",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/mesh_policy.py",
+      "source_sha256": "aedf42eae1d9d558d40e15478b42116654c00436062b7c568b6ab8596784f3b0",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/magnetomesh_native.py",
+      "source_sha256": "a071cb08f5c3a2026a2a96e32ef98971996bd982a6a690db699bb4fcb65a1931",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "backend/mesh_generator.py",
+      "source_sha256": "60304ffbfbf8d423d42a94eca5835ba4788af0e8a4c37d6b18bf37330b582919",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "solvers/magnetomesh/Cargo.toml",
+      "source_sha256": "1fd653f42d2e8c980b3e072fc55774d7cdcc2d2330f276a7af0f45831d572e87",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "solvers/magnetomesh/src/curve.rs",
+      "source_sha256": "694296dd4b86afe8539f8505e4d6c839f01f4979dad15f2bdb246759281c5664",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "solvers/magnetomesh/src/ffi.rs",
+      "source_sha256": "bb0556902ea79cfb91048a5b3f81f0bbe7d80a2afa69250c6dda5e45f0ed7e31",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "solvers/magnetomesh/src/lib.rs",
+      "source_sha256": "9ad5d72a4a57f9c74de75c685e5aa4c5bffbf89c0f4102cdd3ec66a140ea58b0",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "solvers/magnetomesh/tests/integration.rs",
+      "source_sha256": "04a793754cf07b0a3d6601b8f1e2fe90be2a67b0ac0f9c74f711e9211b127b9a",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "63182b1d898c93e0bb32b82633db65991a1025ea016a668687d1313a3fd0b983",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "1b7bc35c8adf9d9c47767ffd636f43b1feb48a1c",
+      "path": "tests/test_prius_gen4_reference.py",
+      "source_sha256": "0dc510e09d6fe4a8ad9d0dc771cd9a4bf5fee9d352ebafe5f1b8b6a71bc62353",
+      "reason": "Fix the problems the 0.6.2 release review found"
+    },
+    {
+      "base_commit": "d4af6338fb5bf209dea571dc77cafc174e1fa352",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "55ad2af64667c3150678d6766b7ba7d44b8d27bb66b528379e098a018cb3ac01",
+      "reason": "Coarse sector meshes no longer add false iron loss"
+    },
+    {
+      "base_commit": "d4af6338fb5bf209dea571dc77cafc174e1fa352",
+      "path": "backend/iron_loss.py",
+      "source_sha256": "1f4f4b4f55bc0a2d1070013951eb1f6e18915bc721f3fa9d3759a8acf821910a",
+      "reason": "Coarse sector meshes no longer add false iron loss"
+    },
+    {
+      "base_commit": "d4af6338fb5bf209dea571dc77cafc174e1fa352",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "50d59aef0e2cad2691cbb86589add993c735adf06233d05895dc5c37a90ab2e7",
+      "reason": "Coarse sector meshes no longer add false iron loss"
+    },
+    {
+      "base_commit": "d4af6338fb5bf209dea571dc77cafc174e1fa352",
+      "path": "tests/test_iron_loss.py",
+      "source_sha256": "f21888734fbf377f8e11d9bd1ad20b7bbaadfce4b3d2987c023964f9b6c92ab9",
+      "reason": "Coarse sector meshes no longer add false iron loss"
+    },
+    {
+      "base_commit": "282c9a9f07cf64bb3fbd696aeb44a1b8260819af",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "a10ed40bb8deeea90103b8c022043994fd600bfba520f3be45f46292c2f5b5cf",
+      "reason": "Remove the shaft and front bearing from the landing page motor"
+    },
+    {
+      "base_commit": "282c9a9f07cf64bb3fbd696aeb44a1b8260819af",
+      "path": "frontend/src/components/landing-3d/Landing3DPreview.tsx",
+      "source_sha256": "581c1905e6239d1d0cb7575ce0b23cdeba4ad812e1610023fafec259010f9103",
+      "reason": "Remove the shaft and front bearing from the landing page motor"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "98644d3d457ac1a79f9a974d652d2ad265fc07de99207b533a6a7fdba4d99ae5",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "backend/iron_loss.py",
+      "source_sha256": "25682d7a2f1c0252c5a27ab0f5e3fa1fa9b0148ebd63ae833cd84551bf61f0f3",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "f152f930313e41c6f375fb4a257118295579a1d091ad025f1090b9c9606a483b",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "tests/test_iron_loss.py",
+      "source_sha256": "b5ad019e0b80d6e1ad27005a81cc770a47f1ca7bbec15ef9782766fa0ef8eeb1",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "tests/test_process_pool_cancellation.py",
+      "source_sha256": "28bac6d3a224895a86b39e8a1eb0cff608c68eed1c1594c30b6756a89e1ba88c",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "7ab06976c14fce1f4921635d814d88fd1455c2bea25525a78092af79fe8a5f06",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "backend/reference_models/prius_gen4.py",
+      "source_sha256": "e72a7b3aea64ad442fe37b5a87e4fa785c1d19b59637c8b9c3cba7a8dcdfd3bd",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "47431f9b3f4c97d40eb44dbbf8e0690497edbf5f",
+      "path": "tests/test_prius_gen4_reference.py",
+      "source_sha256": "d69a1245ad1bd96ab24887b8e060103249e19fdda4b960bf17f6103aad136876",
+      "reason": "Describe the mesh and loss checks without measured results, as docs/RELEASING.md requires"
+    },
+    {
+      "base_commit": "0019602a23c35ca541bf623f93cbecd5fb5e0003",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "00eb6e4c68f39184d0b7a060e63d264ca27c4a50c2f6cabc3d1a0a727bd045d4",
+      "reason": "Keep measured results out of the public tests and comments of coilEM 0.6.2."
+    },
+    {
+      "base_commit": "0019602a23c35ca541bf623f93cbecd5fb5e0003",
+      "path": "tests/test_iron_loss.py",
+      "source_sha256": "2945af9075edbe348eefb8c68f011c7d024848c10267f4b897a505f1ec7ee10d",
+      "reason": "Keep measured results out of the public tests and comments of coilEM 0.6.2."
+    },
+    {
+      "base_commit": "0019602a23c35ca541bf623f93cbecd5fb5e0003",
+      "path": "tests/test_release_tools.py",
+      "source_sha256": "b4eda732b3a5d73b4126efd43c0aec8625a7e6308a1f34a7b76bcfbd4c8342d4",
+      "reason": "Keep measured results out of the public tests and comments of coilEM 0.6.2."
+    },
+    {
+      "base_commit": "0019602a23c35ca541bf623f93cbecd5fb5e0003",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "ee3552914ce143019653dafec323bd16b1b2245664743ce115be08f92122bae2",
+      "reason": "Keep measured results out of the public tests and comments of coilEM 0.6.2."
+    },
+    {
+      "base_commit": "0019602a23c35ca541bf623f93cbecd5fb5e0003",
+      "path": "backend/reference_models/prius_gen4.py",
+      "source_sha256": "b7fa8c82c0816ff019c6ddacac0af749c5cc022b1920b4216610c3516241e655",
+      "reason": "Keep measured results out of the public tests and comments of coilEM 0.6.2."
+    },
+    {
+      "base_commit": "0019602a23c35ca541bf623f93cbecd5fb5e0003",
+      "path": "tests/test_prius_gen4_reference.py",
+      "source_sha256": "98b9d61aca047c1a3def8d21712b2a54e32c2759689b03433cb5ea17c2e18a69",
+      "reason": "Keep measured results out of the public tests and comments of coilEM 0.6.2."
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/scripts/test-design-errors.mjs",
+      "source_sha256": "79e337a03dc4dd5cc39b7b556c9f3c2e2081e3a01bf6bf59162c81ed3795534d",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/scripts/test-outrunner-design-guides.mjs",
+      "source_sha256": "a8604a869f5ee01428fa164dbc5af40a5bd691b02e5e0edeea48c9d797787437",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "9e51c8ac3b3d29634c5310947ab8682d26defad40118efcbb25abebf4c1a3ee0",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "9eb54c8dde01c3431bb337cc104d71f8c8dfd0ce2f816e6dd9d646fb586ea944",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "f5bca537db642f257aa45cd3587f2b505da84b899ed63a8c760d77fa1c75d186",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "06e5639388a598440e7ee0a9ce4e3fde9a29516a50709ddb865f5e378fd1ce79",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/src/public/progressiveDesign.ts",
+      "source_sha256": "3324ac7249e567a7d34a751b52c20ca52542e361673bef7095d5da6f9a8752c7",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "44eba18fad6ad010c281ea1e4635eaf5fd2bd8d9",
+      "path": "frontend/tests/progressive-design.spec.ts",
+      "source_sha256": "41b657cbdd81046a14ed5bbb95f19a3e7dff70b1e54b3d76d42254f50b10443e",
+      "reason": "Explain the outrunner Magnet Seat field and keep its first entry"
+    },
+    {
+      "base_commit": "988ca08b5bdf365586024d2605ea4c81e6ea632c",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "4bf0d827caed475237ad4c70b29b9bbd017a6ef5a94521a7f82e5dd61b6308a0",
+      "reason": "Allow the unfixed Pillow ImageMath advisory in the dependency audit until 2027-01-31"
+    },
+    {
+      "base_commit": "988ca08b5bdf365586024d2605ea4c81e6ea632c",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "208d15580dd358d73110a91064a4dd5f1ef1366eef63fcd6d659a1b75848cb7d",
+      "reason": "Allow the unfixed Pillow ImageMath advisory in the dependency audit until 2027-01-31"
+    },
+    {
+      "base_commit": "988ca08b5bdf365586024d2605ea4c81e6ea632c",
+      "path": "tests/test_release_tools.py",
+      "source_sha256": "10541e4813aeaa2e75fb83ebd4bac560f21a2457b88c0bd7e6745541510a1f1f",
+      "reason": "Allow the unfixed Pillow ImageMath advisory in the dependency audit until 2027-01-31"
+    },
+    {
+      "base_commit": "988ca08b5bdf365586024d2605ea4c81e6ea632c",
+      "path": "tools/release/policy.py",
+      "source_sha256": "283cd858c24eab613e4b9300fc6949fd1c0876d8a2e0a363bd3ed1ec750440e0",
+      "reason": "Allow the unfixed Pillow ImageMath advisory in the dependency audit until 2027-01-31"
+    },
+    {
+      "base_commit": "988ca08b5bdf365586024d2605ea4c81e6ea632c",
+      "path": "tests/test_mesh_signature_geometry_fields.py",
+      "source_sha256": "437551fceb7d8cb9b7a39b7bb444613b0c9fa03d687d0c4c1f9073960e61b180",
+      "reason": "Allow the unfixed Pillow ImageMath advisory in the dependency audit until 2027-01-31"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "f2e44fb5aab9ba63b9276f583f9a253db5be8416d8be94fee53f5c85c5cd45bd",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "backend/public_field_playback.py",
+      "source_sha256": "29d4488a44a82aac12faaef14ef5e81b13db0da50b55fd679071bdfe31e46281",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "backend/solver/_process_pool.py",
+      "source_sha256": "751c1c1d74382ec944a2492018395c972644901198c36bc0212d29b9a7249573",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "tests/test_reference_recovery.py",
+      "source_sha256": "f651972d415bd4a15ab6416ea655ca3a76a2f000d139196d56b89c1b0d0f3708",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "tests/test_windows_playback_pool.py",
+      "source_sha256": "34e570ee8f3cbc740b73ba71c03e953a653616d96486d1f5d5ca8ccb81d5fdc4",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "a8a4abb3bc13bb1ee988697d0e8b99c4186ee228",
+      "path": "tests/test_process_pool_cancellation.py",
+      "source_sha256": "656e05aeeb0e5a2ff53e5c28ba3c8209675f43280f304592d5e0b222b9a4e701",
+      "reason": "Give pool workers their parent's settings, and make two CI steps independent of runner speed"
+    },
+    {
+      "base_commit": "510300bb715c68b7219a6fa0a6a0180c09c8ff64",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "26db995bc1e0398efce49f84a6743f1727fafb98760b85869f526e3841095cb8",
+      "reason": "Complete the 0.6.2 release notes"
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": ".gitattributes",
+      "source_sha256": "3b561b860efe5309ba36ad98a68a1e357af7d13fa052ed6ab197764615583815",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "b6e0e4020584eb78cded5444a7ce85aba812db29ab3bd66f1de11ed5619fb5e3",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "CITATION.cff",
+      "source_sha256": "55fc45ec8bd04e827e27860ff5d1e3e40021a3dcb7673d426d9751d61250f678",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "MATERIALS.md",
+      "source_sha256": "4e9373b66d74381a06993a6ab529be1ef8575a771ea2fc7da22053b8cd21a21d",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "7641f221be398bafe2b4fd27a40f002853bda525ac8a0958168f2b471ed45a54",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "README.md",
+      "source_sha256": "c4c4365606b1c1dfdaad7b7d73baea9a82882f8a109383a3991591ad28981640",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "bd4af339ba7f42aed84fff1935bc0b562fe07092dc6e30688066baad89906ad8",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/__init__.py",
+      "source_sha256": "efdae6038b75073a9f1eabc46b639028c527753f9fc51481401ca10fbc84d583",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "af04ac5c645d67bcad4a2ceac83810a092bfef12a50ca5d93408d40db1988483",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/elmer/adapter.py",
+      "source_sha256": "ed9eb8881e2b974467c3f511bcec556717d5184b5ff32d79abf156d8242e085f",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/flux_linkage_map.py",
+      "source_sha256": "faa0e0f53c3373870cfc32052fe6a925fb501180069a4650beb57b6f8d2cf056",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/geometry.py",
+      "source_sha256": "53ab0dd31dc65541c6160c51523ab4f74334f200f8cd22c28044abd99b16f7e7",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/gmsh_mesh_rotation.py",
+      "source_sha256": "609984687a2f0f8bf5e3bab5bc9f41d2629836857e7cf4b173552a9a69beae1e",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "1692b6fedb18bde26748ed9cd3fe67c1e2f394ffd2069aa0838cbee4a014f04b",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/iron_loss.py",
+      "source_sha256": "1f4f4b4f55bc0a2d1070013951eb1f6e18915bc721f3fa9d3759a8acf821910a",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "cf8049b3cca99666c2eb7fbf49b4961bef2456560302f7e22fabe31898472de1",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/magneto2d_adapter/_state.py",
+      "source_sha256": "71cba96ae3c9685381a77c76fcd736728d10da0d842a4e436c729d2b320c87f5",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/material_catalog.py",
+      "source_sha256": "80e4d2aa946e72a36e9a54e73c54bed51ce1e98053acad19b5fdd6b920f55262",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/mesh_evidence.py",
+      "source_sha256": "f243724b108cf0447a5a14bb629d3e1c2a387a100db49826ba5d3058b2a9c5a0",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/models/config.py",
+      "source_sha256": "afd326b4e7c37b61d681c9794b6aff4dc8715da9ad0b3f063c51aee317ef5d7a",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/models/result.py",
+      "source_sha256": "1afaebbfa3d42d9f75cc8952a248e7617af6d386d458ffa173bd40f54cf74491",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/preview_from_ir.py",
+      "source_sha256": "8228181019b98d2f5e4c4bc3cb65b69c3d2f00e613cdf4777630dbb74c92a613",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/public_field_playback.py",
+      "source_sha256": "29d4488a44a82aac12faaef14ef5e81b13db0da50b55fd679071bdfe31e46281",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/public_main.py",
+      "source_sha256": "742e616b5f26e9062de0c3a131b399a46b18afeb6651c3e14261c0a300653136",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/public_material_catalog.py",
+      "source_sha256": "51bd3790fc6e954a4aacf1fcd9c099eb04585d295133198f4fd4639e085f33b3",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/public_policy.py",
+      "source_sha256": "fd12f93655cda80b5ee2aaf60a68248969e5df391b6d5214959b6520a7cf50a3",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/public_report.py",
+      "source_sha256": "0ed73c4aee8898e695ab52d698d39bb6ef58cbc660e5c2f5de76100f1f86b200",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/qualification.py",
+      "source_sha256": "2e50db575bf8177ededc4cb52e9f14b9cf12d8bfb36cff8585013cbda1b544f9",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/reference_models/__init__.py",
+      "source_sha256": "54139a8d1c84f8385902914495500072c1f00e15cbe2aa7ac9cfb3c71cb6ec5b",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/resources.py",
+      "source_sha256": "3e09f64a5b09c3bb4cdf12c93ee0cf042f9f273f061b03ae9e24186de23c83db",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "3a1d8093886cc78be5805c1574f7426599768016044379998a36f85cca312abf",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "95cb546bb1323c19922e9b7783307fb9a9f2b5f539880da12acc2640e9676839",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/solver/_process_pool.py",
+      "source_sha256": "e6b3cbb66051e883349dc641357140b30fb6897040e5649ab69242864d09d51d",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "531ca225bf7e8a788ab7c30c70df5c7241ca33a80e6c4da3dcbcfa4412a44028",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/winding_resistance.py",
+      "source_sha256": "76fa16b5621c134477835e22271885dd0a54fc5163d6e36b3f0362826fa6edff",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "e711b1e2641cf9358ad25f9cb31f7c43a94b43c84f6197501c5654c5de7b1c84",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "918ae1b983cc06e67dd87265e755bc492012807bc08bc53a00c3e2612194f811",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "208d15580dd358d73110a91064a4dd5f1ef1366eef63fcd6d659a1b75848cb7d",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "dbda8d326ba335a101a3217b100522ac158a2ddadfaf10fc3e913a3cc1d4f450",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "214863c4064b9f43040c1128a7c3d191c9ad5fbef61e9dd703889fe14b38d0c4",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/package.json",
+      "source_sha256": "d3e6e714f6659f96141dcb2acf27c3a13c76b4d30ebd7a605e161be1679dd702",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/scripts/test-design-errors.mjs",
+      "source_sha256": "bd406d503aed50d8e5095439d498bee68aefdf0a9c66a130bbf3bc79143f9905",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "5bc27e8e12c3cdb9af3cbfdfe576aa09435ece1a8a0782d3b512d03a9c78e6d0",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/scripts/test-outrunner-design-guides.mjs",
+      "source_sha256": "a8604a869f5ee01428fa164dbc5af40a5bd691b02e5e0edeea48c9d797787437",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "93425d87ca3b5b1b1ffd7727f02ee386d3415b6c3a128db30547e030dfd532ff",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/scripts/test-result-summary.mjs",
+      "source_sha256": "514ad05c4f9e5a55dcc20ad366a5869a09fe5492eef072967768f0a0a271d734",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/components/landing-3d/Landing3DPreview.tsx",
+      "source_sha256": "581c1905e6239d1d0cb7575ce0b23cdeba4ad812e1610023fafec259010f9103",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "9e51c8ac3b3d29634c5310947ab8682d26defad40118efcbb25abebf4c1a3ee0",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "d175329c73508748f488054065e6cc43ae18cab1c9915e529c4c6f39004b2824",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/ResultSummary.tsx",
+      "source_sha256": "809153faca25fc256cad4adf526b27b146b36321b28ab963955424f3e35c44bd",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/designErrors.ts",
+      "source_sha256": "289725892c8c047f395c0d8cfd183b0f9df79c8fbd5bfd9f6ff9201335dd9a99",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "2348a7d6f12b04ad1eca27db4bf44f599ff0363886bd5afcde7ec481350d699b",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/exampleDesigns.ts",
+      "source_sha256": "64d20fcc5a90ff5dd90797558907fc461d19b367c5080d942e237aef1b4c90a7",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "8a286a354c8195601bf5bedc8f8b3b649e5bcf5145430892f8b3b155aa7550db",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/resultMetrics.ts",
+      "source_sha256": "b1ceb70dd2d39075eef0c9642d33b36ddd17ecc9d519309a1f898c599d2482ab",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "06e5639388a598440e7ee0a9ce4e3fde9a29516a50709ddb865f5e378fd1ce79",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "e872a0dec8193fad35f4465881cf72f16466fc22fb009aa969129a40ac6a9d4c",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "f6d50b1cae24d1020b1538cd023ba6565bbab96a760670a69272395c49e913c6",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "solvers/magneto2d/src/lib.rs",
+      "source_sha256": "16130a039f710cc6d74b6564af5a066358b2fc5a3895caa37660cc47d484ef84",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "solvers/magneto2d/src/materials.rs",
+      "source_sha256": "bd0ea38b6bd405657ace25496711b59cd447e3e5e4fed47b9e0014b0ce0a0699",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "solvers/magneto2d/src/run_config.rs",
+      "source_sha256": "7a588d6e47cacbfbf2ecf046f0b8fb0d028cd5b5bc85d39c3fa08fc528c66e54",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "solvers/magneto2d/src/solve/mod.rs",
+      "source_sha256": "bf8de55ab88aea6a862f911a0520a8aa37e3b81a74a060599eb180cbaffdd619",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "solvers/magneto2d/src/solve/types.rs",
+      "source_sha256": "fadabe6ebaaea02219c925791e337d582f6144320a0f2fe18a176dcda63db8fc",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_experimental_holem50.py",
+      "source_sha256": "70d6a99d99fa8a41439115e0a7231cb25eaece32f35df77f4daef5d041dc842c",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_flux_linkage_map.py",
+      "source_sha256": "e4ed5eb160c26e7779954a0128986c688252e0200cfdfcf92e92247590ee90b5",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_installed_resources.py",
+      "source_sha256": "4cd3de1dc22980f63dd216561462d687610b80308873e9d6060679b9d6227811",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_iron_loss.py",
+      "source_sha256": "f21888734fbf377f8e11d9bd1ad20b7bbaadfce4b3d2987c023964f9b6c92ab9",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_mesh_build.py",
+      "source_sha256": "8a358d109a4d6e553b2def6b435c70dbf6e395cba595708c3f7e927498aa96f2",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "633ee1196230b31b84fd0f765b3c53b6b35e17d914dbe52bac3683cc93b46872",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_public_validation_errors.py",
+      "source_sha256": "b0948ca263c6662671bd38068bbd40255d93ac27ce362e579b581f4dd27ee03c",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_reference_recovery.py",
+      "source_sha256": "f651972d415bd4a15ab6416ea655ca3a76a2f000d139196d56b89c1b0d0f3708",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_release_tools.py",
+      "source_sha256": "db2c2053f12614798e43b6c1b8370ec2297a145914deca219c7a60e5fa386bb9",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_windows_playback_pool.py",
+      "source_sha256": "34e570ee8f3cbc740b73ba71c03e953a653616d96486d1f5d5ca8ccb81d5fdc4",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tools/release/acceptance.py",
+      "source_sha256": "8519415385efe2cc8e61c18475f892fb2f4f50a8e73e2d94ad20c5365c48b9d5",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tools/release/policy.py",
+      "source_sha256": "283cd858c24eab613e4b9300fc6949fd1c0876d8a2e0a363bd3ed1ec750440e0",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/scripts/test-run-comparison.mjs",
+      "source_sha256": "a62bdbce89ddb66be75b5d425af8fc1becb90a4e4f309501e0bbca65e214f9e2",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/convergence_reporting.py",
+      "source_sha256": "800adf9f97415e829eb4a9f7c4a368386b87d9340a1c19675253c368cf060353",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_convergence_reporting.py",
+      "source_sha256": "347bbd9f61a5f561b0b07e21eecc567ad92d7f315db1c747f662dfac13752323",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tools/qualification_carry.py",
+      "source_sha256": "70cc5459f901cff300da8cb105705015c68853c3a0bbbd578b7f824c6559ab03",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/publishedReferences.ts",
+      "source_sha256": "2586b62d144b8fc5d90171ea1a0c8fc0575eb750a264a5a82ca1d99661ca0159",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_process_pool_cancellation.py",
+      "source_sha256": "8b8acc78bf52956535085870f31396dde242e53d57066f5e5531a07e583bbf8d",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "30634f238f7578e790b182e6a0a32860e3825a7dd924f2771e9980d0a7b746c3",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/scripts/test-winding-build.mjs",
+      "source_sha256": "99c9e908321222b8bf9b1adba76aed5c6b910e6cb192d884f12bf6a76121138d",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/progressiveDesign.ts",
+      "source_sha256": "3324ac7249e567a7d34a751b52c20ca52542e361673bef7095d5da6f9a8752c7",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/windingBuild.ts",
+      "source_sha256": "b578bb92dd13c0b21d21a8102d2ec268d7751582108c32cd9cac835a758a0a12",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/tests/progressive-design.spec.ts",
+      "source_sha256": "41b657cbdd81046a14ed5bbb95f19a3e7dff70b1e54b3d76d42254f50b10443e",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_python_client.py",
+      "source_sha256": "abc8944c62dd67eacd93c490bdc7d2d0bde162605cee3deb3bd340a53884d445",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_release_priority_report.py",
+      "source_sha256": "b148b0e8de1c771ed0d6536b5d18e95523f8f383e0c7b7080722835eaa2e7421",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": ".github/actions/rust-cache/action.yml",
+      "source_sha256": "8fdb55b9ebafbadfc8546d7c9d8d3a156d45fd296b67699329caf1995c9a79f6",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_ci_plan.py",
+      "source_sha256": "e14c9b0296ecde34353183966b8a3b5645f33313f35ece462cd5c648d98d9f20",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "757d43c27a6d278b2d8c98132fb5ca57e0adec16dff6c089e74f2e43933de120",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/runInputChanges.ts",
+      "source_sha256": "59b94c2629dfd879aa2180683ddbb402fb82cd4ef4d2df92138c7e12df695f0e",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "ea40cf25faa02acc397030ec1877c9ec4deb57966c3e7072f371582e59a387da",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "116499dd14258d3edb7c2711c0f9e2311c1df9fe9e6a5bdf49e3192f8890f567",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/comparisonMetrics.ts",
+      "source_sha256": "2294509c7d0276b6d94795ef46eb84a1ba0eef1fbb040c484e9cc4bf454af2b4",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/sector_geometry.py",
+      "source_sha256": "a7904092b818179f873f14db6a20d3dcb3af5ca2a9aaae1cc12ca538a40810bd",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "8d5caeb1a7c346346594adaf6290e5bcfe5704a7e2715e9a6b9de20a203a1b85",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "frontend/src/public/meshLabels.ts",
+      "source_sha256": "f369c6d44e1c761fcc4eb5d2ad7a67f20a705fc46d02e51ee1ed1ba3889b9aca",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "94a4e746b0e53ca52ac89d317851041767c086475c6df5bd1f09e1ae9d63aeb8",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "472fda915627565f37264f003784c34f15968f08ee5e71119abc3a6ef658540c",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "d746b996d55f9781d7b9e985a0ead5a0e61b12e25a1400e709b33676eda2b0ff",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_slot_shapes.py",
+      "source_sha256": "7a453cef5b36e77279c8bed55d8924158386646272233d1db39f5c55be1a9cbb",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "backend/mesh_policy.py",
+      "source_sha256": "aedf42eae1d9d558d40e15478b42116654c00436062b7c568b6ab8596784f3b0",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
+    },
+    {
+      "base_commit": "f53ee984f5df074dd28c5691703a7e7264a91ac1",
+      "path": "tests/test_radial_magnets.py",
+      "source_sha256": "46fb20ac00584bd68bd004857180aea48526e1a79e3b277d93d6a7efade20428",
+      "reason": "coilEM 0.6.2 release candidate: MagnetoMesh as an experimental second mesher, corrections to 0.6.1 and new reference comparisons."
     }
   ]
 }

@@ -118,9 +118,9 @@ def parse_public_motor_config(
                 field="solve_params.mesh_source",
             )
         mesher = str(solve_params.get("mesher") or "gmsh").strip().lower()
-        if mesher not in {"gmsh", "triangle"} or (mesher == "triangle" and requested_solver == "elmer"):
+        if mesher not in {"gmsh", "triangle", "magnetomesh"} or (mesher == "triangle" and requested_solver == "elmer"):
             raise PublicConfigError(
-                "Choose Gmsh or use experimental Triangle with Magneto2D.",
+                "Choose Gmsh or MagnetoMesh, or use experimental Triangle with Magneto2D.",
                 field="solve_params.mesher",
             )
         field_composition_source = str(

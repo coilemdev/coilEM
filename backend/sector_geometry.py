@@ -752,8 +752,12 @@ def _snap_stator_cut(ir: GeometryIR, guess: float) -> float:
             best = delta
     if best is None:
         # A stator drawn as one lamination has no tooth regions; the middle
-        # between two slots, from the slot grid, is the tooth centre.
-        return guess
+        # between two slots, from the slot grid, is the tooth centre. A drawing
+        # whose conductors are not centred in their slots names the centre itself.
+        named = ir.metadata.get("stator_tooth_centre_rad")
+        if named is None:
+            return guess
+        best = _wrap_signed(float(named) - guess, slot_pitch)
     if abs(best) > 0.25 * slot_pitch:
         raise SectorUnsupportedError("the stator teeth are not where the slot grid puts them")
     return guess + best

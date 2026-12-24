@@ -246,7 +246,7 @@ you like.
 ## More
 
 - [Release notes](RELEASE_NOTES.md) and [release status](PUBLICATION_STATUS.md).
-  This is coilEM 0.6.1, with the Magneto2D 0.6.0 solver.
+  This is coilEM 0.6.2, with the Magneto2D 0.6.2 solver.
 - [Architecture](docs/ARCHITECTURE.md), the [Magneto2D solver](docs/MAGNETO2D.md)
   and [solver convergence](docs/SOLVER_CONVERGENCE.md).
 - [Materials](MATERIALS.md), [runtime settings](docs/RUNTIME_SETTINGS.md) and

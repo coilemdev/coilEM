@@ -317,7 +317,7 @@ def test_shape_solve_routes_agree_and_do_not_share_mesh(monkeypatch, tmp_path):
             assert result["summary"]["avg_torque_Nm"] == pytest.approx(means[-1])
             assert result["solve_metadata"]["geometry_shapes"]["magnet"] == {
                 "id": shape, "status": "experimental", "version": SHAPES[shape].version, "drawing": "builders"}
-            assert f"Experimental geometry: {shape}" in result["warnings"]
+            assert f"Experimental geometry: {SHAPES[shape].label.capitalize()}" in result["warnings"]
     assert means[0] != pytest.approx(means[1])
 
 

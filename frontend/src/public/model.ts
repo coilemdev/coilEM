@@ -17,6 +17,8 @@ export const HOLEM50_FIELDS = [
 export type HoleM50Field = typeof HOLEM50_FIELDS[number];
 export type SolveQuality = 'quick' | 'standard' | 'fine' | 'custom';
 export type MeshDensity = 'coarse' | 'normal' | 'fine' | 'very_fine';
+/** 2D mesh generator: Gmsh is the benchmark-qualified default; MagnetoMesh is the native Rust mesher. */
+export type Mesher = 'gmsh' | 'triangle' | 'magnetomesh';
 /** How exactly Gmsh places nodes along curves: Precise is what the benchmark measured. */
 export type MeshBuild = 'precise' | 'fast';
 /** How much of the motor is meshed and solved: one repeating sector when it has one, or always the full circle. */
@@ -80,7 +82,7 @@ export interface PublicMotorComponentSelection {
 
 export interface MotorConfig {
   schema_version: '1.0';
-  geometry_reference?: 'pyleecan_prius_2004' | 'lrk_12s14p';
+  geometry_reference?: 'pyleecan_prius_2004' | 'lrk_12s14p' | 'prius_gen4_energies_2024';
   reference_case?: 'prius-2004-tutorial-bemf-v1' | 'prius-2004-loaded-torque-v1' | 'lrk-12s14p-fixed-current-v1' | null;
   topology: Topology;
   /** Absent means an inner rotor; the backend omits it for inner rotors too. */
@@ -150,7 +152,7 @@ export interface MotorConfig {
     rotor_step_deg: number;
     mesh_density: MeshDensity;
     mesh_source: 'native';
-    mesher: 'gmsh' | 'triangle';
+    mesher: Mesher;
     corner_refinement: boolean;
     mesh_build: MeshBuild;
     symmetry: SolveSymmetry;
@@ -532,7 +534,8 @@ export interface SolveResult {
     Kt_Nm_per_A?: number | null;
     Ke_Vs_per_rad_mech?: number | null;
     lambda_pm_Wb?: number | null;
-    peak_flux_density_teeth_T: number;
+    /** Null when the drawing has no separate teeth; see `statorLoading`. */
+    peak_flux_density_teeth_T: number | null;
     peak_flux_density_yoke_T: number;
     /** Peak-to-peak of the cogging sweep, when the run had one. */
     cogging_torque_Nm?: number | null;

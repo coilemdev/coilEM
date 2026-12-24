@@ -335,6 +335,28 @@ def geometry_warnings(config: MotorConfig) -> list[str]:
 
 
 MIN_OUTER_AIRGAP_MM = 0.1
+# What a tooth shoe has to leave of the slot depth for the winding.
+MIN_WINDING_DEPTH_MM = 0.5
+
+
+def _tooth_shoe_height_error(stator, slot_depth: float) -> ErrorResponse | None:
+    """A shoe has to leave MIN_WINDING_DEPTH_MM of the slot for the winding, on either rotor layout.
+
+    At or past the slot bottom the outline crosses itself and only the mesher noticed (#368).
+    """
+
+    if not stator.tooth_shoe_enabled or stator.tooth_shoe_height_mm <= slot_depth - MIN_WINDING_DEPTH_MM + 1e-9:
+        return None
+    # Floored so the printed value is one that actually validates.
+    tallest = math.floor((slot_depth - MIN_WINDING_DEPTH_MM) * 100.0 + 1e-6) / 100.0
+    return ErrorResponse(
+        error_code="INVALID_GEOMETRY",
+        # No "winding" here: the app picks the heading of a refusal from its words.
+        message=(f"The {stator.tooth_shoe_height_mm:g}mm tooth shoe leaves {max(0.0, slot_depth - stator.tooth_shoe_height_mm):.2f}mm "
+                 f"of the {slot_depth:.2f}mm slot depth."),
+        field="stator.tooth_shoe_height_mm",
+        suggestion=f"Use a shoe of at most {tallest:.2f}mm or deepen the slots." if tallest > 0 else "Turn the tooth shoe off or deepen the slots.",
+    )
 
 
 def _validate_outer_rotor_geometry(config: MotorConfig) -> list[ErrorResponse]:
@@ -357,10 +379,8 @@ def _validate_outer_rotor_geometry(config: MotorConfig) -> list[ErrorResponse]:
     elif slot_body_pitch_mm(config) - stator.tooth_width_mm < 0.3:
         fail(f"Tooth width {stator.tooth_width_mm:g}mm leaves no slot at the slot bottom "
              f"({slot_body_pitch_mm(config):.2f}mm pitch)", "stator.tooth_width_mm", "Reduce tooth_width_mm or the slot count")
-    elif stator.tooth_shoe_enabled and stator.tooth_shoe_height_mm > slot_depth - 0.5:
-        fail(f"The {stator.tooth_shoe_height_mm:g}mm tooth shoe leaves {slot_depth - stator.tooth_shoe_height_mm:.2f}mm "
-             f"of the {slot_depth:.2f}mm slot for the winding", "stator.tooth_shoe_height_mm",
-             f"Use a shoe of at most {max(0.0, slot_depth - 0.5):.2f}mm or deepen the slots")
+    elif (shoe_error := _tooth_shoe_height_error(stator, slot_depth)) is not None:
+        errors.append(shoe_error)
     # The slot opens at the air gap, the stator OD. A wider opening than the slot
     # pitch there would be clamped by the drawer, so the preview and the solve
     # would show a different motor from the saved input.
@@ -681,16 +701,21 @@ def validate_geometry(config: MotorConfig) -> list[ErrorResponse]:
     # Match the shared stator builder's minimum and rounding tolerance. The
     # legacy analytic drawing has no such limit on inner-rotor slots.
     slot_depth = (stator.OD_mm - stator.ID_mm) / 2 - stator.yoke_thickness_mm
+    too_shallow = False
     if slot_depth < 0.5 - 1e-9:
         from backend.geometry_ir_from_config import draws_with_shared_builders
 
-        if draws_with_shared_builders(config):
+        too_shallow = draws_with_shared_builders(config)
+        if too_shallow:
             errors.append(ErrorResponse(
                 error_code="INVALID_GEOMETRY",
                 field="stator.yoke_thickness_mm",
                 message=f"Insufficient slot depth. The yoke leaves {slot_depth:.3g} mm for the stator slots.",
                 suggestion="Reduce yoke thickness or bore diameter to leave at least 0.5 mm for the slots.",
             ))
+    # Both drawings fail to mesh a shoe that reaches the slot bottom.
+    if not too_shallow and (shoe_error := _tooth_shoe_height_error(stator, slot_depth)) is not None:
+        errors.append(shoe_error)
 
     # Slot opening should not exceed tooth pitch
     tooth_pitch_mm = (3.14159 * stator.ID_mm) / stator.slot_count

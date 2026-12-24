@@ -297,6 +297,10 @@ const sectorRun = inputChanges({ config: { solve_params: { mesh_build: 'precise'
 assert.deepEqual(sectorRun, [{ path: 'config.solve_params.symmetry', group: 'Accuracy and solver', label: 'Solved region',
   before: 'Full motor', after: 'One sector', missing: false }]);
 assert.deepEqual(inputChanges({ config: { solve_params: {} } }, { config: { solve_params: { symmetry: 'full' } } }), []);
+const mesherRun = inputChanges({ config: { solve_params: {} } }, { config: { solve_params: { mesher: 'magnetomesh' } } });
+assert.deepEqual(mesherRun, [{ path: 'config.solve_params.mesher', group: 'Accuracy and solver', label: 'Mesher',
+  before: 'Gmsh', after: 'MagnetoMesh', missing: false }]);
+assert.deepEqual(inputChanges({ config: { solve_params: {} } }, { config: { solve_params: { mesher: 'gmsh' } } }), []);
 // #333: a request leaves rotor iron loss out whenever it is off, so absent reads as Off, not Not recorded.
 assert.deepEqual(inputChanges({ config: { solve_options: { losses_efficiency: true } } }, { config: { solve_options: { losses_efficiency: true, rotor_iron_loss: true } } })
   .map(row => [row.label, row.before, row.after, row.missing]), [['Rotor iron loss', 'Off', 'On', false]]);
@@ -452,7 +456,7 @@ console.log('Multi-run comparison preserves pinned identities, the six-run limit
 
 {
   // Run details name what each run actually solved: its sector and its rotor positions.
-  const { actualMeshProvenance, actualPositionsProvenance } = await importTypeScriptModule(new URL('../src/public/comparisonMetrics.ts', import.meta.url));
+  const { COMPARISON_METRICS, actualMeshProvenance, actualPositionsProvenance } = await importTypeScriptModule(new URL('../src/public/comparisonMetrics.ts', import.meta.url));
   const run = (metadata, summary = {}, angles = []) => ({ solve_metadata: { mesh_source: 'native', mesher: 'gmsh', mesh_density: 'fine', ...metadata },
     summary, torque_waveform: { electrical_angle_deg: angles, torque_Nm: angles.map(() => 1) } });
   const grid = (count) => Array.from({ length: count }, (_, index) => index * 360 / count);
@@ -462,5 +466,11 @@ console.log('Multi-run comparison preserves pinned identities, the six-run limit
   assert.equal(actualPositionsProvenance(run({}, { cogging: { positions_per_period: 48 } }, grid(96))), '96 loaded · 48 per cogging period');
   assert.equal(actualPositionsProvenance(run({}, {}, grid(48))), '48 loaded');
   assert.equal(actualPositionsProvenance(run({}, {})), 'Not recorded');
+  // A drawing with teeth and yoke in one part is not compared under the name of either.
+  const peaks = (teeth, yoke) => COMPARISON_METRICS.filter((metric) => /^Peak .* B$/.test(metric.label))
+    .map((metric) => metric.value(run({}, { peak_flux_density_teeth_T: teeth, peak_flux_density_yoke_T: yoke })) ?? null);
+  assert.deepEqual(peaks(1.6, 1.3), [1.6, 1.3, null]);
+  assert.deepEqual(peaks(null, 1.81), [null, null, 1.81]);
+  assert.deepEqual(peaks(0, 1.81), [null, null, 1.81]);
   console.log('Run details name the solved sector and the rotor positions of each run.');
 }

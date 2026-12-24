@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from typing import Any
 
-# In compact JSON a -0.0 number is always a list item or a dict value, so it
-# sits between one of "[,:" and one of ",]}". Inside a string the pattern can
-# also match; that only sends the payload down the exact slow path.
-_NEGATIVE_ZERO_TOKEN = re.compile(r"(?<=[\[,:])-0\.0(?=[,\]}])")
+# In compact JSON a -0.0 number is always a list item or a dict value, so one
+# of ",]}" follows it. Three plain searches cost a tenth of one pattern search
+# over megabytes of coordinates. Text inside a string can also match; that
+# only sends the payload down the exact slow path.
+_NEGATIVE_ZERO_TEXTS = ("-0.0,", "-0.0]", "-0.0}")
 
 
 def _normalize_canonical_json(payload: Any) -> Any:
@@ -41,7 +41,13 @@ def _canonical_json(payload: Any) -> str:
     )
 
 
+# The normalized text of each object by its id, and by the id's complement the
+# text before a -0.0 lost its sign, where there was one.
 CanonicalTextCache = dict[int, tuple[Any, str]]
+
+
+def _shows_negative_zero(text: str) -> bool:
+    return any(token in text for token in _NEGATIVE_ZERO_TEXTS)
 
 
 def _normalized_canonical_json(payload: Any) -> str:
@@ -50,7 +56,7 @@ def _normalized_canonical_json(payload: Any) -> str:
     # normalize only when the text shows a -0.0, so the text is the same
     # either way.
     encoded = _canonical_json(payload)
-    if isinstance(payload, float) or _NEGATIVE_ZERO_TOKEN.search(encoded):
+    if isinstance(payload, float) or _shows_negative_zero(encoded):
         encoded = _canonical_json(_normalize_canonical_json(payload))
     return encoded
 
@@ -80,7 +86,11 @@ def _canonical_text(payload: Any, cache: CanonicalTextCache) -> str:
             for key in sorted(payload)
         ) + "}"
     else:
-        text = _normalized_canonical_json(payload)
+        text = _canonical_json(payload)
+        if isinstance(payload, float) or _shows_negative_zero(text):
+            signed, text = text, _canonical_json(_normalize_canonical_json(payload))
+            if signed != text and isinstance(payload, list):
+                cache[~id(payload)] = (payload, signed)
     if isinstance(payload, (dict, list)) and len(text) >= _CACHED_TEXT_MIN_CHARS:
         cache[id(payload)] = (payload, text)
     return text
@@ -109,6 +119,25 @@ def _sha256_json(payload: Any, cache: CanonicalTextCache | None = None) -> str:
         digest.update(text.encode("utf-8"))
     digest.update(b"}")
     return digest.hexdigest()
+
+
+def solve_mesh_text(payload: Any, cache: CanonicalTextCache) -> str:
+    """Compact JSON of ``payload`` with its keys in their own order and -0.0 kept.
+
+    Arrays that were already written for the hashes in ``cache`` are taken from
+    there, so each is written once for its hashes and its solves.
+    """
+
+    if isinstance(payload, dict) and all(isinstance(key, str) for key in payload):
+        return "{" + ",".join(
+            json.dumps(key) + ":" + solve_mesh_text(value, cache) for key, value in payload.items()
+        ) + "}"
+    if isinstance(payload, list):
+        # Hashed objects have sorted keys, so a list of objects is written again.
+        cached = cache.get(~id(payload)) or cache.get(id(payload))
+        if cached is not None and cached[0] is payload and payload and not isinstance(payload[0], dict):
+            return cached[1]
+    return json.dumps(payload, separators=(",", ":"))
 
 
 def _array_digest(values: list, cache: CanonicalTextCache | None) -> str:

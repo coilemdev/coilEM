@@ -16,6 +16,9 @@ pub struct CliOptions {
     pub rotor_angle_deg: f64,
     pub input_path: String,
     pub mesh_input_path: Option<String>,
+    pub mesh_request_path: Option<String>,
+    pub mesh_output_path: Option<String>,
+    pub save_mesh_path: Option<String>,
     pub batch_input_path: Option<String>,
     pub output_path: Option<String>,
     pub field_diagnostics: bool,
@@ -143,6 +146,9 @@ impl CliOptions {
             rotor_angle_deg: 0.0,
             input_path: DEFAULT_FIXTURE.to_string(),
             mesh_input_path: None,
+            mesh_request_path: None,
+            mesh_output_path: None,
+            save_mesh_path: None,
             batch_input_path: None,
             output_path: None,
             field_diagnostics: truthy_env_value(runtime_env.field_diagnostics_openem.as_deref())
@@ -238,6 +244,25 @@ impl CliOptions {
                     options.help_topic = HelpTopic::Single;
                     if i + 1 < args.len() {
                         options.mesh_input_path = Some(args[i + 1].clone());
+                        i += 1;
+                    }
+                }
+                "--mesh-request" => {
+                    options.help_topic = HelpTopic::Single;
+                    if i + 1 < args.len() {
+                        options.mesh_request_path = Some(args[i + 1].clone());
+                        i += 1;
+                    }
+                }
+                "--mesh-output" => {
+                    if i + 1 < args.len() {
+                        options.mesh_output_path = Some(args[i + 1].clone());
+                        i += 1;
+                    }
+                }
+                "--save-mesh" => {
+                    if i + 1 < args.len() {
+                        options.save_mesh_path = Some(args[i + 1].clone());
                         i += 1;
                     }
                 }

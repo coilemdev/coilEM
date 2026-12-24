@@ -92,7 +92,10 @@ pub struct ImportedMeshBatchInput {
 #[derive(Debug, Deserialize)]
 pub struct ImportedMeshBatchJob {
     pub rotor_angle_deg: f64,
-    pub solve_mesh_artifact: SolveMeshArtifact,
+    #[serde(default)]
+    pub solve_mesh_artifact: Option<SolveMeshArtifact>,
+    #[serde(default)]
+    pub mesh_request: Option<magnetomesh::artifact::MeshRequest>,
 }
 
 #[derive(Debug, Serialize)]
@@ -382,6 +385,68 @@ impl SolveMeshArtifact {
             element_magnetization: None,
             element_current_density_a_per_m2: None,
         }
+    }
+
+    pub fn from_magnetomesh_built(
+        mut built: magnetomesh::artifact::BuiltMeshArtifact,
+    ) -> Result<Self, String> {
+        let mut regions = Vec::with_capacity(built.solve_regions.len());
+        for tag in &built.solve_regions {
+            let region = match tag.as_str() {
+                "RotorCore" => crate::mesh::Region::RotorCore,
+                "Magnet" => crate::mesh::Region::Magnet,
+                "Airgap" => crate::mesh::Region::Airgap,
+                "StatorTooth" => crate::mesh::Region::StatorTooth,
+                "StatorYoke" => crate::mesh::Region::StatorYoke,
+                "SlotWinding" => crate::mesh::Region::SlotWinding,
+                "FluxBarrier" => crate::mesh::Region::FluxBarrier,
+                "MagnetPocketAir" => crate::mesh::Region::MagnetPocketAir,
+                other => return Err(format!("unknown magnetomesh region tag '{other}'")),
+            };
+            regions.push(region);
+        }
+        let shell = built
+            .artifact_shell
+            .as_object_mut()
+            .ok_or_else(|| "magnetomesh artifact_shell must be an object".to_string())?;
+        let physics_contract: Option<ImportedPhysicsContract> = shell
+            .remove("physics_contract")
+            .filter(|v| !v.is_null())
+            .map(|v| {
+                serde_json::from_value(v)
+                    .map_err(|e| format!("invalid magnetomesh physics_contract: {e}"))
+            })
+            .transpose()?;
+        let rotor_angle_mech_deg: Option<f64> = shell
+            .get("rotor_angle_mech_deg")
+            .and_then(|v| v.as_f64());
+        let info_value = shell
+            .get_mut("mesh")
+            .and_then(|m| m.as_object_mut())
+            .and_then(|m| m.remove("info"))
+            .ok_or_else(|| "magnetomesh artifact_shell missing mesh.info".to_string())?;
+        let info: MeshInfo = serde_json::from_value(info_value)
+            .map_err(|e| format!("invalid magnetomesh mesh.info: {e}"))?;
+        let sector_edge_pairs: Vec<(usize, usize)> = built
+            .sector_edge_pairs
+            .into_iter()
+            .map(|[a, b]| (a, b))
+            .collect();
+        Ok(Self {
+            physics_contract,
+            mesh: TriMesh {
+                nodes: built.nodes,
+                triangles: built.triangles,
+                regions,
+                boundary_nodes: built.boundary_nodes,
+                sector_edge_pairs,
+                info,
+            },
+            rotor_angle_mech_deg,
+            element_region_ids: Some(built.element_region_ids),
+            element_magnetization: Some(built.element_magnetization),
+            element_current_density_a_per_m2: Some(built.element_current_density_a_per_m2),
+        })
     }
 }
 

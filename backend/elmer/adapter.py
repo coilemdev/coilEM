@@ -23,6 +23,7 @@ from backend.field_lines import build_field_line_plot_from_mesh
 from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.machine_constants import compute_machine_constants
 from backend.magneto2d_adapter import get_magneto2d_winding_support_error
+from backend.mesh_generator import required_mesh_generator
 from backend.models import (
     BackEMFWaveform,
     FluxDensityMap,
@@ -76,6 +77,13 @@ def _emit_progress(callback: ProgressCallback | None, **payload: Any) -> None:
         None,
         payload.get("solver_detail"),
     )
+
+
+def _gmsh_mesh(config: MotorConfig, rotor_angle_deg: float) -> dict[str, Any]:
+    """A Gmsh mesh even where ``COILEM_MESHER`` names another mesher: the result says Gmsh."""
+
+    with required_mesh_generator("gmsh"):
+        return run_gmsh_mesh_preview(config, rotor_angle_deg=rotor_angle_deg)
 
 
 def _mean(values: list[float]) -> float:
@@ -436,17 +444,13 @@ class ElmerSolver(Solver):
         )
         _remaining_external_timeout(deadline, float(self.profile["position_timeout_seconds"]))
         if mesh_executor is None:
-            preview = run_gmsh_mesh_preview(config, rotor_angle_deg=angle_mechanical_deg)
+            preview = _gmsh_mesh(config, angle_mechanical_deg)
         else:
             # Gmsh owns process-global native state. A single executor keeps
             # every mesh call serialized and on one stable OS thread across
             # loaded, no-load, and cogging lanes while Elmer processes run in
             # parallel on the angle workers.
-            preview = mesh_executor.submit(
-                run_gmsh_mesh_preview,
-                config,
-                rotor_angle_deg=angle_mechanical_deg,
-            ).result()
+            preview = mesh_executor.submit(_gmsh_mesh, config, angle_mechanical_deg).result()
         artifact = preview["solve_mesh_artifact"]
         gmsh_path = position_dir / "motor.msh"
         mesh_manifest: ElmerMeshManifest = write_gmsh22(

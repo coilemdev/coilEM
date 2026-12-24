@@ -12,6 +12,7 @@ const {
   electromagneticPower,
   formatFrequencyHz,
   loadingScaleMaxT,
+  statorLoading,
   saturationKneeRangeT,
   sparklinePath,
   sharedSparklinePaths,
@@ -106,6 +107,15 @@ assert.deepEqual(sharedSparklinePaths([[1], []], 100, 20), [null, null], 'withou
 assert.equal(loadingScaleMaxT([1.5, 1.25]), 2);
 assert.equal(loadingScaleMaxT([2.1, 1.25]), 2.5);
 assert.equal(loadingScaleMaxT([Number.NaN]), 2);
+
+// A drawing with teeth and yoke in one part has no tooth value; older runs of one stored 0.
+assert.deepEqual(statorLoading({ peak_flux_density_teeth_T: 1.6, peak_flux_density_yoke_T: 1.3 }),
+  [{ label: 'Peak tooth B', valueT: 1.6 }, { label: 'Peak yoke B', valueT: 1.3 }]);
+for (const teeth of [null, 0]) {
+  assert.deepEqual(statorLoading({ peak_flux_density_teeth_T: teeth, peak_flux_density_yoke_T: 1.81 }), [{ label: 'Peak stator B', valueT: 1.81 }]);
+}
+assert.deepEqual(statorLoading({ peak_flux_density_teeth_T: 0, peak_flux_density_yoke_T: 0 }).map((peak) => peak.label), ['Peak tooth B', 'Peak yoke B'],
+  'a field of zero everywhere says nothing about the drawing');
 
 // The knee comes from the steel's own model; custom steels declare none.
 const catalog = {

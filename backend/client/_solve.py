@@ -253,7 +253,7 @@ def _raise_for_unsolvable(config: MotorConfig) -> None:
         params is not None
         and config.topology == "SPM"
         and params.rotor_rotation_model == "fixed_mesh"
-        and params.mesher in {"gmsh", "triangle"}
+        and params.mesher in {"gmsh", "triangle", "magnetomesh"}
         and params.mesh_source == "native"
     ):
         # magneto2d_adapter refuses this sweep: an imported Gmsh mesh cannot be

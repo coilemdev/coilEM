@@ -45,7 +45,7 @@ from reportlab.platypus import (
 
 from backend import solve_profile
 from backend.cogging import COGGING_METHOD_LABELS
-from backend.convergence_reporting import convergence_report
+from backend.convergence_reporting import accuracy_plan, convergence_report
 from backend.export_safety import literal_csv_cell
 from backend.local_file_safety import require_contained_path
 from backend.magnet_temperature import is_derated_run
@@ -164,6 +164,8 @@ _SUMMARY_LABELS = {
     "solve_time_s": "Solve time",
 }
 _SUMMARY_ORDER = tuple(_SUMMARY_LABELS)
+# A drawing with teeth and yoke in one part has no tooth value, and its yoke value covers the whole stator.
+_WHOLE_STATOR_LABEL = "Peak stator flux density"
 _KT_RMS_FIELD, _KT_RMS_UNIT, _KT_LABEL = "Kt_Nm_per_A_rms", "N m/A rms", "Torque constant"
 # A delta's leads do not carry its winding current or show a line-to-neutral voltage, so its tiles say
 # what each headline is per. They fit one line of a tile: the first page has no room for another (#61).
@@ -773,6 +775,7 @@ _SETTING_LABELS = {
     "current_amplitude_A": "Requested phase current",
     "motor_input_dc_bus_V": "DC bus voltage",
     "linear_steel_mu_rel": "Linear steel relative permeability",
+    "mesher": "Mesher",
     "mesh_build": "Mesh build",
     "symmetry": "Solved region",
     "back_emf": "Back EMF",
@@ -943,11 +946,21 @@ def _setting_group(
     return entries
 
 
-def _design_setting_groups(config: Mapping[str, Any]) -> list[tuple[str, list[tuple[str, str]]]]:
+def _has_separate_teeth(summary: Mapping[str, Any]) -> bool:
+    """Whether the run's drawing had teeth of their own. Runs solved before 0.6.2 stored 0 when it had none."""
+
+    teeth, yoke = summary.get("peak_flux_density_teeth_T"), summary.get("peak_flux_density_yoke_T")
+    return bool(teeth) or not yoke
+
+
+def _design_setting_groups(
+    config: Mapping[str, Any], result: Mapping[str, Any] | None = None
+) -> list[tuple[str, list[tuple[str, str]]]]:
     """The resolved settings that apply to this run's topology, by section.
 
     Settings of other rotor types or the other excitation, settings the solve
-    plan does not use, empty values and runtime-only switches are left out.
+    plan and mesher do not use, empty values and runtime-only switches are left
+    out. ``result`` gives the accuracy plan the name the rest of the report uses.
     """
 
     stator = _mapping(config.get("stator"))
@@ -989,6 +1002,10 @@ def _design_setting_groups(config: Mapping[str, Any]) -> list[tuple[str, list[tu
     excitation_omit = _SINUSOIDAL_ONLY_SETTINGS if six_step else _SIX_STEP_ONLY_SETTINGS
     plan = solve_params.get("solve_quality")
     plan_omit = {name for name, plans in _PLANS_USING_SETTING.items() if plan not in plans}
+    mesher = _mapping((result or {}).get("solve_metadata")).get("mesher") or solve_params.get("mesher")
+    if mesher == "magnetomesh":
+        plan_omit.add("mesh_build")
+    plan_name = accuracy_plan(result, plan) if result is not None else None
     materials = _mapping(config.get("materials"))
     custom_steels = _mapping(materials.get("custom_steels"))
 
@@ -1015,6 +1032,12 @@ def _design_setting_groups(config: Mapping[str, Any]) -> list[tuple[str, list[tu
         ),
         ("Analyses", _setting_group(_mapping(config.get("solve_options")), ())),
     ]
+    if plan_name is not None:
+        plan_label = _setting_entry("solve_quality", plan)[0]
+        groups = [
+            (title, [(label, plan_name if title == "Solve plan" and label == plan_label else value) for label, value in entries])
+            for title, entries in groups
+        ]
     reference = reference_model(config.get("geometry_reference"))
     if reference is not None and reference.report_settings is not None:
         groups.insert(0, ("Published software reference", reference.report_settings(config, solve_params)))
@@ -1095,6 +1118,10 @@ def _metric_table(
         metrics = [field for field in metrics if field not in {"avg_torque_Nm", "torque_ripple_pct", "Kt_Nm_per_A"}]
     if metadata.get("back_emf_computed") is False:
         metrics = [field for field in metrics if not field.startswith("back_emf_") and field not in {"Ke_Vs_per_rad_mech", "lambda_pm_Wb"}]
+    labels = dict(_SUMMARY_LABELS)
+    if not _has_separate_teeth(summary):
+        metrics = [field for field in metrics if field != "peak_flux_density_teeth_T"]
+        labels["peak_flux_density_yoke_T"] = _WHOLE_STATOR_LABEL
     for offset in range(0, len(metrics), 4):
         tiles: list[Any] = []
         for field in metrics[offset : offset + 4]:
@@ -1124,7 +1151,7 @@ def _metric_table(
                 ])
             else:
                 tiles.append([
-                    _safe_paragraph(_SUMMARY_LABELS[field], styles["metric_label"]),
+                    _safe_paragraph(labels[field], styles["metric_label"]),
                     _safe_paragraph(value, styles["metric_value"]),
                 ])
         while len(tiles) < 4:
@@ -2096,7 +2123,8 @@ def build_public_run_pdf(
                         if solve_metadata.get("magnet_remanence_T") is not None
                         else []
                     ),
-                    ("Accuracy plan", _setting_entry("solve_quality", solve_params.get("solve_quality"))[1]),
+                    ("Accuracy plan", accuracy_plan(result, solve_params.get("solve_quality"))
+                     or _setting_entry("solve_quality", solve_params.get("solve_quality"))[1]),
                     ("Mesh density", _setting_entry(
                         "mesh_density", solve_metadata.get("mesh_density") or solve_params.get("mesh_density") or "Not recorded")[1]),
                     # Each rotor position is meshed again; the recorded count is the first solved position's (#348).
@@ -2246,7 +2274,7 @@ def build_public_run_pdf(
         for label, rows in time_steps:
             story.extend([KeepTogether([Paragraph(label, styles["group"]), _key_value_table(rows, styles)])])
 
-    setting_groups = _design_setting_groups(_mapping(request.get("resolved_config")))
+    setting_groups = _design_setting_groups(_mapping(request.get("resolved_config")), result)
     if setting_groups:
         topology = _plain(_mapping(request.get("resolved_config")).get("topology")) or "this"
         setting_blocks = [

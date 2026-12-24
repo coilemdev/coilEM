@@ -499,10 +499,19 @@ dependencies = [
 
 [[package]]
 name = "magneto2d"
-version = "0.6.0"
+version = "0.6.2"
 dependencies = [
  "faer",
+ "magnetomesh",
  "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "magnetomesh"
+version = "0.2.0"
+dependencies = [
  "serde",
  "serde_json",
 ]

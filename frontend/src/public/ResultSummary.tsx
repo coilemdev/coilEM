@@ -16,6 +16,7 @@ import {
   formatVolts,
   formatFrequencyHz,
   loadingScaleMaxT,
+  statorLoading,
   saturationKneeRangeT,
   sharedSparklinePaths,
   sparklinePath,
@@ -104,7 +105,8 @@ export function ResultSummary({
   const connection = runConnection(result);
   const emfReadings = hasBackEmf ? backEmfReadings(result.back_emf_waveform, summary.back_emf_fundamental_V, connection) : null;
   const power = electromagneticPower(summary.avg_torque_Nm, rpm);
-  const scaleMaxT = loadingScaleMaxT([summary.peak_flux_density_teeth_T, summary.peak_flux_density_yoke_T]);
+  const loading = statorLoading(summary);
+  const scaleMaxT = loadingScaleMaxT(loading.map((peak) => peak.valueT));
   const knee = saturationKneeRangeT(materials, config.materials.stator_steel);
   const thd = summary.back_emf_thd_pct;
   const positionCounts = [
@@ -139,8 +141,7 @@ export function ResultSummary({
   const magneticLoading = (
     <section className="public-magnetic-loading" aria-labelledby={loadingHeadingId}>
       <h3 id={loadingHeadingId}>Magnetic loading</h3>
-      <LoadingBar label="Peak tooth B" valueT={summary.peak_flux_density_teeth_T} scaleMaxT={scaleMaxT} knee={knee} />
-      <LoadingBar label="Peak yoke B" valueT={summary.peak_flux_density_yoke_T} scaleMaxT={scaleMaxT} knee={knee} />
+      {loading.map((peak) => <LoadingBar key={peak.label} label={peak.label} valueT={peak.valueT} scaleMaxT={scaleMaxT} knee={knee} />)}
       <p>
         Scale 0–{scaleMaxT} T.
         {knee ? ` Shaded: the stator steel's saturation knee, ${knee[0]}–${knee[1]} T.` : ' This steel declares no saturation knee.'}

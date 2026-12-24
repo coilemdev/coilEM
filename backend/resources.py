@@ -61,6 +61,8 @@ PACKAGE_DATA_FILES = (
     "backend/reference_models/pyleecan_prius_2004_config.json",
     "backend/reference_models/lrk_12s14p_source.json",
     "backend/reference_models/lrk_12s14p_config.json",
+    "backend/reference_models/prius_gen4_energies_2024.json",
+    "backend/reference_models/prius_gen4_energies_2024_config.json",
 )
 # Benchmark 2.0 builds its cells from the registered motor inputs. The archived
 # reference bundles and sector jobs remain available to source-only review tools.
@@ -76,9 +78,10 @@ BENCHMARK_RECORDS_DIR = "benchmarks/records"
 FROZEN_PUBLIC_PLATFORMS = ("windows-x86_64", "macos-arm64")
 # Only the default geometry renewal metadata changed since the 0.5.11 pin
 # b2352e24a04c324b04909ec28ea950f756a6cefdd58edc53e48d0ef2941c90cd.
-# The Triangle, inset and radial reviews cover the unchanged Gmsh defaults.
-# The frozen platform records, cases and reference measurements are unchanged.
-FROZEN_BENCHMARK_DATA_SHA256 = "c2f28a608dc24159a3e65925d44cae6bf16315bd39e175ec3eb2aeab1b325988"
+# The Triangle, inset, radial, Prius Gen 4 and MagnetoMesh reviews cover the
+# unchanged Gmsh defaults. The frozen platform records, cases and reference
+# measurements are unchanged.
+FROZEN_BENCHMARK_DATA_SHA256 = "30fa598a43ffc57c2b8fb5ec09dfd4506737134cd1c6a7ab28974dd9216eae54"
 
 
 def package_resource(*parts: str) -> Traversable:
@@ -275,14 +278,27 @@ def build_identity() -> dict[str, Any]:
 
 
 def source_checkout_commit(root: Path) -> str:
-    """Derive the application commit for a checkout, as published snapshots record it."""
+    """The commit of a source tree: a Git checkout's own HEAD, else what its published snapshot records.
 
+    The snapshot's ``source_commit`` is not renewed by every commit, so in a checkout it named an
+    older tree (#371). ``.git`` is a file in a worktree. A tree unpacked inside another repository
+    has none of its own and must not report that repository's commit.
+    """
+
+    if (root / ".git").exists():
+        commit = _git_head(root)
+        if commit is not None:
+            return commit
     try:
         snapshot_commit = json.loads((root / "snapshot-manifest.json").read_text(encoding="utf-8")).get("source_commit")
     except (OSError, json.JSONDecodeError):
         snapshot_commit = None
     if isinstance(snapshot_commit, str) and re.fullmatch(r"[0-9a-f]{40}", snapshot_commit):
         return snapshot_commit
+    return _git_head(root) or "unknown"
+
+
+def _git_head(root: Path) -> str | None:
     try:
         # Resolve through Python's PATH, even if the native Windows search
         # path has changed since Python started.
@@ -294,8 +310,8 @@ def source_checkout_commit(root: Path) -> str:
             timeout=2,
         )
     except (OSError, subprocess.SubprocessError):
-        return "unknown"
-    return completed.stdout.strip() if completed.returncode == 0 else "unknown"
+        return None
+    return completed.stdout.strip() or None if completed.returncode == 0 else None
 
 
 def application_commit() -> str:

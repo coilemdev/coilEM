@@ -2519,16 +2519,38 @@ pub fn run_imported_mesh_batch_with_workers(
         let pole_pairs = ((config.rotor.pole_count / 2).max(1)) as f64;
         let keep_first_field_plot = batch.keep_first_field_plot;
         let keep_all_field_plots = batch.keep_all_field_plots;
+        let effective_parallelism = workers.unwrap_or(host_cores).max(1);
+        let mesh_threads_per_job = if total < effective_parallelism {
+            (effective_parallelism / total.max(1)).max(1)
+        } else {
+            1
+        };
         let mut reports = batch
             .jobs
             .into_par_iter()
             .enumerate()
             .map(|(idx, job)| {
                 let rotor_angle_deg = job.rotor_angle_deg;
+                let artifact = match (job.solve_mesh_artifact, job.mesh_request) {
+                    (Some(art), _) => art,
+                    (None, Some(mut req)) => {
+                        if req.model.options.threads == 0 {
+                            req.model.options.threads = mesh_threads_per_job;
+                        }
+                        let built = magnetomesh::artifact::build_artifact(req)
+                            .map_err(|e| format!("magnetomesh job {idx}: {e}"))?;
+                        SolveMeshArtifact::from_magnetomesh_built(built)?
+                    }
+                    (None, None) => {
+                        return Err(format!(
+                            "imported mesh batch job {idx} must include solve_mesh_artifact or mesh_request"
+                        ));
+                    }
+                };
                 let report = run_magnetostatic_solve_at_angle_with_mesh(
                     config,
                     rotor_angle_deg.to_radians(),
-                    Some(job.solve_mesh_artifact),
+                    Some(artifact),
                 )?;
                 let done = completed.fetch_add(1, Ordering::SeqCst) + 1;
                 let elec_deg = rotor_angle_deg * pole_pairs;

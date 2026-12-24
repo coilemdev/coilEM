@@ -9,11 +9,13 @@ import sys
 import threading
 import time
 from contextlib import ExitStack
-from multiprocessing import get_context
+from multiprocessing import get_all_start_methods, get_context
 from pathlib import Path
 
 import pytest
 
+from backend import public_field_playback as playback
+from backend import solver
 from backend.solver import _process_pool
 from backend.solver_contract import SolveCancelledError
 
@@ -131,7 +133,7 @@ def test_overlapping_spawned_pools_keep_cancellation_separate(tmp_path):
             assert len({flag.path for flag in flags}) == 3
             # Only a string is transferred to the initializer: no Event's
             # lock, condition or semaphore handle needs duplication.
-            assert all(pool._initargs == (str(flag.path),) for pool, flag in zip(pools, flags, strict=True))
+            assert all(pool._initargs[0] == str(flag.path) for pool, flag in zip(pools, flags, strict=True))
             flags[0].set()
             release.touch()
             results = [[future.result(timeout=20) for future in group] for group in futures]
@@ -186,6 +188,32 @@ def test_pool_does_not_create_a_multiprocessing_event(monkeypatch):
         assert pool.submit(abs, -3).result(timeout=20) == 3
 
 
+@pytest.mark.parametrize("pool_kind", ["solver", "playback"])
+def test_workers_use_the_settings_in_force_when_their_pool_opens(monkeypatch, pool_kind):
+    """A fork server, the Linux default from Python 3.14, keeps the environment it was started with."""
+    context = get_context("forkserver" if "forkserver" in get_all_start_methods() else "spawn")
+    monkeypatch.setattr(solver, "_playback_process_pool_enabled", lambda: True)
+    for module in (_process_pool, playback):
+        monkeypatch.setattr(module, "get_context", lambda method=None: context)
+
+    def settings_in_worker() -> list[str | None]:
+        pool = (
+            _process_pool.cancellable_process_pool(1) if pool_kind == "solver"
+            else playback._playback_executor(playback._PLAYBACK_PROCESS_MIN_FRAMES)
+        )
+        with pool as executor:
+            names = ("COILEM_TEST_CHANGED", "COILEM_TEST_REMOVED", "COILEM_TEST_ADDED")
+            return [executor.submit(os.getenv, name).result(timeout=60) for name in names]
+
+    monkeypatch.setenv("COILEM_TEST_CHANGED", "before")
+    monkeypatch.setenv("COILEM_TEST_REMOVED", "before")
+    assert settings_in_worker() == ["before", "before", None]
+    monkeypatch.setenv("COILEM_TEST_CHANGED", "after")
+    monkeypatch.delenv("COILEM_TEST_REMOVED")
+    monkeypatch.setenv("COILEM_TEST_ADDED", "after")
+    assert settings_in_worker() == ["after", None, "after"]
+
+
 def test_marker_write_failure_still_joins_and_unregisters_workers(monkeypatch):
     def fail_to_set():
         raise OSError("synthetic marker write failure")
@@ -200,3 +228,29 @@ def test_marker_write_failure_still_joins_and_unregisters_workers(monkeypatch):
     assert not _process_pool._LIVE_POOLS
     assert not flag.path.parent.exists()
     assert all(not worker.is_alive() for worker in workers)
+
+
+def test_a_failed_solve_drops_the_mesh_threads_queue():
+    """A plain thread pool works through its queue first, so Cancel would wait for every queued mesh."""
+    stopped, started, ran = threading.Event(), threading.Event(), []
+
+    def mesh(index: int) -> None:
+        ran.append(index)
+        started.set()
+        assert stopped.wait(timeout=20), "a running task is told that its solve is over"
+
+    with pytest.raises(SolveCancelledError):
+        with _process_pool.cancellable_thread_pool(1, stopped) as pool:
+            futures = [pool.submit(mesh, index) for index in range(20)]
+            assert started.wait(timeout=20)
+            raise SolveCancelledError("cancelled")
+    assert ran == [0]
+    assert all(future.cancelled() for future in futures[1:])
+
+
+def test_mesh_threads_finish_their_queue_after_a_good_solve():
+    stopped = threading.Event()
+    with _process_pool.cancellable_thread_pool(2, stopped) as pool:
+        futures = [pool.submit(pow, 2, index) for index in range(8)]
+    assert [future.result() for future in futures] == [2**index for index in range(8)]
+    assert not stopped.is_set()

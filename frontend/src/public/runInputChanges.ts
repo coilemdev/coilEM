@@ -1,4 +1,4 @@
-import { meshDensityLabel } from './meshLabels';
+import { meshDensityLabel, mesherLabel } from './meshLabels';
 import { OPERATING_KEYS, canonical as stable, record } from './solveProfiles';
 
 /** Stored inputs only: never merge these records with the open design or defaults. */
@@ -29,7 +29,7 @@ const NAMED_MAPS = new Set(['config.materials.custom_steels']);
  * lacks one solved with that default, including runs saved before the field existed. A request
  * leaves rotor_iron_loss out whenever it is off (publicRequest.ts), so absent reads as Off (#333). */
 const OMITTED_DEFAULTS: Record<string, string | boolean> = {
-  'config.solve_params.symmetry': 'full', 'config.rotor_layout': 'inner', 'config.solve_options.rotor_iron_loss': false,
+  'config.solve_params.symmetry': 'full', 'config.solve_params.mesher': 'gmsh', 'config.rotor_layout': 'inner', 'config.solve_options.rotor_iron_loss': false,
 };
 const LABELS: Record<string, string> = {
   'config.topology': 'Motor topology', 'config.rotor_layout': 'Rotor arrangement',
@@ -90,6 +90,7 @@ function format(value: unknown, path: string, unit: string): string {
   if (typeof value === 'string') {
     if (path === 'config.solve_params.solve_quality') return ({ quick: 'Preview', standard: 'Standard', fine: 'High accuracy', custom: 'Custom' })[value] ?? value;
     if (path === 'config.solve_params.symmetry') return ({ full: 'Full motor', auto: 'One sector' })[value] ?? value;
+    if (path === 'config.solve_params.mesher') return mesherLabel(value) ?? value;
     if (path === 'config.solve_params.mesh_density') return meshDensityLabel(value) ?? value;
     return value || 'Empty';
   }

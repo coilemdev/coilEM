@@ -78,7 +78,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.changes.outputs.runtime_matrix) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       COILEM_BUILD_COMMIT: ${{ github.sha }}
     steps:
@@ -105,6 +105,10 @@ jobs:
         run: cargo build --release --locked --manifest-path solvers/magneto2d/Cargo.toml
       - name: Test the native solver
         run: cargo test --locked --manifest-path solvers/magneto2d/Cargo.toml
+      - name: Build the mesher library that the Python tests load
+        run: cargo build --release --locked --manifest-path solvers/magnetomesh/Cargo.toml
+      - name: Test the mesher
+        run: cargo test --locked --manifest-path solvers/magnetomesh/Cargo.toml
       - name: Run exported Python tests
         env:
           COILEM_USER_DATA_ROOT: ${{ runner.temp }}/coilem-public-ci
@@ -263,12 +267,15 @@ jobs:
       - name: Audit exact Python requirements
         # pip-audit skips pins whose markers do not match its interpreter, so
         # audit each supported Python's pins with the markers removed.
+        # Advisories reviewed in tools/release/audit_exceptions.json are left out
+        # until their review date; the policy command fails once one lapses.
         run: |
           python -m pip install pip-audit
+          ignores=$(python -m tools.release.policy --audit-ignores)
           python -m tools.release.policy --audit-pins "$RUNNER_TEMP/audit"
           for pins in "$RUNNER_TEMP"/audit/pins-*.txt; do
             echo "Auditing $(basename "$pins")"
-            pip-audit -r "$pins" --no-deps --disable-pip
+            pip-audit -r "$pins" --no-deps --disable-pip $ignores
           done
       - uses: ./.github/actions/rust-cache
         with:
@@ -290,6 +297,8 @@ jobs:
           cache-group: tests
       - name: Test the exported native solver
         run: cargo test --locked --manifest-path solvers/magneto2d/Cargo.toml
+      - name: Test the exported mesher
+        run: cargo test --locked --manifest-path solvers/magnetomesh/Cargo.toml
 
   performance-acceptance:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.performance_acceptance_only }}

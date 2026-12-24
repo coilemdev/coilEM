@@ -20,11 +20,15 @@ library, the M400-50A model is within a mean of ±8 % from 50 Hz to 1 kHz
 of loss that comes from harmonics above 1 kHz or flux densities above 1.5 T,
 the range the two grade limits do not cover.
 
-Field frames are per-angle Gmsh meshes. The stator triangulation is the same at
-every directly meshed angle, so those frames map element by element. Positions
-derived by slot-pitch congruence are rotated copies whose stator mesh does not
-coincide, so the reference element centroids are located in each distinct
-mesh once.
+Field frames are per-angle meshes. Where two positions share a stator triangle,
+its field maps element by element. Positions derived by slot-pitch congruence are
+rotated copies whose stator mesh may not coincide, and a coarse mesh of one sector
+can change its stator triangles from one position to the next. The reference
+element centroids are then located in each distinct mesh once.
+
+An element is constant over its triangle, so reading it through differing triangles
+adds jumps that the eddy term, with its squared frequency, turns into false loss.
+It can be large on a high-pole motor. ``_without_mesh_jumps`` takes them out.
 """
 
 from __future__ import annotations
@@ -301,13 +305,17 @@ def stator_flux_history(frames: Sequence[FrameLike]) -> StatorFluxHistory:
     bx = np.empty((len(samples), len(ref_corners)))
     by = np.empty((len(samples), len(ref_corners)))
     mappings: dict[str, np.ndarray] = {}
+    in_every_mesh = np.ones(len(ref_corners), dtype=bool)
     for position, sample in enumerate(samples):
         mapping = mappings.get(sample.signature)
         if mapping is None:
-            mapping = _map_reference_elements(ref_keys, centroids, sample.corners_mm)
+            mapping, shared = _map_reference_elements(ref_keys, centroids, sample.corners_mm)
             mappings[sample.signature] = mapping
+            in_every_mesh &= shared
         bx[position] = sample.bx_t[mapping]
         by[position] = sample.by_t[mapping]
+    if not in_every_mesh.all():
+        bx, by = _without_mesh_jumps(samples, mappings, centroids, bx, by, np.nonzero(~in_every_mesh)[0])
 
     area_m2 = 0.5 * np.abs(
         (ref_corners[:, 1, 0] - ref_corners[:, 0, 0]) * (ref_corners[:, 2, 1] - ref_corners[:, 0, 1])
@@ -546,18 +554,93 @@ def _triangle_keys(corners: np.ndarray) -> list[bytes]:
     return [triangle.tobytes() for triangle in rounded]
 
 
-def _map_reference_elements(ref_keys: list[bytes], centroids: np.ndarray, corners: np.ndarray) -> np.ndarray:
-    """Index into ``corners`` (one position's stator elements) for each reference element."""
+def _map_reference_elements(
+    ref_keys: list[bytes], centroids: np.ndarray, corners: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Index into ``corners`` (one position's stator elements) for each reference element.
+
+    The second array is True for the reference elements whose own triangle is in ``corners``.
+    """
 
     by_key = {key: position for position, key in enumerate(_triangle_keys(corners))}
-    direct = [by_key.get(key, -1) for key in ref_keys]
-    if all(element >= 0 for element in direct):
-        return np.asarray(direct, dtype=int)
+    direct = np.asarray([by_key.get(key, -1) for key in ref_keys], dtype=int)
+    shared = direct >= 0
+    if shared.all():
+        return direct, shared
     local = _locate(centroids, corners)
     if np.any(local < 0):
         missing = int(np.sum(local < 0))
         raise ValueError(f"{missing} stator elements fall outside a rotated position's stator mesh")
-    return local
+    return local, shared
+
+
+# An element takes the smoothed history once its own is this much rougher. Meshes that
+# differ in a few places stay below it, so results at Normal barely move.
+_JUMP_LIMIT = 1.25
+
+
+def _without_mesh_jumps(
+    samples: Sequence[StatorFieldSample],
+    mappings: dict[str, np.ndarray],
+    centroids: np.ndarray,
+    bx: np.ndarray,
+    by: np.ndarray,
+    moved: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """The histories with the jumps between differing meshes taken out of the ``moved`` elements.
+
+    Each position's field is averaged onto its nodes and read at the reference centroids,
+    which hardly depends on the triangles. That also flattens the peaks beside slot
+    corners, so one factor per element, fitted over all positions, restores the level of
+    its own history; the jumps average out of the fit. Only elements whose own history is
+    clearly rougher than the result take it.
+    """
+
+    points = centroids[moved]
+    readers: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+    smooth = np.empty((2, len(samples), len(moved)))
+    for position, sample in enumerate(samples):
+        reader = readers.get(sample.signature)
+        if reader is None:
+            triangles, areas = _triangle_nodes(sample.corners_mm)
+            element = mappings[sample.signature][moved]
+            reader = (triangles, areas, triangles[element], _barycentric(points, sample.corners_mm[element]))
+            readers[sample.signature] = reader
+        triangles, areas, corner_nodes, weights = reader
+        node_area = np.bincount(triangles.ravel(), np.repeat(areas, 3))
+        for axis, values in enumerate((sample.bx_t, sample.by_t)):
+            at_nodes = np.bincount(triangles.ravel(), np.repeat(areas * values, 3)) / node_area
+            smooth[axis, position] = (at_nodes[corner_nodes] * weights).sum(axis=1)
+
+    own = np.stack([bx[:, moved], by[:, moved]])
+    energy = (smooth**2).sum(axis=(0, 1))
+    level = np.divide((own * smooth).sum(axis=(0, 1)), energy, out=np.ones_like(energy), where=energy > 0)
+    smooth *= np.clip(level, 0.5, 2.0)
+
+    def roughness(history: np.ndarray) -> np.ndarray:
+        return (np.diff(history, axis=1) ** 2).sum(axis=(0, 1))
+
+    jumps = roughness(own) > _JUMP_LIMIT * roughness(smooth)
+    bx, by = bx.copy(), by.copy()
+    bx[:, moved[jumps]], by[:, moved[jumps]] = smooth[0][:, jumps], smooth[1][:, jumps]
+    return bx, by
+
+
+def _triangle_nodes(corners: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Node numbers of each triangle, equal where corners coincide, and the triangle areas."""
+
+    keys = np.round(corners.reshape(-1, 2) * 1e4).astype(np.int64)
+    numbers = np.unique(keys, axis=0, return_inverse=True)[1]
+    edge_1, edge_2 = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+    return numbers.reshape(-1, 3), 0.5 * np.abs(edge_1[:, 0] * edge_2[:, 1] - edge_1[:, 1] * edge_2[:, 0])
+
+
+def _barycentric(points: np.ndarray, corners: np.ndarray) -> np.ndarray:
+    edge_1, edge_2, offset = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0], points - corners[:, 0]
+    det = edge_1[:, 0] * edge_2[:, 1] - edge_1[:, 1] * edge_2[:, 0]
+    second = (offset[:, 0] * edge_2[:, 1] - offset[:, 1] * edge_2[:, 0]) / det
+    third = (edge_1[:, 0] * offset[:, 1] - edge_1[:, 1] * offset[:, 0]) / det
+    return np.stack([1.0 - second - third, second, third], axis=1)
 
 
 _LOCATE_CHUNK_POINTS = 20_000

@@ -7,6 +7,16 @@ import { coilsPerPhase, concentratedUsesToothCoils, windingLayerOptions } from '
 // backend/models/config.py WindingConfig.parallel_paths le=32 (#91).
 const MAX_PARALLEL_PATHS = 32;
 
+/** The heading of a design error the backend refused without naming a field. */
+export function designErrorTitle(error: string): string {
+  // An inset magnet refused for the web of rotor steel beside it is a dimension, not a material (#369).
+  if (/^Inset magnets need\b/i.test(error)) return 'Geometry needs attention';
+  if (/material|steel|M350-50A/i.test(error)) return 'Material not supported';
+  if (/^solve_(params|options)\b/.test(error)) return 'Solve settings need attention';
+  if (/winding|coil|phase|parallel_paths/i.test(error)) return 'Winding needs attention';
+  return 'Design needs attention';
+}
+
 /** "1", "1 or 2", "1, 2 or 4". */
 function joinChoices(values: number[]): string {
   if (values.length <= 1) return values.map(String).join('');
@@ -88,11 +98,13 @@ export function designErrorText(error: PublicApiError, config: MotorConfig): str
       return 'A magnet pocket extends past its own pole into the next one. Reduce V Angle or Magnet Width.';
     }
   }
-  return humanizeGeometryMessage([error.message, error.suggestion ?? ''].filter(Boolean).join(' '));
+  return humanizeGeometryMessage([error.message, error.suggestion ?? ''].filter(Boolean).join(' '), config.rotor_layout === 'outer');
 }
 
 /** Keep request/schema identifiers out of field guidance and Design Health. */
-export function humanizeGeometryMessage(message: string): string {
+export function humanizeGeometryMessage(message: string, outerRotor = false): string {
+  // An outrunner's rotor inner diameter is its Magnet Seat field; an inrunner's is the shaft bore.
+  const rotorBore = outerRotor ? 'Magnet Seat' : 'Shaft Bore';
   const labels: Record<string, string> = {
     magnet_shape: 'Magnet shape', magnet_edge_thickness_mm: 'Edge thickness', bread_loaf: 'Bread-loaf',
     magnet_mounting: 'Magnet mounting', inset_arc: 'Inset magnets', magnetization: 'Magnetization',
@@ -107,12 +119,12 @@ export function humanizeGeometryMessage(message: string): string {
   };
   message = message.replace(/\b(stator|rotor|winding|Geometry)\.([A-Za-z0-9_]+)/g, (_token, group: string, field: string) => {
     const names: Record<string, string> = { 'stator.ID_mm': 'Bore Diameter', 'stator.OD_mm': 'Outer Diameter',
-      'rotor.ID_mm': 'Shaft Bore', 'rotor.OD_mm': 'Rotor OD', stack_length_mm: 'Stack Length',
+      'rotor.ID_mm': rotorBore, 'rotor.OD_mm': 'Rotor OD', stack_length_mm: 'Stack Length',
       Segment_count: 'Segment Count', Outer_radius: 'Outer Radius', Inner_radius: 'Bore Radius', Segment_gap_angle: 'Segment Gap Angle' };
     return names[`${group}.${field}`] ?? names[field] ?? labels[field] ?? field.replace(/_/g, ' ');
   });
   return message.replace(/\b(?:rotor\.|stator\.)?([a-z]+(?:_[a-z0-9]+)+)\b/g, (token, key: string) => labels[key] ?? token)
-    .replace(/\brotor ID_mm\b/g, 'Shaft Bore').replace(/\brotor OD_mm\b/g, 'Rotor OD')
+    .replace(/\brotor ID_mm\b/g, rotorBore).replace(/\brotor OD_mm\b/g, 'Rotor OD')
     .replace(/\bstator ID_mm\b/g, 'Bore Diameter').replace(/\bstator OD_mm\b/g, 'Outer Diameter')
     .replace(/ID_mm/g, 'Bore Diameter').replace(/OD_mm/g, 'Outer Diameter')
     .replace(/: Input should be greater than or equal to /g, ' must be at least ')

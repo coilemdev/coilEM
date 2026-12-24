@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from collections.abc import Iterable
 from contextlib import contextmanager
 from math import ceil, gcd, isfinite
 from pathlib import Path
@@ -23,6 +24,7 @@ from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.logging_utils import log_event
 from backend.material_contract import electrical_steel_preflight_records
 from backend.models import MotorConfig, SolveOptionsConfig
+from backend.packed_mesh import PackedSolveMesh, unpacked
 from backend.reference_models import reference_model
 from backend.resources import PACKAGED_BIN_DIR, packaged_file_path
 from backend.rotor_layout import is_outer_rotor
@@ -60,6 +62,7 @@ from ._state import (  # noqa: F401  (re-exports for backward-compat call sites)
     MAGNETO2D_FINE_NONLINEAR_TOL,
     MAGNETO2D_INTERACTIVE_NONLINEAR_TOL,
     MAGNETO2D_MANIFEST,
+    MAGNETOMESH_MANIFEST,
     REPO_ROOT,
     SOLVE_CONTEXT_PREFIX,
     SOLVE_ITERATION_PROGRESS_PREFIX,
@@ -120,6 +123,15 @@ def _non_spm_import_lane_error(config: MotorConfig) -> str | None:
         "solve_params.rotor_rotation_model='remesh_per_step'."
     )
 
+
+
+def _distinct(values: Iterable[Any]) -> list[Any]:
+    """The distinct values, or all of them when some cannot be compared by hash."""
+    values = list(values)
+    try:
+        return list(set(values))
+    except TypeError:
+        return values
 
 
 def _validate_non_spm_imported_physics_artifact(
@@ -199,8 +211,15 @@ def _validate_non_spm_imported_physics_artifact(
             )
         contract_region_by_id[region_id] = entry
 
+    # A motor has a few dozen regions, so check each distinct pairing once and
+    # walk the elements only to name the first one that fails.
+    def pairing_ok(region_id: Any, mesh_region: Any) -> bool:
+        entry = contract_region_by_id.get(str(region_id or ""))
+        return entry is not None and str(entry.get("kind")) == str(mesh_region)
+
+    pairings_ok = all(pairing_ok(*pair) for pair in _distinct(zip(element_region_ids, mesh_regions, strict=False)))
     for idx, (region_id, mesh_region) in enumerate(
-        zip(element_region_ids, mesh_regions, strict=False)
+        () if pairings_ok else zip(element_region_ids, mesh_regions, strict=False)
     ):
         region_id_str = str(region_id or "")
         entry = contract_region_by_id.get(region_id_str)
@@ -526,6 +545,10 @@ def get_magneto2d_winding_support_error(config: MotorConfig) -> str | None:
     return None
 
 
+# The meshers that build the whole motor again at each rotor position.
+_REMESHING_MESHERS = frozenset({"gmsh", "triangle", "magnetomesh"})
+
+
 def get_magneto2d_support_error(config: MotorConfig) -> str | None:
     """Return a human-readable support error, or None if supported."""
     if config.solve_params is None:
@@ -537,20 +560,20 @@ def get_magneto2d_support_error(config: MotorConfig) -> str | None:
     if non_spm_error is not None:
         return non_spm_error
     if config.rotor.magnet_shape != "arc" and (
-        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in {"gmsh", "triangle"}
+        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in _REMESHING_MESHERS
     ):
-        return "Flat-backed surface magnets require Gmsh and rotor_rotation_model='remesh_per_step'."
+        return "Flat-backed surface magnets require Gmsh or MagnetoMesh and rotor_rotation_model='remesh_per_step'."
     if config.rotor.magnet_mounting == "inset" and (
-        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in {"gmsh", "triangle"}
+        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in _REMESHING_MESHERS
     ):
         # The fixed-mesh lane turns the rotor by re-tagging magnets and air in the magnet band.
         # It leaves steel where it was meshed, so the steel between inset magnets would not turn.
-        return "Inset magnets require Gmsh and rotor_rotation_model='remesh_per_step'."
+        return "Inset magnets require Gmsh or MagnetoMesh and rotor_rotation_model='remesh_per_step'."
     if config.rotor.magnetization == "radial" and (
-        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in {"gmsh", "triangle"}
+        config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in _REMESHING_MESHERS
     ):
         # The fixed-mesh lane gives a re-tagged magnet element the direction of its pole's axis.
-        return "Radial magnetization requires Gmsh and rotor_rotation_model='remesh_per_step'."
+        return "Radial magnetization requires Gmsh or MagnetoMesh and rotor_rotation_model='remesh_per_step'."
     if is_outer_rotor(config) and config.solve_params.rotor_rotation_model != "remesh_per_step":
         # The fixed-mesh lane re-tags magnets in a band outside an inner rotor.
         return "Outer-rotor designs require rotor_rotation_model='remesh_per_step'."
@@ -917,6 +940,9 @@ def _latest_magneto2d_source_mtime() -> float:
         MAGNETO2D_MANIFEST,
         MAGNETO2D_MANIFEST.with_name("Cargo.lock"),
         *(MAGNETO2D_MANIFEST.parent / "src").rglob("*.rs"),
+        # The solver compiles the mesher in, for --mesh-request.
+        MAGNETOMESH_MANIFEST,
+        *(MAGNETOMESH_MANIFEST.parent / "src").rglob("*.rs"),
     ]
     existing = [path for path in candidates if path.exists()]
     return max((path.stat().st_mtime for path in existing), default=0.0)
@@ -1084,6 +1110,7 @@ def build_magneto2d_command(
     sweep_span_deg: float | None = None,
     rotor_angle_deg: float | None = None,
     solve_mesh_path: Path | None = None,
+    mesh_request_path: Path | None = None,
     batch_input_path: Path | None = None,
     executable: Path | str | None = None,
     mesher: str | None = None,
@@ -1091,7 +1118,7 @@ def build_magneto2d_command(
     """Build the command used to execute the magneto2d CLI binary."""
     # `mesher` remains a backend schema concept ("gmsh") but the Rust CLI no
     # longer selects or owns mesh generation. Meshes are supplied via
-    # --mesh-input/--batch-input.
+    # --mesh-input/--mesh-request/--batch-input.
     _ = mesher
     command = [
         str(executable or MAGNETO2D_BINARY),
@@ -1114,6 +1141,8 @@ def build_magneto2d_command(
         command.extend(["--rotor-angle-deg", repr(float(rotor_angle_deg))])
     if solve_mesh_path is not None:
         command.extend(["--mesh-input", _path_arg(solve_mesh_path)])
+    if mesh_request_path is not None:
+        command.extend(["--mesh-request", _path_arg(mesh_request_path)])
     if batch_input_path is not None:
         command.extend(["--batch-input", _path_arg(batch_input_path)])
     command.extend(["-o", _path_arg(output_path)])
@@ -1150,7 +1179,7 @@ def run_magneto2d_report(
     *,
     sweep: bool = True,
     rotor_angle_deg: float | None = None,
-    solve_mesh_artifact: dict[str, Any] | None = None,
+    solve_mesh_artifact: dict[str, Any] | PackedSolveMesh | None = None,
     progress_callback: Any | None = None,
     persist_artifacts_dir: Path | None = None,
     artifact_prefix: str | None = None,
@@ -1170,7 +1199,7 @@ def run_magneto2d_report(
     mesh_source = str(_solve_param_value(config, "mesh_source", "native") or "native")
     if (
         sweep
-        and mesher_choice in {"gmsh", "triangle"}
+        and mesher_choice in {"gmsh", "triangle", "magnetomesh"}
         and _topology_label(config) == "SPM"
         and mesh_source == "native"
     ):
@@ -1190,24 +1219,49 @@ def run_magneto2d_report(
             "instead (backend.solver per-angle Gmsh lane with "
             "solve_params.rotor_rotation_model='remesh_per_step')."
         )
+    direct_mesh_request: dict[str, Any] | None = None
     if (
         mesh_source == "native"
-        and mesher_choice in {None, "gmsh", "triangle"}
+        and mesher_choice in {None, "gmsh", "triangle", "magnetomesh"}
         and solve_mesh_artifact is None
     ):
-        gmsh_preview = run_gmsh_mesh_preview(
-            config,
-            rotor_angle_deg=rotor_angle_deg if not sweep else 0.0,
+        from backend.gmsh_solver import build_magnetomesh_ir_request
+        from backend.mesh_generator import is_magnetomesh_enabled
+
+        ref = reference_model(config)
+        can_mesh_in_solver = (
+            is_magnetomesh_enabled(config)
+            and not sweep
+            and persist_artifacts_dir is None
+            and runner is subprocess.run
+            and str(config.topology).upper() in {"SPM", "IPM"}
+            and (ref is None or (ref.exact_currents is None and ref.postprocess_report is None))
         )
-        solve_mesh_artifact = gmsh_preview.get("solve_mesh_artifact")
-        if not isinstance(solve_mesh_artifact, dict):
-            raise Magneto2DExecutionError("Gmsh mesh preview did not include a solve mesh artifact")
-    _validate_non_spm_imported_physics_artifact(config, solve_mesh_artifact)
-    if solve_mesh_artifact is None:
-        raise Magneto2DUnsupportedError(
-            "Magneto2D requires a Gmsh or FEMM solve mesh artifact; "
-            "legacy Rust native meshing has been removed."
-        )
+        if can_mesh_in_solver:
+            # Zero-round-trip path: pass the tiny (~50 KB) geometry request directly
+            # to magneto2d, which meshes in memory via magnetomesh and solves
+            # without writing or parsing a ~15 MB mesh JSON.
+            direct_mesh_request = build_magnetomesh_ir_request(
+                config,
+                rotor_angle_deg=float(rotor_angle_deg or 0.0),
+            )
+        else:
+            gmsh_preview = run_gmsh_mesh_preview(
+                config,
+                rotor_angle_deg=rotor_angle_deg if not sweep else 0.0,
+            )
+            solve_mesh_artifact = gmsh_preview.get("solve_mesh_artifact")
+            if not isinstance(solve_mesh_artifact, dict):
+                raise Magneto2DExecutionError("Gmsh mesh preview did not include a solve mesh artifact")
+    if direct_mesh_request is None:
+        # A packed mesh was checked by the worker that packed it.
+        if not isinstance(solve_mesh_artifact, PackedSolveMesh):
+            _validate_non_spm_imported_physics_artifact(config, solve_mesh_artifact)
+        if solve_mesh_artifact is None:
+            raise Magneto2DUnsupportedError(
+                "Magneto2D requires a Gmsh or FEMM solve mesh artifact; "
+                "legacy Rust native meshing has been removed."
+            )
     payload = build_magneto2d_payload(config)
     env_overrides = _magneto2d_env_overrides(config)
     if nonlinear_tolerance is not None:
@@ -1272,13 +1326,16 @@ def run_magneto2d_report(
         else:
             staged_paths = [tmp_path / "input.json", tmp_path / "solve_mesh.json", tmp_path / "report.json"]
         input_path, solve_mesh_path, output_path = staged_paths
+        mesh_request_path = tmp_path / "mesh_request.json" if direct_mesh_request is not None else None
         try:
             return _run_magneto2d_report_files(
                 config,
                 payload=payload,
                 solve_mesh_artifact=solve_mesh_artifact,
+                mesh_request=direct_mesh_request,
                 input_path=input_path,
                 solve_mesh_path=solve_mesh_path,
+                mesh_request_path=mesh_request_path,
                 output_path=output_path,
                 persist_artifacts_dir=persist_artifacts_dir,
                 prefix=prefix,
@@ -1319,9 +1376,11 @@ def _run_magneto2d_report_files(
     config: MotorConfig,
     *,
     payload: dict[str, Any],
-    solve_mesh_artifact: dict[str, Any] | None,
+    solve_mesh_artifact: dict[str, Any] | PackedSolveMesh | None,
+    mesh_request: dict[str, Any] | None = None,
     input_path: Path,
     solve_mesh_path: Path,
+    mesh_request_path: Path | None = None,
     output_path: Path,
     persist_artifacts_dir: Path | None,
     prefix: str,
@@ -1340,7 +1399,11 @@ def _run_magneto2d_report_files(
 
     with solve_profile.span("solve: write input and mesh files"):
         input_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        if solve_mesh_artifact is not None:
+        if mesh_request is not None and mesh_request_path is not None:
+            mesh_request_path.write_bytes(fast_json.dumps_bytes(mesh_request))
+        elif isinstance(solve_mesh_artifact, PackedSolveMesh):
+            solve_mesh_path.write_bytes(solve_mesh_artifact.text)
+        elif solve_mesh_artifact is not None:
             # Compact JSON (an indent forces the pure-Python encoder); fast_json
             # writes the same values, and the solver reads them either way.
             solve_mesh_path.write_bytes(fast_json.dumps_bytes(solve_mesh_artifact))
@@ -1353,7 +1416,8 @@ def _run_magneto2d_report_files(
         sweep_positions=sweep_positions,
         sweep_span_deg=cli_sweep_span_deg,
         rotor_angle_deg=None if sweep else rotor_angle_deg,
-        solve_mesh_path=solve_mesh_path if solve_mesh_artifact is not None else None,
+        solve_mesh_path=solve_mesh_path if (solve_mesh_artifact is not None and mesh_request is None) else None,
+        mesh_request_path=mesh_request_path if mesh_request is not None else None,
         executable=executable,
         mesher=mesher_choice,
     )
@@ -1396,7 +1460,9 @@ def _run_magneto2d_report_files(
     report["solver_environment"] = solver_environment
     reference = reference_model(config)
     if reference is not None and reference.postprocess_report is not None:
-        reference.postprocess_report(report, config, solve_mesh_artifact)
+        reference.postprocess_report(
+            report, config, None if solve_mesh_artifact is None else unpacked(solve_mesh_artifact)
+        )
         appendable = False
     if persist_artifacts_dir is not None:
         input_path.replace(persist_artifacts_dir / f"{prefix}_input.json")
@@ -1418,7 +1484,13 @@ def _run_magneto2d_report_files(
             report_kept.write_text(json.dumps(report), encoding="utf-8")
         if solve_mesh_artifact is not None:
             solve_mesh_path.replace(persist_artifacts_dir / f"{prefix}_mesh.json")
-            write_provenance_sidecar(persist_artifacts_dir, prefix, solve_mesh_artifact)
+            write_provenance_sidecar(
+                persist_artifacts_dir,
+                prefix,
+                {"physics_contract": solve_mesh_artifact.contract}
+                if isinstance(solve_mesh_artifact, PackedSolveMesh)
+                else solve_mesh_artifact,
+            )
 
     solve_profile.record("solve: record settings and keep the solver's files", time.perf_counter() - keep_started)
     return report
@@ -1441,9 +1513,13 @@ def run_magneto2d_batch_reports(
     mesher_choice = getattr(config.solve_params, "mesher", None)
     for job in jobs:
         artifact = job.get("solve_mesh_artifact")
-        if not isinstance(artifact, dict):
-            raise Magneto2DExecutionError("Magneto2D batch job is missing a solve mesh artifact")
-        _validate_non_spm_imported_physics_artifact(config, artifact)
+        req = job.get("mesh_request")
+        if isinstance(artifact, dict):
+            _validate_non_spm_imported_physics_artifact(config, artifact)
+        elif not isinstance(req, dict):
+            raise Magneto2DExecutionError(
+                "Magneto2D batch job is missing a solve_mesh_artifact or mesh_request"
+            )
 
     payload = build_magneto2d_payload(config)
     env_overrides = _magneto2d_env_overrides(config)
@@ -1474,14 +1550,21 @@ def run_magneto2d_batch_reports(
         batch_payload = {
             "keep_first_field_plot": bool(keep_first_field_plot),
             "jobs": [
-                {
-                    "rotor_angle_deg": float(job["rotor_angle_deg"]),
-                    "solve_mesh_artifact": job["solve_mesh_artifact"],
-                }
+                (
+                    {
+                        "rotor_angle_deg": float(job["rotor_angle_deg"]),
+                        "mesh_request": job["mesh_request"],
+                    }
+                    if isinstance(job.get("mesh_request"), dict) and job.get("solve_mesh_artifact") is None
+                    else {
+                        "rotor_angle_deg": float(job["rotor_angle_deg"]),
+                        "solve_mesh_artifact": job["solve_mesh_artifact"],
+                    }
+                )
                 for job in jobs
             ],
         }
-        batch_path.write_text(json.dumps(batch_payload, indent=2), encoding="utf-8")
+        batch_path.write_bytes(fast_json.dumps_bytes(batch_payload))
 
         executable = ensure_magneto2d_binary() if runner is subprocess.run else MAGNETO2D_BINARY
         command = build_magneto2d_command(
@@ -1810,7 +1893,7 @@ def _coerce_gmsh_mesh_preview_config(config: MotorConfig) -> MotorConfig:
     if config.solve_params is None:
         return config
     mesher = str(getattr(config.solve_params, "mesher", "") or "")
-    if mesher != "gmsh" or _topology_label(config) == "SPM":
+    if mesher not in {"gmsh", "magnetomesh"} or _topology_label(config) == "SPM":
         return config
     rotor_rotation_model = str(
         getattr(config.solve_params, "rotor_rotation_model", "fixed_mesh") or "fixed_mesh"
@@ -1846,17 +1929,17 @@ def run_magneto2d_mesh_preview(
             "Magneto2D mesh preview only generates native Gmsh meshes. "
             "Only solve_params.mesh_source='native' is supported."
         )
-    if mesher_choice not in {None, "gmsh", "triangle"}:
+    if mesher_choice not in {None, "gmsh", "triangle", "magnetomesh"}:
         raise Magneto2DUnsupportedError(
             "Magneto2D mesh preview requires a supported backend mesher; "
             "legacy Rust native mesh preview has been removed."
         )
-    if _topology_label(config) != "SPM" and mesher_choice != "gmsh":
+    if _topology_label(config) != "SPM" and mesher_choice not in {"gmsh", "magnetomesh"}:
         raise Magneto2DUnsupportedError(
-            "Magneto2D generated mesh preview requires the Gmsh mesher."
+            "Magneto2D generated mesh preview requires the Gmsh or MagnetoMesh mesher."
         )
     payload = build_magneto2d_payload(config)
-    if mesher_choice in {"gmsh", "triangle"}:
+    if mesher_choice in {"gmsh", "triangle", "magnetomesh"}:
         report = run_gmsh_mesh_preview(config, rotor_angle_deg=rotor_angle_deg)
         solve_mesh_artifact = report.pop("solve_mesh_artifact", None)
         if isinstance(solve_mesh_artifact, dict):

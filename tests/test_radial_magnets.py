@@ -87,12 +87,16 @@ def test_the_drawing_is_unchanged_and_each_magnet_carries_a_radial_field(make):
     (design, 137.0, {}),
     (design, 7.3, {"symmetry": "auto"}),
     (design, 7.3, {"mesher": "triangle"}),
+    (design, 7.3, {"mesher": "magnetomesh"}),
+    (design, 137.0, {"mesher": "magnetomesh", "symmetry": "auto"}),
     (outrunner, 3.7, {}),
     (outrunner, 2.2, {"symmetry": "auto"}),
+    (outrunner, 3.7, {"mesher": "magnetomesh"}),
+    (outrunner, 2.2, {"mesher": "magnetomesh", "symmetry": "auto"}),
 ])
 def test_every_magnet_element_points_along_the_radius(make, angle, solve):
     gmsh = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh.GMSH_AVAILABLE:
+    if not gmsh.GMSH_AVAILABLE and solve.get("mesher") != "magnetomesh":
         pytest.skip("Gmsh unavailable")
     if solve.get("mesher") == "triangle":
         pytest.importorskip("triangle")
@@ -171,7 +175,7 @@ def test_opt_in_round_trip_and_preview(monkeypatch, tmp_path):
 
     assert shape_metadata(config)["magnet"] == {
         "id": "arc", "status": "experimental", "version": SHAPES["arc"].version, "drawing": "builders", "magnetization": "radial"}
-    assert experimental_warning(config) == ["Experimental geometry: arc with radial magnetization"]
+    assert experimental_warning(config) == ["Experimental geometry: Arc magnets with radial magnetization"]
     inset = MotorConfig.model_validate(design(magnetization="radial", magnet_mounting="inset"))
     assert shape_metadata(inset)["magnet"]["id"] == "inset_arc" and shape_metadata(inset)["magnet"]["magnetization"] == "radial"
 

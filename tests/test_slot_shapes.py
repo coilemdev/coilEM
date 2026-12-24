@@ -51,7 +51,9 @@ def test_slot_files_and_preview(monkeypatch, tmp_path, layout, shape):
     preview = generate_preview(c)
     assert not preview.validation_errors
     assert preview.metadata["slot_shape"] == shape
-    assert shape in preview.metadata["qualification"]["reason"]
+    # Named in the app's words, not by the shape's id (#370).
+    words = {"constant_width_tooth": "Parallel teeth", "parallel_slot": "Parallel slots", "round_bottom": "Round-bottom slots"}[shape]
+    assert preview.metadata["qualification"]["reason"] == f"Experimental geometry: {words}."
     if shape == "parallel_slot":
         assert preview.metadata["slot_width_at_yoke_mm"] == 3
         st = c.stator

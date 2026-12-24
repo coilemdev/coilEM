@@ -213,7 +213,9 @@ def test_release_versions_align() -> None:
     magneto2d = (REPO_ROOT / "solvers" / "magneto2d" / "Cargo.toml").read_text(
         encoding="utf-8"
     )
-    assert 'version = "0.6.0"' in magneto2d
+    assert 'version = "0.6.2"' in magneto2d
+    solver = (REPO_ROOT / "backend/solver/__init__.py").read_text(encoding="utf-8")
+    assert 'solver_name="magneto2d-rust-0.6.2"' in solver
 
 
 def test_public_docs_match_reduced_release_contract() -> None:
@@ -239,13 +241,13 @@ def test_public_docs_match_reduced_release_contract() -> None:
     combined = "\n".join(documents.values())
 
     assert f"coilEM {app.version}" in documents["README.md"]
-    assert "Magneto2D 0.6.0" in documents["README.md"]
+    assert "Magneto2D 0.6.2" in documents["README.md"]
     assert "COILEM_ENABLE_ELMER=1" in documents["docs/ELMER.md"]
     assert "hidden, and not probed" in combined
     assert "H1-H12" in documents["docs/GETTING_STARTED.md"]
     assert "H24" in documents["docs/GETTING_STARTED.md"]
     guide_text = " ".join(documents["docs/GETTING_STARTED.md"].split())
-    assert f"This guide follows the coilEM {app.version} development branch with Magneto2D 0.6.0." in guide_text
+    assert f"This guide follows the coilEM {app.version} development branch with Magneto2D 0.6.2." in guide_text
     assert "Preview does not report an under-sampled THD value" in guide_text
     assert "Keep **Corner refinement** on when inspecting cogging torque." in guide_text
     assert "[Validation](VALIDATION.md) for the measured full-motor cases and mesh conditions." in guide_text

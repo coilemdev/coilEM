@@ -130,6 +130,24 @@ where
         return write_rendered(&options.output_path, &rendered);
     }
 
+    if let (Some(req_path), Some(out_path)) = (
+        options.mesh_request_path.as_deref(),
+        options.mesh_output_path.as_deref(),
+    ) {
+        let req_raw = fs::read_to_string(req_path)?;
+        let mut req: magnetomesh::artifact::MeshRequest = serde_json::from_str(&req_raw)?;
+        if req.model.options.threads == 0 {
+            if let Some(w) = options.effective_workers() {
+                req.model.options.threads = w;
+            }
+        }
+        let built = magnetomesh::artifact::build_artifact(req)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        let response = built.into_response()?;
+        let rendered = serde_json::to_string(&response)?;
+        return write_rendered(&Some(out_path.to_string()), &rendered);
+    }
+
     let raw = fs::read_to_string(&options.input_path)?;
     let config: MotorConfig = serde_json::from_str(&raw)?;
     config.validate()?;
@@ -138,6 +156,24 @@ where
         let mesh_raw = fs::read_to_string(path)?;
         let solve_mesh_artifact: solve::SolveMeshArtifact = serde_json::from_str(&mesh_raw)?;
         Some(solve_mesh_artifact)
+    } else if let Some(req_path) = options.mesh_request_path.as_deref() {
+        let req_raw = fs::read_to_string(req_path)?;
+        let mut req: magnetomesh::artifact::MeshRequest = serde_json::from_str(&req_raw)?;
+        if req.model.options.threads == 0 {
+            if let Some(w) = options.effective_workers() {
+                req.model.options.threads = w;
+            }
+        }
+        let built = magnetomesh::artifact::build_artifact(req)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        if let Some(save_path) = options.save_mesh_path.as_deref() {
+            let saved = serde_json::to_string(&built.clone().into_response()?)?;
+            write_rendered(&Some(save_path.to_string()), &saved)?;
+        }
+        Some(
+            solve::SolveMeshArtifact::from_magnetomesh_built(built)
+                .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?,
+        )
     } else {
         None
     };

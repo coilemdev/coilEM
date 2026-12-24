@@ -1,6 +1,6 @@
 # Magneto2D
 
-Magneto2D 0.6.0 is coilEM's native Rust 2D magnetostatic finite-element solver
+Magneto2D 0.6.2 is coilEM's native Rust 2D magnetostatic finite-element solver
 and postprocessor. It is bundled by the coilEM source application; the solver
 and application have separate version numbers. The 0.5.9 candidate has changed physics relative to the last public A-F measurement. See [validation](VALIDATION.md#qualification-status) for the measured source and scope. The public application uses
 Python and Gmsh to build tagged solve meshes, then invokes Magneto2D for field
@@ -764,6 +764,14 @@ through the tooth centres are mesh lines only: no tie or boundary condition
 acts on them. The stator iron mesh repeats at each position. The rotor is meshed freely at each position, as in the full
 motor; a loss that follows rotor elements through a sweep would need the same
 treatment there (pole-pitch pieces in a fixed frame).
+
+On some motors a Coarse sector still changes its stator triangles from one
+position to the next. An element whose triangle is not in every mesh, and whose
+own history is at least 25% rougher than the smoothed field's, then takes its
+history from the field averaged onto the mesh nodes, scaled to its own level
+(`_without_mesh_jumps` in `backend/iron_loss.py`). Without this, Coarse can
+greatly overstate the iron loss of a high-pole motor; with it, Coarse reads close
+to Normal.
 
 For 0.5.9, new rotor iron-loss support targets full-motor solves (#306).
 Rotor loss on sector runs is deferred to #319; the sector's existing stator
