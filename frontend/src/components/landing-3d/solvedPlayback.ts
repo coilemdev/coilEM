@@ -3,7 +3,6 @@ export interface LandingSolvedPlayback {
   frameA: number;
   frameB: number;
   blend: number;
-  rigidSectorDeg: number;
 }
 
 /**
@@ -23,7 +22,6 @@ export function resolveLandingSolvedPlayback(
   const safeFrameCount = Math.max(1, Math.floor(frameCount));
   const displayedMechanicalDeg = -(rotorAngleRad * 180) / Math.PI;
   const wrappedDeg = ((displayedMechanicalDeg % safePeriodDeg) + safePeriodDeg) % safePeriodDeg;
-  const rigidSectorDeg = displayedMechanicalDeg - wrappedDeg;
   const framePosition = wrappedDeg / safeStepDeg;
   const frameA = Math.floor(framePosition) % safeFrameCount;
 
@@ -32,6 +30,5 @@ export function resolveLandingSolvedPlayback(
     frameA,
     frameB: (frameA + 1) % safeFrameCount,
     blend: framePosition - Math.floor(framePosition),
-    rigidSectorDeg,
   };
 }

@@ -165,3 +165,14 @@ def test_validate_returns_a_range() -> None:
     low, high = body["estimated_solve_time_range_s"]
     assert low < body["estimated_solve_time_s"] < high
     assert body["estimated_mesh_elements_source"] == "estimate"
+
+
+def test_magnetomesh_levels_get_their_own_element_guess() -> None:
+    config = _planned(next(iter(CALIBRATION["designs"])), "fine")
+    gmsh = solve_estimate.heuristic_mesh_elements(config)
+    config.solve_params.mesher = "magnetomesh"
+    guesses = []
+    for density in ("coarse", "normal", "fine", "very_fine"):
+        config.solve_params.mesh_density = density
+        guesses.append(solve_estimate.heuristic_mesh_elements(config))
+    assert guesses == sorted(set(guesses)) and guesses[2] > 1.5 * gmsh

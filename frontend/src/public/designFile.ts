@@ -32,7 +32,7 @@ export const DESIGN_FILE_EXTENSION = '.coilem';
 export const DESIGN_FILE_ACCEPT = `${DESIGN_FILE_EXTENSION},.openem,.json,application/json`;
 export const DESIGN_FILE_SCHEMA_VERSION = COILEM_SCHEMA_VERSION;
 /** Application version stamped into saved designs; tests/test_public_candidate.py keeps it in sync. */
-export const COILEM_APP_VERSION = '0.6.2';
+export const COILEM_APP_VERSION = '0.7.0';
 
 export interface ParsedDesignFile {
   name: string | null;
@@ -61,11 +61,11 @@ const CURRENT_CONVENTIONS = new Set(['rms', 'peak', 'plateau']);
 const EXCITATION_MODES = new Set(['sinusoidal', 'ideal_six_step_120']);
 
 /**
- * Backend defaults for stator fields that the starter motor sets differently.
+ * Backend defaults for stator fields that the app's default design sets differently.
  * A loaded file means what the backend reads from it, so a field the file
- * leaves out takes the backend default rather than the starter motor's value.
+ * leaves out takes the backend default rather than the default design's value.
  * Bundled examples and designs saved before tooth shoes existed carry no shoe
- * settings and describe stators without shoes; inheriting the starter motor's
+ * settings and describe stators without shoes; inheriting the default design's
  * shoes narrowed their slot mouths, or closed them, as in the SPM 24p example.
  * tests/test_public_validation_fixtures.py keeps them equal to the backend's.
  */
@@ -147,7 +147,8 @@ export function parseDesignFile(text: string): ParsedDesignFile {
     rotor: mergeSection(defaults.rotor, source.rotor),
     winding: mergeSection(defaults.winding, source.winding),
     materials: mergeSection(defaults.materials, source.materials),
-    solve_params: mergeSection(defaults.solve_params, source.solve_params),
+    // A design saved before the mesher field existed was solved with Gmsh.
+    solve_params: mergeSection({ ...defaults.solve_params, mesher: 'gmsh' as const }, source.solve_params),
     solve_options: mergeSection(defaults.solve_options, source.solve_options),
   };
   config.schema_version = '1.0';
@@ -307,7 +308,7 @@ export function parseDesignFile(text: string): ParsedDesignFile {
   }
   solve.phase_connection = 'wye';
   solve.mesh_source = 'native';
-  if (!MESHERS.has(solve.mesher)) solve.mesher = defaults.solve_params.mesher;
+  if (!MESHERS.has(solve.mesher)) solve.mesher = 'gmsh';
   if (solve.mesher === 'triangle' && (config.topology !== 'SPM' || config.geometry_reference || solve.symmetry === 'auto')) {
     throw new Error('Triangle requires a generated full-circle SPM design.');
   }

@@ -15,38 +15,36 @@ const DESIGN_MAGNET_S_FILL = '#3182ce';
 // Match `.public-field-result-line` in the product solve view.
 const SOLVED_FIELD_LINE_COLOR = 0xffd166;
 
-const IDLE_ORBIT_LIMIT_RAD = THREE.MathUtils.degToRad(75);
-const IDLE_ORBIT_EDGE_EPSILON_RAD = THREE.MathUtils.degToRad(0.5);
+const IDLE_ORBIT_LIMIT_RAD = THREE.MathUtils.degToRad(55);
+// Left alone, the motor sways about its opening view (33 degrees) and always shows the
+// same side: the one Design's 3D view opens on. Dragging still reaches both limits.
+const IDLE_SWAY_MIN_RAD = THREE.MathUtils.degToRad(12);
+const IDLE_SWAY_MAX_RAD = THREE.MathUtils.degToRad(50);
 const IDLE_ORBIT_SPEED = 0.42;
 const ROTOR_SPIN_RADIANS_PER_SECOND = 0.15;
 const IMMERSIVE_PORTRAIT_MAX_DISTANCE = 420;
 
-const STACK = 50;
-const VISUAL_SCALE = 0.5;
-const STATOR_OD_R = 50;
-const STATOR_YOKE_ID_R = 41;
-const TOOTH_BORE_R = 30;
-const TOOTH_SHOULDER_R = 31.25;
-const TOOTH_YOKE_R = 41;
-const SLOT_BODY_OPENING = 6 * VISUAL_SCALE;
-const TOOTH_SHOE_OVERHANG = 1.5 * VISUAL_SCALE;
-const YOKE_TOOTH_WIDTH = 26.2 * VISUAL_SCALE;
-const MAGNET_OUT_R = 29.5;
-const MAGNET_IN_R = 27.5;
-const BEARING_BORE_R = 2.75;
-const HUB_R = 8;
-const POLES = 8;
-const SLOTS = 12;
+// The robot-joint outrunner that ships with coilEM as an example
+// (joint_outrunner_36s40p.coilem), drawn to scale. The Mesh and Field fixtures
+// are solves of the same design; see tools/build_hero_fixtures.py.
+const MOTOR_R = 50;
+const MM = MOTOR_R / 42;
+const STACK = 7 * MM;
+const ROTOR_YOKE_IN_R = 40.5 * MM;
+const MAGNET_IN_R = 38.7 * MM;
+const AIRGAP_R = 38.45 * MM;
+const TOOTH_TIP_R = 38.2 * MM;
+const TOOTH_SHOULDER_R = 37.5 * MM;
+const STATOR_YOKE_R = 30.75 * MM;
+const STATOR_BORE_R = 29.25 * MM;
+const TOOTH_HALF_WIDTH = 1 * MM;
+const TOOTH_TIP_HALF_WIDTH = 2.085 * MM;
+const POLES = 40;
+const SLOTS = 36;
 const SLOT_PITCH_RAD = (Math.PI * 2) / SLOTS;
-const TOOTH_BODY_BORE_HALF_ANGLE = SLOT_PITCH_RAD / 2
-  - (SLOT_BODY_OPENING / 2) / TOOTH_BORE_R;
-const TOOTH_TIP_HALF_ANGLE = TOOTH_BODY_BORE_HALF_ANGLE
-  + TOOTH_SHOE_OVERHANG / TOOTH_BORE_R;
-const TOOTH_YOKE_HALF_ANGLE = (YOKE_TOOTH_WIDTH / 2) / TOOTH_YOKE_R;
-const TOOTH_SHOULDER_FRACTION = (TOOTH_SHOULDER_R - TOOTH_BORE_R)
-  / (TOOTH_YOKE_R - TOOTH_BORE_R);
-const TOOTH_SHOULDER_HALF_ANGLE = TOOTH_BODY_BORE_HALF_ANGLE
-  + TOOTH_SHOULDER_FRACTION * (TOOTH_YOKE_HALF_ANGLE - TOOTH_BODY_BORE_HALF_ANGLE);
+const MAGNET_HALF_SPAN_RAD = (Math.PI / POLES) * 0.88;
+// The coil builder is tuned for larger parts: wind at twice the size, then halve.
+const COIL_SCALE = 0.5;
 const SOLVED_HEATMAP_PALETTE = [
   0x102a56,
   0x175d9f,
@@ -71,25 +69,30 @@ interface MeshFixture {
 type QuantizedPoint = [number, number];
 
 interface FieldFixture {
-  slotPeriodMechanicalDeg: number;
+  periodMechanicalDeg: number;
   frameStepMechanicalDeg: number;
+  /** The motor repeats this many times per turn; the fixture holds one sector. */
+  sectors: number;
   coordinateScale: number;
-  levels: number[];
+  outerRadius: number;
   frames: Array<{
     angleMechanicalDeg: number;
     levels: QuantizedPoint[][][];
   }>;
 }
 
+/** |B| over one sector: columns run round the motor, rows from the bore outwards. */
 interface HeatmapFixture {
-  schemaVersion: 'coilem.landing_b_heatmap.v2';
+  schemaVersion: 'coilem.landing_b_heatmap.v3';
   source: string;
   solver: string;
-  slotPeriodMechanicalDeg: number;
+  periodMechanicalDeg: number;
   frameStepMechanicalDeg: number;
+  sectors: number;
   width: number;
   height: number;
-  extentRadius: number;
+  innerRadius: number;
+  outerRadius: number;
   displayMaxTesla: number;
   frames: Array<{
     angleMechanicalDeg: number;
@@ -102,60 +105,76 @@ interface ViewState {
   wire: number;
   mesh: number;
   airgap: number;
-  labels: number;
   flux: number;
   heatmap: number;
 }
 
 const VIEW_STATES: ViewState[] = [
-  { solid: 1, wire: 0.10, mesh: 0, airgap: 0.46, labels: 1, flux: 0, heatmap: 0 },
-  { solid: 0.26, wire: 0.18, mesh: 0.42, airgap: 0.10, labels: 0, flux: 0, heatmap: 0 },
-  { solid: 0.56, wire: 0.04, mesh: 0.13, airgap: 0.14, labels: 0, flux: 1, heatmap: 1 },
+  { solid: 1, wire: 0.10, mesh: 0, airgap: 0.46, flux: 0, heatmap: 0 },
+  { solid: 0.26, wire: 0.18, mesh: 0.42, airgap: 0.10, flux: 0, heatmap: 0 },
+  { solid: 0.56, wire: 0.04, mesh: 0.13, airgap: 0.14, flux: 1, heatmap: 1 },
 ];
 const PREVIEW_MODES = ['geometry', 'mesh', 'field'] as const satisfies readonly LandingPreviewMode[];
-const MOTOR_VIEW_DISTANCE_SCALE = 1.06;
+// The preview opens on the mesh, then steps through the views until the visitor
+// picks one.
+const VIEW_CYCLE: readonly LandingPreviewMode[] = ['mesh', 'field', 'geometry'];
+const VIEW_CYCLE_SECONDS = 5;
+const OPENING_STEP = PREVIEW_MODES.indexOf(VIEW_CYCLE[0]);
+const MOTOR_VIEW_DISTANCE_SCALE = 0.98;
 const MOTOR_PORTRAIT_DISTANCE_SCALE = 1.3;
 // Keep the engineering overlays just ahead of the exploded stator face.
-const ANALYSIS_LAYER_EXPLODED_OFFSET_Z = 180;
-const EXPLODED_SCENE_OFFSET_Z = -45;
+const ANALYSIS_LAYER_EXPLODED_OFFSET_Z = 84;
+const EXPLODED_SCENE_OFFSET_Z = -20;
+const EXPLODED_ASSEMBLY_SCALE = 0.64;
 
-type LandingPartId = 'housing' | 'stator' | 'windings' | 'airgap' | 'magnets' | 'rotor' | 'bearing';
+type LandingPartId = 'bell' | 'rotor' | 'magnets' | 'airgap' | 'windings' | 'stator' | 'hub';
 
 const LANDING_PARTS: ReadonlyArray<{ id: LandingPartId; label: string }> = [
-  { id: 'housing', label: 'Housing' },
-  { id: 'stator', label: 'Stator' },
-  { id: 'windings', label: 'Windings' },
-  { id: 'airgap', label: 'Air gap' },
-  { id: 'magnets', label: 'Magnets' },
+  { id: 'bell', label: 'Bell' },
   { id: 'rotor', label: 'Rotor' },
-  { id: 'bearing', label: 'Bearing' },
+  { id: 'magnets', label: 'Magnets' },
+  { id: 'airgap', label: 'Air gap' },
+  { id: 'windings', label: 'Windings' },
+  { id: 'stator', label: 'Stator' },
+  { id: 'hub', label: 'Hub' },
 ];
 
 const MODE_HIDDEN_PARTS: Record<LandingPreviewMode, readonly LandingPartId[]> = {
   geometry: [],
-  mesh: ['housing', 'windings', 'bearing'],
-  field: ['housing', 'windings', 'rotor', 'bearing'],
+  mesh: ['bell', 'windings', 'hub'],
+  field: ['bell', 'windings', 'hub', 'rotor'],
 };
 
+// The stator side comes off the front, then the rotor side off the back.
 const EXPLODE_PHASES: Record<LandingPartId, readonly [number, number]> = {
-  // The rear end cap comes off as the stator does, to the far end of the stack.
-  housing: [0, 0.18],
-  stator: [0, 0.18],
-  windings: [0.18, 0.36],
-  airgap: [0.36, 0.54],
-  magnets: [0.54, 0.72],
-  rotor: [0.72, 0.80],
-  bearing: [0.80, 1],
+  stator: [0, 0.2],
+  windings: [0.2, 0.38],
+  hub: [0.38, 0.54],
+  bell: [0.54, 0.7],
+  rotor: [0.7, 0.84],
+  magnets: [0.84, 0.94],
+  airgap: [0.94, 1],
+};
+
+// Axial stations of the fully exploded motor, front to back.
+const EXPLODED_OFFSET_Z: Record<LandingPartId, number> = {
+  stator: 84,
+  windings: 58,
+  hub: 32,
+  airgap: 9,
+  magnets: -12,
+  rotor: -36,
+  bell: -58,
 };
 
 const createDefaultPartVisibility = (): Record<LandingPartId, boolean> => ({
-  housing: true,
-  stator: true,
-  windings: true,
-  airgap: true,
-  magnets: true,
+  bell: true,
   rotor: true,
-  bearing: true,
+  magnets: true,
+  airgap: true,
+  windings: true,
+  stator: true,
+  hub: true,
 });
 
 const renderTargetColor = (hex: string, scale = 0.72) => {
@@ -167,9 +186,21 @@ const renderTargetColor = (hex: string, scale = 0.72) => {
   return (channel(0) << 16) | (channel(2) << 8) | channel(4);
 };
 
-export const Landing3DPreview: React.FC = () => {
+const MIN_VIEW_DISTANCE = 72;
+/** Keeps the larger hero drawing smooth on high-resolution screens. */
+const MAX_DRAWN_PIXELS = 4_000_000;
+
+interface Landing3DPreviewProps {
+  /** Called once the opening view is on the canvas, or cannot be drawn. */
+  onReady?: () => void;
+}
+
+export const Landing3DPreview: React.FC<Landing3DPreviewProps> = ({ onReady }) => {
+  const onReadyRef = React.useRef(onReady);
+  onReadyRef.current = onReady;
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const stageRef = React.useRef<HTMLDivElement | null>(null);
+  const dragAreaRef = React.useRef<HTMLDivElement | null>(null);
   const calloutSvgRef = React.useRef<SVGSVGElement | null>(null);
   const fullscreenButtonRef = React.useRef<HTMLButtonElement | null>(null);
   const immersiveRef = React.useRef(false);
@@ -177,7 +208,8 @@ export const Landing3DPreview: React.FC = () => {
   const touchStartRef = React.useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const lastTouchTapRef = React.useRef(0);
   const suppressDoubleClickUntilRef = React.useRef(0);
-  const activeStepRef = React.useRef(0);
+  const activeStepRef = React.useRef(OPENING_STEP);
+  const autoCycleRef = React.useRef(true);
   const requestRenderRef = React.useRef<(() => void) | null>(null);
   const partVisibilityRef = React.useRef<Record<LandingPartId, boolean>>(createDefaultPartVisibility());
   const assetLoaderRef = React.useRef<{
@@ -188,7 +220,7 @@ export const Landing3DPreview: React.FC = () => {
     rotorGroup: THREE.Group;
     wireRotorGroup: THREE.Group;
   } | null>(null);
-  const [activeStep, setActiveStep] = React.useState(0);
+  const [activeStep, setActiveStep] = React.useState(OPENING_STEP);
   const [partVisibility, setPartVisibility] = React.useState<Record<LandingPartId, boolean>>(
     createDefaultPartVisibility,
   );
@@ -225,6 +257,7 @@ export const Landing3DPreview: React.FC = () => {
   const selectMode = (mode: LandingPreviewMode) => {
     const nextIndex = PREVIEW_MODES.indexOf(mode);
     if (nextIndex < 0) return;
+    autoCycleRef.current = false;
     setActiveStep(nextIndex);
   };
 
@@ -241,18 +274,25 @@ export const Landing3DPreview: React.FC = () => {
     });
   }, []);
 
+  // The explode slider and part switches exist only in fullscreen, so leaving it
+  // puts the whole motor back.
+  const resetFullscreenControls = React.useCallback(() => {
+    setExplodeAmount(0);
+    setPartVisibility(createDefaultPartVisibility());
+  }, []);
+
   const exitImmersive = React.useCallback(() => {
     const stage = stageRef.current;
     if (stage && document.fullscreenElement === stage && document.exitFullscreen) {
       void document.exitFullscreen().finally(() => {
         setIsImmersive(false);
-        setExplodeAmount(0);
+        resetFullscreenControls();
       });
       return;
     }
     setIsImmersive(false);
-    setExplodeAmount(0);
-  }, []);
+    resetFullscreenControls();
+  }, [resetFullscreenControls]);
 
   const toggleImmersive = React.useCallback(() => {
     if (immersiveRef.current) exitImmersive();
@@ -266,12 +306,12 @@ export const Landing3DPreview: React.FC = () => {
         setIsImmersive(true);
       } else if (immersiveRef.current && document.fullscreenElement === null) {
         setIsImmersive(false);
-        setExplodeAmount(0);
+        resetFullscreenControls();
       }
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
+  }, [resetFullscreenControls]);
 
   React.useEffect(() => {
     if (!isImmersive) return undefined;
@@ -323,7 +363,8 @@ export const Landing3DPreview: React.FC = () => {
   React.useEffect(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
-    if (!canvas || !stage) return undefined;
+    const dragArea = dragAreaRef.current;
+    if (!canvas || !stage || !dragArea) return undefined;
 
     let cancelled = false;
     let disposeScene = () => {};
@@ -339,7 +380,6 @@ export const Landing3DPreview: React.FC = () => {
       // Software WebGL redraws can stall the entire browser, including input.
       // Keep that preview interactive on demand; animate on hardware GPUs only.
       const renderContinuously = !reducedMotion && !softwareRendering;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.0;
@@ -357,16 +397,16 @@ export const Landing3DPreview: React.FC = () => {
         * (stage.clientHeight > stage.clientWidth ? MOTOR_PORTRAIT_DISTANCE_SCALE : 1);
       const camera = new THREE.PerspectiveCamera(36, 1, 1, 2_000);
       camera.position.set(
-        STATOR_OD_R * 2.45 * cameraFitScale,
-        STATOR_OD_R * 1.8 * cameraFitScale,
-        STATOR_OD_R * 2.7 * cameraFitScale,
+        MOTOR_R * 2.05 * cameraFitScale,
+        MOTOR_R * 1.35 * cameraFitScale,
+        MOTOR_R * 3.2 * cameraFitScale,
       );
 
-      const controls = new OrbitControls(camera, canvas);
+      const controls = new OrbitControls(camera, dragArea);
       controls.enableDamping = renderContinuously;
       controls.dampingFactor = 0.06;
       controls.enablePan = false;
-      controls.minDistance = 72;
+      controls.minDistance = MIN_VIEW_DISTANCE;
       controls.maxDistance = 280;
       controls.minAzimuthAngle = -IDLE_ORBIT_LIMIT_RAD;
       controls.maxAzimuthAngle = IDLE_ORBIT_LIMIT_RAD;
@@ -378,34 +418,33 @@ export const Landing3DPreview: React.FC = () => {
       scene.add(new THREE.AmbientLight(0xffffff, 0.12));
       scene.add(new THREE.HemisphereLight(0xe8eef7, 0x15171c, 0.35));
       const key = new THREE.DirectionalLight(0xfff1de, 1.75);
-      key.position.set(STATOR_OD_R * 2, STATOR_OD_R * 2.4, STATOR_OD_R * 2.6);
+      key.position.set(MOTOR_R * 2, MOTOR_R * 2.4, MOTOR_R * 2.6);
       key.castShadow = true;
       key.shadow.mapSize.set(2_048, 2_048);
-      key.shadow.camera.left = -STATOR_OD_R * 2.4;
-      key.shadow.camera.right = STATOR_OD_R * 2.4;
-      key.shadow.camera.top = STATOR_OD_R * 2.4;
-      key.shadow.camera.bottom = -STATOR_OD_R * 2.4;
+      key.shadow.camera.left = -MOTOR_R * 2.4;
+      key.shadow.camera.right = MOTOR_R * 2.4;
+      key.shadow.camera.top = MOTOR_R * 2.4;
+      key.shadow.camera.bottom = -MOTOR_R * 2.4;
       key.shadow.camera.near = 1;
-      key.shadow.camera.far = STATOR_OD_R * 8;
+      key.shadow.camera.far = MOTOR_R * 8;
       key.shadow.bias = -0.0004;
       key.shadow.normalBias = 0.6;
       key.shadow.radius = 4;
       key.shadow.intensity = 0.6;
       scene.add(key);
       const fill = new THREE.DirectionalLight(0xc7d7ee, 0.45);
-      fill.position.set(-STATOR_OD_R * 2.2, STATOR_OD_R * 0.8, STATOR_OD_R * 1.4);
+      fill.position.set(-MOTOR_R * 2.2, MOTOR_R * 0.8, MOTOR_R * 1.4);
       scene.add(fill);
       const rim = new THREE.DirectionalLight(0x8fdcf0, 0.4);
-      rim.position.set(-STATOR_OD_R * 2, -STATOR_OD_R, STATOR_OD_R * 1.2);
+      rim.position.set(-MOTOR_R * 2, -MOTOR_R, MOTOR_R * 1.2);
       scene.add(rim);
       const warmRim = new THREE.DirectionalLight(0xffb866, 0.3);
-      warmRim.position.set(STATOR_OD_R * 0.8, -STATOR_OD_R * 2.1, -STATOR_OD_R);
+      warmRim.position.set(MOTOR_R * 0.8, -MOTOR_R * 2.1, -MOTOR_R);
       scene.add(warmRim);
 
       const solidMats: Array<THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> = [];
       const wireMats: THREE.LineBasicMaterial[] = [];
       const airgapMats: THREE.MeshBasicMaterial[] = [];
-      const labelMats: THREE.SpriteMaterial[] = [];
       const meshMats: THREE.LineBasicMaterial[] = [];
       const meshLineObjects: THREE.LineSegments[] = [];
       const heatmapMats: THREE.MeshBasicMaterial[] = [];
@@ -437,7 +476,7 @@ export const Landing3DPreview: React.FC = () => {
         geometry.translate(0, 0, -depth / 2 + bevel);
         return geometry;
       };
-      const EDGE_BEVEL = 0.22;
+      const EDGE_BEVEL = 0.16;
       const edgesOf = (sharpGeometry: THREE.BufferGeometry) => {
         const edges = new THREE.EdgesGeometry(sharpGeometry, 18);
         sharpGeometry.dispose();
@@ -453,30 +492,68 @@ export const Landing3DPreview: React.FC = () => {
         return shape;
       };
 
-      const toothGeometry = (bevel = 0) => {
+      // Turned parts: smooth round the axis, with crisp chamfered edges.
+      const turnedRing = (outerRadius: number, innerRadius: number, depth: number, chamfer = 0.25) => {
+        const half = depth / 2;
+        const profile = [
+          [innerRadius, chamfer - half],
+          [innerRadius + chamfer, -half],
+          [outerRadius - chamfer, -half],
+          [outerRadius, chamfer - half],
+          [outerRadius, half - chamfer],
+          [outerRadius - chamfer, half],
+          [innerRadius + chamfer, half],
+          [innerRadius, half - chamfer],
+          [innerRadius, chamfer - half],
+        ];
+        // Each corner is listed twice so its two faces keep their own normals.
+        const points = profile
+          .flatMap(([radius, z]) => [new THREE.Vector2(radius, z), new THREE.Vector2(radius, z)])
+          .slice(1, -1);
+        const geometry = new THREE.LatheGeometry(points, 180);
+        geometry.rotateX(Math.PI / 2);
+        return geometry;
+      };
+
+      // One lamination outline: the yoke ring with its shoed, parallel-sided teeth.
+      const statorGeometry = (bevel = 0) => {
         const shape = new THREE.Shape();
-        const polarPoint = (radius: number, angleRad: number) => new THREE.Vector2(
-          Math.cos(angleRad) * radius,
-          Math.sin(angleRad) * radius,
-        );
-        const boreStart = polarPoint(TOOTH_BORE_R, -TOOTH_TIP_HALF_ANGLE);
-        shape.moveTo(boreStart.x, boreStart.y);
-        shape.absarc(0, 0, TOOTH_BORE_R, -TOOTH_TIP_HALF_ANGLE, TOOTH_TIP_HALF_ANGLE, false);
-        shape.lineTo(...polarPoint(TOOTH_SHOULDER_R, TOOTH_TIP_HALF_ANGLE).toArray());
-        shape.lineTo(...polarPoint(TOOTH_SHOULDER_R, TOOTH_SHOULDER_HALF_ANGLE).toArray());
-        shape.lineTo(...polarPoint(TOOTH_YOKE_R, TOOTH_YOKE_HALF_ANGLE).toArray());
-        shape.absarc(0, 0, TOOTH_YOKE_R, TOOTH_YOKE_HALF_ANGLE, -TOOTH_YOKE_HALF_ANGLE, true);
-        shape.lineTo(...polarPoint(TOOTH_SHOULDER_R, -TOOTH_SHOULDER_HALF_ANGLE).toArray());
-        shape.lineTo(...polarPoint(TOOTH_SHOULDER_R, -TOOTH_TIP_HALF_ANGLE).toArray());
-        shape.closePath();
+        const rootHalfAngle = Math.asin(TOOTH_HALF_WIDTH / STATOR_YOKE_R);
+        const shoulderHalfAngle = Math.asin(TOOTH_HALF_WIDTH / TOOTH_SHOULDER_R);
+        const tipHalfAngle = Math.asin(TOOTH_TIP_HALF_WIDTH / TOOTH_TIP_R);
+        const lineTo = (radius: number, angle: number) => {
+          shape.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+        };
+        for (let slot = 0; slot < SLOTS; slot += 1) {
+          const center = (slot + 0.5) * SLOT_PITCH_RAD;
+          if (slot === 0) {
+            shape.moveTo(
+              Math.cos(center - rootHalfAngle) * STATOR_YOKE_R,
+              Math.sin(center - rootHalfAngle) * STATOR_YOKE_R,
+            );
+          }
+          lineTo(TOOTH_SHOULDER_R, center - shoulderHalfAngle);
+          lineTo(TOOTH_SHOULDER_R, center - tipHalfAngle);
+          for (let step = 0; step <= 6; step += 1) {
+            lineTo(TOOTH_TIP_R, center + tipHalfAngle * (step / 3 - 1));
+          }
+          lineTo(TOOTH_SHOULDER_R, center + tipHalfAngle);
+          lineTo(TOOTH_SHOULDER_R, center + shoulderHalfAngle);
+          const slotSpan = SLOT_PITCH_RAD - rootHalfAngle * 2;
+          for (let step = 0; step <= 4; step += 1) {
+            lineTo(STATOR_YOKE_R, center + rootHalfAngle + slotSpan * (step / 4));
+          }
+        }
+        const bore = new THREE.Path();
+        bore.absarc(0, 0, STATOR_BORE_R, 0, Math.PI * 2, true);
+        shape.holes.push(bore);
         return extrude(shape, STACK, bevel);
       };
 
-      const magnetGeometry = (innerRadius: number, outerRadius: number, halfSpanDeg: number, bevel = 0) => {
-        const halfSpan = THREE.MathUtils.degToRad(halfSpanDeg);
+      const magnetGeometry = (bevel = 0) => {
         const shape = new THREE.Shape();
-        shape.absarc(0, 0, outerRadius, Math.PI / 2 - halfSpan, Math.PI / 2 + halfSpan, false);
-        shape.absarc(0, 0, innerRadius, Math.PI / 2 + halfSpan, Math.PI / 2 - halfSpan, true);
+        shape.absarc(0, 0, ROTOR_YOKE_IN_R, -MAGNET_HALF_SPAN_RAD, MAGNET_HALF_SPAN_RAD, false);
+        shape.absarc(0, 0, MAGNET_IN_R, MAGNET_HALF_SPAN_RAD, -MAGNET_HALF_SPAN_RAD, true);
         shape.closePath();
         return extrude(shape, STACK, bevel);
       };
@@ -496,94 +573,28 @@ export const Landing3DPreview: React.FC = () => {
         return material;
       };
 
-      const makeLaminationTexture = () => {
-        const textureCanvas = document.createElement('canvas');
-        textureCanvas.width = 12;
-        textureCanvas.height = 96;
-        const context = textureCanvas.getContext('2d');
-        if (context) {
-          context.clearRect(0, 0, 12, 96);
-          // Dark hairlines: the joints between stacked laminations.
-          context.strokeStyle = 'rgba(8, 11, 16, 0.6)';
-          context.lineWidth = 1;
-          for (let y = 1; y < 96; y += 3) {
-            context.beginPath(); context.moveTo(0, y); context.lineTo(12, y); context.stroke();
-          }
-        }
-        const texture = new THREE.CanvasTexture(textureCanvas);
-        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(8, 2);
-        textures.push(texture);
-        return texture;
-      };
-
-      const makePoleLabel = (text: string, color: string) => {
-        const labelCanvas = document.createElement('canvas');
-        labelCanvas.width = labelCanvas.height = 128;
-        const context = labelCanvas.getContext('2d');
-        if (context) {
-          context.clearRect(0, 0, 128, 128);
-          context.fillStyle = 'rgba(8, 12, 18, 0.72)';
-          context.beginPath(); context.arc(64, 64, 42, 0, Math.PI * 2); context.fill();
-          context.strokeStyle = color; context.lineWidth = 3; context.stroke();
-          context.fillStyle = 'rgba(255, 255, 255, 0.92)';
-          context.font = '600 54px Inter, sans-serif';
-          context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillText(text, 64, 67);
-        }
-        const texture = new THREE.CanvasTexture(labelCanvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        textures.push(texture);
-        const material = new THREE.SpriteMaterial({
-          map: texture,
-          transparent: true,
-          depthTest: true,
-          depthWrite: false,
-          opacity: 1,
-        });
-        material.userData.landingPart = 'magnets';
-        labelMats.push(material);
-        const sprite = new THREE.Sprite(material);
-        sprite.scale.setScalar(3.7);
-        sprite.renderOrder = 1;
-        return sprite;
-      };
-
-      // Enamelled magnet wire: copper under a glossy coat. Every coil is the same
-      // plain copper, as the app draws them with Coil colors off.
-      const enamelledCopper = () => physical({
-        color: new THREE.Color(renderTargetColor('#c77b30')).lerp(new THREE.Color(0xa85a22), 0.38),
-        metalness: 0.68,
-        roughness: 0.36,
-        clearcoat: 0.6,
-        clearcoatRoughness: 0.22,
-      }, 0.4);
       const materials = {
         // Electrical-steel laminations.
-        stator: physical({ color: 0x6d7682, metalness: 0.85, roughness: 0.46 }, 0.38),
-        tooth: physical({ color: 0x78818e, metalness: 0.85, roughness: 0.44 }, 0.38),
-        phaseA: enamelledCopper(),
-        phaseB: enamelledCopper(),
-        phaseC: enamelledCopper(),
-        liner: physical({ color: 0xd8cdb0, metalness: 0.02, roughness: 0.8 }, 0.26),
-        rotor: physical({ color: 0x8c939d, metalness: 0.9, roughness: 0.36 }, 0.7),
-        sleeve: physical({
-          color: 0xd7dde5,
-          metalness: 0.9,
-          roughness: 0.2,
-          opacity: 0.16,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }, 0.5),
+        stator: physical({ color: 0x828b98, metalness: 0.85, roughness: 0.4 }, 0.38),
+        copper: physical({
+          color: new THREE.Color(renderTargetColor('#c77b30')).lerp(new THREE.Color(0xa85a22), 0.38),
+          metalness: 0.68,
+          roughness: 0.34,
+          clearcoat: 0.6,
+          clearcoatRoughness: 0.22,
+        }, 0.4),
+        liner: physical({ color: 0x23272f, metalness: 0.02, roughness: 0.62 }, 0.26),
+        // Black-oxide steel ring that closes the magnets' flux path.
+        rotor: physical({ color: 0x4a515c, metalness: 0.92, roughness: 0.3 }, 0.7),
+        // Anodised aluminium.
+        bell: physical({ color: 0x59616f, metalness: 0.78, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
+        accent: physical({ color: 0xf59e0b, metalness: 0.72, roughness: 0.28, emissive: 0x5a2c00 }),
+        hub: physical({ color: 0xb9c0ca, metalness: 0.92, roughness: 0.27 }),
+        screw: physical({ color: 0x1a1e25, metalness: 0.75, roughness: 0.36 }),
         // Coated magnets, each coloured by the pole it presents to the stator:
         // red north, blue south, as in the Design view.
         magN: physical({ color: renderTargetColor('#ef4444'), emissive: 0x120304, metalness: 0.62, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25 }, 0.88),
         magS: physical({ color: renderTargetColor('#3b82f6'), emissive: 0x030a18, metalness: 0.62, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25 }, 0.88),
-        // Ground steel bearing races.
-        bearingRace: physical({ color: 0xbfc7d2, metalness: 0.95, roughness: 0.18 }, 0.58),
-        bearingSeal: physical({ color: 0x1b1f27, metalness: 0.08, roughness: 0.58, clearcoat: 0.22, clearcoatRoughness: 0.42, envMapIntensity: 0.35 }, 0.58),
-        bearingSealLip: physical({ color: 0x0f1218, metalness: 0.05, roughness: 0.7 }, 0.58),
-        // Satin cast-aluminium end cap.
-        housing: physical({ color: 0x5b626d, metalness: 0.8, roughness: 0.46 }),
       };
       // Mute the pole colours towards the steel around them, so the magnets
       // read as coated metal and do not outshout the copper.
@@ -595,16 +606,12 @@ export const Landing3DPreview: React.FC = () => {
           material.userData.landingPart = partId;
         });
       };
-      tagMaterials('stator', [materials.stator, materials.tooth]);
-      tagMaterials('windings', [materials.phaseA, materials.phaseB, materials.phaseC, materials.liner]);
-      tagMaterials('magnets', [
-        materials.sleeve,
-        materials.magN,
-        materials.magS,
-      ]);
+      tagMaterials('stator', [materials.stator]);
+      tagMaterials('windings', [materials.copper, materials.liner]);
+      tagMaterials('magnets', [materials.magN, materials.magS]);
       tagMaterials('rotor', [materials.rotor]);
-      tagMaterials('bearing', [materials.bearingRace, materials.bearingSeal, materials.bearingSealLip]);
-      tagMaterials('housing', [materials.housing]);
+      tagMaterials('bell', [materials.bell, materials.accent]);
+      tagMaterials('hub', [materials.hub, materials.screw]);
 
       const motorGroup = new THREE.Group();
       const rotorGroup = new THREE.Group();
@@ -625,169 +632,118 @@ export const Landing3DPreview: React.FC = () => {
         wireParent.add(new THREE.LineSegments(edgeGeometry, edgeMaterial));
       };
 
-      addPart(
-        extrude(ringShape(STATOR_OD_R, STATOR_YOKE_ID_R), STACK, EDGE_BEVEL),
-        materials.stator,
-        0x7dd3fc,
-        motorGroup,
-        wireGroup,
-        edgesOf(extrude(ringShape(STATOR_OD_R, STATOR_YOKE_ID_R))),
-      );
-      const toothGeo = toothGeometry(EDGE_BEVEL);
-      const toothEdgeGeo = edgesOf(toothGeometry());
-      const concentratedCoil = buildConcentratedCoil({
-        boreRadius: TOOTH_SHOULDER_R / VISUAL_SCALE,
-        yokeInnerRadius: TOOTH_YOKE_R / VISUAL_SCALE,
-        toothHalfAngleInnerRad: TOOTH_SHOULDER_HALF_ANGLE,
-        toothHalfAngleOuterRad: TOOTH_YOKE_HALF_ANGLE,
+      const statorSolid = statorGeometry(EDGE_BEVEL);
+      addPart(statorSolid, materials.stator, 0x7dd3fc, motorGroup, wireGroup, edgesOf(statorGeometry()));
+      // Mesh and Field turn the stator translucent. Lay down its depth first, or
+      // stray triangles of its far side show through the bore.
+      const statorDepth = physical({ colorWrite: false });
+      tagMaterials('stator', [statorDepth]);
+      const statorDepthMesh = new THREE.Mesh(statorSolid, statorDepth);
+      statorDepthMesh.renderOrder = -0.5;
+      motorGroup.add(statorDepthMesh);
+      const toothCoil = buildConcentratedCoil({
+        boreRadius: STATOR_YOKE_R / COIL_SCALE,
+        yokeInnerRadius: TOOTH_SHOULDER_R / COIL_SCALE,
+        toothHalfAngleInnerRad: Math.asin(TOOTH_HALF_WIDTH / STATOR_YOKE_R),
+        toothHalfAngleOuterRad: Math.asin(TOOTH_HALF_WIDTH / TOOTH_SHOULDER_R),
         slotPitchRad: SLOT_PITCH_RAD,
-        stackLength: STACK / VISUAL_SCALE,
-        turnsPerCoil: 15,
-        // The hero is a close-up: draw the coils as tightly wound magnet wire.
-        handWound: { strands: 42, endTurnRoundness: 0.5, irregularity: 0.14 },
+        stackLength: STACK / COIL_SCALE,
+        turnsPerCoil: 13,
+        handWound: { strands: 13, endTurnRoundness: 0.6, irregularity: 0.06 },
       });
       for (let slot = 0; slot < SLOTS; slot += 1) {
-        const angleDeg = (slot * 360) / SLOTS;
-        const tooth = new THREE.Mesh(toothGeo, materials.tooth);
-        tooth.rotation.z = THREE.MathUtils.degToRad(angleDeg);
-        motorGroup.add(tooth);
-        const toothWire = new THREE.LineSegments(toothEdgeGeo, wire(0x7dd3fc));
-        (toothWire.material as THREE.Material).userData.landingPart = 'stator';
-        toothWire.rotation.z = tooth.rotation.z;
-        wireGroup.add(toothWire);
-
-        const phaseMaterial = [materials.phaseA, materials.phaseC, materials.phaseB][slot % 3];
-        const coilAssembly = new THREE.Group();
-        coilAssembly.add(
-          new THREE.Mesh(concentratedCoil.linerGeometry, materials.liner),
-          new THREE.Mesh(concentratedCoil.geometry, phaseMaterial),
+        const coil = new THREE.Group();
+        coil.add(
+          new THREE.Mesh(toothCoil.linerGeometry, materials.liner),
+          new THREE.Mesh(toothCoil.geometry, materials.copper),
         );
-        coilAssembly.scale.setScalar(VISUAL_SCALE);
-        coilAssembly.rotation.z = THREE.MathUtils.degToRad(angleDeg);
-        motorGroup.add(coilAssembly);
+        coil.scale.setScalar(COIL_SCALE);
+        coil.rotation.z = (slot + 0.5) * SLOT_PITCH_RAD;
+        motorGroup.add(coil);
       }
 
-      const coreGeo = new THREE.CylinderGeometry(MAGNET_IN_R - 0.2, MAGNET_IN_R - 0.2, STACK, 96);
-      coreGeo.rotateX(Math.PI / 2);
-      const bearingWidth = STACK * 0.13;
-      const bearingZ = STACK / 2 + bearingWidth + STACK * 0.115 / 2;
-      addPart(coreGeo, materials.rotor, 0x94a3b8, rotorGroup, wireRotorGroup);
+      addPart(turnedRing(MOTOR_R, ROTOR_YOKE_IN_R, STACK, 0.3), materials.rotor, 0x94a3b8, rotorGroup, wireRotorGroup);
 
-      const magnetHalfSpanDeg = THREE.MathUtils.radToDeg(15.7 / (MAGNET_IN_R + MAGNET_OUT_R));
-      const magnetGeo = magnetGeometry(MAGNET_IN_R, MAGNET_OUT_R, magnetHalfSpanDeg, EDGE_BEVEL * 0.6);
-      const magnetEdgeGeo = edgesOf(magnetGeometry(MAGNET_IN_R, MAGNET_OUT_R, magnetHalfSpanDeg));
+      const magnetGeo = magnetGeometry(EDGE_BEVEL * 0.6);
+      const magnetEdgeGeo = edgesOf(magnetGeometry());
       for (let pole = 0; pole < POLES; pole += 1) {
         const isNorth = pole % 2 === 0;
-        const magnetUnit = new THREE.Group();
-        magnetUnit.add(new THREE.Mesh(magnetGeo, isNorth ? materials.magN : materials.magS));
-        magnetUnit.rotation.z = (pole * Math.PI * 2) / POLES;
-        rotorGroup.add(magnetUnit);
+        const magnet = new THREE.Mesh(magnetGeo, isNorth ? materials.magN : materials.magS);
+        magnet.rotation.z = (pole * Math.PI * 2) / POLES;
+        rotorGroup.add(magnet);
         const magnetEdges = new THREE.LineSegments(
           magnetEdgeGeo,
           wire(isNorth ? DESIGN_MAGNET_N_FILL : DESIGN_MAGNET_S_FILL),
         );
         (magnetEdges.material as THREE.Material).userData.landingPart = 'magnets';
-        magnetEdges.rotation.z = magnetUnit.rotation.z;
+        magnetEdges.rotation.z = magnet.rotation.z;
         wireRotorGroup.add(magnetEdges);
-
-        const labelAngle = magnetUnit.rotation.z + Math.PI / 2;
-        const labelRadius = (MAGNET_IN_R + MAGNET_OUT_R) / 2;
-        const label = makePoleLabel(
-          isNorth ? 'N' : 'S',
-          isNorth ? DESIGN_MAGNET_N_FILL : DESIGN_MAGNET_S_FILL,
-        );
-        label.position.set(
-          Math.cos(labelAngle) * labelRadius,
-          Math.sin(labelAngle) * labelRadius,
-          STACK / 2 + 0.55,
-        );
-        rotorGroup.add(label);
       }
 
-      const sleeveGeo = new THREE.CylinderGeometry(MAGNET_OUT_R + 0.22, MAGNET_OUT_R + 0.22, STACK * 1.015, 96, 1, true);
-      sleeveGeo.rotateX(Math.PI / 2);
-      rotorGroup.add(new THREE.Mesh(sleeveGeo, materials.sleeve));
-
-      // A sealed (2RS-style) bearing, as fitted to most motors, seated in the
-      // rear end cap. Only the inner race turns with the rotor; the outer race
-      // and its rubber seals stay put. The shaft and the front bearing are left
-      // out so nothing covers the face of the rotor.
-      const buildLandingBearing = (z: number) => {
-        const inner = new THREE.Group();
-        const outer = new THREE.Group();
-        const boreRadius = BEARING_BORE_R;
-        const outerRadius = HUB_R;
-        const width = bearingWidth;
-        const radialBuild = outerRadius - boreRadius;
-        const innerRaceOuter = boreRadius + radialBuild * 0.34;
-        const outerRaceInner = boreRadius + radialBuild * 0.76;
-        const sealRecess = width * 0.07;
-        const sealGap = radialBuild * 0.025;
-        const lipWidth = radialBuild * 0.07;
-
-        inner.add(
-          new THREE.Mesh(extrude(ringShape(innerRaceOuter, boreRadius), width, width * 0.07), materials.bearingRace),
-        );
-        outer.add(
-          new THREE.Mesh(extrude(ringShape(outerRadius, outerRaceInner), width, width * 0.07), materials.bearingRace),
-          // The seal sits just inside each face and hides the balls and cage.
-          new THREE.Mesh(
-            extrude(ringShape(outerRaceInner - sealGap, innerRaceOuter + sealGap), width - sealRecess * 2),
-            materials.bearingSeal,
-          ),
-          // Its inner lip, which rides on the inner race.
-          new THREE.Mesh(
-            extrude(ringShape(innerRaceOuter + sealGap + lipWidth, innerRaceOuter), width - sealRecess * 3.2),
-            materials.bearingSealLip,
-          ),
-        );
-        inner.position.z = z;
-        outer.position.z = z;
-        return { inner, outer };
-      };
-      const rearBearing = buildLandingBearing(-bearingZ);
-      rotorGroup.add(rearBearing.inner);
-      motorGroup.add(rearBearing.outer);
-
-      // A closed rear end cap: a cup on the back of the stator whose hub seats
-      // the rear bearing. The front is left open, as a motor looks with its
-      // front cover off, so the windings and rotor stay in full view.
-      const endCapThickness = 3.2;
-      const endCapWall = 2.6;
-      const endCapStandoff = bearingZ - endCapThickness / 2 - STACK / 2;
-      const buildRearEndCap = () => {
+      // The hub and bell are styled parts, not solved ones. The bell carries the
+      // rotor ring from behind, clear of the end turns, with swept vents and an
+      // open centre. The front stays uncovered.
+      const buildRotorBell = () => {
         const group = new THREE.Group();
-        const skirt = new THREE.Mesh(
-          extrude(ringShape(STATOR_OD_R, STATOR_OD_R - endCapWall), endCapStandoff),
-          materials.housing,
-        );
-        skirt.position.z = endCapThickness / 2 + endCapStandoff / 2;
-        group.add(
-          new THREE.Mesh(extrude(ringShape(STATOR_OD_R, HUB_R), endCapThickness, 0.3), materials.housing),
-          new THREE.Mesh(extrude(ringShape(HUB_R + 3.2, HUB_R), bearingWidth + 1.2, 0.3), materials.housing),
-          skirt,
-        );
-        group.position.z = -bearingZ;
+        const skirtDepth = toothCoil.axialOverhang * COIL_SCALE + 0.9;
+        const plateDepth = 2.2;
+        const rearFace = -STACK / 2;
+        const accentDepth = 0.7;
+        const accent = new THREE.Mesh(turnedRing(MOTOR_R + 0.05, ROTOR_YOKE_IN_R, accentDepth, 0.08), materials.accent);
+        accent.position.z = rearFace - accentDepth / 2;
+        const skirt = new THREE.Mesh(turnedRing(MOTOR_R, ROTOR_YOKE_IN_R, skirtDepth - accentDepth, 0.12), materials.bell);
+        skirt.position.z = rearFace - (skirtDepth + accentDepth) / 2;
+
+        const boreRadius = 19;
+        const vents = 9;
+        const ventPitch = (Math.PI * 2) / vents;
+        const plate = ringShape(MOTOR_R, boreRadius);
+        for (let vent = 0; vent < vents; vent += 1) {
+          const start = vent * ventPitch;
+          const outerSpan = ventPitch * 0.74;
+          const innerSpan = ventPitch * 0.58;
+          const sweep = ventPitch * 0.5;
+          const hole = new THREE.Path();
+          hole.absarc(0, 0, 43.5, start, start + outerSpan, false);
+          hole.absarc(0, 0, 25, start + sweep + innerSpan, start + sweep, true);
+          hole.closePath();
+          plate.holes.push(hole);
+        }
+        const back = new THREE.Mesh(extrude(plate, plateDepth, 0.4), materials.bell);
+        back.position.z = rearFace - skirtDepth - plateDepth / 2;
+        const lip = new THREE.Mesh(turnedRing(boreRadius + 2.6, boreRadius, plateDepth + 1.6, 0.3), materials.bell);
+        lip.position.z = back.position.z;
+        group.add(accent, skirt, back, lip);
         return group;
       };
-      motorGroup.add(buildRearEndCap());
+      rotorGroup.add(buildRotorBell());
 
-      const laminationMaterial = new THREE.MeshBasicMaterial({
-        map: makeLaminationTexture(),
-        transparent: true,
-        opacity: 0.3,
-        depthWrite: false,
-      });
-      laminationMaterial.userData.baseOpacity = 0.3;
-      laminationMaterial.userData.fieldOpacityScale = 0.38;
-      laminationMaterial.userData.landingPart = 'stator';
-      solidMats.push(laminationMaterial);
-      const laminationShell = new THREE.Mesh(
-        new THREE.CylinderGeometry(STATOR_OD_R + 0.04, STATOR_OD_R + 0.04, STACK, 128, 1, true),
-        laminationMaterial,
-      );
-      laminationShell.rotation.x = Math.PI / 2;
-      motorGroup.add(laminationShell);
+      const buildStatorHub = () => {
+        const group = new THREE.Group();
+        const depth = STACK + 1.4;
+        const face = depth / 2;
+        group.add(new THREE.Mesh(turnedRing(STATOR_BORE_R, 28.2, depth, 0.45), materials.hub));
+        const flange = new THREE.Mesh(turnedRing(28.4, 25.6, depth * 0.42, 0.3), materials.hub);
+        flange.position.z = -depth * 0.2;
+        group.add(flange);
+        const headGeometry = new THREE.CylinderGeometry(1.15, 1.15, 0.5, 28);
+        headGeometry.rotateX(Math.PI / 2);
+        const counterboreGeometry = new THREE.RingGeometry(1.1, 1.65, 32);
+        const socketGeometry = new THREE.CircleGeometry(0.58, 6);
+        const socketMaterial = materials.hub;
+        for (let screw = 0; screw < 12; screw += 1) {
+          const angle = ((screw + 0.5) * Math.PI * 2) / 12;
+          const place = (mesh: THREE.Mesh, z: number) => {
+            mesh.position.set(Math.cos(angle) * 31.5, Math.sin(angle) * 31.5, z);
+            group.add(mesh);
+          };
+          place(new THREE.Mesh(counterboreGeometry, materials.screw), face + 0.02);
+          place(new THREE.Mesh(headGeometry, materials.screw), face);
+          place(new THREE.Mesh(socketGeometry, socketMaterial), face + 0.27);
+        }
+        return group;
+      };
+      motorGroup.add(buildStatorHub());
 
       const airgapMaterial = new THREE.MeshBasicMaterial({
         color: 0x72c7ff,
@@ -809,11 +765,11 @@ export const Landing3DPreview: React.FC = () => {
       airgapEdgeMaterial.userData.landingPart = 'airgap';
       airgapMats.push(airgapEdgeMaterial);
       const airgapCylinder = new THREE.Mesh(
-        new THREE.CylinderGeometry(29.75, 29.75, STACK * 1.025, 96, 1, true),
+        new THREE.CylinderGeometry(AIRGAP_R, AIRGAP_R, STACK * 1.025, 160, 1, true),
         airgapMaterial,
       );
       airgapCylinder.rotation.x = Math.PI / 2;
-      const airgapEdge = new THREE.Mesh(new THREE.TorusGeometry(29.75, 0.16, 8, 128), airgapEdgeMaterial);
+      const airgapEdge = new THREE.Mesh(new THREE.TorusGeometry(AIRGAP_R, 0.14, 8, 160), airgapEdgeMaterial);
       airgapEdge.position.z = STACK / 2 + 0.35;
       motorGroup.add(airgapCylinder, airgapEdge, rotorGroup);
       wireGroup.add(wireRotorGroup);
@@ -830,6 +786,7 @@ export const Landing3DPreview: React.FC = () => {
       };
       const markAssetLoadError = () => {
         if (cancelled) return;
+        autoCycleRef.current = false;
         setLoadError(true);
         setActiveStep(0);
       };
@@ -843,17 +800,17 @@ export const Landing3DPreview: React.FC = () => {
       const ensureMeshAssets = () => {
         if (meshAssetsPromise) return meshAssetsPromise;
         meshAssetsPromise = loadJsonFixture<MeshFixture>(
-          new URL('./hero_mesh_8p12s.compact.json', import.meta.url),
+          new URL('./hero_mesh_36s40p.compact.json', import.meta.url),
         )
           .then((meshFixture) => {
             if (cancelled) return;
             const coordinates = new Int16Array(decodeBase64(meshFixture.coordinates).buffer);
             const edgeIndices = new Uint16Array(decodeBase64(meshFixture.edgeIndices).buffer);
-            const fixtureScale = meshFixture.coordinateScale * STATOR_OD_R / meshFixture.outerRadius;
+            const fixtureScale = meshFixture.coordinateScale * MOTOR_R / meshFixture.outerRadius;
             const statorMeshVertices: number[] = [];
             const rotorMeshVertices: number[] = [];
             const meshZ = STACK / 2 + 0.72;
-            const rotorMeshRadius = MAGNET_OUT_R + 0.16;
+            const rotorMeshRadius = MAGNET_IN_R - 0.05;
             for (let index = 0; index < edgeIndices.length; index += 2) {
               const firstSourceOffset = edgeIndices[index] * 2;
               const secondSourceOffset = edgeIndices[index + 1] * 2;
@@ -861,7 +818,7 @@ export const Landing3DPreview: React.FC = () => {
               const y1 = coordinates[firstSourceOffset + 1] * fixtureScale;
               const x2 = coordinates[secondSourceOffset] * fixtureScale;
               const y2 = coordinates[secondSourceOffset + 1] * fixtureScale;
-              const isRotorEdge = Math.max(Math.hypot(x1, y1), Math.hypot(x2, y2)) <= rotorMeshRadius;
+              const isRotorEdge = Math.min(Math.hypot(x1, y1), Math.hypot(x2, y2)) >= rotorMeshRadius;
               const targetVertices = isRotorEdge ? rotorMeshVertices : statorMeshVertices;
               targetVertices.push(x1, y1, meshZ, x2, y2, meshZ);
             }
@@ -892,11 +849,12 @@ export const Landing3DPreview: React.FC = () => {
       };
 
       let fieldAssetsPromise: Promise<void> | null = null;
+      let fieldAssetsReady = false;
       const ensureFieldAssets = () => {
         if (fieldAssetsPromise) return fieldAssetsPromise;
         fieldAssetsPromise = Promise.all([
-          loadJsonFixture<FieldFixture>(new URL('./hero_field_8p12s.compact.json', import.meta.url)),
-          loadJsonFixture<HeatmapFixture>(new URL('./hero_b_heatmap_8p12s.compact.json', import.meta.url)),
+          loadJsonFixture<FieldFixture>(new URL('./hero_field_36s40p.compact.json', import.meta.url)),
+          loadJsonFixture<HeatmapFixture>(new URL('./hero_b_heatmap_36s40p.compact.json', import.meta.url)),
         ])
           .then(([solvedFieldFixture, solvedHeatmapFixture]) => {
             if (cancelled) return;
@@ -905,9 +863,10 @@ export const Landing3DPreview: React.FC = () => {
             // Two texture planes crossfade between adjacent mechanical-angle frames,
             // so |B|, orange field lines, and rotor motion share one playback clock.
             if (
-              solvedHeatmapFixture.schemaVersion !== 'coilem.landing_b_heatmap.v2'
+              solvedHeatmapFixture.schemaVersion !== 'coilem.landing_b_heatmap.v3'
+              || solvedHeatmapFixture.sectors !== solvedFieldFixture.sectors
               || solvedHeatmapFixture.frames.length !== solvedFieldFixture.frames.length
-              || Math.abs(solvedHeatmapFixture.slotPeriodMechanicalDeg - solvedFieldFixture.slotPeriodMechanicalDeg) > 1e-6
+              || Math.abs(solvedHeatmapFixture.periodMechanicalDeg - solvedFieldFixture.periodMechanicalDeg) > 1e-6
               || Math.abs(solvedHeatmapFixture.frameStepMechanicalDeg - solvedFieldFixture.frameStepMechanicalDeg) > 1e-6
             ) {
               throw new Error('landing heatmap playback does not match the solved field sweep');
@@ -935,16 +894,12 @@ export const Landing3DPreview: React.FC = () => {
               }
               const pixels = new Uint8Array(expectedLength * 4);
               for (let pixel = 0; pixel < expectedLength; pixel += 1) {
-                const x = ((pixel % solvedHeatmapFixture.width) + 0.5) / solvedHeatmapFixture.width * 2 - 1;
-                const y = (Math.floor(pixel / solvedHeatmapFixture.width) + 0.5) / solvedHeatmapFixture.height * 2 - 1;
-                const radius = Math.hypot(x, y);
-                const alpha = radius <= 0.985 ? 255 : radius >= 1 ? 0 : Math.round((1 - radius) / 0.015 * 255);
                 const value = values[pixel];
                 const target = pixel * 4;
                 pixels[target] = paletteLut[value * 3];
                 pixels[target + 1] = paletteLut[value * 3 + 1];
                 pixels[target + 2] = paletteLut[value * 3 + 2];
-                pixels[target + 3] = alpha;
+                pixels[target + 3] = 255;
               }
               const texture = new THREE.DataTexture(
                 pixels,
@@ -954,8 +909,7 @@ export const Landing3DPreview: React.FC = () => {
                 THREE.UnsignedByteType,
               );
               texture.colorSpace = THREE.SRGBColorSpace;
-              // Rows are already emitted in the same reflected-Y orientation as the
-              // contour geometry, so playback remains consistent across WebGL backends.
+              texture.wrapS = THREE.RepeatWrapping;
               texture.flipY = false;
               texture.magFilter = THREE.LinearFilter;
               texture.minFilter = THREE.LinearFilter;
@@ -965,10 +919,18 @@ export const Landing3DPreview: React.FC = () => {
               return texture;
             });
             const heatmapZ = STACK / 2 + 1.02;
-            const heatmapGeometry = new THREE.PlaneGeometry(
-              solvedHeatmapFixture.extentRadius * 2,
-              solvedHeatmapFixture.extentRadius * 2,
+            const heatmapGeometry = new THREE.RingGeometry(
+              solvedHeatmapFixture.innerRadius * MM,
+              solvedHeatmapFixture.outerRadius * MM,
+              192,
+              1,
             );
+            // Unroll the ring onto the raster: once round the motor is `sectors` repeats.
+            const heatmapUv = heatmapGeometry.getAttribute('uv');
+            for (let vertex = 0; vertex < heatmapUv.count; vertex += 1) {
+              const column = vertex % 193;
+              heatmapUv.setXY(vertex, (column / 192) * solvedHeatmapFixture.sectors, vertex < 193 ? 0 : 1);
+            }
             for (let index = 0; index < 2; index += 1) {
               const material = new THREE.MeshBasicMaterial({
                 map: heatmapTextures[0],
@@ -995,30 +957,20 @@ export const Landing3DPreview: React.FC = () => {
             solvedFieldFixture.frames.forEach((fieldFrame) => {
               const positions: number[] = [];
               const colors: number[] = [];
-              fieldFrame.levels.forEach((polylines) => {
-                polylines.forEach((polyline) => {
+              const lineScale = solvedFieldFixture.coordinateScale * MM;
+              for (let sector = 0; sector < solvedFieldFixture.sectors; sector += 1) {
+                const angle = (sector * Math.PI * 2) / solvedFieldFixture.sectors;
+                const cos = Math.cos(angle) * lineScale;
+                const sin = Math.sin(angle) * lineScale;
+                fieldFrame.levels.flat().forEach((polyline) => {
                   for (let pointIndex = 1; pointIndex < polyline.length; pointIndex += 1) {
-                    const [x1, y1] = polyline[pointIndex - 1];
-                    const [x2, y2] = polyline[pointIndex];
-                    positions.push(
-                      x1 * solvedFieldFixture.coordinateScale,
-                      -y1 * solvedFieldFixture.coordinateScale,
-                      zFront,
-                      x2 * solvedFieldFixture.coordinateScale,
-                      -y2 * solvedFieldFixture.coordinateScale,
-                      zFront,
-                    );
-                    colors.push(
-                      fieldLineColor.r,
-                      fieldLineColor.g,
-                      fieldLineColor.b,
-                      fieldLineColor.r,
-                      fieldLineColor.g,
-                      fieldLineColor.b,
-                    );
+                    [polyline[pointIndex - 1], polyline[pointIndex]].forEach(([x, y]) => {
+                      positions.push(x * cos - y * sin, x * sin + y * cos, zFront);
+                      colors.push(fieldLineColor.r, fieldLineColor.g, fieldLineColor.b);
+                    });
                   }
                 });
-              });
+              }
               const geometry = new THREE.BufferGeometry();
               geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
               geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -1041,18 +993,15 @@ export const Landing3DPreview: React.FC = () => {
             });
 
             updateSolvedFieldPlayback = (rotorAngleRad: number) => {
-              const periodDeg = solvedFieldFixture.slotPeriodMechanicalDeg;
               // The rotor, field contours, and |B| heatmap all represent the same
               // solved mechanical angle. Keep them on one playback clock so the
               // raster cannot counter-rotate relative to the magnets.
               const solvedPlayback = resolveLandingSolvedPlayback(
                 rotorAngleRad,
-                periodDeg,
+                solvedFieldFixture.periodMechanicalDeg,
                 solvedFieldFixture.frameStepMechanicalDeg,
                 solvedFieldFixture.frames.length,
               );
-              fluxGroup.rotation.z = -THREE.MathUtils.degToRad(solvedPlayback.rigidSectorDeg);
-              heatmapGroup.rotation.z = -THREE.MathUtils.degToRad(solvedPlayback.rigidSectorDeg);
               [solvedPlayback.frameA, solvedPlayback.frameB].forEach((frameIndex, layerIndex) => {
                 const material = heatmapMats[layerIndex];
                 if (material.userData.frameIndex !== frameIndex) {
@@ -1063,7 +1012,6 @@ export const Landing3DPreview: React.FC = () => {
                 material.userData.frameWeight = layerIndex === 0
                   ? 1 - solvedPlayback.blend
                   : solvedPlayback.blend;
-                heatmapFrameMeshes[layerIndex].rotation.z = 0;
               });
               fieldFrameMaterials.forEach((material, index) => {
                 material.userData.frameWeight = index === solvedPlayback.frameA
@@ -1071,19 +1019,19 @@ export const Landing3DPreview: React.FC = () => {
                   : index === solvedPlayback.frameB
                     ? solvedPlayback.blend
                     : 0;
-                fieldFrameMeshes[index].rotation.z = 0;
               });
-              if (solvedPlayback.frameB === 0 && solvedPlayback.blend > 0) {
-                fieldFrameMeshes[solvedPlayback.frameB].rotation.z = -THREE.MathUtils.degToRad(periodDeg);
-              }
-              if (solvedPlayback.frameB === 0 && solvedPlayback.blend > 0) {
-                heatmapFrameMeshes[1].rotation.z = -THREE.MathUtils.degToRad(periodDeg);
-              }
             };
             updateSolvedFieldPlayback(rotorGroup.rotation.z);
+            fieldAssetsReady = true;
             requestRenderRef.current?.();
           })
-          .catch(markAssetLoadError);
+          .catch(() => {
+            // The view cycle loads this in the background. If that fails, keep the
+            // working view and stop the cycle; picking Field tries again.
+            fieldAssetsPromise = null;
+            if (activeStepRef.current === PREVIEW_MODES.indexOf('field')) markAssetLoadError();
+            else autoCycleRef.current = false;
+          });
         return fieldAssetsPromise;
       };
 
@@ -1092,8 +1040,11 @@ export const Landing3DPreview: React.FC = () => {
         mesh: () => { void ensureMeshAssets(); },
         field: () => { void ensureFieldAssets(); },
       };
-      if (activeStepRef.current === 1) void ensureMeshAssets();
-      if (activeStepRef.current === 2) void ensureFieldAssets();
+      let openingAssetsSettled = false;
+      void ensureMeshAssets().then(() => {
+        openingAssetsSettled = true;
+        requestRenderRef.current?.();
+      });
 
       // Opaque solids shade each other; see-through layers (the sleeve, the air
       // gap) and parts faded or switched off must not leave a shadow behind.
@@ -1139,11 +1090,11 @@ export const Landing3DPreview: React.FC = () => {
       contactShadowMaterial.userData.fieldOpacityScale = 0.3;
       solidMats.push(contactShadowMaterial);
       const contactShadow = new THREE.Mesh(
-        new THREE.PlaneGeometry(STATOR_OD_R * 3.1, STACK * 2.6),
+        new THREE.PlaneGeometry(MOTOR_R * 3.1, STACK * 2.6),
         contactShadowMaterial,
       );
       contactShadow.rotation.x = -Math.PI / 2;
-      contactShadow.position.y = -STATOR_OD_R * 1.03;
+      contactShadow.position.y = -MOTOR_R * 1.03;
       contactShadow.renderOrder = -1;
 
       scene.add(contactShadow, motorGroup, wireGroup, femGroup);
@@ -1164,18 +1115,9 @@ export const Landing3DPreview: React.FC = () => {
             .map((material) => material.userData.landingPart as LandingPartId | undefined)
             .find(Boolean);
           if (!partId) return;
-          let targetOffsetZ = 0;
-          // Full explode uses non-overlapping axial stations with a small gap.
-          // The windings live in a 0.5-scale parent, so their local offset is
-          // doubled to preserve the intended world-space station.
-          if (partId === 'stator') targetOffsetZ = 215;
-          if (partId === 'windings') targetOffsetZ = 320;
-          if (partId === 'airgap') targetOffsetZ = 105;
-          if (partId === 'magnets') targetOffsetZ = 50;
-          if (partId === 'rotor') targetOffsetZ = -5;
-          if (partId === 'bearing') targetOffsetZ = -35;
-          // The rear end cap ends up behind its bearing.
-          if (partId === 'housing') targetOffsetZ = -100;
+          // Full explode uses non-overlapping axial stations. The coils live in a
+          // scaled parent, so their local offset is enlarged to match.
+          const targetOffsetZ = EXPLODED_OFFSET_Z[partId] / (partId === 'windings' ? COIL_SCALE : 1);
           if (targetOffsetZ !== 0) {
             if (captureAnchors && !explodePartRefs.has(partId)) {
               explodePartRefs.set(partId, object);
@@ -1202,13 +1144,13 @@ export const Landing3DPreview: React.FC = () => {
         tone: 'amber' | 'cyan';
         radius: number;
       }> = [
-        { id: 'housing', text: 'Housing', tone: 'cyan', radius: STATOR_OD_R },
-        { id: 'bearing', text: 'Bearing', tone: 'cyan', radius: HUB_R },
-        { id: 'rotor', text: 'Rotor core', tone: 'amber', radius: MAGNET_IN_R },
-        { id: 'magnets', text: 'Magnets', tone: 'amber', radius: MAGNET_OUT_R },
-        { id: 'airgap', text: 'Air gap', tone: 'cyan', radius: TOOTH_BORE_R },
-        { id: 'windings', text: 'Windings', tone: 'amber', radius: STATOR_YOKE_ID_R },
-        { id: 'stator', text: 'Stator', tone: 'amber', radius: STATOR_OD_R },
+        { id: 'bell', text: 'Rotor bell', tone: 'cyan', radius: MOTOR_R },
+        { id: 'rotor', text: 'Rotor ring', tone: 'amber', radius: MOTOR_R },
+        { id: 'magnets', text: 'Magnets', tone: 'amber', radius: ROTOR_YOKE_IN_R },
+        { id: 'airgap', text: 'Air gap', tone: 'cyan', radius: AIRGAP_R },
+        { id: 'hub', text: 'Stator hub', tone: 'cyan', radius: STATOR_BORE_R },
+        { id: 'windings', text: 'Windings', tone: 'amber', radius: TOOTH_SHOULDER_R },
+        { id: 'stator', text: 'Stator', tone: 'amber', radius: TOOTH_TIP_R },
       ];
       const landingCalloutSpecs: CadCalloutSpec[] = landingCalloutDefs.map((item, idx) => {
         const lane: 'top' | 'bottom' = idx % 2 === 0 ? 'top' : 'bottom';
@@ -1236,23 +1178,81 @@ export const Landing3DPreview: React.FC = () => {
         const width = stage.clientWidth;
         const height = stage.clientHeight;
         if (width <= 0 || height <= 0) return;
-        renderer.setSize(width, height, false);
+        // The motor is drawn past the stage, up behind the navigation and left
+        // behind the headline. styles.css sets how big it is and where it sits;
+        // fullscreen and narrow screens leave these unset and fill the stage.
+        const style = window.getComputedStyle(stage);
+        const setting = (name: string, fallback: number) => {
+          const value = Number.parseFloat(style.getPropertyValue(name));
+          return Number.isFinite(value) ? value : fallback;
+        };
+        const hero = stage.closest('.hero');
+        const spill = { left: 0, top: 0, right: 0, bottom: 0 };
+        if (hero && setting('--motor-spill', 0) > 0) {
+          const stageBox = stage.getBoundingClientRect();
+          const heroBox = hero.getBoundingClientRect();
+          spill.left = Math.round(width * setting('--motor-spill', 0) / 100);
+          spill.top = Math.max(0, Math.round(stageBox.top + window.scrollY));
+          spill.right = Math.max(0, Math.round(document.documentElement.clientWidth - stageBox.right));
+          spill.bottom = Math.max(0, Math.round(heroBox.bottom - stageBox.bottom));
+        }
+        const drawnWidth = width + spill.left + spill.right;
+        const drawnHeight = height + spill.top + spill.bottom;
+        canvas.style.left = `${-spill.left}px`;
+        canvas.style.top = `${-spill.top}px`;
+        canvas.style.width = `${drawnWidth}px`;
+        canvas.style.height = `${drawnHeight}px`;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, Math.sqrt(MAX_DRAWN_PIXELS / (drawnWidth * drawnHeight))));
+        renderer.setSize(drawnWidth, drawnHeight, false);
         camera.aspect = width / height;
+        camera.zoom = setting('--motor-scale', 1);
+        // An enlarged motor would leave the picture if it could be zoomed as far again.
+        controls.minDistance = MIN_VIEW_DISTANCE * camera.zoom;
+        camera.setViewOffset(
+          width,
+          height,
+          -spill.left - width * setting('--motor-shift-x', 0) / 100,
+          -spill.top - height * setting('--motor-shift-y', 0) / 100,
+          drawnWidth,
+          drawnHeight,
+        );
         camera.updateProjectionMatrix();
         requestRenderRef.current?.();
       };
       const resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(stage);
+      resizeObserver.observe(document.body); // The stage can move down the page without changing size.
       resize();
 
+      // Views fade into each other, except the opening one: the still image gives
+      // way to the finished mesh.
+      let openingDrawn = false;
       const lerp = (current: number, target: number, factor: number) => (
-        renderContinuously ? current + (target - current) * factor : target
+        renderContinuously && openingDrawn ? current + (target - current) * factor : target
       );
       const timer = new THREE.Timer();
       timer.connect(document);
       let idleOrbitDirection = 1;
       let animationFrame = 0;
       let isStageVisible = true;
+      let isDragging = false;
+      let viewSeconds = 0;
+      const handleDragStart = () => { isDragging = true; };
+      const handleDragEnd = () => { isDragging = false; };
+      controls.addEventListener('start', handleDragStart);
+      controls.addEventListener('end', handleDragEnd);
+      // This runs only while the motor is on screen, so the clock pauses with it.
+      const advanceViewCycle = (elapsedSeconds: number) => {
+        if (!autoCycleRef.current || !renderContinuously || immersiveRef.current || isDragging) {
+          viewSeconds = 0;
+          return;
+        }
+        viewSeconds += elapsedSeconds;
+        if (viewSeconds < VIEW_CYCLE_SECONDS || !fieldAssetsReady) return;
+        viewSeconds = 0;
+        const position = VIEW_CYCLE.indexOf(PREVIEW_MODES[activeStepRef.current]);
+        setActiveStep(PREVIEW_MODES.indexOf(VIEW_CYCLE[(position + 1) % VIEW_CYCLE.length]));
+      };
       const materialVisibilityScale = (material: THREE.Material) => {
         const partId = material.userData.landingPart as LandingPartId | undefined;
         if (!partId) return 1;
@@ -1309,10 +1309,6 @@ export const Landing3DPreview: React.FC = () => {
             0.1,
           );
         });
-        labelMats.forEach((material) => {
-          const visibilityScale = applyMaterialVisibility(material);
-          material.opacity = lerp(material.opacity, target.labels * visibilityScale, 0.1);
-        });
         updateShadowCasters();
         wireGroup.visible = wireMats.some((material) => material.visible && material.opacity > 0.02);
         femGroup.visible = (meshMats[0]?.opacity ?? 0) > 0.02;
@@ -1342,7 +1338,9 @@ export const Landing3DPreview: React.FC = () => {
           );
           object.position.z = lerp(object.position.z, baseZ + phaseProgress * targetOffsetZ, 0.14);
         });
-        const explodedAssemblyScale = 1 - explodeProgress * 0.61;
+        // The stations fan out sideways, so upright phone screens need a smaller motor.
+        const fullyExplodedScale = EXPLODED_ASSEMBLY_SCALE * (camera.aspect < 0.8 ? 0.88 : 1);
+        const explodedAssemblyScale = 1 - explodeProgress * (1 - fullyExplodedScale);
         const assemblyScale = lerp(motorGroup.scale.x, explodedAssemblyScale, 0.14);
         motorGroup.scale.setScalar(assemblyScale);
         wireGroup.scale.setScalar(assemblyScale);
@@ -1364,7 +1362,7 @@ export const Landing3DPreview: React.FC = () => {
           0.14,
         );
         // Mesh mode and Field mode share one front-most axial station. The
-        // FEM mesh is scene-level, so mirror the motor assembly's scale and
+        // FEA mesh is scene-level, so mirror the motor assembly's scale and
         // convert the child-local offset into world space.
         heatmapGroup.position.z = analysisLayerOffsetZ;
         fluxGroup.position.z = analysisLayerOffsetZ;
@@ -1378,15 +1376,22 @@ export const Landing3DPreview: React.FC = () => {
         controls.autoRotate = renderContinuously && !immersiveRef.current;
         if (controls.autoRotate) {
           const azimuthAngle = controls.getAzimuthalAngle();
-          if (azimuthAngle <= controls.minAzimuthAngle + IDLE_ORBIT_EDGE_EPSILON_RAD) {
+          if (azimuthAngle <= IDLE_SWAY_MIN_RAD) {
             idleOrbitDirection = -1;
-          } else if (azimuthAngle >= controls.maxAzimuthAngle - IDLE_ORBIT_EDGE_EPSILON_RAD) {
+          } else if (azimuthAngle >= IDLE_SWAY_MAX_RAD) {
             idleOrbitDirection = 1;
           }
           controls.autoRotateSpeed = IDLE_ORBIT_SPEED * idleOrbitDirection;
         }
         controls.update(deltaSeconds);
         renderer.render(scene, camera);
+        if (openingAssetsSettled && !openingDrawn) {
+          openingDrawn = true;
+          onReadyRef.current?.();
+          if (renderContinuously && autoCycleRef.current) void ensureFieldAssets();
+        } else if (openingDrawn) {
+          advanceViewCycle(Math.min(timer.getDelta(), 0.25));
+        }
         updateCadCallouts(
           calloutSvgRef.current,
           stage,
@@ -1433,6 +1438,8 @@ export const Landing3DPreview: React.FC = () => {
         if (animationFrame) window.cancelAnimationFrame(animationFrame);
         requestRenderRef.current = null;
         controls.removeEventListener('change', resumeRendering);
+        controls.removeEventListener('start', handleDragStart);
+        controls.removeEventListener('end', handleDragEnd);
         visibilityObserver.disconnect();
         document.removeEventListener('visibilitychange', handleVisibilityChange);
         resizeObserver.disconnect();
@@ -1466,6 +1473,7 @@ export const Landing3DPreview: React.FC = () => {
       if (!cancelled) {
         setLoadError(true);
         setActiveStep(0);
+        onReadyRef.current?.();
       }
     });
 
@@ -1480,9 +1488,9 @@ export const Landing3DPreview: React.FC = () => {
       className={`landing-3d-preview${isImmersive ? ' is-immersive' : ''}`}
       role={isImmersive ? 'dialog' : undefined}
       aria-modal={isImmersive || undefined}
-      aria-label="Interactive 8 pole 12 slot SPM motor preview"
+      aria-label="Interactive robot-joint outrunner preview, 40 poles and 36 slots"
     >
-      <div className="landing-3d-model-label">200 MM · 8P/12S SPM</div>
+      <p className="landing-3d-model-label">40-pole, 36-slot outrunner</p>
       <div className="landing-3d-body">
         <div
           ref={stageRef}
@@ -1493,6 +1501,7 @@ export const Landing3DPreview: React.FC = () => {
           onPointerCancel={() => { touchStartRef.current = null; }}
         >
           <canvas ref={canvasRef} aria-hidden="true" />
+          <div ref={dragAreaRef} className="landing-3d-drag-area" aria-hidden="true" />
           <svg className="cad-callouts" ref={calloutSvgRef} aria-hidden="true" />
           {loadError && <div className="landing-3d-error">3D preview unavailable</div>}
           <button
@@ -1534,33 +1543,35 @@ export const Landing3DPreview: React.FC = () => {
               <output>{explodeAmount}%</output>
             </label>
           )}
-          <div
-            className="landing-part-visibility-control"
-            role="group"
-            aria-label="Motor component visibility"
-            onPointerDown={(event) => event.stopPropagation()}
-            onPointerUp={(event) => event.stopPropagation()}
-            onPointerCancel={(event) => event.stopPropagation()}
-          >
-            {LANDING_PARTS.map((part) => {
-              const hiddenByMode = MODE_HIDDEN_PARTS[activeMode].includes(part.id);
-              const visible = partVisibility[part.id] && !hiddenByMode;
-              return (
-                <button
-                  key={part.id}
-                  type="button"
-                  className={visible ? 'is-visible' : ''}
-                  aria-pressed={visible}
-                  disabled={hiddenByMode}
-                  title={hiddenByMode ? `${part.label} hidden in ${activeMode} view` : `Toggle ${part.label}`}
-                  onClick={() => togglePart(part.id)}
-                >
-                  <span aria-hidden="true" />
-                  {part.label}
-                </button>
-              );
-            })}
-          </div>
+          {isImmersive && (
+            <div
+              className="landing-part-visibility-control"
+              role="group"
+              aria-label="Motor component visibility"
+              onPointerDown={(event) => event.stopPropagation()}
+              onPointerUp={(event) => event.stopPropagation()}
+              onPointerCancel={(event) => event.stopPropagation()}
+            >
+              {LANDING_PARTS.map((part) => {
+                const hiddenByMode = MODE_HIDDEN_PARTS[activeMode].includes(part.id);
+                const visible = partVisibility[part.id] && !hiddenByMode;
+                return (
+                  <button
+                    key={part.id}
+                    type="button"
+                    className={visible ? 'is-visible' : ''}
+                    aria-pressed={visible}
+                    disabled={hiddenByMode}
+                    title={hiddenByMode ? `${part.label} hidden in ${activeMode} view` : `Toggle ${part.label}`}
+                    onClick={() => togglePart(part.id)}
+                  >
+                    <span aria-hidden="true" />
+                    {part.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <LandingPreviewModeControl
             activeMode={activeMode}
             ariaLabel="Motor preview view"

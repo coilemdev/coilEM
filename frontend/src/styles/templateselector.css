@@ -544,7 +544,8 @@
     justify-content: center;
   }
 
-  .landing-3d-stage > canvas {
+  .landing-3d-stage > canvas,
+  .landing-3d-drag-area {
     touch-action: pan-y pinch-zoom !important;
   }
 
@@ -1255,6 +1256,9 @@
   touch-action: none;
 }
 
+.landing-3d-drag-area { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.landing-3d-drag-area:active { cursor: grabbing; }
+
 .landing-fullscreen-button {
   position: absolute;
   top: 10px;
@@ -1336,7 +1340,9 @@
 .landing-3d-preview.is-immersive .landing-preview-mode-control,
 .landing-3d-stage:fullscreen .landing-preview-mode-control { bottom: max(18px, env(safe-area-inset-bottom)); }
 .landing-3d-preview.is-immersive .landing-3d-stage > canvas,
-.landing-3d-stage:fullscreen > canvas { touch-action: none !important; }
+.landing-3d-stage:fullscreen > canvas,
+.landing-3d-preview.is-immersive .landing-3d-drag-area,
+.landing-3d-stage:fullscreen .landing-3d-drag-area { touch-action: none !important; }
 .landing-3d-stage:fullscreen { width: 100vw; height: 100vh; overflow: hidden; background: radial-gradient(circle at 55% 42%, #172137 0, #090c12 58%, #05070a 100%); }
 
 .landing-3d-error {

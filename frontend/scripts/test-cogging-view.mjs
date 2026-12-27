@@ -6,7 +6,10 @@ import { importTypeScriptModule } from './import-typescript-module.mjs';
 const { COGGING_TORQUE_STATUS_REASON } = await importTypeScriptModule(new URL('../src/public/outputStatus.ts', import.meta.url));
 const { asPublicConfig } = await importTypeScriptModule(new URL('../src/public/publicRequest.ts', import.meta.url));
 const { cloneDefaultConfig } = await importTypeScriptModule(new URL('../src/public/model.ts', import.meta.url));
-const { COGGING_HARMONIC_BARS, SECTOR_COGGING_NOTE, coggingPeriod, coggingPlanNote, coggingView, sectorCoggingNote } = await importTypeScriptModule(
+const {
+  COGGING_HARMONIC_BARS, SECTOR_COGGING_NOTE, SMALL_COGGING_NOTE, SMALL_COGGING_PCT, UNCOMPARED_COGGING_NOTE,
+  coggingPeriod, coggingPlanNote, coggingView, sectorCoggingNote, smallCoggingNote,
+} = await importTypeScriptModule(
   new URL('../src/public/coggingView.ts', import.meta.url),
 );
 
@@ -97,4 +100,23 @@ assert.match(SECTOR_COGGING_NOTE, /In the cogging cases tested.*Very fine mesh.*
 assert.doesNotMatch(coggingPlanNote(12, 8, 24), /can miss peaks/);
 assert.doesNotMatch(coggingPlanNote(12, 8, 48), /can miss peaks/);
 
-console.log('cogging view: record values, harmonics, angle units, status and plan note pass');
+// Cogging under 2% of the loaded torque, solved below the Very fine mesh, says to confirm it there.
+const solvedCogging = (pct, mesh_density = 'normal') => ({
+  summary: { cogging: { ...record, peak_to_peak_of_loaded_pct: pct } }, solve_metadata: { mesh_density },
+});
+assert.equal(SMALL_COGGING_PCT, 2);
+for (const mesh of ['coarse', 'normal', 'fine']) assert.equal(smallCoggingNote(solvedCogging(1.12, mesh)), SMALL_COGGING_NOTE);
+assert.equal(smallCoggingNote(solvedCogging(0)), SMALL_COGGING_NOTE);
+assert.equal(smallCoggingNote(solvedCogging(1.12, 'very_fine')), null);
+assert.equal(smallCoggingNote(solvedCogging(SMALL_COGGING_PCT)), null);
+assert.equal(smallCoggingNote(solvedCogging(8)), null);
+// With no loaded torque the app cannot tell, so the note is a general one.
+assert.equal(smallCoggingNote(solvedCogging(null)), UNCOMPARED_COGGING_NOTE);
+assert.equal(smallCoggingNote(solvedCogging(undefined, 'fine')), UNCOMPARED_COGGING_NOTE);
+assert.equal(smallCoggingNote(solvedCogging(null, 'very_fine')), null);
+assert.match(UNCOMPARED_COGGING_NOTE, /under about 2% of the motor's rated torque.*Very fine mesh/);
+// Nothing for a run without cogging, or an older run that did not record its mesh level.
+assert.equal(smallCoggingNote({ summary: { cogging: null }, solve_metadata: { mesh_density: 'normal' } }), null);
+assert.equal(smallCoggingNote({ summary: { cogging: record } }), null);
+
+console.log('cogging view: record values, harmonics, angle units, status, plan note and small-cogging note pass');

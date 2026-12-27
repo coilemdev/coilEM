@@ -9,8 +9,8 @@ import shutil
 import sys
 import threading
 import time
-from collections import OrderedDict
-from collections.abc import Callable
+from collections import OrderedDict, deque
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, as_completed, wait
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -706,6 +706,11 @@ def _angle_mesh_cache_scope_key(
     ).hexdigest()
 
 
+def per_angle_mesh_key(config: MotorConfig, *, launch_surface: bool = False) -> str:
+    """Names the meshes a sweep of ``config`` solves on. Sweeps with the same name can share them."""
+    return _angle_mesh_cache_scope_key(config, clockwise_positive=launch_surface)
+
+
 def _angle_mesh_cache_store(scope: str, angle_key: int, artifact: dict[str, Any] | PackedSolveMesh) -> None:
     max_entries = _angle_mesh_cache_max_entries()
     if max_entries <= 0:
@@ -800,7 +805,7 @@ def _angle_mesh_cache_take_all(
 
 
 def clear_per_angle_gmsh_mesh_cache() -> None:
-    """Test hook: drop all cached per-angle Gmsh artifacts and their no-load reports."""
+    """Drop every mesh kept for a later solve, and the no-load reports kept with them."""
     with _PER_ANGLE_GMSH_MESH_CACHE_LOCK:
         _PER_ANGLE_GMSH_MESH_CACHE.clear()
         _NOLOAD_REPORT_CACHE.clear()
@@ -1213,12 +1218,38 @@ def _gmsh_imported_mesh_pipeline_enabled(producer: _MeshProducer, total_jobs: in
 
 
 def _wait_for_mesh_capacity(futures, workers, check_cancelled):
-    """Bound queued sliding meshes while completed reports await reduction."""
+    """Bound the meshes that wait for a solve while completed reports await reduction."""
     pending = {future for future in futures if not future.done()}
     while len(pending) >= workers:
         if check_cancelled is not None:
             check_cancelled()
         _, pending = wait(pending, timeout=0.1, return_when=FIRST_COMPLETED)
+
+
+def _mesh_groups_as_solved(
+    jobs: Iterable[dict[str, Any]],
+    submit: Callable[[dict[str, Any]], Future[dict[str, Any]]],
+    solve_futures: Iterable[Future[Any]],
+    limit: int,
+    check_cancelled: Callable[[], None] | None,
+) -> Iterator[tuple[dict[str, Any], Future[dict[str, Any]]]]:
+    """Yield ``(job, mesh future)`` as meshes finish, building new ones only while fewer than ``limit`` solves wait.
+
+    Meshes can be built faster than they are solved, and on a very fine mesh those waiting would fill the memory.
+    """
+    waiting = deque(jobs)
+    building: dict[Future[dict[str, Any]], dict[str, Any]] = {}
+    while waiting or building:
+        if check_cancelled is not None:
+            check_cancelled()
+        unsolved = [future for future in solve_futures if not future.done()]
+        while waiting and len(building) < limit and len(unsolved) < limit:
+            job = waiting.popleft()
+            building[submit(job)] = job
+        completed, _ = wait(building or unsolved, timeout=0.1, return_when=FIRST_COMPLETED)
+        for future in completed:
+            if future in building:
+                yield building.pop(future), future
 
 
 def _gmsh_pipeline_worker_count(
@@ -1481,6 +1512,8 @@ def _solve_with_per_angle_producer_meshes(
     clockwise_positive: bool = False,
     check_cancelled: Callable[[], None] | None = None,
     compact_report: bool = False,
+    keep_meshes: bool = True,
+    max_positions: int | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Shared per-angle remesh sweep for imported-mesh producers (FEMM/Gmsh).
 
@@ -1553,6 +1586,9 @@ def _solve_with_per_angle_producer_meshes(
         if _per_angle_grid_key(angle) not in back_emf_solve_keys
     ]
     no_load_solve_angles.extend(cogging_only_angles)
+    draws_cogging_positions = bool(cogging_angles_elec_deg) and len(angles_elec_deg) < 2 and not (
+        opts.torque_sweep or opts.back_emf or opts.thd_analysis or opts.losses_efficiency
+    )
     run_no_load_solves = bool(no_load_solve_angles)
     no_load_angle_keys = {_per_angle_grid_key(angle) for angle in no_load_solve_angles}
     loaded_angle_keys = {_per_angle_grid_key(angle) for angle in angles_elec_deg}
@@ -1615,15 +1651,23 @@ def _solve_with_per_angle_producer_meshes(
         # one loaded position was the only field frame and the Field view had
         # nothing to play (#241). Its cogging solves are PM-only fields at
         # every position: store those as the run's frames.
-        cogging_only = not (opts.torque_sweep or opts.back_emf or opts.thd_analysis or opts.losses_efficiency)
-        if cogging_only and len(angles_elec_deg) < 2:
-            cogging_frames = _field_line_frames_from_reports(
-                [no_load_reports_by_key[_per_angle_grid_key(angle)] for angle in cogging_angles_elec_deg],
-                cogging_angles_elec_deg,
-                include_noload_plot=False,
-            )
-            if len(cogging_frames) == len(cogging_angles_elec_deg):
-                sweep_report["field_line_frames"] = cogging_frames
+        if not draws_cogging_positions:
+            return
+        cogging_reports = [no_load_reports_by_key[_per_angle_grid_key(angle)] for angle in cogging_angles_elec_deg]
+        if compact_report:
+            # Nothing plays this run. Its frames would only give the steel's RMS flux density, and on a very fine mesh
+            # all of them together need 10 GB, so they are read one at a time.
+            steel_accumulator = new_steel_flux_density_rms_accumulator()
+            for report, angle in zip(cogging_reports, cogging_angles_elec_deg, strict=True):
+                for frame in _field_line_frames_from_reports([report], [angle], include_noload_plot=False):
+                    update_steel_flux_density_rms_accumulator(steel_accumulator, frame)
+            sweep_report["steel_flux_density_rms"] = finalize_steel_flux_density_rms(steel_accumulator)
+            return
+        cogging_frames = _field_line_frames_from_reports(
+            cogging_reports, cogging_angles_elec_deg, include_noload_plot=False
+        )
+        if len(cogging_frames) == len(cogging_angles_elec_deg):
+            sweep_report["field_line_frames"] = cogging_frames
 
     loaded_reports: list[dict[str, Any]] = []
     no_load_reports_by_key: dict[int, dict[str, Any]] = {}
@@ -1746,6 +1790,9 @@ def _solve_with_per_angle_producer_meshes(
             "COILEM_MAGNETO2D_GMSH_SOLVE_WORKERS",
             len(angles_elec_deg) + len(no_load_solve_angles),
         )
+        if max_positions is not None:
+            producer_workers = min(producer_workers, max_positions)
+            solve_workers = min(solve_workers, max_positions)
         # Triangle rotates one template. Multiple producers duplicate the same
         # template and keep the full mesh for every pose in completed futures.
         triangle_sliding = sliding and config.solve_params.mesher == "triangle"
@@ -1797,6 +1844,17 @@ def _solve_with_per_angle_producer_meshes(
             # Unpersisted and injected reports keep the in-memory fallback.
             return _FieldFrameReportSource(str(path.resolve())) if path.is_file() else None
 
+        def is_drawn(lane: Literal["loaded", "noload"], job: dict[str, Any]) -> bool:
+            """Whether a compact run uses this solve's field picture.
+
+            It draws its first loaded position, as the native batch does, which a rotation of this solve can give.
+            A cogging-only run also reads the steel's flux density at every cogging position.
+            """
+            if lane == "noload":
+                return draws_cogging_positions
+            derived = derived_jobs_by_base_key.get(int(job["angle_key"]), [])
+            return any(member["idx"] == 0 for member in (job, *(entry for entry, _ in derived)))
+
         def run_pipeline_solve(
             lane: Literal["loaded", "noload"],
             job: dict[str, Any],
@@ -1825,6 +1883,13 @@ def _solve_with_per_angle_producer_meshes(
                 persist_artifacts_dir=raw_artifact_dir,
                 artifact_prefix=artifact_prefix,
             )
+            # Reports stay in memory until the sweep ends, and the field picture is nearly all of one:
+            # 50 MB at Standard, 150 MB on a very fine mesh. The app's field frames are built from the
+            # report files, so only the first position's picture, which the result shows, is read again.
+            if not is_drawn(lane, job) and (
+                compact_qa_report or (overlap_frames and native_field_report_source(lane, job) is not None)
+            ):
+                report.pop("field_plot", None)
             solve_profile.record(f"solve ({lane}): one position, total", time.perf_counter() - solve_started)
             solve_profile.mark("solve finished")
             if reuse_key is not None:
@@ -1947,7 +2012,7 @@ def _solve_with_per_angle_producer_meshes(
                 cache_scope,
                 [int(job["angle_key"]) for job in producer_jobs],
             )
-        store_meshes_in_cache = cache_scope is not None and cached_base_artifacts is None
+        store_meshes_in_cache = keep_meshes and cache_scope is not None and cached_base_artifacts is None
 
         # Mesh-completion progress: one tick per ready solve mesh (base Gmsh
         # build or derived rotation), with running counts in solver_detail so
@@ -2156,27 +2221,34 @@ def _solve_with_per_angle_producer_meshes(
                 else gmsh_mesh_process_pool(producer_workers)
             )
             with pool_ctx as mesh_pool:
-                mesh_futures: dict[Future[dict[str, Any]], dict[str, Any]] = {}
+                def submit_group(job: dict[str, Any]) -> Future[dict[str, Any]]:
+                    if check_cancelled is not None:
+                        check_cancelled()
+                    return prepare_mesh_group(
+                        mesh_pool,
+                        job,
+                        cached[int(job["angle_key"])] if cached is not None else None,
+                        mesh_threads=mesh_threads,
+                    )
+
                 # Progress is emitted on mesh COMPLETION (see
                 # emit_mesh_ready_tick); submission-time ticks all fire
                 # in the same instant with identical counts and read as
                 # a frozen bar in the UI.
                 groups_submitted = time.perf_counter()
-                for job in producer_jobs:
-                    if check_cancelled is not None:
-                        check_cancelled()
-                    cached_artifact = cached[int(job["angle_key"])] if cached is not None else None
-                    mesh_futures[
-                        prepare_mesh_group(
-                            mesh_pool,
-                            job,
-                            cached_artifact,
-                            mesh_threads=mesh_threads,
-                        )
-                    ] = job
-                solve_profile.mark(f"mesh groups submitted ({len(mesh_futures)} groups, {producer_workers} workers)")
-                for mesh_future in completed_mesh_futures(mesh_futures, check_cancelled):
-                    job = mesh_futures[mesh_future]
+                ready_groups: Iterator[tuple[dict[str, Any], Future[dict[str, Any]]]]
+                if max_positions is None:
+                    mesh_futures = {submit_group(job): job for job in producer_jobs}
+                    ready_groups = (
+                        (mesh_futures[mesh_future], mesh_future)
+                        for mesh_future in completed_mesh_futures(mesh_futures, check_cancelled)
+                    )
+                else:
+                    ready_groups = _mesh_groups_as_solved(
+                        producer_jobs, submit_group, solve_futures, max_positions, check_cancelled
+                    )
+                solve_profile.mark(f"mesh groups submitted ({len(producer_jobs)} groups, {producer_workers} workers)")
+                for job, mesh_future in ready_groups:
                     with solve_profile.span("main: receive mesh group from worker"):
                         prepared = mesh_future.result()
                     # Submission to arrival: waiting for a free worker, the
@@ -2285,6 +2357,8 @@ def _solve_with_per_angle_producer_meshes(
                     run_mesh_groups(solve_pool, cached_base_artifacts)
                 else:
                     for job in producer_jobs:
+                        if max_positions is not None:
+                            _wait_for_mesh_capacity(solve_futures, solve_workers, check_cancelled)
                         rebake_started = time.perf_counter()
                         solve_mesh_artifact = _rebake_gmsh_artifact_for_config(
                             unpacked(cached_base_artifacts[int(job["angle_key"])]),
@@ -2300,7 +2374,7 @@ def _solve_with_per_angle_producer_meshes(
                 run_mesh_groups(solve_pool, None)
             else:
                 for job in producer_jobs:
-                    if triangle_sliding:
+                    if triangle_sliding or max_positions is not None:
                         _wait_for_mesh_capacity(solve_futures, solve_workers, check_cancelled)
                     mesh_started = time.perf_counter()
                     solve_mesh_artifact, generation_time_ms = producer.build(
@@ -3378,7 +3452,8 @@ def _solve_with_per_angle_producer_meshes(
 class Magneto2DSolver(Solver):
     """Motor orchestration around native Magneto2D reports."""
 
-    def __init__(self, *, launch_surface: bool = False, visual_outputs: bool = True) -> None:
+    def __init__(self, *, launch_surface: bool = False, visual_outputs: bool = True, keep_meshes: bool = True,
+                 max_positions: int | None = None) -> None:
         """``visual_outputs=False`` leaves out what only the app's viewers use.
 
         The field-line frames and playback are not built and no solve files
@@ -3388,9 +3463,19 @@ class Magneto2DSolver(Solver):
         and the RMS steel flux densities, which come from the field-frame
         pass, are left out. Scripted solves that read only those numbers use
         it to finish sooner.
+
+        ``keep_meshes=False`` keeps no mesh or no-load report in memory for a
+        later solve of the same design. On a very fine mesh those are
+        gigabytes. The solve still uses what an earlier one kept.
+
+        ``max_positions`` limits how many rotor positions are meshed and
+        solved at once, and lets no more meshes wait than are being solved.
+        It changes the memory and time a solve takes, not its numbers.
         """
         self._launch_surface = bool(launch_surface)
         self._visual_outputs = bool(visual_outputs)
+        self._keep_meshes = bool(keep_meshes)
+        self._max_positions = None if max_positions is None else max(1, int(max_positions))
         self._cancelled = threading.Event()
 
     def cancel_active_solve(self) -> None:
@@ -3849,7 +3934,7 @@ class Magneto2DSolver(Solver):
             iron_loss_density=iron_loss_density,
             solve_metadata=SolveMetadata(
                 geometry_shapes=shape_metadata(config),
-                solver_name="magneto2d-rust-0.6.2",
+                solver_name="magneto2d-rust-0.7.0",
                 reference_model=(
                     {"geometry_reference": config.geometry_reference, "case_id": config.reference_case,
                      "geometry_asset_sha256": build_topology_geometry_provenance(config)["geometry_asset_sha256"],
@@ -4061,6 +4146,8 @@ class Magneto2DSolver(Solver):
             clockwise_positive=clockwise_positive,
             check_cancelled=self._raise_if_cancelled,
             compact_report=not self._visual_outputs,
+            keep_meshes=self._keep_meshes,
+            max_positions=self._max_positions,
         )
 
     def solve(

@@ -13,7 +13,7 @@ export const COMPARISON_METRICS: Array<{
   unit: string;
   deltaUnit?: string;
   digits?: number;
-  /** A torque in N·m: small values keep three significant figures (#270). */
+  /** A torque, or a constant that scales with it: small values keep three significant figures (#270). */
   torque?: boolean;
   /** Shown only when either run has the value. */
   optional?: boolean;
@@ -28,9 +28,13 @@ export const COMPARISON_METRICS: Array<{
   // A drawing with teeth and yoke in one part has only this one.
   { label: 'Peak stator B', unit: 'T', optional: true, value: statorPeak('Peak stator B') },
   // Per rms ampere, as in Results: the summary stores Kt per peak ampere (#153).
-  { label: 'Torque constant', unit: 'N·m/A rms', value: (run) => motorConstantsView(run.summary, runConnection(run)).kt.value },
+  { label: 'Torque constant', unit: 'N·m/A rms', torque: true, value: (run) => motorConstantsView(run.summary, runConnection(run)).kt.value },
   { label: 'Back EMF constant (Ke)', unit: 'V/krpm L-L rms', value: (run) => motorConstantsView(run.summary, runConnection(run)).ke.value },
+  { label: 'Motor constant (Km)', unit: 'N·m/√W', torque: true, optional: true, value: (run) => motorConstantsView(run.summary, runConnection(run)).km.value },
   { label: 'Back EMF THD (headline)', unit: '%', deltaUnit: 'pp', value: (run) => run.summary.back_emf_thd_pct },
+  { label: 'Air-gap shear stress', unit: 'kPa', optional: true, value: (run) => run.summary.sizing?.airgap_shear_stress_kPa },
+  { label: 'Active mass', unit: 'kg', digits: 3, optional: true, value: (run) => run.summary.sizing?.active_mass_kg },
+  { label: 'Torque per active mass', unit: 'N·m/kg', optional: true, value: (run) => run.summary.sizing?.torque_per_active_mass_Nm_per_kg },
   // The cogging sweep (#185), for runs that solved one.
   { label: 'Cogging torque p-p', unit: 'N·m', torque: true, optional: true, value: (run) => run.summary.cogging?.peak_to_peak_Nm },
   { label: 'Cogging fundamental', unit: 'N·m', torque: true, optional: true, value: (run) => run.summary.cogging?.first_harmonic_Nm },

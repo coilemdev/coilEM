@@ -17,6 +17,7 @@ from backend.magneto2d_adapter import (
 from backend.mesh_evidence import _sha256_json, build_solve_mesh_evidence, solve_mesh_text
 from backend.models import MotorConfig
 from backend.packed_mesh import PackedSolveMesh, unpacked
+from backend.steel_flux_metrics import steel_flux_density_rms_from_frames
 
 ROOT = Path(__file__).resolve().parents[1]
 SPM = ROOT / "benchmarks/abcd-v1.9/fixtures/spm_8p12s_concentrated__baseline__native.json"
@@ -178,6 +179,64 @@ def test_sweep_repeats_from_the_packed_cache(monkeypatch):
         solver.clear_per_angle_gmsh_mesh_cache()
         assert warm == pytest.approx(sweep(20.0), rel=1e-12)
         assert not math.isclose(warm[0], first[0], rel_tol=1e-3)
+    finally:
+        solver.clear_per_angle_gmsh_mesh_cache()
+
+
+@pytest.mark.parametrize(("cogging_only", "positions"), [(False, 2), (True, 2), (False, 1)])
+def test_a_solve_that_saves_memory_gives_the_same_numbers(monkeypatch, cogging_only, positions):
+    """The benchmark's very fine solves: few positions at once and nothing kept that no later step reads."""
+    config = config_from(SPM, rotor_step_deg=30.0, rotor_sweep_range_deg=360.0)
+    for option in ("losses_efficiency", "thd_analysis", "flux_density"):
+        setattr(config.solve_options, option, False)
+    config.solve_options.cogging_torque = True
+    config.solve_options.torque_sweep = config.solve_options.back_emf = not cogging_only
+    real_aggregate, real_groups = solver._aggregate_per_angle_mesh_sweep, solver._mesh_groups_as_solved
+    real_wait = solver._wait_for_mesh_capacity
+    swept, limits = [], []
+
+    def aggregate(config, loaded, no_load, *args, **kwargs):
+        swept.append((loaded, no_load or []))
+        return real_aggregate(config, loaded, no_load, *args, **kwargs)
+
+    def groups(jobs, submit, solve_futures, limit, check_cancelled):
+        limits.append(limit)
+        return real_groups(jobs, submit, solve_futures, limit, check_cancelled)
+
+    def one_by_one(futures, workers, check_cancelled):
+        limits.append(workers)
+        return real_wait(futures, workers, check_cancelled)
+
+    monkeypatch.setattr(solver, "_aggregate_per_angle_mesh_sweep", aggregate)
+    monkeypatch.setattr(solver, "_mesh_groups_as_solved", groups)
+    monkeypatch.setattr(solver, "_wait_for_mesh_capacity", one_by_one)
+
+    def solve(**options):
+        solver.clear_per_angle_gmsh_mesh_cache()
+        result = solver.Magneto2DSolver(visual_outputs=False, **options).solve(config.model_copy(deep=True))
+        return result.model_dump(mode="json", exclude={"solve_metadata"})
+
+    try:
+        usual = solve()
+        assert solver._PER_ANGLE_GMSH_MESH_CACHE and not limits
+        saving = solve(keep_meshes=False, max_positions=positions)
+        different = {key for key in usual if key != "summary" and saving[key] != usual[key]}
+        different |= {key for key, value in usual["summary"].items() if saving["summary"][key] != value}
+        assert different <= {"solve_time_s"}
+        assert set(limits) == {positions}
+        assert not solver._PER_ANGLE_GMSH_MESH_CACHE and not solver._NOLOAD_REPORT_CACHE
+        assert usual["field_line_plot"]
+        if cogging_only:
+            # The app's run draws every cogging position. This one reads the same flux densities without drawing them.
+            frames = solver.Magneto2DSolver().solve(config.model_copy(deep=True)).field_line_frames
+            rms = steel_flux_density_rms_from_frames(frames)
+            assert len(frames) > 2 and not usual["field_line_frames"]
+            for part in ("teeth", "yoke"):
+                assert usual["summary"][f"rms_flux_density_{part}_T"] == pytest.approx(rms[part], rel=1e-9)
+        for loaded, no_load in swept:
+            pictures = ["field_plot" in report for report in loaded]
+            assert pictures[0] and (len(pictures) == 1 or sum(pictures) <= len(pictures) / 2)
+            assert not any("field_plot" in report for report in no_load)
     finally:
         solver.clear_per_angle_gmsh_mesh_cache()
 

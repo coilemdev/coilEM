@@ -22,6 +22,10 @@ POLES = {"N": "north", "S": "south"}
 PARTS = ("stator", "rotor", *PHASES.values(), *POLES.values())
 ROTORS = {"inner": "inner rotor", "outer": "outer rotor"}
 MAGNETS = {"flat_buried": "flat interior magnets", "v_shape": "V-shape interior magnets"}
+SURFACE_MAGNETS = {"arc": "surface magnets", "bread_loaf": "bread-loaf surface magnets", "rectangular": "rectangular surface magnets",
+                   "inset_arc": "inset surface magnets"}
+SLOTS = {"constant_width_tooth": "teeth of constant width", "parallel_slot": "slots of constant width",
+         "round_bottom": "round-bottom slots"}
 
 
 def _part(region):
@@ -50,11 +54,17 @@ def _facts(model, drawn, radius_mm, gap_mm):
     winding = model.winding
     layers = f"{winding.layers} layer{'s' if winding.layers != 1 else ''}"
     span = f", coil span {winding.coil_span} slots" if winding.coil_span else ""
-    magnets = "surface magnets" if drawn.topology == "SPM" else MAGNETS[drawn.ipm_topology]
+    from backend.geometry_shapes import magnet_shape_id, radially_magnetized
+
+    if drawn.topology == "SPM":
+        magnets = SURFACE_MAGNETS[magnet_shape_id(model.rotor)] + (", magnetized radially" if radially_magnetized(model.rotor) else "")
+    else:
+        magnets = MAGNETS[drawn.ipm_topology]
+    slots = SLOTS.get(model.stator.slot_shape)
     return [
         f"{drawn.pole_count} poles, {drawn.slot_count} slots",
         f"{ROTORS[drawn.rotor_layout]}, {magnets}",
-        f"{winding.type} winding, {layers}{span}",
+        f"{winding.type} winding, {layers}{span}" + (f", {slots}" if slots else ""),
         f"outside diameter {2 * radius_mm:.4g} mm, air gap {gap_mm:.3g} mm, stack {drawn.metadata['stack_length_mm']:.4g} mm",
     ]
 
@@ -84,6 +94,13 @@ def picture(config):
     radius = max(math.hypot(x, y) for shape in shapes for loop in shape["loops"] for x, y in loop)
     gap = next(region for region in drawn.regions if region.kind == "Airgap")
     low, high = sorted(math.hypot(*outline(loop)[0]) for loop in gap.loops)
+    clearance = high - low
+    if model.rotor.magnet_shape != "arc":
+        # The band the rotor turns in is drawn a little short of a flat-backed magnet;
+        # the air gap is from the stator to where the magnet comes nearest.
+        from backend.geometry_shapes import profile_for
+
+        clearance = abs((low if drawn.rotor_layout == "outer" else high) - profile_for(model).envelope)
     # The first pole: one magnet, or the magnets of a V.
     magnets = [shape["loops"][0] for shape in shapes if shape["part"] in POLES.values()]
     axis_x = axis_y = 0.0
@@ -97,12 +114,12 @@ def picture(config):
         "pole_count": drawn.pole_count,
         "slot_count": drawn.slot_count,
         "shapes": shapes,
-        "facts": _facts(model, drawn, radius, high - low),
+        "facts": _facts(model, drawn, radius, clearance),
     }
 
 
-def registered(spec=None, root=DATA_ROOT):
-    """The picture of each registered motor, from the fixture its cells are solved on."""
+def registered(spec=None, root=DATA_ROOT, version=grid.VERSION):
+    """The picture of each motor of a benchmark version, from the motor its cells are solved on."""
 
     spec = load_suite(SPEC) if spec is None else spec
-    return {motor: picture(grid.fixture(spec, case_id, root)) for motor, case_id, _ in grid.MOTORS}
+    return {motor: picture(grid.motor_fixture(spec, motor, root)) for motor, *_ in grid.motors(version)}

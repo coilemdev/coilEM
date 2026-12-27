@@ -91,6 +91,7 @@ MAGNET_SOLVER_INPUTS: dict[
     "N42": ("NdFeB N42", 1.315, 1.05, ARNOLD_NDFEB_SOURCE),
     "N48": ("NdFeB N48", 1.400, 1.05, ARNOLD_NDFEB_SOURCE),
     "N52": ("NdFeB N52", 1.450, 1.05, ARNOLD_NDFEB_SOURCE),
+    "N38SH": ("NdFeB N38SH", 1.260, 1.05, ARNOLD_NDFEB_SOURCE),
     "N48SH": ("NdFeB N48SH", 1.390, 1.05, ARNOLD_NDFEB_SOURCE),
     # These solver presets have no checked-in source that supports the exact
     # values below. Omit provenance instead of presenting an unrelated NdFeB

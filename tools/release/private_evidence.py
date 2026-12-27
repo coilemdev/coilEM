@@ -47,7 +47,7 @@ from functools import lru_cache
 EVIDENCE_ROOTS = ("benchmarks/fixture-results", "benchmarks/private-runs",
                   "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
                   "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0",
-                  "docs/benchmarks/0.6.1")
+                  "docs/benchmarks/0.6.1", "docs/benchmarks/README.md")
 
 # Generated measurements. ``*`` matches within one path segment, ``**`` any depth.
 PRIVATE = (
@@ -91,8 +91,10 @@ PRIVATE = (
     "benchmarks/fixture-results/**",
 )
 
-# The approved Windows report and the public benchmark definitions and inputs.
+# The approved Windows report, the page of comparisons with published measurements,
+# and the public benchmark definitions and inputs.
 PUBLIC = (
+    "docs/benchmarks/README.md",
     "docs/benchmarks/0.6.1/README.md",
     "docs/benchmarks/0.6.1/windows-x86_64.json",
     "docs/benchmarks/0.6.1/windows-x86_64.md",
@@ -147,7 +149,7 @@ def _normal(path: str) -> str:
 
 def in_evidence_root(path: str) -> bool:
     path = _normal(path)
-    return any(path.startswith(root + "/") for root in EVIDENCE_ROOTS)
+    return any(path == root or path.startswith(root + "/") for root in EVIDENCE_ROOTS)
 
 
 def is_private(path: str) -> bool:

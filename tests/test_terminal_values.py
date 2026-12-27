@@ -74,6 +74,12 @@ def test_the_values_at_the_leads_carry_the_same_torque_power_and_heat(connection
     # Ke is the line-to-line rms back-EMF per 1000 rpm, and Kv its inverse on the line-to-line peak.
     assert leads["Ke_V_per_krpm"] * SPEED_RPM / 1000 == pytest.approx(leads["back_emf_line_to_line_rms_V"])
     assert leads["Kv_rpm_per_V"] * leads["Ke_V_per_krpm"] * math.sqrt(2) == pytest.approx(1000.0)
+    # Motor constant Km: torque / sqrt(copper heat), identical from winding or terminal values.
+    copper_heat_w = 3 * winding_rms_a**2 * WINDING_OHM
+    assert leads["Km_Nm_per_sqrt_W"] == pytest.approx(result["summary"]["avg_torque_Nm"] / math.sqrt(copper_heat_w))
+    assert leads["Km_Nm_per_sqrt_W"] == pytest.approx(
+        leads["Kt_Nm_per_A_rms_line"] / math.sqrt(1.5 * leads["line_to_line_resistance_ohm"])
+    )
 
 
 def test_a_delta_differs_from_a_wye_only_at_the_leads() -> None:
@@ -82,6 +88,7 @@ def test_a_delta_differs_from_a_wye_only_at_the_leads() -> None:
     assert delta["Kt_Nm_per_A_rms_line"] == pytest.approx(wye["Kt_Nm_per_A_rms_line"] / math.sqrt(3))
     assert delta["back_emf_line_to_line_rms_V"] == pytest.approx(wye["back_emf_line_to_line_rms_V"] / math.sqrt(3))
     assert delta["Kv_rpm_per_V"] == pytest.approx(math.sqrt(3) * wye["Kv_rpm_per_V"])
+    assert delta["Km_Nm_per_sqrt_W"] == pytest.approx(wye["Km_Nm_per_sqrt_W"])
     assert delta["line_to_line_resistance_ohm"] == pytest.approx(wye["line_to_line_resistance_ohm"] / 3)
 
 
@@ -89,14 +96,25 @@ def test_what_a_run_did_not_compute_is_missing_never_zero() -> None:
     empty = terminal_values({"summary": {}, "solve_metadata": {}})
     assert empty == {name: "wye" if name == "connection" else None for name in TERMINAL_VALUE_UNITS}
     no_load_only = terminal_values(_result("delta", torque_sweep_computed=False))
-    assert no_load_only["Kt_Nm_per_A_rms_line"] is None and no_load_only["Ke_V_per_krpm"] is not None
+    assert no_load_only["Kt_Nm_per_A_rms_line"] is None and no_load_only["Km_Nm_per_sqrt_W"] is None and no_load_only["Ke_V_per_krpm"] is not None
     loaded_only = terminal_values(_result("delta", back_emf_computed=False))
-    assert loaded_only["Kt_Nm_per_A_rms_line"] is not None
+    assert loaded_only["Kt_Nm_per_A_rms_line"] is not None and loaded_only["Km_Nm_per_sqrt_W"] is not None
     assert (loaded_only["Ke_V_per_krpm"], loaded_only["Kv_rpm_per_V"], loaded_only["back_emf_line_to_line_rms_V"]) == (None, None, None)
     not_numbers = _result("wye")
     not_numbers["summary"] |= {"Kt_Nm_per_A": float("nan"), "Ke_Vs_per_rad_mech": True, "winding_resistance": None}
     values = terminal_values(not_numbers)
-    assert (values["Kt_Nm_per_A_rms_line"], values["Ke_V_per_krpm"], values["line_to_line_resistance_ohm"]) == (None, None, None)
+    assert (
+        values["Kt_Nm_per_A_rms_line"],
+        values["Ke_V_per_krpm"],
+        values["Km_Nm_per_sqrt_W"],
+        values["line_to_line_resistance_ohm"],
+    ) == (None, None, None, None)
+    zero_resistance = _result("wye")
+    zero_resistance["summary"]["winding_resistance"]["phase_resistance_ohm"] = 0.0
+    assert terminal_values(zero_resistance)["Km_Nm_per_sqrt_W"] is None
+    negative_kt = _result("wye")
+    negative_kt["summary"]["Kt_Nm_per_A"] = -KT
+    assert terminal_values(negative_kt)["Km_Nm_per_sqrt_W"] is None
 
 
 def test_six_step_current_is_a_plateau_for_two_thirds_of_the_period() -> None:

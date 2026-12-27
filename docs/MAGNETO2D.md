@@ -1,6 +1,6 @@
 # Magneto2D
 
-Magneto2D 0.6.2 is coilEM's native Rust 2D magnetostatic finite-element solver
+Magneto2D 0.7.0 is coilEM's native Rust 2D magnetostatic finite-element solver
 and postprocessor. It is bundled by the coilEM source application; the solver
 and application have separate version numbers. The 0.5.9 candidate has changed physics relative to the last public A-F measurement. See [validation](VALIDATION.md#qualification-status) for the measured source and scope. The public application uses
 Python and Gmsh to build tagged solve meshes, then invokes Magneto2D for field

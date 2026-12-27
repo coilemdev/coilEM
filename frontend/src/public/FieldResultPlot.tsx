@@ -9,18 +9,16 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useMagnifierCanvas, ViewportMagnifier } from './ViewportMagnifier';
+import { MAGNIFIER_REST_CAPTION, magnifierPoint, magnifierReachPx, type MagnifierMotor } from './magnifierView';
 import { pointBounds } from './viewportTransform';
-import { MAX_PATH_TRIANGLES, PathBatch, paintAsOnePath } from './canvasPathBatch';
+import { drawFieldDrawing, drawFieldDrawingArrows, drawFieldDrawingLines, type FieldDrawing, type FieldDrawingStyle } from './fieldDrawing';
+import { fieldLineLayers } from './fieldLineLayers';
+import { addTriangle, fillFieldTriangles, strokeFieldLines, strokeMeshEdges, trianglePathBatch, type FieldLinePath } from './fieldPainting';
 
 import {
   airgapHarmonic,
   strongestAirgapPolePairs,
 } from '../components/tutorials/fieldPolarityCues';
-import {
-  selectRenderableFieldLinePolylines,
-  stitchFieldLineSegments,
-  type FieldLinePathSegment,
-} from '../components/tutorials/fieldLineStitching';
 import type { AirgapBrBtProfile } from '../components/tutorials/lessonSolveTypes';
 import type {
   GeometryPreview,
@@ -153,6 +151,26 @@ export interface FieldAxesOptions {
   currentAngleDeg?: number | null;
 }
 
+/** The solved elements of the position on screen while it plays, and of the PM field over it. */
+export interface PlaybackField {
+  field: FieldDrawing;
+  overlay: FieldDrawing | null;
+}
+
+/** The part of a playing position the canvas shows, from its elements, with its arrows where a tone is given. */
+function drawPlaybackField(
+  context: CanvasRenderingContext2D,
+  { field, overlay }: PlaybackField,
+  style: FieldDrawingStyle,
+  arrows: { density: FieldLineDensity; tone: FieldArrowTone } | null,
+  zoom: number,
+): void {
+  drawFieldDrawing(context, field, style, zoom);
+  if (!arrows) return;
+  drawFieldDrawingArrows(context, field, arrows, zoom);
+  if (overlay) drawFieldDrawingArrows(context, overlay, { density: arrows.density, tone: 'pm' }, zoom);
+}
+
 /** The PM field's arrows drawn over the stator's, as in the Stator + PM view (#120). */
 export interface FieldLineOverlay {
   /** Playback raster of the second field; only its arrow layer is drawn. */
@@ -199,22 +217,11 @@ interface PreparedMagnetOverlay {
 
 const preparedFieldPlotCache = new WeakMap<PublicFieldLinePlot, PreparedFieldPlot | null>();
 
-// Close each triangle with an explicit edge back to its first vertex, never
-// closePath(). Chromium's Path2D closePath() costs time proportional to the
-// path built so far, so a 33k-triangle solver mesh took ~1.6 s to prepare on
-// every new rotor position. The explicit edge fills and strokes identically.
 function addTrianglePath(
   path: Path2D,
   [first, second, third]: [[number, number], [number, number], [number, number]],
 ): void {
-  path.moveTo(first[0], -first[1]);
-  path.lineTo(second[0], -second[1]);
-  path.lineTo(third[0], -third[1]);
-  path.lineTo(first[0], -first[1]);
-}
-
-function trianglePathBatch(): PathBatch<Path2D> {
-  return new PathBatch(MAX_PATH_TRIANGLES, () => new Path2D());
+  addTriangle(path, first[0], first[1], second[0], second[1], third[0], third[1]);
 }
 
 function heatPathsForScale(
@@ -399,21 +406,13 @@ function drawFieldRegion(
     if (meshViewportScale !== null) drawMeshEdges(context, prepared, meshViewportScale);
     return;
   }
-  const base = trianglePathBatch();
-  const heat = heatScale ? Array.from({ length: FLUX_OVER_RANGE_INDEX + 1 }, () => trianglePathBatch()) : null;
-  triangleGridItemsInRect(grid, rect).forEach((item) => {
-    const { points, value } = prepared.triangleRecords[item];
-    addTrianglePath(base.next(), points);
-    if (!heat || !heatScale || value === null || !Number.isFinite(value)) return;
-    addTrianglePath(heat[fluxColorIndex(value, heatScale)].next(), points);
-  });
-  context.fillStyle = '#202733';
-  base.paths.forEach((path) => context.fill(path));
-  heat?.forEach((batch, bucket) => {
-    context.fillStyle = fluxColor(bucket);
-    batch.paths.forEach((path) => context.fill(path));
-  });
-  if (meshViewportScale !== null) strokeMeshEdges(context, base.paths, prepared, meshViewportScale);
+  const paths = fillFieldTriangles(context, (add) => {
+    triangleGridItemsInRect(grid, rect).forEach((item) => {
+      const { points: [first, second, third], value } = prepared.triangleRecords[item];
+      add(first[0], first[1], second[0], second[1], third[0], third[1], value);
+    });
+  }, heatScale);
+  if (meshViewportScale !== null) strokeMeshEdges(context, paths, prepared.strokeScale, meshViewportScale);
 }
 
 function cachedFieldPlot(plot: PublicFieldLinePlot): PreparedFieldPlot | null {
@@ -476,132 +475,27 @@ function drawMeshEdges(
   prepared: PreparedFieldPlot,
   viewportScale = 1,
 ): void {
-  strokeMeshEdges(context, prepared.basePaths, prepared, viewportScale);
+  strokeMeshEdges(context, prepared.basePaths, prepared.strokeScale, viewportScale);
 }
 
-/** The element edges of the given paths, at one opacity even where two paths hold the same edge. */
-function strokeMeshEdges(
-  context: CanvasRenderingContext2D,
-  paths: readonly Path2D[],
-  prepared: PreparedFieldPlot,
-  viewportScale: number,
-): void {
-  const lineWidth = (0.11 * prepared.strokeScale) / Math.max(viewportScale, Number.EPSILON);
-  paintAsOnePath(context, paths, 0.42, 'source-over', (target, path) => {
-    target.strokeStyle = 'rgb(203,213,225)';
-    target.lineWidth = lineWidth;
-    target.lineJoin = 'round';
-    target.stroke(path);
-  });
-}
-
-interface PreparedFluxLineLayer {
-  path: Path2D;
-  opacity: number;
-  widthScale: number;
-}
-
-const FLUX_LINE_CORE_LOOP_SUPPRESS_RADIUS_RATIO = 0.52;
-const FLUX_LINE_CORE_LOOP_KEEP_PER_LEVEL = 2;
-
-function buildFluxLineLayers(plot: PublicFieldLinePlot | null | undefined): PreparedFluxLineLayer[] {
-  const levels = plot?.contour_levels;
-  if (!levels?.length) return [];
-
-  let maxRadiusMm = 0;
-  const allStrengths: number[] = [];
-  for (const level of levels) {
-    for (const [x1, y1, x2, y2] of level.segments_mm) {
-      maxRadiusMm = Math.max(maxRadiusMm, Math.hypot(x1, y1), Math.hypot(x2, y2));
-    }
-    if (level.segment_b_mag_t) {
-      for (const value of level.segment_b_mag_t) {
-        if (Number.isFinite(value) && value > 0) allStrengths.push(value);
-      }
-    }
-  }
-  allStrengths.sort((a, b) => a - b);
-  const quantile = (fraction: number): number => {
-    if (!allStrengths.length) return 0;
-    const index = (allStrengths.length - 1) * fraction;
-    const lower = Math.floor(index);
-    const upper = Math.ceil(index);
-    if (lower === upper) return allStrengths[lower];
-    return allStrengths[lower] + (allStrengths[upper] - allStrengths[lower]) * (index - lower);
-  };
-  const lowB = quantile(0.08);
-  const highB = quantile(0.94);
-  const suppressClosedLoopsInsideRadiusMm = maxRadiusMm * FLUX_LINE_CORE_LOOP_SUPPRESS_RADIUS_RATIO;
-
-  const layers: PreparedFluxLineLayer[] = [];
-  for (const level of levels) {
-    if (!level.segments_mm.length) continue;
-    const segments: FieldLinePathSegment[] = level.segments_mm.map(([x1, y1, x2, y2], idx) => ({
-      x1,
-      y1,
-      x2,
-      y2,
-      bMagT: level.segment_b_mag_t?.[idx],
-    }));
-    const stitched = stitchFieldLineSegments(segments, {
-      coreLoopKeepPerLevel: FLUX_LINE_CORE_LOOP_KEEP_PER_LEVEL,
-      suppressClosedLoopsInsideRadiusMm,
-    });
-    const polylines = selectRenderableFieldLinePolylines(stitched, FLUX_LINE_CORE_LOOP_KEEP_PER_LEVEL);
-    if (!polylines.length) continue;
-
+/** The plot's field lines as one path per contour level, in the plot's drawing space. */
+function buildFluxLinePaths(plot: PublicFieldLinePlot | null | undefined): FieldLinePath[] {
+  const levels = plot?.contour_levels ?? [];
+  return fieldLineLayers(levels.map((level) => level.segments_mm.map(([x1, y1, x2, y2], index) => ({
+    x1,
+    y1,
+    x2,
+    y2,
+    bMagT: level.segment_b_mag_t?.[index],
+  })))).map(({ polylines, opacity, widthScale }) => {
     const path = new Path2D();
-    const strengths: number[] = [];
-    for (const polyline of polylines) {
-      if (polyline.points.length < 2) continue;
-      path.moveTo(polyline.points[0][0], -polyline.points[0][1]);
-      for (let i = 1; i < polyline.points.length; i += 1) {
-        path.lineTo(polyline.points[i][0], -polyline.points[i][1]);
-      }
-      if (polyline.closed) path.closePath();
-      if (polyline.strengthT !== null && Number.isFinite(polyline.strengthT)) {
-        strengths.push(polyline.strengthT);
-      }
+    for (const { points, closed } of polylines) {
+      path.moveTo(points[0][0], -points[0][1]);
+      for (let index = 1; index < points.length; index += 1) path.lineTo(points[index][0], -points[index][1]);
+      if (closed) path.closePath();
     }
-    strengths.sort((a, b) => a - b);
-    const repB = strengths.length ? strengths[Math.floor((strengths.length - 1) * 0.82)] : null;
-    const normalized = repB !== null && highB > lowB
-      ? Math.max(0, Math.min(1, (repB - lowB) / (highB - lowB)))
-      : 0.65;
-    layers.push({
-      path,
-      opacity: 0.56 + normalized * 0.36,
-      widthScale: 0.86 + normalized * 0.44,
-    });
-  }
-  return layers;
-}
-
-function drawFluxLineLayers(
-  context: CanvasRenderingContext2D,
-  prepared: PreparedFieldPlot,
-  fluxLayers: readonly PreparedFluxLineLayer[],
-  viewportScale = 1,
-  pmLines = false,
-): void {
-  if (!fluxLayers.length) return;
-  const zoomDivisor = Math.sqrt(Math.max(viewportScale, 1));
-  const baseWidth = (0.24 * prepared.strokeScale) / zoomDivisor;
-  context.save();
-  context.lineCap = 'round';
-  context.lineJoin = 'round';
-  for (const layer of fluxLayers) {
-    const strokeWidth = baseWidth * layer.widthScale;
-    context.strokeStyle = `rgba(6,10,18,${(layer.opacity * 0.52).toFixed(3)})`;
-    context.lineWidth = strokeWidth * 2.15;
-    context.stroke(layer.path);
-    context.strokeStyle = pmLines
-      ? `rgba(210,245,255,${layer.opacity.toFixed(3)})`
-      : `rgba(241,245,249,${layer.opacity.toFixed(3)})`;
-    context.lineWidth = strokeWidth;
-    context.stroke(layer.path);
-  }
-  context.restore();
+    return { path, opacity, widthScale };
+  });
 }
 
 /**
@@ -640,6 +534,48 @@ function drawFieldArrowLayer(
  * zoom (an SVG overlay is stretched as one image while zooming).
  */
 const PLAIN_COIL_MARK_RING = '#e5e7eb';
+
+/** The rotor magnets as the main view's SVG overlay shows them (.public-field-result-pm-overlay in styles.css). */
+function drawMagnetOverlay(
+  context: CanvasRenderingContext2D,
+  toCanvas: DOMMatrix,
+  /** The width of one overlay stroke unit, mm. */
+  strokeScale: number,
+  rotationDeg: number,
+  magnets: readonly PreparedMagnetOverlay[],
+  { reference, labels }: { reference: boolean; labels: boolean },
+): void {
+  const opacity = reference ? 0.4 : 1;
+  context.save();
+  context.setTransform(toCanvas);
+  context.globalAlpha = opacity * 0.86;
+  context.strokeStyle = 'rgba(255,255,255,.72)';
+  context.lineWidth = 0.24 * strokeScale;
+  for (const { path, polarity } of magnets) {
+    const outline = new Path2D(path);
+    context.fillStyle = polarity === 'north' ? PUBLIC_MOTOR_COLORS.magnetNorth : PUBLIC_MOTOR_COLORS.magnetSouth;
+    context.fill(outline);
+    context.stroke(outline);
+  }
+  if (labels) {
+    context.globalAlpha = opacity;
+    context.fillStyle = 'rgba(255,255,255,.94)';
+    context.strokeStyle = 'rgba(3,7,18,.9)';
+    context.lineWidth = 0.07;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.font = '750 2px Inter, ui-sans-serif, system-ui, sans-serif';
+    for (const { center, polarity } of magnets) {
+      const label = polarity === 'north' ? 'N' : 'S';
+      context.setTransform(toCanvas);
+      context.translate(center[0], -center[1]);
+      context.rotate(-rotationDeg * Math.PI / 180);
+      context.strokeText(label, 0, 0);
+      context.fillText(label, 0, 0);
+    }
+  }
+  context.restore();
+}
 
 function drawCoilPhases(
   context: CanvasRenderingContext2D,
@@ -795,6 +731,8 @@ export function FieldResultPlot({
   onProbeChange,
   magnifier = false,
   magnifierSlot = null,
+  magnifierMotor = null,
+  playbackField = null,
   probeSlot = null,
   fitScale = 1,
   rotorMarkDeg = null,
@@ -853,6 +791,10 @@ export function FieldResultPlot({
   /** Show the area under the pointer enlarged in a corner of the view. */
   magnifier?: boolean;
   magnifierSlot?: HTMLElement | null;
+  /** The motor the magnifier rests on, at slot 1, while the pointer is off it. Null: it waits for a hover. */
+  magnifierMotor?: MagnifierMotor | null;
+  /** The shown position's elements while no exact frame is loaded: a zoomed view and the magnifier draw them, not the enlarged image. */
+  playbackField?: PlaybackField | null;
   /** Render the element readout beneath the magnifier in the analysis rail. */
   probeSlot?: HTMLElement | null;
   /** The share of the usual fit to draw the motor at; below 1 leaves a wider margin. */
@@ -895,7 +837,7 @@ export function FieldResultPlot({
     return value;
   }, [sourcePlot, raster]);
   const fluxLineLayers = useMemo(
-    () => (showFluxLines ? buildFluxLineLayers(sourcePlot) : []),
+    () => (showFluxLines ? buildFluxLinePaths(sourcePlot) : []),
     [showFluxLines, sourcePlot],
   );
   const overlayPrepared = useMemo(
@@ -988,9 +930,9 @@ export function FieldResultPlot({
   const probePlotRef = useRef<PublicFieldLinePlot | null>(null);
   // The magnifier follows the pointer outside React: a pointer move records the
   // point and asks for one redraw in the next frame, of the newest point. Only
-  // whether there is a point at all (the panel's hint) is state.
+  // whether the panel shows the pointer's area (its hint and caption) is state.
   const loupePointRef = useRef<{ x: number; y: number } | null>(null);
-  const [hasLoupePoint, setHasLoupePoint] = useState(false);
+  const [loupeAtPointer, setLoupeAtPointer] = useState(false);
   const loupeFrameRef = useRef<number | null>(null);
   const drawLoupeRef = useRef<() => void>(() => undefined);
   const { canvasRef: loupeCanvasRef, width: loupeWidth, height: loupeHeight } = useMagnifierCanvas(magnifier, magnifierSlot);
@@ -1028,7 +970,7 @@ export function FieldResultPlot({
   useEffect(() => {
     if (magnifier) return;
     loupePointRef.current = null;
-    setHasLoupePoint(false);
+    setLoupeAtPointer(false);
   }, [magnifier]);
   const scheduleLoupeDraw = useCallback(() => {
     // One redraw per frame, of whatever is newest when it runs. Cancelling and
@@ -1040,24 +982,44 @@ export function FieldResultPlot({
       drawLoupeRef.current();
     });
   }, []);
-  useEffect(() => () => {
+  const cancelLoupeDraw = useCallback(() => {
     if (loupeFrameRef.current === null) return;
     window.cancelAnimationFrame(loupeFrameRef.current);
     // A cancelled frame never runs, so it must not stay on record: left there it would block every
     // later redraw, and the panel would stay empty (React's development double mount ends up here).
     loupeFrameRef.current = null;
   }, []);
+  useEffect(() => cancelLoupeDraw, [cancelLoupeDraw]);
+  const drawLoupeNow = useCallback(() => {
+    cancelLoupeDraw();
+    drawLoupeRef.current();
+  }, [cancelLoupeDraw]);
 
-  // The magnifier panel: the picture around the pointer, redrawn from the solved
-  // elements at a higher zoom when they are loaded, so it is sharp and not a
-  // stretched copy; otherwise an enlarged copy of the view. Only the elements
-  // inside the panel are drawn (drawFieldRegion).
+  // The magnifier panel: the picture around the pointer, or around slot 1 while
+  // the pointer is off the motor (magnifierView.ts). It is drawn from the solved
+  // elements at a higher zoom, so it is sharp and not a stretched copy: from the
+  // exact frame, or while playing from the loop's drawings (fieldDrawingStore.ts).
+  // Only the elements inside the panel are drawn. Until either is loaded it
+  // shows the playback images themselves, which are finer than the view.
   drawLoupeRef.current = () => {
     const loupe = loupeCanvasRef.current;
     const canvas = canvasRef.current;
-    const point = loupePointRef.current;
-    if (!magnifier || !point || !loupe || !canvas) return;
-    const { x: loupeX, y: loupeY } = point;
+    if (!magnifier || !loupe || !canvas) return;
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    const pivotX = width / 2 + navigation.pan.x;
+    const pivotY = height / 2 + navigation.pan.y;
+    const square = rasterWorldSquare(raster?.viewBox ?? prepared?.viewBox ?? '');
+    const drawSize = Math.min(width, height) * fitScale * navigation.scale;
+    const point = magnifierPoint(
+      loupePointRef.current,
+      magnifierMotor,
+      square && { x: pivotX, y: pivotY, pixelsPerMm: drawSize / square.size, rotationDeg: navigation.rotationDeg },
+      magnifierReachPx(loupeWidth, loupeHeight, LOUPE_MAGNIFICATION),
+    );
+    setLoupeAtPointer(point?.atPointer ?? false);
+    if (!point) return;
+    const { x: loupeX, y: loupeY, atPointer } = point;
     {
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       const pixelWidth = Math.round(loupeWidth * pixelRatio);
@@ -1071,73 +1033,75 @@ export function FieldResultPlot({
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.fillStyle = '#0b0d12';
       context.fillRect(0, 0, pixelWidth, pixelHeight);
-      const width = Math.max(1, canvas.clientWidth);
-      const height = Math.max(1, canvas.clientHeight);
-      const pivotX = width / 2 + navigation.pan.x;
-      const pivotY = height / 2 + navigation.pan.y;
-      const intoLoupe = new DOMMatrix()
-        .scaleSelf(pixelRatio)
-        .translateSelf(loupeWidth / 2, loupeHeight / 2)
-        .scaleSelf(LOUPE_MAGNIFICATION)
-        .translateSelf(-loupeX, -loupeY)
-        .translateSelf(pivotX, pivotY)
-        .rotateSelf(navigation.rotationDeg)
-        .translateSelf(-pivotX, -pivotY);
+      const zoom = navigation.scale * LOUPE_MAGNIFICATION;
+      const heatScale = showHeatmap
+        ? (colorRangeMode === 'viewport' && viewportRange
+          ? fittedFluxScale(viewportRange.minB, viewportRange.maxB)
+          : fixedScale)
+        : null;
       let worldTransform: DOMMatrix | null = null;
-      if (prepared) {
-        const [viewX, viewY, viewWidth, viewHeight] = prepared.viewBox.split(' ').map(Number);
-        const size = Math.min(width, height) * fitScale;
-        const baseScale = Math.min(size / viewWidth, size / viewHeight);
-        const baseOffsetX = (width - viewWidth * baseScale) / 2;
-        const baseOffsetY = (height - viewHeight * baseScale) / 2;
-        const scale = baseScale * navigation.scale;
-        const translateX = width / 2 + (baseOffsetX - viewX * baseScale - width / 2) * navigation.scale + navigation.pan.x;
-        const translateY = height / 2 + (baseOffsetY - viewY * baseScale - height / 2) * navigation.scale + navigation.pan.y;
-        worldTransform = intoLoupe.multiply(new DOMMatrix([scale, 0, 0, scale, translateX, translateY]));
+      if (square) {
+        const scale = drawSize / square.size;
+        worldTransform = new DOMMatrix()
+          .scaleSelf(pixelRatio)
+          .translateSelf(loupeWidth / 2, loupeHeight / 2)
+          .scaleSelf(LOUPE_MAGNIFICATION)
+          .translateSelf(-loupeX, -loupeY)
+          .translateSelf(pivotX, pivotY)
+          .rotateSelf(navigation.rotationDeg)
+          .translateSelf(-pivotX, -pivotY)
+          .multiply(new DOMMatrix([
+            scale,
+            0,
+            0,
+            scale,
+            (width - drawSize) / 2 + navigation.pan.x - square.left * scale,
+            (height - drawSize) / 2 + navigation.pan.y - square.top * scale,
+          ]));
         context.setTransform(worldTransform);
+      }
+      if (worldTransform && prepared) {
+        loupe.dataset.renderMode = 'exact';
         drawFieldRegion(
           context,
           prepared,
-          showHeatmap
-            ? (colorRangeMode === 'viewport' && viewportRange
-              ? fittedFluxScale(viewportRange.minB, viewportRange.maxB)
-              : fixedScale)
-            : null,
-          showMesh ? navigation.scale * LOUPE_MAGNIFICATION : null,
+          heatScale,
+          showMesh ? zoom : null,
         );
-        if (showFluxLines && fluxLineLayers.length) {
-          drawFluxLineLayers(context, prepared, fluxLineLayers, navigation.scale * LOUPE_MAGNIFICATION, pmLines);
-        }
+        if (showFluxLines) strokeFieldLines(context, fluxLineLayers, prepared.strokeScale, zoom, pmLines);
         if (showFieldLines) {
-          drawFieldArrowLayer(context, prepared, fieldLineDensity, primaryTone, navigation.scale * LOUPE_MAGNIFICATION);
-          if (overlayPrepared) {
-            drawFieldArrowLayer(context, overlayPrepared, fieldLineDensity, 'pm', navigation.scale * LOUPE_MAGNIFICATION);
-          }
+          drawFieldArrowLayer(context, prepared, fieldLineDensity, primaryTone, zoom);
+          if (overlayPrepared) drawFieldArrowLayer(context, overlayPrepared, fieldLineDensity, 'pm', zoom);
         }
-      } else {
-        const sourceScale = canvas.width / width;
-        const spanX = loupeWidth / LOUPE_MAGNIFICATION;
-        const spanY = loupeHeight / LOUPE_MAGNIFICATION;
+      } else if (worldTransform && playbackField) {
+        loupe.dataset.renderMode = 'playback-elements';
+        drawPlaybackField(
+          context,
+          playbackField,
+          { heatScale, mesh: showMesh, fieldLines: showFluxLines, pmLines },
+          showFieldLines ? { density: fieldLineDensity, tone: primaryTone } : null,
+          zoom,
+        );
+      } else if (worldTransform && raster) {
+        loupe.dataset.renderMode = 'playback-raster';
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
-        context.drawImage(
-          canvas,
-          (loupeX - spanX / 2) * sourceScale,
-          (loupeY - spanY / 2) * sourceScale,
-          spanX * sourceScale,
-          spanY * sourceScale,
-          0,
-          0,
-          pixelWidth,
-          pixelHeight,
-        );
-        const square = rasterWorldSquare(raster?.viewBox ?? '');
-        if (square) {
-          const drawSize = Math.min(width, height) * fitScale * navigation.scale;
-          const scale = drawSize / square.size;
-          const x = (width - drawSize) / 2 + navigation.pan.x - square.left * scale;
-          const y = (height - drawSize) / 2 + navigation.pan.y - square.top * scale;
-          worldTransform = intoLoupe.multiply(new DOMMatrix([scale, 0, 0, scale, x, y]));
+        const drawLayer = (
+          layer: ImageBitmap | HTMLCanvasElement | null | undefined,
+          area: { left: number; top: number; size: number } | null = square,
+        ) => {
+          if (layer && area) context.drawImage(layer, area.left, area.top, area.size, area.size);
+        };
+        drawLayer(raster.base);
+        if (showHeatmap) drawLayer(raster.heat);
+        if (showMesh) drawLayer(raster.mesh);
+        if (showFluxLines) drawLayer(raster.fluxLines);
+        if (showFieldLines) {
+          drawLayer(raster.lines && !raster.pmArrowsTinted ? tintedArrowLayer(raster.lines, primaryTone) : raster.lines);
+          const over = overlay?.raster;
+          if (over?.lines) {
+            drawLayer(over.pmArrowsTinted ? over.lines : tintedArrowLayer(over.lines, 'pm'), rasterWorldSquare(over.viewBox));
+          }
         }
       }
       // Tooth poles are an SVG overlay in the main view. Include them in both
@@ -1161,11 +1125,13 @@ export function FieldResultPlot({
         }
         context.restore();
       }
-      // The main view's airgap rings are an SVG overlay, so neither its canvas
-      // nor a fresh vector redraw contains them. Draw both edges here as well.
+      // The main view's airgap rings and magnets are an SVG overlay, so neither its
+      // canvas nor a fresh vector redraw contains them. Draw them here as well.
+      const strokeScale = worldTransform
+        ? pixelRatio * LOUPE_MAGNIFICATION / Math.hypot(worldTransform.a, worldTransform.b)
+        : 1;
       if (hasAirgapOverlay && worldTransform) {
         context.setTransform(worldTransform);
-        const strokeScale = pixelRatio * LOUPE_MAGNIFICATION / Math.hypot(worldTransform.a, worldTransform.b);
         for (const [color, strokeWidth] of [['rgba(8,47,73,.85)', 1.5], ['rgba(103,232,249,.92)', 0.575]] as const) {
           context.strokeStyle = color;
           context.lineWidth = strokeWidth * strokeScale;
@@ -1176,10 +1142,15 @@ export function FieldResultPlot({
           }
         }
       }
-      // The sampled main canvas already includes its coils and current marks.
-      if (prepared && phasesShown && phases && worldTransform) {
+      if (showMagnets && magnetOverlay.length > 0 && worldTransform) {
+        drawMagnetOverlay(context, worldTransform, strokeScale, navigation.rotationDeg, magnetOverlay, {
+          reference: magnetReference, labels: showMagnetPolarityLabels,
+        });
+      }
+      if (phasesShown && phases && worldTransform) {
         drawCoilPhases(context, worldTransform, pixelRatio, coilOutlines, coilMarks, phases);
       }
+      if (!atPointer) return;
       // A small cross marks the point under the pointer.
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       context.strokeStyle = 'rgba(255, 255, 255, 0.85)';
@@ -1194,9 +1165,13 @@ export function FieldResultPlot({
       context.stroke();
     }
   };
-  // Anything else the panel shows changed: draw it again at the last point.
+  // Anything else the panel shows changed: draw it again at the last point. A
+  // field that is playing is drawn at once, in step with the view: put off to
+  // the next frame, some positions were replaced before they were ever drawn.
+  const loupeFieldPlays = !prepared && Boolean(raster);
   useEffect(() => {
-    scheduleLoupeDraw();
+    if (loupeFieldPlays) drawLoupeNow();
+    else scheduleLoupeDraw();
   }, [
     airgapEdges[0],
     airgapEdges[1],
@@ -1210,11 +1185,18 @@ export function FieldResultPlot({
     loupeWidth,
     loupeHeight,
     magnifierSlot,
+    magnifierMotor,
+    magnetOverlay,
+    magnetReference,
+    playbackField,
     magnifier,
+    loupeFieldPlays,
+    drawLoupeNow,
     navigation.pan.x,
     navigation.pan.y,
     navigation.rotationDeg,
     navigation.scale,
+    overlay,
     overlayPrepared,
     prepared,
     primaryTone,
@@ -1227,6 +1209,8 @@ export function FieldResultPlot({
     showFluxLines,
     showFieldLines,
     showHeatmap,
+    showMagnetPolarityLabels,
+    showMagnets,
     showMesh,
     viewportRange,
   ]);
@@ -1316,7 +1300,9 @@ export function FieldResultPlot({
         )
         && (!raster || highResolutionPlot),
       );
-      publishVectorDetail(useVectorDetail);
+      // A zoomed view would enlarge the playback image, so while the field plays its elements are drawn instead.
+      const useElementDetail = Boolean(!prepared && playbackField && navigation.scale >= DETAIL_RENDER_SCALE);
+      publishVectorDetail(useVectorDetail || useElementDetail);
       if (useVectorDetail && prepared) {
         canvas.dataset.renderMode = 'vector-detail';
         canvas.dataset.sourceResolution = 'solver-vector';
@@ -1358,9 +1344,7 @@ export function FieldResultPlot({
         drawBase(context, prepared);
         if (showHeatmap) drawHeat(context, prepared, visibleRange ? fittedFluxScale(visibleRange.minB, visibleRange.maxB) : fixedScale);
         if (showMesh) drawMeshEdges(context, prepared, navigation.scale);
-        if (showFluxLines && fluxLineLayers.length) {
-          drawFluxLineLayers(context, prepared, fluxLineLayers, navigation.scale, pmLines);
-        }
+        if (showFluxLines) strokeFieldLines(context, fluxLineLayers, prepared.strokeScale, navigation.scale, pmLines);
         if (showFieldLines) drawFieldArrowLayer(context, prepared, fieldLineDensity, primaryTone, navigation.scale);
         drawOverlayLines(context, true);
         context.restore();
@@ -1371,6 +1355,30 @@ export function FieldResultPlot({
       const drawSize = size * navigation.scale;
       const x = (pixelWidth - drawSize) / 2 + panX;
       const y = (pixelHeight - drawSize) / 2 + panY;
+      const imageSquare = raster ? rasterWorldSquare(raster.viewBox) : null;
+      const drawInImageWorld = (paint: () => void) => {
+        if (!imageSquare) return;
+        const worldScale = drawSize / imageSquare.size;
+        context.save();
+        setWorldTransform(worldScale, 0, 0, worldScale, x - imageSquare.left * worldScale, y - imageSquare.top * worldScale);
+        paint();
+        context.restore();
+      };
+      if (useElementDetail && playbackField && imageSquare) {
+        canvas.dataset.renderMode = 'playback-elements';
+        canvas.dataset.sourceResolution = 'solver-vector';
+        drawInImageWorld(() => {
+          drawPlaybackField(
+            context,
+            playbackField,
+            { heatScale: showHeatmap ? fixedScale : null, mesh: showMesh, fieldLines: showFluxLines, pmLines },
+            showFieldLines ? { density: fieldLineDensity, tone: primaryTone } : null,
+            navigation.scale,
+          );
+          if (!playbackField.overlay) drawOverlayLines(context, false);
+        });
+        return;
+      }
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
       if (raster?.base) {
@@ -1426,10 +1434,12 @@ export function FieldResultPlot({
           centerX + (baseOffsetX - viewX * baseScale - centerX) * navigation.scale + panX,
           centerY + (baseOffsetY - viewY * baseScale - centerY) * navigation.scale + panY,
         );
-        drawFluxLineLayers(context, prepared, fluxLineLayers, navigation.scale, pmLines);
+        strokeFieldLines(context, fluxLineLayers, prepared.strokeScale, navigation.scale, pmLines);
         context.restore();
+      } else if (showFluxLines && playbackField) {
+        drawInImageWorld(() => drawFieldDrawingLines(context, playbackField.field, pmLines, navigation.scale));
       } else if (showFluxLines && raster?.fluxLines) {
-        // While playing there is no exact frame: the playback image carries the lines.
+        // While playing there is no exact frame: until the elements are loaded, the playback image carries the lines.
         context.drawImage(raster.fluxLines, x, y, drawSize, drawSize);
       }
       // Arrows come from the exact frame when there is one, else from the
@@ -1564,6 +1574,7 @@ export function FieldResultPlot({
     phasesShown,
     coilMarks,
     coilOutlines,
+    playbackField,
     prepared,
     primaryTone,
     raster,
@@ -1806,9 +1817,11 @@ export function FieldResultPlot({
       const bounds = event.currentTarget.getBoundingClientRect();
       const x = event.clientX - bounds.left;
       const y = event.clientY - bounds.top;
-      loupePointRef.current = { x, y };
-      if (!hasLoupePoint) setHasLoupePoint(true);
-      scheduleLoupeDraw();
+      // The docked zoom controls send their moves here too, from outside the view.
+      if (x >= 0 && y >= 0 && x <= bounds.width && y <= bounds.height) {
+        loupePointRef.current = { x, y };
+        scheduleLoupeDraw();
+      }
     }
     if (
       navigation.isDragging
@@ -2069,7 +2082,7 @@ export function FieldResultPlot({
           </div>
         )}
         {magnifier && (
-          <ViewportMagnifier slot={magnifierSlot} canvasRef={loupeCanvasRef} hasPoint={hasLoupePoint} magnification={LOUPE_MAGNIFICATION} label="Field magnifier" />
+          <ViewportMagnifier slot={magnifierSlot} canvasRef={loupeCanvasRef} hasPoint={loupeAtPointer || magnifierMotor !== null} caption={loupeAtPointer ? null : MAGNIFIER_REST_CAPTION} magnification={LOUPE_MAGNIFICATION} label="Field magnifier" />
         )}
         {!probeSlot && showFloatingProbe && probeReadout}
       </div>

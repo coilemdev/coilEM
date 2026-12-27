@@ -28,7 +28,7 @@ GMSH_MESH_POLICY_VERSION = "gmsh-sizing/2"
 GMSH_OFF_GRID_MESH_POLICY_VERSION = "gmsh-sizing/1"
 
 #: MagnetoMesh, by its own version (solvers/magnetomesh/Cargo.toml): its meshes change with its code.
-MAGNETOMESH_MESH_POLICY_VERSION = "magnetomesh/0.2.0"
+MAGNETOMESH_MESH_POLICY_VERSION = "magnetomesh/0.3.1"
 
 
 def gmsh_mesh_policy_version() -> str:

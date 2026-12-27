@@ -11,6 +11,7 @@ from backend.flux_linkage_map import MapStore, map_agreement_pct, map_grid, map_
 from backend.input_advisories import geometry_input_advisories, geometry_mesh_advisories, partial_sweep_advisory
 from backend.models import MotorConfig, SolveOptionsConfig, SolveResult
 from backend.models.result import TorqueSpeedAnalysisResult
+from backend.motor_sizing import motor_sizing
 from backend.solve_workspace import user_data_root
 from backend.solver_contract import ProgressCallback, SolveCancelledError, Solver
 from backend.sweep_planning import is_uniform_full_cycle_grid
@@ -59,6 +60,7 @@ def solve_selected_analyses(
         window_note = partial_sweep_advisory(result.solve_metadata.loaded_cycle_complete)
         if window_note and result.solve_metadata.torque_sweep_computed is not False:
             advisories.append(window_note)
+        result.summary.sizing = motor_sizing(config, result)
         result.warnings = list(dict.fromkeys([*result.warnings, *advisories]))
     settings = config.torque_speed_analysis
     if settings is None or not map_supported or not options.torque_speed_envelope:

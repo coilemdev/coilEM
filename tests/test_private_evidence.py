@@ -94,7 +94,7 @@ def test_only_the_declared_evidence_roots_can_hold_private_files() -> None:
         "benchmarks/fixture-results", "benchmarks/private-runs",
         "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
         "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0",
-        "docs/benchmarks/0.6.1")
+        "docs/benchmarks/0.6.1", "docs/benchmarks/README.md")
     # The hardware comparisons already on public main stay public.
     for path in ("tests/test_loss_phase_g.py", "tests/_private_evidence.py", "tests/private_records_other/test_a.py",
                  "tests/fixtures/private_records/a.json", "tools/release/disclosure_fingerprints.json",

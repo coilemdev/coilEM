@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from backend import field_frame_codec
-from backend.sector_tiling import fold_sector_frame, unfold_sector_frame
+from backend.sector_tiling import SECTOR_FOLD_KEY, fold_sector_frame, unfold_sector_frame
 
 AIRGAP_RECORD_ARTIFACT_SCHEMA = "openem.airgap_field_records.v1"
 FIELD_LINE_FRAME_ARTIFACT_SCHEMA = "openem.field_line_frame.v1"
@@ -199,11 +199,17 @@ def restore_noload_mesh(frame: dict[str, Any]) -> dict[str, Any]:
     return {**frame, "noload_plot": restored}
 
 
-def read_field_line_frame_artifact(path: Path) -> dict[str, Any]:
-    """Read a stored field-frame artifact, gzipped JSON or compact, with its no-load plot complete again."""
+def read_field_line_frame_artifact(path: Path, *, arrays: bool = False) -> dict[str, Any]:
+    """Read a stored field-frame artifact, gzipped JSON or compact, with its no-load plot complete again.
+
+    ``arrays`` allows numpy arrays for the numbers, where the frame is stored as
+    arrays: about three times as fast. A folded sector frame still comes as lists.
+    """
 
     if field_frame_codec.is_compact_field_frame(path):
-        payload = field_frame_codec.decode_compact_field_frame(path.read_bytes())
+        payload = field_frame_codec.decode_compact_field_frame(path.read_bytes(), arrays=arrays)
+        if arrays and SECTOR_FOLD_KEY in (payload.get("field_line_frame") or {}):
+            payload = field_frame_codec.plain_lists(payload)
     else:
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             payload = json.load(fh)

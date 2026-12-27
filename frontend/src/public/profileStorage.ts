@@ -1,7 +1,7 @@
 import { newProfileDocument, readProfileDocument, type SolveProfileDocument } from './solveProfiles';
 const key = (scope: string) => `coilem.run-setups.v1:${scope}`;
-/** The browser library of the starter motor, which is also the gallery's SPM 8p/12s example. */
-export const STARTER_SETUP_SCOPE = 'example:spm-8p12s';
+/** The browser library of the starter motor, which is also the gallery's robot-joint outrunner (STARTER_EXAMPLE_ID). */
+export const STARTER_SETUP_SCOPE = 'example:joint-outrunner-36s40p';
 /** Libraries this version cannot fully read, for example one saved by a newer coilEM. Their key is
  * left as it is for that version; this version keeps its own copy beside it. */
 const readOnlyScopes = new Set<string>();

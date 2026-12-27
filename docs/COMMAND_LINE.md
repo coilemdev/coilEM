@@ -34,6 +34,10 @@ coilem version
 folder is not on `PATH`. Bare `coilem`, its `--port`, `--no-browser` and
 `--version` options and `coilem-serve` are unchanged. `coilem benchmark` runs
 [Benchmark 2.0](BENCHMARK_2.md) with Magneto2D. Use `--list` to preview the cells.
+`coilem benchmark --suite 2.1` adds the [shape motors](BENCHMARK_2_1.md): the motors of
+Benchmark 2.0 with the experimental magnet and slot shapes. Benchmark 2.1 is meshed by
+MagnetoMesh and Benchmark 2.0 by Gmsh. `--mesher gmsh` or `--mesher magnetomesh` meshes
+either one with the mesher you name.
 
 ## Commands
 
@@ -244,6 +248,8 @@ app's Results and a datasheet quote it:
 - `Kt_Nm_per_A_rms_line`: torque per RMS line ampere;
 - `Ke_V_per_krpm`: line-to-line RMS back-EMF per 1000 rpm, and
   `Kv_rpm_per_V`: rpm per line-to-line peak volt;
+- `Km_Nm_per_sqrt_W`: the motor constant, torque per square root of copper
+  loss at the run's winding temperature, the same for wye and delta;
 - `line_to_line_resistance_ohm` and `line_to_line_resistance_20C_ohm`: the
   resistance between two leads, 2 R for wye and 2/3 R for delta, at the run's
   winding temperature and at 20 °C.

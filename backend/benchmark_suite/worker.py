@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 import traceback
@@ -29,7 +30,45 @@ def compact(result):
     }
 
 
-def measure(args):
+# Memory for one very fine rotor position: its mesh being built, the one being solved, and the meshes that wait.
+VERY_FINE_GB_PER_POSITION = 5.0
+
+
+def installed_memory_gb():
+    """This computer's memory, or None when the system does not say."""
+
+    try:
+        if sys.platform == "win32":
+            import ctypes
+
+            kilobytes = ctypes.c_ulonglong()
+            known = ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(ctypes.byref(kilobytes))
+            return kilobytes.value / 1024**2 if known else None
+        return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1024**3
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def positions_at_once(config, memory_gb):
+    """How many rotor positions to solve at once, or None for the solver's own number.
+
+    Eight very fine positions can need 15 GB. Too little memory then costs more time than fewer positions do, and the
+    system's swap can fill the disk.
+    """
+
+    if memory_gb is None or config.solve_params is None or config.solve_params.mesh_density != "very_fine":
+        return None
+    limit = max(1, int(memory_gb / VERY_FINE_GB_PER_POSITION))
+    return limit if limit < 8 else None
+
+
+def measure(args, *, visual_outputs=True, keep_meshes=False):
+    """Solve one request and write its measurement.
+
+    The options are the solver's: ``visual_outputs=False`` keeps no solve files, and ``keep_meshes`` holds the meshes in
+    memory for a later request of the same process.
+    """
+
     request = read(args.request)
     start = time.perf_counter()
     data = {"schema": "coilem.native_measurement/v1", "started_at": now(), "request_sha256": sha(args.request)}
@@ -50,7 +89,9 @@ def measure(args):
         )
         if solver != "magneto2d":
             raise ValueError("This suite measures only public Magneto2D")
-        measured = Magneto2DSolver(launch_surface=True).solve(config, on_progress=lambda *a, **k: print(*a[:4], flush=True))
+        native = Magneto2DSolver(launch_surface=True, visual_outputs=visual_outputs, keep_meshes=keep_meshes,
+                                 max_positions=positions_at_once(config, installed_memory_gb()))
+        measured = native.solve(config, on_progress=lambda *a, **k: print(*a[:4], flush=True))
         # A cogging request (Phase E) keeps its waveform; other requests' results are unchanged.
         cogging = {"cogging_torque_waveform"} if config.solve_options is not None and config.solve_options.cogging_torque else set()
         data["result"] = measured.model_dump(

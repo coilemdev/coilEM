@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { openSpmExample } from './design-helpers';
 
 const repository = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -29,7 +30,7 @@ print(result.model_copy(update={"summary": result.summary.model_copy(update=upda
 
 async function openSolve(page: Page, example?: { label: RegExp; slots: number }): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   if (example) {
     await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
@@ -487,7 +488,7 @@ test('one temperature unit is used everywhere in thermal, and it can be changed'
 
 test('an aluminium winding is chosen in Design, and the recorded thermal inputs read in plain words', async ({ page }, info) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   const header = page.locator('button[aria-controls="param-group-content-winding"]');
   if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
   const winding = page.locator('#param-group-content-winding');

@@ -1,6 +1,6 @@
 [package]
 name = "magneto2d"
-version = "0.6.2"
+version = "0.7.0"
 edition = "2021"
 description = "Minimal 2D magnetostatic FEM solver for motor cross-sections"
 license = "AGPL-3.0-or-later"

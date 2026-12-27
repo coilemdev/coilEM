@@ -141,6 +141,16 @@ MAGNET_PROPERTIES = {
         "density_kg_m3": 7450,
         "relative_permeability": 1.05,
     },
+    "N38SH": {
+        # Arnold's grade table: typical Br and energy product, minimum HcB. See MATERIALS.md.
+        "name": "NdFeB N38SH (High Temperature)",
+        "remanence_T": 1.26,
+        "coercivity_bH_kA_m": -907,
+        "coercivity_bM_kA_m": -100,
+        "max_energy_kJ_m3": 307,
+        "density_kg_m3": 7450,
+        "relative_permeability": 1.05,
+    },
     "N48SH": {
         "name": "NdFeB N48SH (High Temperature)",
         "remanence_T": 1.38,

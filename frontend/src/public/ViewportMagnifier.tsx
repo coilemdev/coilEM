@@ -21,16 +21,19 @@ export function useMagnifierCanvas(enabled: boolean, slot: HTMLElement | null) {
   return { canvasRef, ...size };
 }
 
-export function ViewportMagnifier({ slot, canvasRef, hasPoint, magnification, label }: {
+export function ViewportMagnifier({ slot, canvasRef, hasPoint, caption = null, magnification, label }: {
   slot: HTMLElement | null;
   canvasRef: RefObject<HTMLCanvasElement>;
   hasPoint: boolean;
+  /** Names the picture when it is not the area under the pointer. */
+  caption?: string | null;
   magnification: number;
   label: string;
 }) {
   const panel = <div className={`public-field-loupe${slot ? ' is-docked' : ''}`} role="region" aria-label={label}>
     <canvas ref={canvasRef} aria-hidden="true" />
     {!hasPoint && <p>Hover over the view to magnify it.</p>}
+    {hasPoint && caption && <small>{caption}</small>}
     <span>{magnification}×</span>
   </div>;
   return slot ? createPortal(panel, slot) : panel;

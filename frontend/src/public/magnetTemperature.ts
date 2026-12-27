@@ -23,6 +23,7 @@ export const GRADE_TEMPERATURE: Record<string, GradeTemperature> = {
   N42: { alphaBr: -0.12, alphaHcj: -0.75, hcj20: 955, maxOperating: 80 },
   N48: { alphaBr: -0.12, alphaHcj: -0.75, hcj20: 955, maxOperating: 80 },
   N52: { alphaBr: -0.12, alphaHcj: -0.75, hcj20: 876, maxOperating: 60 },
+  N38SH: { alphaBr: -0.12, alphaHcj: -0.535, hcj20: 1592, maxOperating: 150 },
   N48SH: { alphaBr: -0.12, alphaHcj: -0.535, hcj20: 1512, maxOperating: 150 },
 };
 

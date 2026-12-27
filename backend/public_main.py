@@ -93,6 +93,7 @@ PUBLIC_API_PATHS = frozenset(
         "/solve/field-composition/armature",
         "/solve/field-composition/armature/stream",
         "/solve/field-frame/{artifact_id}",
+        "/solve/field-frame/{artifact_id}/drawing",
         "/solve/playback-frame/{artifact_id}",
         "/solve/playback-status/{artifact_id}",
         "/solve/stream",

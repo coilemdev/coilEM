@@ -193,6 +193,7 @@ setup's operating point.
 | `cogging` | `peak_to_peak_Nm`, `peak_Nm`, `first_harmonic_Nm`, period, harmonics, status |
 | `torque`, `cogging_torque` | `Waveform`: `angle_deg` (electrical) and `values` arrays |
 | `back_emf`, `phase_current` | `PhaseWaveforms`: `angle_deg`, `a`, `b`, `c` (and line-to-line `ab`, `bc`, `ca` for back-EMF) |
+| `summary["sizing"]` | `airgap_shear_stress_kPa`, `active_mass_kg`, `torque_per_active_mass_Nm_per_kg`, the mass of each part, air-gap radius |
 | `metrics()` | The headline numbers as one flat dict |
 | `data`, `request` | The full result as the app returns it, and the request that produced it |
 
@@ -221,6 +222,7 @@ app's Results and a datasheet quote it:
 | `Kt_Nm_per_A_rms_line` | Torque per RMS line ampere | √2 × `Kt_Nm_per_A` | √2 / √3 × `Kt_Nm_per_A` |
 | `Ke_V_per_krpm` | Line-to-line RMS back-EMF per 1000 rpm | | |
 | `Kv_rpm_per_V` | rpm per line-to-line peak volt | | |
+| `Km_Nm_per_sqrt_W` | Motor constant: torque per square root of copper loss, at the run's winding temperature | `Kt_Nm_per_A` / √(1.5 R) | same as wye |
 | `line_to_line_resistance_ohm`, `line_to_line_resistance_20C_ohm` | Resistance between two leads, at the run's winding temperature and at 20 °C | 2 R | 2/3 R |
 
 ```python

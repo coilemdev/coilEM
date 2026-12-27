@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { buildConcentratedCoil, buildDistributedCoil, buildWindingHarness } from './coil3d';
 import { deriveStatorSectionWidths } from './dimensionAnnotations';
@@ -19,7 +20,7 @@ import { drawPhaseDriveWired } from './phaseDrivePanel';
 import { publishedReference } from './publishedReferences';
 import { insulatedDiameterMm } from './windingBuild';
 import { readWindingResistance } from './windingResistance';
-import { shoeShoulderFraction, stator3dRadii } from './stator3dRadii';
+import { isJointMotor, shoeShoulderFraction, stator3dRadii } from './stator3dRadii';
 import { concentratedUsesToothCoils, toothCoilAssignments } from './toothCoils';
 
 interface PublicMotor3DProps {
@@ -81,6 +82,13 @@ const HIDEABLE_PARTS: Array<{ id: HideablePartId; label: string }> = [
  * windings, magnets and rotor that the design actually is stay buried.
  */
 const DEFAULT_HIDDEN_PARTS: readonly HideablePartId[] = ['endcaps'];
+/**
+ * A robot-joint motor opens as the landing page draws it: the open face, with the
+ * windings, magnets and bolted stator hub in view. Its housing, cover, shaft and
+ * bearings are the joint's own parts, so they are there to add. So is the air gap's
+ * tinted film, which would cover the magnets and coil ends.
+ */
+const JOINT_HIDDEN_PARTS: readonly HideablePartId[] = ['endcaps', 'rotorBell', 'shaft', 'bearings', 'airgap'];
 
 /** A hidden part must not be clickable through, so picks skip it. */
 function isVisibleThrough(object: THREE.Object3D): boolean {
@@ -223,9 +231,39 @@ function extrude(shape: THREE.Shape, depth: number, bevel = 0): THREE.ExtrudeGeo
   return geometry;
 }
 
-/** Flat washer about z = 0 — the housing parts are all stacked annuli. */
+/**
+ * Flat washer about z = 0 — the housing parts are all stacked annuli. An extrusion
+ * shades each step round the circle as its own flat strip, which shows as banding
+ * on metal, so the sides take the true round normal instead.
+ */
 function annulusGeometry(innerRadius: number, outerRadius: number, depth: number, bevel = 0): THREE.ExtrudeGeometry {
-  return extrude(ringShape(outerRadius, innerRadius), depth, bevel);
+  const geometry = extrude(ringShape(outerRadius, innerRadius), depth, bevel);
+  const positions = geometry.getAttribute('position');
+  const normals = geometry.getAttribute('normal');
+  for (let index = 0; index < positions.count; index += 1) {
+    const x = positions.getX(index);
+    const y = positions.getY(index);
+    const radius = Math.hypot(x, y);
+    const radial = Math.hypot(normals.getX(index), normals.getY(index));
+    if (radius < 1e-9 || radial < 1e-6) continue;
+    const outward = normals.getX(index) * x + normals.getY(index) * y < 0 ? -radial : radial;
+    normals.setXY(index, (x / radius) * outward, (y / radius) * outward);
+  }
+  return geometry;
+}
+
+/**
+ * A part turned on a lathe about the z axis, from its closed [radius, z] outline.
+ * The outline runs up the outside, inwards over the top and back down the bore.
+ * Its corners stay sharp; the surface is smooth round the axis.
+ */
+function turnedGeometry(outline: Array<[number, number]>, segments = 144): THREE.LatheGeometry {
+  const corners = [...outline, outline[0]].map(([radius, z]) => new THREE.Vector2(radius, z));
+  // Each corner is given twice, so the two faces meeting there keep their own normals.
+  const points = corners.flatMap((corner, index) => (index === 0 || index === corners.length - 1 ? [corner] : [corner, corner.clone()]));
+  const geometry = new THREE.LatheGeometry(points, segments);
+  geometry.rotateX(Math.PI / 2);
+  return geometry;
 }
 
 /**
@@ -610,6 +648,349 @@ function buildRotorBell(
 }
 
 /**
+ * Copies of one small part in a ring about the z axis, each turned to face
+ * outwards, as a single geometry so a bolt circle draws in one go. Takes over `part`.
+ */
+function ringOf(part: THREE.BufferGeometry, angles: number[], radius: number, z: number): THREE.BufferGeometry {
+  const copies = angles.map((angle) => part.clone().translate(radius, 0, z).rotateZ(angle));
+  const ring = mergeGeometries(copies, false);
+  [part, ...copies].forEach((geometry) => geometry.dispose());
+  return ring;
+}
+
+const evenAngles = (count: number, offset = 0) => Array.from({ length: count }, (_, index) => ((index + offset) / count) * Math.PI * 2);
+
+/** Socket-head screws in a circle, heads up from `z`. */
+function buildScrewCircle(
+  dims: { count: number; radius: number; z: number; headRadius: number },
+  materials: { screw: THREE.Material; socket: THREE.Material },
+): { meshes: THREE.Mesh[]; geometries: THREE.BufferGeometry[] } {
+  const { headRadius: head, z } = dims;
+  const headDepth = head * 0.7;
+  const edge = head * 0.14;
+  const angles = evenAngles(dims.count, 0.5);
+  const heads = ringOf(turnedGeometry([
+    [head, 0], [head, headDepth - edge], [head - edge, headDepth], [head * 0.52, headDepth], [head * 0.52, 0],
+  ], 24), angles, dims.radius, z);
+  const socket = new THREE.CylinderGeometry(head * 0.56, head * 0.56, headDepth * 0.5, 6);
+  socket.rotateX(Math.PI / 2);
+  const sockets = ringOf(socket, angles, dims.radius, z + headDepth * 0.25);
+  return {
+    meshes: [new THREE.Mesh(heads, materials.screw), new THREE.Mesh(sockets, materials.socket)],
+    geometries: [heads, sockets],
+  };
+}
+
+/**
+ * A robot-joint motor's rotor cover: a closed, low plate screwed to the can, with
+ * a raised output flange the next link bolts to and a bore for the hollow shaft.
+ * Built with its inner face at z = 0 and positioned by the caller; `height` is
+ * the flange's outer face.
+ */
+function buildJointCover(
+  dims: { boreRadius: number; outerRadius: number; thickness: number },
+  materials: { cover: THREE.Material; flange: THREE.Material; screw: THREE.Material; socket: THREE.Material },
+): HousingBuild & { height: number } {
+  const { boreRadius, outerRadius, thickness } = dims;
+  const group = new THREE.Group();
+  const bevel = thickness * 0.18;
+  const rimInnerRadius = outerRadius * 0.86;
+  const flangeRadius = boreRadius + (outerRadius - boreRadius) * 0.38;
+  const webDepth = thickness * 0.6;
+  const height = thickness * 1.5;
+
+  // The rim lands on the can; the web between it and the flange sits lower.
+  const rimGeometry = annulusGeometry(rimInnerRadius, outerRadius, thickness, bevel);
+  const rim = new THREE.Mesh(rimGeometry, materials.flange);
+  rim.position.z = thickness / 2;
+  const webGeometry = annulusGeometry(boreRadius, rimInnerRadius * 1.01, webDepth);
+  const web = new THREE.Mesh(webGeometry, materials.cover);
+  web.position.z = webDepth / 2;
+
+  // The output bolt circle: eight tapped holes and two dowel holes between them.
+  const boltCircle = boreRadius + (flangeRadius - boreRadius) * 0.56;
+  const boltRadius = outerRadius * 0.034;
+  const flangeShape = ringShape(flangeRadius, boreRadius);
+  const holes = [
+    ...Array.from({ length: 8 }, (_, index) => ({ angle: (index * Math.PI) / 4, radius: boltRadius })),
+    ...[1, 5].map((index) => ({ angle: ((index + 0.5) * Math.PI) / 4, radius: boltRadius * 0.62 })),
+  ];
+  holes.forEach(({ angle, radius }) => {
+    const hole = new THREE.Path();
+    hole.absarc(Math.cos(angle) * boltCircle, Math.sin(angle) * boltCircle, radius, 0, Math.PI * 2, true);
+    flangeShape.holes.push(hole);
+  });
+  const flangeDepth = height - webDepth;
+  const flangeGeometry = extrude(flangeShape, flangeDepth, bevel);
+  const flange = new THREE.Mesh(flangeGeometry, materials.flange);
+  flange.position.z = webDepth + flangeDepth / 2;
+  // A dark ring under the flange is the bottom of its holes.
+  const floorGeometry = annulusGeometry(boltCircle - boltRadius * 1.2, boltCircle + boltRadius * 1.2, webDepth * 0.1);
+  const floor = new THREE.Mesh(floorGeometry, materials.socket);
+  floor.position.z = webDepth + webDepth * 0.05;
+
+  const screws = buildScrewCircle(
+    { count: 12, radius: (rimInnerRadius + outerRadius) / 2, z: thickness, headRadius: outerRadius * 0.024 },
+    materials,
+  );
+  group.add(rim, web, flange, floor, ...screws.meshes);
+  return { group, height, geometries: [rimGeometry, webGeometry, flangeGeometry, floorGeometry, ...screws.geometries] };
+}
+
+/** A turned ring centred on z = 0, with its edges broken by `chamfer`. */
+function turnedRing(innerRadius: number, outerRadius: number, depth: number, chamfer: number): THREE.LatheGeometry {
+  const half = depth / 2;
+  return turnedGeometry([
+    [outerRadius, chamfer - half], [outerRadius, half - chamfer], [outerRadius - chamfer, half], [innerRadius + chamfer, half],
+    [innerRadius, half - chamfer], [innerRadius, chamfer - half], [innerRadius + chamfer, -half], [outerRadius - chamfer, -half],
+  ]);
+}
+
+/**
+ * Where a robot-joint motor's parts meet round its open middle, in the landing page
+ * motor's proportions. From the shaft out: the shaft, the housing's fixed sleeve, the
+ * rear bell's bore, then the bearings in the stator hub's flange.
+ */
+function jointRadii(statorBoreRadius: number) {
+  const bellBore = statorBoreRadius * 0.546;
+  return {
+    shaft: bellBore * 0.87,
+    sleeveInner: bellBore * 0.9,
+    sleeveOuter: bellBore * 0.97,
+    bellBore,
+    bellLip: statorBoreRadius * 0.62,
+    flangeInner: statorBoreRadius * 0.735,
+    hubInner: statorBoreRadius * 0.81,
+    hubScrews: statorBoreRadius * 0.905,
+  };
+}
+
+/**
+ * A robot-joint motor's rear bell: it carries the rotor ring from behind, clear of the
+ * end turns, with swept vents and an open centre. Matches the landing page motor.
+ * Built with the rotor ring's back face at z = 0, reaching towards -z; `depth` is its length.
+ */
+function buildJointRearBell(
+  dims: { outerRadius: number; skirtInnerRadius: number; boreRadius: number; lipRadius: number; skirtDepth: number },
+  materials: { bell: THREE.Material; accent: THREE.Material },
+): HousingBuild & { depth: number } {
+  const { outerRadius: size, skirtInnerRadius, boreRadius, lipRadius, skirtDepth } = dims;
+  const group = new THREE.Group();
+  const accentDepth = size * 0.014;
+  const plateDepth = size * 0.044;
+  const lipDepth = plateDepth + size * 0.032;
+  const accentGeometry = turnedRing(skirtInnerRadius, size * 1.001, accentDepth, size * 0.0016);
+  const accent = new THREE.Mesh(accentGeometry, materials.accent);
+  accent.position.z = -accentDepth / 2;
+  const skirtGeometry = turnedRing(skirtInnerRadius, size, skirtDepth - accentDepth, size * 0.0024);
+  const skirt = new THREE.Mesh(skirtGeometry, materials.bell);
+  skirt.position.z = -(skirtDepth + accentDepth) / 2;
+
+  const vents = 9;
+  const pitch = (Math.PI * 2) / vents;
+  const ventOuter = Math.min(size * 0.87, skirtInnerRadius * 0.94);
+  const ventInner = Math.max(size * 0.5, lipRadius * 1.1);
+  const plateShape = ringShape(size, boreRadius);
+  for (let vent = 0; vent < vents; vent += 1) {
+    const start = vent * pitch;
+    const sweep = pitch * 0.5;
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, ventOuter, start, start + pitch * 0.74, false);
+    hole.absarc(0, 0, ventInner, start + sweep + pitch * 0.58, start + sweep, true);
+    hole.closePath();
+    plateShape.holes.push(hole);
+  }
+  const plateGeometry = extrude(plateShape, plateDepth, size * 0.008);
+  const plate = new THREE.Mesh(plateGeometry, materials.bell);
+  plate.position.z = -(skirtDepth + plateDepth / 2);
+  const lipGeometry = turnedRing(boreRadius, lipRadius, lipDepth, size * 0.006);
+  const lip = new THREE.Mesh(lipGeometry, materials.bell);
+  lip.position.z = plate.position.z;
+  group.add(accent, skirt, plate, lip);
+  return {
+    group,
+    depth: skirtDepth + (plateDepth + lipDepth) / 2,
+    geometries: [accentGeometry, skirtGeometry, plateGeometry, lipGeometry],
+  };
+}
+
+/**
+ * A robot-joint motor's stator hub: the ring the stator is pressed onto, with its
+ * mounting bolt circle on the front face and a flange inside for the bearings.
+ * Matches the landing page motor. Centred on the stack; `depth` is its length.
+ */
+function buildJointHub(
+  dims: { boreRadius: number; radii: ReturnType<typeof jointRadii>; motorRadius: number; depth: number },
+  materials: { hub: THREE.Material; screw: THREE.Material; socket: THREE.Material },
+): HousingBuild & { flangeZ: number; flangeDepth: number } {
+  const { boreRadius, radii, motorRadius: size, depth } = dims;
+  const group = new THREE.Group();
+  const flangeDepth = depth * 0.42;
+  const flangeZ = -depth * 0.2;
+  const ringGeometry = turnedRing(radii.hubInner, boreRadius, depth, size * 0.009);
+  const flangeGeometry = turnedRing(radii.flangeInner, radii.hubInner * 1.008, flangeDepth, size * 0.006);
+  const flange = new THREE.Mesh(flangeGeometry, materials.hub);
+  flange.position.z = flangeZ;
+  const face = depth / 2;
+  const angles = evenAngles(12, 0.5);
+  const headGeometry = new THREE.CylinderGeometry(size * 0.023, size * 0.023, size * 0.014, 24);
+  headGeometry.rotateX(Math.PI / 2);
+  const heads = ringOf(headGeometry, angles, radii.hubScrews, face);
+  // The dark ring round each head is its counterbore, lifted enough not to flicker against the face on a large motor.
+  const counterbores = ringOf(new THREE.RingGeometry(size * 0.022, size * 0.033, 28), angles, radii.hubScrews, face + size * 0.0025);
+  const sockets = ringOf(new THREE.CircleGeometry(size * 0.0116, 6), angles, radii.hubScrews, face + size * 0.0095);
+  group.add(
+    new THREE.Mesh(ringGeometry, materials.hub),
+    flange,
+    new THREE.Mesh(counterbores, materials.screw),
+    new THREE.Mesh(heads, materials.screw),
+    new THREE.Mesh(sockets, materials.socket),
+  );
+  return { group, flangeZ, flangeDepth, geometries: [ringGeometry, flangeGeometry, heads, counterbores, sockets] };
+}
+
+/**
+ * A robot-joint motor's rear housing: the fixed cup behind the rear bell, flush with
+ * the rotor, whose sleeve reaches through the bell to carry the stator hub. It has
+ * cooling fins round its side. The back steps down between a
+ * bolted rim and the bearing boss, stiffened by ribs, and holds the phase connector.
+ * Built with its open edge at z = 0 and its back towards +z.
+ */
+function buildJointHousing(
+  dims: { boreRadius: number; sleeveRadius: number; outerRadius: number; innerDepth: number; sleeveReach: number; connectorAngle: number },
+  materials: {
+    body: THREE.Material; machined: THREE.Material; screw: THREE.Material; socket: THREE.Material;
+    accent: THREE.Material; connector: THREE.Material; contact: THREE.Material;
+  },
+): HousingBuild & { connector: THREE.Group } {
+  const { boreRadius, sleeveRadius, outerRadius: size } = dims;
+  // The cup only has to clear the rear bell's lip; keep it deep enough for the fins.
+  const innerDepth = Math.max(dims.innerDepth, size * 0.12);
+  const group = new THREE.Group();
+  const geometries: THREE.BufferGeometry[] = [];
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, z = 0) => {
+    geometries.push(geometry);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.z = z;
+    group.add(mesh);
+    return mesh;
+  };
+  const wall = size * 0.05;
+  const pocketDepth = size * 0.05;
+  const floorZ = innerDepth + size * 0.03;
+  const depth = floorZ + pocketDepth;
+  const chamfer = size * 0.022;
+  const rimRadius = size * 0.8;
+  const bossRadius = Math.max(sleeveRadius * 1.16, size * 0.5);
+  const bossZ = depth + size * 0.012;
+
+  // Cooling fins: grooves turned into the side, between two plain lands.
+  const accentDepth = size * 0.022;
+  const finFrom = accentDepth + size * 0.045;
+  const finTo = depth - chamfer - size * 0.045;
+  const finCount = Math.max(2, Math.round((finTo - finFrom) / (size * 0.052)));
+  const finPitch = (finTo - finFrom) / finCount;
+  const grooveDepth = size * 0.026;
+  const fins = Array.from({ length: finCount }, (_, index): Array<[number, number]> => {
+    const z = finFrom + index * finPitch;
+    return [
+      [size, z + finPitch * 0.24],
+      [size - grooveDepth, z + finPitch * 0.34],
+      [size - grooveDepth, z + finPitch * 0.7],
+      [size, z + finPitch * 0.8],
+    ];
+  }).flat();
+  add(turnedGeometry([
+    [size, accentDepth],
+    ...fins,
+    [size, depth - chamfer],
+    [size - chamfer, depth],
+    [rimRadius, depth],
+    [rimRadius - size * 0.012, floorZ],
+    [bossRadius, floorZ],
+    [bossRadius, depth],
+    [boreRadius, depth],
+    [boreRadius, -dims.sleeveReach],
+    [sleeveRadius, -dims.sleeveReach],
+    [sleeveRadius, innerDepth],
+    [size - wall, innerDepth],
+    [size - wall, accentDepth],
+  ]), materials.body);
+  // A coloured ring marks the joint between the turning rotor and the fixed housing.
+  add(turnedGeometry([
+    [size - chamfer * 0.4, 0], [size, chamfer * 0.4], [size, accentDepth], [size - wall, accentDepth], [size - wall, 0],
+  ]), materials.accent);
+
+  // The rim and the boss are machined back to bare metal after anodising.
+  const skin = size * 0.006;
+  add(turnedGeometry([
+    [size - chamfer * 1.1, depth], [size - chamfer * 1.1 - skin, depth + skin], [rimRadius + skin, depth + skin], [rimRadius, depth],
+  ]), materials.machined);
+  const bossChamfer = (bossZ - depth) * 0.7;
+  add(turnedGeometry([
+    [bossRadius, depth], [bossRadius, bossZ - bossChamfer], [bossRadius - bossChamfer, bossZ],
+    [boreRadius + bossChamfer, bossZ], [boreRadius, bossZ - bossChamfer], [boreRadius, depth],
+  ]), materials.machined);
+
+  // Ribs across the pocket, leaving a gap for the connector.
+  const ribCount = 18;
+  const ribAngles = evenAngles(ribCount).filter((angle) => (
+    Math.abs(THREE.MathUtils.euclideanModulo(angle - dims.connectorAngle + Math.PI, Math.PI * 2) - Math.PI) > 0.3
+  ));
+  add(ringOf(
+    new THREE.BoxGeometry(rimRadius - bossRadius, size * 0.022, pocketDepth * 0.72),
+    ribAngles, (rimRadius + bossRadius) / 2, floorZ + pocketDepth * 0.36,
+  ), materials.body);
+
+  const rimScrews = buildScrewCircle({
+    count: 12, radius: (rimRadius + size - chamfer) / 2, z: depth + skin, headRadius: size * 0.03,
+  }, materials);
+  const bossScrews = buildScrewCircle({
+    count: 8, radius: (bossRadius + boreRadius) / 2, z: bossZ, headRadius: Math.min(size * 0.022, (bossRadius - boreRadius) * 0.24),
+  }, materials);
+  group.add(...rimScrews.meshes, ...bossScrews.meshes);
+  geometries.push(...rimScrews.geometries, ...bossScrews.geometries);
+
+  // The three-pin phase connector, over the leads it takes.
+  const connector = new THREE.Group();
+  const plugLength = size * 0.36;
+  const plugWidth = (rimRadius - bossRadius) * 0.62;
+  const plugShape = new THREE.Shape();
+  const corner = plugWidth * 0.24;
+  const [halfX, halfY] = [plugWidth / 2, plugLength / 2];
+  plugShape.absarc(halfX - corner, halfY - corner, corner, 0, Math.PI / 2, false);
+  plugShape.absarc(-halfX + corner, halfY - corner, corner, Math.PI / 2, Math.PI, false);
+  plugShape.absarc(-halfX + corner, -halfY + corner, corner, Math.PI, Math.PI * 1.5, false);
+  plugShape.absarc(halfX - corner, -halfY + corner, corner, Math.PI * 1.5, Math.PI * 2, false);
+  plugShape.closePath();
+  const pinRadius = plugWidth * 0.24;
+  const pinOffsets = [-1, 0, 1].map((step) => step * plugLength * 0.29);
+  pinOffsets.forEach((y) => {
+    const hole = new THREE.Path();
+    hole.absarc(0, y, pinRadius, 0, Math.PI * 2, true);
+    plugShape.holes.push(hole);
+  });
+  const plugDepth = pocketDepth + size * 0.045;
+  const plugGeometry = extrude(plugShape, plugDepth, size * 0.008);
+  const pinGeometry = new THREE.CylinderGeometry(pinRadius * 0.56, pinRadius * 0.56, plugDepth * 0.8, 24);
+  pinGeometry.rotateX(Math.PI / 2);
+  geometries.push(plugGeometry, pinGeometry);
+  const plug = new THREE.Mesh(plugGeometry, materials.connector);
+  plug.position.z = plugDepth / 2;
+  connector.add(plug, ...pinOffsets.map((y) => {
+    const pin = new THREE.Mesh(pinGeometry, materials.contact);
+    pin.position.set(0, y, plugDepth * 0.4);
+    return pin;
+  }));
+  const plugRadius = (rimRadius + bossRadius) / 2;
+  connector.position.set(Math.cos(dims.connectorAngle) * plugRadius, Math.sin(dims.connectorAngle) * plugRadius, floorZ);
+  connector.rotation.z = dims.connectorAngle;
+  group.add(connector);
+
+  return { group, connector, geometries };
+}
+
+/**
  * Illustrative carrier and hollow mounting flanges for the Accord IMA.
  * ORNL/TM-2006/535, Fig. 2.4 and section 3.1.1: the production rotor bolts to
  * the engine and torque converter, with no separate motor shaft or bearings.
@@ -820,9 +1201,16 @@ function ParametricMotor3D({
   const onInteractionRef = useRef(onInteraction);
   const onComponentSelectRef = useRef(onComponentSelect);
   const [failed, setFailed] = useState(false);
+  const jointMotor = isJointMotor(config);
   const [hiddenParts, setHiddenParts] = useState<ReadonlySet<HideablePartId>>(
-    () => new Set<HideablePartId>(DEFAULT_HIDDEN_PARTS),
+    () => new Set<HideablePartId>(jointMotor ? JOINT_HIDDEN_PARTS : DEFAULT_HIDDEN_PARTS),
   );
+  // Loading a different kind of motor starts from that kind's own opening view.
+  const [hiddenForJoint, setHiddenForJoint] = useState(jointMotor);
+  if (hiddenForJoint !== jointMotor) {
+    setHiddenForJoint(jointMotor);
+    setHiddenParts(new Set<HideablePartId>(jointMotor ? JOINT_HIDDEN_PARTS : DEFAULT_HIDDEN_PARTS));
+  }
   // Mirrored into a ref so a scene rebuild (config change) can restore whatever
   // the user had hidden instead of snapping everything back on.
   const hiddenPartsRef = useRef(hiddenParts);
@@ -841,14 +1229,21 @@ function ParametricMotor3D({
   const outerRotor = config.rotor_layout === 'outer';
   const availableParts = useMemo(() => HIDEABLE_PARTS
     .filter(({ id }) => (outerRotor || id !== 'rotorBell') && (!hondaIma || (id !== 'bearings' && id !== 'endcaps')))
-    .map((part) => hondaIma && part.id === 'shaft' ? { ...part, label: 'Mounting hub' } : part), [outerRotor, hondaIma]);
+    .map((part) => hondaIma && part.id === 'shaft' ? { ...part, label: 'Mounting hub' }
+      : jointMotor && part.id === 'shaft' ? { ...part, label: 'Hollow shaft' }
+      : jointMotor && part.id === 'rotorBell' ? { ...part, label: 'Rotor cover' }
+      : jointMotor && part.id === 'endcaps' ? { ...part, label: 'Rear housing' } : part), [outerRotor, hondaIma, jointMotor]);
   const shownPartCount = availableParts.filter(({ id }) => !hiddenParts.has(id)).length;
   const peelOrder = useMemo<HideablePartId[]>(() => (hondaIma
     ? ['stator', 'windings', 'airgap', 'magnets', 'rotor', 'shaft']
+    // A joint motor is built outwards from its stator: the shaft and bearings are added with the joint's own parts.
+    : jointMotor
+    ? ['endcaps', 'rotorBell', 'shaft', 'bearings', 'rotor', 'magnets', 'airgap', 'windings', 'stator']
     : outerRotor
     ? ['endcaps', 'rotorBell', 'rotor', 'magnets', 'airgap', 'windings', 'stator', 'bearings', 'shaft']
-    : ['endcaps', 'stator', 'windings', 'airgap', 'magnets', 'rotor', 'bearings', 'shaft']), [outerRotor, hondaIma]);
-  // How many parts are left, counted from the shaft outwards: every part up to the first one still shown is peeled.
+    : ['endcaps', 'stator', 'windings', 'airgap', 'magnets', 'rotor', 'bearings', 'shaft']), [outerRotor, hondaIma, jointMotor]);
+  const innermostPart = jointMotor ? 'stator' : 'shaft';
+  // How many parts are left, counted from the innermost outwards: every part up to the first one still shown is peeled.
   const firstShown = peelOrder.findIndex((part) => !hiddenParts.has(part));
   const partsLeft = firstShown < 0 ? 0 : peelOrder.length - firstShown;
   const peelTo = (left: number) => {
@@ -945,7 +1340,9 @@ function ParametricMotor3D({
     const magnetSeatRadius = outerRotor ? (config.rotor.ID_mm ?? 0) / 2 : rotorRadius;
     // An outer rotor's shaft runs through the stator hub. Size it off the machine,
     // not the hub bore: a drone motor's hub can be most of its stator.
-    const shaftRadius = hondaIma ? outerRadius * 0.07 : outerRotor
+    // A joint motor's is a wide tube instead, open through the middle for the cables.
+    const joint = jointMotor ? jointRadii(yokeOuterRadius) : null;
+    const shaftRadius = hondaIma ? outerRadius * 0.07 : joint ? joint.shaft : outerRotor
       ? Math.min(yokeOuterRadius * 0.42, Math.max(0.6, outerRadius * 0.08))
       : surface ? (config.rotor.ID_mm ?? config.rotor.OD_mm * 0.2) / 2
       : Math.max(outerRadius * 0.055, (config.rotor.ID_mm || outerRadius * 0.12) / 2);
@@ -967,11 +1364,9 @@ function ParametricMotor3D({
     // diameter. Leave room for their rims and the longer drive shaft as well.
     const housingFrameScale = fittedEndcaps && !outerRotor ? 1.16 : 1;
     const framingRadius = Math.max(outerRadius, stackDepth * 0.42) * housingFrameScale;
-    const assembledCameraPosition = new THREE.Vector3(
-      framingRadius * 2.45,
-      framingRadius * 1.8,
-      framingRadius * 2.7,
-    );
+    // A joint motor opens at the landing page's angle, from the same distance as the others: its face is the interesting side.
+    const assembledCameraPosition = (jointMotor ? new THREE.Vector3(2.07, 1.36, 3.22) : new THREE.Vector3(2.45, 1.8, 2.7))
+      .multiplyScalar(framingRadius);
     // The exploded row reaches far past the old fixed far plane on a long stack.
     camera.far = Math.max(5_000, stackDepth * 45);
     camera.updateProjectionMatrix();
@@ -1121,7 +1516,7 @@ function ParametricMotor3D({
       coilB: enamelledCopperMaterial(renderTargetColor(PUBLIC_PHASE_COLORS.B)),
       coilC: enamelledCopperMaterial(renderTargetColor(PUBLIC_PHASE_COLORS.C)),
       liner: new THREE.MeshPhysicalMaterial({
-        color: 0xf1ead8,
+        color: jointMotor ? 0x23272f : 0xf1ead8,
         metalness: 0.02,
         roughness: 0.72,
         clearcoat: 0.06,
@@ -1157,6 +1552,32 @@ function ParametricMotor3D({
         clearcoatRoughness: 0.35,
         envMapIntensity: 0.72,
       }),
+      // A joint motor's own finishes, as on the landing page: a black-oxide rotor ring,
+      // an anodised rear bell with a gold line, and a machined stator hub.
+      jointRotor: new THREE.MeshPhysicalMaterial({ color: 0x4a515c, metalness: 0.92, roughness: 0.3, envMapIntensity: 0.8 }),
+      jointBell: new THREE.MeshPhysicalMaterial({ color: 0x59616f, metalness: 0.78, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.8 }),
+      jointGold: new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, metalness: 0.72, roughness: 0.28, emissive: 0x5a2c00, envMapIntensity: 0.8 }),
+      jointHub: new THREE.MeshPhysicalMaterial({ color: 0xb9c0ca, metalness: 0.92, roughness: 0.27, envMapIntensity: 0.8 }),
+      jointHubScrew: new THREE.MeshPhysicalMaterial({ color: 0x1a1e25, metalness: 0.75, roughness: 0.36, envMapIntensity: 0.8 }),
+      // A joint motor's cover: dark anodised between its bare machined faces.
+      jointCover: new THREE.MeshPhysicalMaterial({
+        color: 0x49515d,
+        metalness: 0.7,
+        roughness: 0.46,
+        clearcoat: 0.12,
+        clearcoatRoughness: 0.5,
+        envMapIntensity: 0.7,
+      }),
+      // The rear housing faces away from the main light, so its finishes are lighter to keep the ribs and fins readable.
+      jointHousing: new THREE.MeshPhysicalMaterial({
+        color: 0x727c8a, metalness: 0.5, roughness: 0.48, clearcoat: 0.12, clearcoatRoughness: 0.5, envMapIntensity: 1,
+      }),
+      jointMachined: new THREE.MeshPhysicalMaterial({ color: 0xc9d0da, metalness: 0.62, roughness: 0.36, envMapIntensity: 1.1 }),
+      jointAccent: new THREE.MeshPhysicalMaterial({ color: 0xd9822b, metalness: 0.72, roughness: 0.34, clearcoat: 0.25, envMapIntensity: 0.8 }),
+      connector: new THREE.MeshPhysicalMaterial({ color: 0x151a22, metalness: 0.1, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.4 }),
+      contact: new THREE.MeshPhysicalMaterial({ color: 0xe0b35a, metalness: 0.92, roughness: 0.26, envMapIntensity: 0.9 }),
+      screw: new THREE.MeshPhysicalMaterial({ color: 0x3a414b, metalness: 0.85, roughness: 0.36, envMapIntensity: 0.8 }),
+      screwSocket: new THREE.MeshStandardMaterial({ color: 0x0b1018, metalness: 0.2, roughness: 0.85 }),
       bearingRace: new THREE.MeshPhysicalMaterial({
         color: 0xbfc7d2,
         metalness: 0.95,
@@ -1472,7 +1893,8 @@ function ParametricMotor3D({
         wireRadius: concentratedCoil.wireRadius,
         yokeInnerRadius: outerRotor ? yokeOuterRadius : yokeInnerRadius,
         outerRadius: outerRotor ? yokeInnerRadius : outerRadius,
-        blockScale: outerRotor ? THREE.MathUtils.clamp(statorInnerRadius / 40, 0.25, 1) : 1,
+        // A joint motor is flat, so its links keep to their wire's own thickness and the rear bell stays close behind them.
+        blockScale: (outerRotor ? THREE.MathUtils.clamp(statorInnerRadius / 40, 0.25, 1) : 1) * (jointMotor ? 0.3 : 1),
       });
       harnessGroup = new THREE.Group();
       (['A', 'B', 'C'] as const).forEach((phase) => {
@@ -1544,21 +1966,27 @@ function ParametricMotor3D({
     rotorCoreGroup.add(pocketsGroup);
     rotorGroup.add(rotorCoreGroup, rotorBellGroup, magnetsGroup, shaftGroup);
     rotorRef.current = rotorGroup;
+    const outerRingMaterials = jointMotor ? [materials.jointRotor, materials.jointRotor] : [materials.rotorFace, materials.rotor];
     let core: THREE.Mesh;
     if (surface) {
-      const coreGeometry = extrude(surface.steel, stackDepth);
+      const coreGeometry = extrude(surface.steel, stackDepth, jointMotor ? rotorRadius * 0.006 : 0);
       geometries.push(coreGeometry);
-      core = new THREE.Mesh(coreGeometry, [materials.rotorFace, materials.rotor]);
+      core = new THREE.Mesh(coreGeometry, outerRingMaterials);
     } else if (hondaIma) {
       const coreGeometry = annulusGeometry((config.rotor.ID_mm ?? 0) / 2, rotorRadius, stackDepth);
       geometries.push(coreGeometry);
       core = new THREE.Mesh(coreGeometry, materials.rotor);
+    } else if (jointMotor) {
+      // Its rim is in full view, so the edges are turned to catch the light, as on the landing page.
+      const coreGeometry = turnedRing(magnetSeatRadius, rotorRadius, stackDepth, Math.min(rotorRadius * 0.006, (rotorRadius - magnetSeatRadius) * 0.25));
+      geometries.push(coreGeometry);
+      core = new THREE.Mesh(coreGeometry, materials.jointRotor);
     } else if (outerRotor) {
       // The back-iron ring round the stator. Extrude groups are the end faces
       // then the sides, so the grid again sits only on the end faces.
       const coreGeometry = annulusGeometry(magnetSeatRadius, rotorRadius, stackDepth);
       geometries.push(coreGeometry);
-      core = new THREE.Mesh(coreGeometry, [materials.rotorFace, materials.rotor]);
+      core = new THREE.Mesh(coreGeometry, outerRingMaterials);
     } else {
       const coreGeometry = new THREE.CylinderGeometry(rotorRadius, rotorRadius, stackDepth, 96);
       coreGeometry.rotateX(Math.PI / 2);
@@ -1569,8 +1997,33 @@ function ParametricMotor3D({
       core = new THREE.Mesh(coreGeometry, [materials.rotor, materials.rotorFace, materials.rotorFace]);
     }
     makeSelectable(core, { id: '3d-rotor-core', kind: 'rotor', label: 'Rotor core', role: 'Rotating magnetic flux path' });
-    addEdges(core);
+    if (!jointMotor) addEdges(core);
     rotorCoreGroup.add(core);
+
+    const windingBounds = new THREE.Box3().setFromObject(windingsGroup);
+    if (harnessGroup) windingBounds.union(new THREE.Box3().setFromObject(harnessGroup));
+    // A joint motor's rotor is carried from behind instead, by a bell that clears the
+    // rear wiring, so its stator, hub and windings show from the front.
+    let rearBellDepth = 0;
+    if (joint) {
+      const rearBell = buildJointRearBell({
+        outerRadius: rotorRadius,
+        skirtInnerRadius: Number(surfacePreview?.metadata.magnet_iron_radius_mm ?? magnetSeatRadius),
+        boreRadius: joint.bellBore,
+        lipRadius: joint.bellLip,
+        skirtDepth: Math.max(rotorRadius * 0.06, -windingBounds.min.z - stackDepth / 2 + rotorRadius * 0.014),
+      }, { bell: materials.jointBell, accent: materials.jointGold });
+      rearBellDepth = rearBell.depth;
+      geometries.push(...rearBell.geometries);
+      rearBell.group.position.z = -stackDepth / 2;
+      makeSelectable(rearBell.group, {
+        id: '3d-rear-bell',
+        kind: 'rotor',
+        label: 'Rear bell',
+        role: 'Carries the rotor ring from behind and turns with it · vented · illustrative · not part of the EM model',
+      });
+      rotorCoreGroup.add(rearBell.group);
+    }
 
     // An outer rotor is a cup: its can runs on past the stack and the coils' end
     // turns to an end bell clamped to the shaft, which is how the shaft turns
@@ -1578,39 +2031,50 @@ function ParametricMotor3D({
     // visibility toggle so the windings can be inspected through the open can.
     let bellOuterFaceZ = 0;
     if (outerRotor) {
-      const bellThickness = Math.max(0.6, capThickness);
+      const bellThickness = jointMotor ? Math.max(0.8, rotorRadius * 0.045) : Math.max(0.6, capThickness);
       const bellRise = Math.max(bellThickness * 1.5, rotorRadius * 0.11);
       const bellInnerFaceZ = stackDepth / 2
         + (concentratedCoil?.axialOverhang ?? stackDepth * 0.08)
-        + Math.max(0.8, rotorRadius * 0.045, bellThickness * 0.9);
-      // Include the raised clamp hub when sizing the visible shaft extension.
-      bellOuterFaceZ = bellInnerFaceZ + bellRise + bellThickness * 1.4;
+        + (jointMotor ? Math.max(0.5, rotorRadius * 0.018) : Math.max(0.8, rotorRadius * 0.045, bellThickness * 0.9));
       const canGeometry = annulusGeometry(Number(surfacePreview?.metadata.magnet_iron_radius_mm ?? magnetSeatRadius), rotorRadius, bellInnerFaceZ - stackDepth / 2);
       geometries.push(canGeometry);
-      const can = new THREE.Mesh(canGeometry, [materials.rotorFace, materials.rotor]);
+      const can = new THREE.Mesh(canGeometry, outerRingMaterials);
       can.position.z = (stackDepth / 2 + bellInnerFaceZ) / 2;
       makeSelectable(can, { id: '3d-rotor-can', kind: 'rotor', label: 'Rotor can', role: 'The rotor ring carried on past the stack to its end bell' });
       addEdges(can);
-      rotorCoreGroup.add(can);
-      const bell = buildRotorBell(
-        { shaftRadius, rimInnerRadius: magnetSeatRadius * 0.86, outerRadius: rotorRadius, thickness: bellThickness, rise: bellRise },
-        materials.rotorBell,
-      );
+      // On a joint motor it comes with the cover: without it, the rotor ends at the stack.
+      (jointMotor ? rotorBellGroup : rotorCoreGroup).add(can);
+      let bell: HousingBuild;
+      if (jointMotor) {
+        const cover = buildJointCover(
+          { boreRadius: shaftRadius, outerRadius: rotorRadius, thickness: bellThickness },
+          { cover: materials.jointCover, flange: materials.rotorBell, screw: materials.screw, socket: materials.screwSocket },
+        );
+        bellOuterFaceZ = bellInnerFaceZ + cover.height;
+        bell = cover;
+      } else {
+        // Include the raised clamp hub when sizing the visible shaft extension.
+        bellOuterFaceZ = bellInnerFaceZ + bellRise + bellThickness * 1.4;
+        bell = buildRotorBell(
+          { shaftRadius, rimInnerRadius: magnetSeatRadius * 0.86, outerRadius: rotorRadius, thickness: bellThickness, rise: bellRise },
+          materials.rotorBell,
+        );
+      }
       geometries.push(...bell.geometries);
       bell.group.position.z = bellInnerFaceZ;
       makeSelectable(bell.group, {
         id: '3d-rotor-bell',
         kind: 'rotor',
-        label: 'Rotor bell',
-        role: 'Closes the outer rotor and is clamped to the shaft, so the shaft turns with it · illustrative · not part of the EM model',
+        label: jointMotor ? 'Rotor cover · output flange' : 'Rotor bell',
+        role: jointMotor
+          ? 'Closes the outer rotor and turns with it; the driven link bolts to the raised flange · illustrative · not part of the EM model'
+          : 'Closes the outer rotor and is clamped to the shaft, so the shaft turns with it · illustrative · not part of the EM model',
       });
       rotorBellGroup.add(bell.group);
     }
 
     // Fit each cup behind the actual end turns and crossovers. Rear wiring can
     // project further than the front windings, so each end has its own depth.
-    const windingBounds = new THREE.Box3().setFromObject(windingsGroup);
-    if (harnessGroup) windingBounds.union(new THREE.Box3().setFromObject(harnessGroup));
     const capClearance = Math.max(0.6, capThickness * 0.8);
     const driveCapCenterZ = fittedEndcaps && !outerRotor
       ? Math.max(stackDepth / 2, windingBounds.max.z) + capClearance + capThickness / 2
@@ -1625,13 +2089,17 @@ function ParametricMotor3D({
     // castings — a visible drive stub at the front, just enough to read as
     // supported at the rear.
     const shaftCapClearance = driveCapCenterZ + capThickness / 2 - stackDepth / 2;
-    const shaftFrontOverhang = Math.max(
+    // A joint motor's tube stops at its output flange, just proud of it to centre the driven link.
+    const shaftFrontOverhang = jointMotor ? bellOuterFaceZ - stackDepth / 2 + rotorRadius * 0.012 : Math.max(
       stackDepth * 0.34,
       shaftRadius * 1.6,
       shaftCapClearance + stackDepth * 0.28,
       outerRotor ? bellOuterFaceZ - stackDepth / 2 + stackDepth * 0.3 : 0,
     );
-    const shaftRearStub = rearCapCenterZ + capThickness / 2 - stackDepth / 2 + stackDepth * 0.06;
+    // At the back it ends in the rear bell's bore, inside the housing's sleeve.
+    const shaftRearStub = jointMotor
+      ? rearBellDepth
+      : rearCapCenterZ + capThickness / 2 - stackDepth / 2 + stackDepth * 0.06;
     if (hondaIma) {
       const mount = buildImaMount({
         rotorBoreRadius: (config.rotor.ID_mm ?? 0) / 2,
@@ -1645,17 +2113,23 @@ function ParametricMotor3D({
       });
       shaftGroup.add(mount.group);
     } else {
-      const shaftGeometry = new THREE.CylinderGeometry(
-        shaftRadius,
-        shaftRadius,
-        stackDepth + shaftFrontOverhang + shaftRearStub,
-        64,
-      );
-      shaftGeometry.rotateX(Math.PI / 2);
+      const shaftLength = stackDepth + shaftFrontOverhang + shaftRearStub;
+      let shaftGeometry: THREE.BufferGeometry;
+      if (jointMotor) {
+        shaftGeometry = annulusGeometry(shaftRadius * 0.84, shaftRadius, shaftLength, shaftRadius * 0.03);
+      } else {
+        shaftGeometry = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLength, 64);
+        shaftGeometry.rotateX(Math.PI / 2);
+      }
       shaftGeometry.translate(0, 0, (shaftFrontOverhang - shaftRearStub) / 2);
       geometries.push(shaftGeometry);
       const shaft = new THREE.Mesh(shaftGeometry, materials.shaft);
-      makeSelectable(shaft, { id: '3d-shaft', kind: 'shaft', label: 'Shaft', role: 'Mechanical rotor support' });
+      makeSelectable(shaft, {
+        id: '3d-shaft',
+        kind: 'shaft',
+        label: jointMotor ? 'Hollow shaft' : 'Shaft',
+        role: jointMotor ? 'Mechanical rotor support, open through the middle for the joint’s cables · illustrative' : 'Mechanical rotor support',
+      });
       shaftGroup.add(shaft);
     }
 
@@ -1834,9 +2308,18 @@ function ParametricMotor3D({
     const driveEndcapGroup = new THREE.Group();
     const rearBearingGroup = new THREE.Group();
     const rearEndcapGroup = new THREE.Group();
+    const statorMountGroup = new THREE.Group();
     const bearingRigs: BearingAnimationRig[] = [];
-    const bearingWidth = stackDepth * 0.13;
-    const hubBearingOuterRadius = Math.min(yokeOuterRadius * 0.98, shaftRadius * 2.4);
+    const jointHub = joint && buildJointHub(
+      { boreRadius: yokeOuterRadius, radii: joint, motorRadius: rotorRadius, depth: stackDepth + rotorRadius * 0.028 },
+      { hub: materials.jointHub, screw: materials.jointHubScrew, socket: materials.jointHub },
+    );
+    // A joint motor's bearings sit side by side in its hub's flange.
+    const bearingWidth = jointHub ? jointHub.flangeDepth * 0.44 : stackDepth * 0.13;
+    const bearingZ = (zSign: number) => (jointHub
+      ? jointHub.flangeZ + zSign * jointHub.flangeDepth * 0.25
+      : zSign * (outerRotor ? stackDepth / 2 - bearingWidth * 0.7 : zSign > 0 ? driveCapCenterZ : rearCapCenterZ));
+    const hubBearingOuterRadius = joint ? joint.flangeInner : Math.min(yokeOuterRadius * 0.98, shaftRadius * 2.4);
     // Cups lap the stack's edge: the stator on an inrunner, or the rotating can
     // on an outrunner. A small radial gap keeps the skirt clear of that body.
     const capRadialClearance = Math.max(0.3, outerRadius * 0.018);
@@ -1866,7 +2349,7 @@ function ParametricMotor3D({
       // Seated in the cap bore, inboard of the cap's outer face — the bearing
       // never hangs off the shaft outside the casting. An outer rotor's shaft
       // runs through the stator hub, so its bearings sit in the hub bore.
-      bearing.group.position.z = zSign * (outerRotor ? stackDepth / 2 - bearingWidth * 0.7 : endCapCenterZ);
+      bearing.group.position.z = bearingZ(zSign);
       makeSelectable(bearing.group, {
         id: `3d-bearing-${end}`,
         kind: 'bearing',
@@ -1878,6 +2361,55 @@ function ParametricMotor3D({
       (isDriveEnd ? driveBearingGroup : rearBearingGroup).add(bearing.group);
 
       if (outerRotor && isDriveEnd) return;
+      if (joint) {
+        // The housing starts behind the rear bell. Its sleeve runs on through the bell's
+        // bore to a ring bolted behind the stator hub, which is how the stator stays still.
+        const gap = rotorRadius * 0.012;
+        const openEdge = stackDepth / 2 + rearBellDepth + gap;
+        const mountDepth = rotorRadius * 0.022;
+        const mountFront = stackDepth / 2 + rotorRadius * 0.014;
+        const lead = leadLandings.B ?? leadLandings.A ?? new THREE.Vector3(-1, 0, 0);
+        const mountGeometry = turnedRing(joint.sleeveInner, joint.hubScrews, mountDepth, rotorRadius * 0.003);
+        geometries.push(mountGeometry);
+        const mount = new THREE.Mesh(mountGeometry, materials.jointMachined);
+        mount.position.z = -(mountFront + mountDepth / 2);
+        makeSelectable(mount, {
+          id: '3d-stator-mount',
+          kind: 'endcap',
+          label: 'Stator mount ring',
+          role: 'Joins the stator hub to the rear housing’s sleeve · illustrative · not part of the EM model',
+        });
+        statorMountGroup.add(mount);
+        const housing = buildJointHousing({
+          boreRadius: joint.sleeveInner,
+          sleeveRadius: joint.sleeveOuter,
+          outerRadius: rotorRadius,
+          innerDepth: 0,
+          sleeveReach: openEdge - mountFront - mountDepth,
+          connectorAngle: Math.atan2(lead.y, lead.x),
+        }, {
+          body: materials.jointHousing, machined: materials.jointMachined, screw: materials.screw, socket: materials.screwSocket,
+          accent: materials.jointAccent, connector: materials.connector, contact: materials.contact,
+        });
+        geometries.push(...housing.geometries);
+        // Mirrored, so its back faces away from the stack.
+        housing.group.scale.z = -1;
+        housing.group.position.z = -openEdge;
+        makeSelectable(housing.group, {
+          id: '3d-endcap-non-drive',
+          kind: 'endcap',
+          label: 'Rear housing · stator mount',
+          role: 'Fixes the stator to the joint, closes the back and carries the phase connector · illustrative · not part of the EM model',
+        });
+        makeSelectable(housing.connector, {
+          id: '3d-phase-connector',
+          kind: 'harness',
+          label: 'Phase connector · U V W',
+          role: 'One pin for each motor phase, where the cable from the motor drive plugs in · illustrative · not part of the EM model',
+        });
+        rearEndcapGroup.add(housing.group);
+        return;
+      }
       const capMaterial = isDriveEnd ? materials.endcap : materials.endcapRear;
       const cap = buildEndCap({
         boreRadius: outerRotor ? shaftRadius * 1.3 : capBoreRadius,
@@ -1930,8 +2462,17 @@ function ParametricMotor3D({
       (isDriveEnd ? driveEndcapGroup : rearEndcapGroup).add(cap.group);
     });
     bearingRigsRef.current = bearingRigs;
-    scene.add(driveBearingGroup, driveEndcapGroup, rearBearingGroup, rearEndcapGroup);
-    if (outerRotor && yokeOuterRadius - hubBearingOuterRadius > 0.2) {
+    scene.add(driveBearingGroup, driveEndcapGroup, rearBearingGroup, rearEndcapGroup, statorMountGroup);
+    if (jointHub) {
+      geometries.push(...jointHub.geometries);
+      makeSelectable(jointHub.group, {
+        id: '3d-stator-hub',
+        kind: 'stator',
+        label: 'Stator hub',
+        role: 'Fixed ring the stator is pressed onto, bolted to the joint; its flange holds the shaft bearings · illustrative',
+      });
+      statorGroup.add(jointHub.group);
+    } else if (outerRotor && yokeOuterRadius - hubBearingOuterRadius > 0.2) {
       // The stator is pressed onto a fixed tube that carries both bearings, so
       // the shaft turns inside a stationary stator.
       const tubeGeometry = annulusGeometry(hubBearingOuterRadius, yokeOuterRadius, stackDepth);
@@ -1981,7 +2522,8 @@ function ParametricMotor3D({
     // Optional tutorial operating-point 3D visual (curved torque push ring + stall hold jaws on the front shaft).
     const operatingGroup = new THREE.Group();
     operatingGroup.visible = false;
-    const opZ = stackDepth / 2 + shaftFrontOverhang * 0.86;
+    // On the shaft's front end, or just clear of a joint motor's closed cover.
+    const opZ = stackDepth / 2 + (jointMotor ? shaftFrontOverhang + outerRadius * 0.04 : shaftFrontOverhang * 0.86);
     const torqueRingR = Math.max(shaftRadius * 1.85, Math.min(rotorRadius * 0.56, shaftRadius * 2.25));
     const torqueTubeR = Math.max(0.7, outerRadius * 0.015);
     const opArcSpan = Math.PI * 0.56;
@@ -2060,11 +2602,11 @@ function ParametricMotor3D({
     // 3D sprite pills with crisp hairline leader lines & zero-overlap rails).
     let currentExplodeEased = 0;
     const bearingOuterR = outerRotor ? hubBearingOuterRadius : capBoreRadius;
-    const endcapOuterR = fittedEndcaps ? fittedCapRadius : outerRadius;
+    const endcapOuterR = fittedEndcaps && !jointMotor ? fittedCapRadius : outerRadius;
     const statorOuterR = outerRotor ? statorInnerRadius : outerRadius;
     const airgapOuterR = outerRotor ? magnetSeatRadius : statorInnerRadius;
-    const rearBearingLocalZ = -(outerRotor ? stackDepth / 2 - bearingWidth * 0.7 : rearCapCenterZ);
-    const driveBearingLocalZ = outerRotor ? stackDepth / 2 - bearingWidth * 0.7 : driveCapCenterZ;
+    const rearBearingLocalZ = bearingZ(-1);
+    const driveBearingLocalZ = bearingZ(1);
     const magnetBaseOuterR = config.topology === 'SPM'
       ? (outerRotor ? magnetSeatRadius : rotorRadius + config.rotor.magnet_thickness_mm)
       : rotorRadius * 0.92;
@@ -2075,6 +2617,17 @@ function ParametricMotor3D({
     const shaftAnchorR = hondaIma
       ? Math.min(((config.rotor.ID_mm ?? 0) / 2) * 0.98, outerRadius * 0.85)
       : shaftRadius;
+
+    // How many station steps each part of a joint motor moves when it is taken apart.
+    // It comes apart as it is built: the stator with its windings out of the open
+    // front, the rotor off the back with its bell. The cover and shaft leave ahead of
+    // the stator, and the housing draws its sleeve out through the bell.
+    const jointStations: ReadonlyArray<[THREE.Object3D, number]> = [
+      [rearEndcapGroup, -5], [rotorCoreGroup, -2.6], [magnetsGroup, -1.35], [airgap, 0], [windingsGroup, 1.5],
+      ...(harnessGroup ? [[harnessGroup, 1.5] as [THREE.Object3D, number]] : []), [statorMountGroup, 2.3], [rearBearingGroup, 2.6],
+      [statorGroup, 3.2], [teethGroup, 3.2], [driveBearingGroup, 4], [rotorBellGroup, 4.8], [shaftGroup, 7],
+    ];
+    const explodedStation = (part: THREE.Object3D) => jointStations.find(([group]) => group === part)?.[1] ?? 0;
 
     // Declare parts in strict rear (-Z) to front (+Z) order so lanes strictly
     // alternate top / bottom with zero crossed leader lines on any motor layout.
@@ -2088,7 +2641,7 @@ function ParametricMotor3D({
     const rawCalloutEntries: MotorCalloutEntry[] = [];
     if (!hondaIma) {
       rawCalloutEntries.push(
-        { text: outerRotor ? 'Stator mount' : 'End cap', tone: 'cyan', follows: rearEndcapGroup, baseZ: -rearCapCenterZ, getRadius: () => endcapOuterR },
+        { text: jointMotor ? 'Rear housing' : outerRotor ? 'Stator mount' : 'End cap', tone: 'cyan', follows: rearEndcapGroup, baseZ: jointMotor ? -(stackDepth / 2 + rearBellDepth) : -rearCapCenterZ, getRadius: () => endcapOuterR },
         { text: 'Bearing', tone: 'cyan', follows: rearBearingGroup, baseZ: rearBearingLocalZ, getRadius: () => bearingOuterR },
       );
     }
@@ -2116,18 +2669,20 @@ function ParametricMotor3D({
         baseZ: 0,
         getRadius: () => Math.max(shaftRadius, magnetBaseOuterR + magnetRadialSpread * currentExplodeEased),
       },
-      { text: outerRotor ? 'Rotor can' : 'Rotor core', tone: 'amber', follows: rotorCoreGroup, baseZ: 0, getRadius: () => rotorRadius },
+      { text: jointMotor ? 'Rotor + rear bell' : outerRotor ? 'Rotor can' : 'Rotor core', tone: 'amber', follows: rotorCoreGroup, baseZ: 0, getRadius: () => rotorRadius },
     );
     if (outerRotor) {
-      rawCalloutEntries.push({ text: 'Rotor bell', tone: 'cyan', follows: rotorBellGroup, baseZ: bellOuterFaceZ, getRadius: () => rotorRadius });
+      rawCalloutEntries.push({ text: jointMotor ? 'Rotor cover' : 'Rotor bell', tone: 'cyan', follows: rotorBellGroup, baseZ: bellOuterFaceZ, getRadius: () => rotorRadius });
     }
-    rawCalloutEntries.push({ text: hondaIma ? 'Mounting hub' : 'Shaft', tone: 'cyan', follows: shaftGroup, baseZ: 0, getRadius: () => shaftAnchorR });
+    rawCalloutEntries.push({ text: hondaIma ? 'Mounting hub' : jointMotor ? 'Hollow shaft' : 'Shaft', tone: 'cyan', follows: shaftGroup, baseZ: 0, getRadius: () => shaftAnchorR });
     if (!hondaIma) {
       rawCalloutEntries.push({ text: 'Bearing', tone: 'cyan', follows: driveBearingGroup, baseZ: driveBearingLocalZ, getRadius: () => bearingOuterR });
       if (!outerRotor) {
         rawCalloutEntries.push({ text: 'End cap', tone: 'cyan', follows: driveEndcapGroup, baseZ: driveCapCenterZ, getRadius: () => endcapOuterR });
       }
     }
+
+    if (jointMotor) rawCalloutEntries.sort((a, b) => explodedStation(a.follows) - explodedStation(b.follows));
 
     const cadCalloutSpecs: CadCalloutSpec[] = rawCalloutEntries.map((entry, idx) => {
       const lane: 'top' | 'bottom' = idx % 2 === 0 ? 'top' : 'bottom';
@@ -2416,7 +2971,7 @@ function ParametricMotor3D({
       rotorBell: [rotorBellGroup],
       magnets: [magnetsGroup],
       airgap: [airgap],
-      endcaps: [driveEndcapGroup, rearEndcapGroup],
+      endcaps: [driveEndcapGroup, rearEndcapGroup, statorMountGroup],
       bearings: [driveBearingGroup, rearBearingGroup],
       shaft: [shaftGroup],
     };
@@ -2427,10 +2982,15 @@ function ParametricMotor3D({
         });
       });
     };
-    applyPartVisibilityRef.current = applyPartVisibility;
+    let fullExplosionAutoFitApplied = false;
+    let hiddenCount = hiddenPartsRef.current.size;
+    applyPartVisibilityRef.current = (hidden) => {
+      applyPartVisibility(hidden);
+      if (jointMotor && hidden.size < hiddenCount) fullExplosionAutoFitApplied = false;
+      hiddenCount = hidden.size;
+    };
     applyPartVisibility(hiddenPartsRef.current);
 
-    let fullExplosionAutoFitApplied = false;
     const applyExplosion = (amount: number) => {
       const normalized = THREE.MathUtils.clamp(amount, 0, 1);
       const eased = normalized * normalized * (3 - 2 * normalized);
@@ -2469,6 +3029,11 @@ function ParametricMotor3D({
       rearEndcapGroup.position.z = -6.4 * station;
       driveBearingGroup.position.z = 5.45 * station;
       driveEndcapGroup.position.z = 6.1 * station;
+      if (jointMotor) {
+        // A joint motor is a pancake: steps of its short stack alone would leave the parts overlapping.
+        const jointStep = Math.max(stackDepth * 1.12, rotorRadius * 0.27) * eased;
+        jointStations.forEach(([part, steps]) => { part.position.z = steps * jointStep; });
+      }
       airgapMaterial.opacity = 0.14 - eased * 0.035;
       // IPM's translucent drive-end preview becomes solid during the explode.
       // Fitted SPM cups stay opaque; `transparent` stays pinned to avoid a
@@ -2509,19 +3074,21 @@ function ParametricMotor3D({
         // has to track whichever dimension is actually driving the spread. Do
         // this once when the slider enters its fully exploded range: repeating
         // the fit every render frame would undo every user wheel-zoom at 100%.
-        let fitDistance = explodedFitDistance;
-        if (fittedEndcaps && !outerRotor) {
+        let fitDistance = jointMotor ? 0 : explodedFitDistance;
+        if (jointMotor || (fittedEndcaps && !outerRotor)) {
           // The deeper cups and their bearing seats extend the row. Fit its
           // actual corners in the current viewing direction, including parts
           // the user may reveal later, instead of clipping the near end cap.
+          // A joint motor hides four parts at first, so it fits those shown and
+          // again when one is added.
           const bounds = new THREE.Box3();
-          Object.values(hideableGroups).flat().forEach((part) => {
+          Object.values(hideableGroups).flat().filter((part) => !jointMotor || part.visible).forEach((part) => {
             bounds.union(new THREE.Box3().setFromObject(part));
           });
           const back = cameraOffset.clone().normalize();
           const right = new THREE.Vector3().crossVectors(camera.up, back).normalize();
           const up = new THREE.Vector3().crossVectors(back, right);
-          const verticalTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.9;
+          const verticalTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (jointMotor ? 0.8 / camera.zoom : 0.9);
           for (const x of [bounds.min.x, bounds.max.x]) {
             for (const y of [bounds.min.y, bounds.max.y]) {
               for (const z of [bounds.min.z, bounds.max.z]) {
@@ -2585,6 +3152,8 @@ function ParametricMotor3D({
       if (width < 1 || height < 1) return;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
+      // In a view narrower than it is tall, draw a joint motor smaller so its wide ring stays inside.
+      camera.zoom = jointMotor ? Math.min(1, camera.aspect) : 1;
       camera.updateProjectionMatrix();
       requestRenderRef.current?.();
     };
@@ -2743,7 +3312,7 @@ function ParametricMotor3D({
             max={peelOrder.length}
             step={1}
             value={partsLeft}
-            aria-label="Parts shown, from the shaft outwards"
+            aria-label={`Parts shown, from the ${innermostPart} outwards`}
             aria-valuetext={outermostShown ? `Out to the ${outermostShown.toLowerCase()}` : 'No parts'}
             onChange={(event) => peelTo(Number(event.target.value))}
           />
@@ -2760,7 +3329,7 @@ function ParametricMotor3D({
               max={peelOrder.length}
               step={1}
               value={partsLeft}
-              aria-label="Parts shown, from the shaft outwards"
+              aria-label={`Parts shown, from the ${innermostPart} outwards`}
               aria-valuetext={outermostShown ? `Out to the ${outermostShown.toLowerCase()}` : 'No parts'}
               onChange={(event) => peelTo(Number(event.target.value))}
             />

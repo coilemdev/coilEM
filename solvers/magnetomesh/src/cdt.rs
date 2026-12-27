@@ -22,6 +22,11 @@ pub const NONE: u32 = u32::MAX;
 /// An equilateral triangle of edge `h` has circumradius `h / sqrt(3) ≈ 0.57735 h`.
 const RADIUS_LIMIT: f64 = std::f64::consts::FRAC_1_SQRT_2;
 
+/// A new point must not see a rim edge under more than 175 degrees. The triangle on that
+/// edge would have a quality of about 0.05 at best, and the finished mesh is refused
+/// below 0.01. Looser than that, a point a micrometre off a boundary slips through.
+const FLAT_COS_SQ: f64 = 0.9924;
+
 /// Shape-quality threshold: refine triangles with `R / l_min > SHAPE_RATIO_LIMIT`
 /// (minimum angle < ~19.5 degrees) when not already finer than `0.45 * target`.
 const SHAPE_RATIO_LIMIT_SQ: f64 = 2.25;
@@ -413,7 +418,7 @@ impl Cdt {
                     return false;
                 }
                 let dot = ax * bx + ay * by;
-                if dot < 0.0 && dot * dot > 0.9998 * da2 * db2 {
+                if dot < 0.0 && dot * dot > FLAT_COS_SQ * da2 * db2 {
                     return false;
                 }
             }

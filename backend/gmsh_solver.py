@@ -26,6 +26,7 @@ from backend.geometry_ir_physics import ExcitationState, MagnetizationModel
 from backend.gmsh_mesh_rotation import meshed_region_areas_mm2
 from backend.magnetomesh_native import build_mesh_artifact_native, generate_raw_mesh_native
 from backend.magnetomesh_shim import active_magnetomesh_recorder, magnetomesh_recorder
+from backend.magnetomesh_sizes import bulk_size_mm, gap_size_mm, size_fields
 from backend.mesh_generator import is_magnetomesh_enabled
 from backend.models import MotorConfig
 from backend.reference_models import reference_model
@@ -60,6 +61,14 @@ class GmshUnavailableError(RuntimeError):
 
 class GmshMeshQAError(ValueError):
     """Raised when a generated Gmsh solve mesh fails topology QA gates."""
+
+
+class GmshMeshQualityError(GmshMeshQAError):
+    """Raised when a triangle is too thin for the mesh to be used."""
+
+
+#: The shortest arc a sector keeps between its cut and the next join of the shaft circle.
+MIN_CUT_ARC_DEG = 1.0
 
 
 _GMSH_API_LOCK = threading.Lock()
@@ -701,8 +710,21 @@ def build_magnetomesh_ir_request(
                 f"is not accepted by the solver for kind '{solve_kind}'"
             )
 
-    base_lc_mm = _base_lc_mm(config, resolved_density)
-    sector, sector_fallback = _sector_ir_for_solve(config, ir, base_lc_mm)
+    # A drawn reference that names its own sizes keeps them.
+    own_sizes = _reference_mesh_sizes(config, resolved_density) is None
+    airgap_width_mm = _airgap_width_mm(
+        geom,
+        config,
+        float(ir.metadata["airgap_rotor_side_radius_mm"]) - float(ir.metadata["airgap_stator_side_radius_mm"])
+        if is_outer_rotor(config) else None,
+    )
+    if own_sizes:
+        base_lc_mm = bulk_size_mm(config, resolved_density)
+        airgap_lc_mm = gap_size_mm(config, resolved_density, airgap_width_mm)
+    else:
+        base_lc_mm, airgap_lc_mm = _base_lc_mm(config, resolved_density), None
+    # A cut that just misses a join of the shaft circle leaves triangles too thin to use.
+    sector, sector_fallback = _sector_ir_for_solve(config, ir, base_lc_mm, airgap_lc_mm, min_cut_arc_deg=MIN_CUT_ARC_DEG)
     mesh_sector, turn_back_rad = (None, 0.0) if sector is None else _sector_in_mesh_frame(sector)
     if sector is not None:
         ir = sector.ir
@@ -721,22 +743,24 @@ def build_magnetomesh_ir_request(
         if mesh_sector is not None:
             region_by_surface = _build_sector_gmsh_surfaces(builder, mesh_sector)
         else:
-            region_by_surface = _build_ir_gmsh_surfaces(builder, ir)
+            region_by_surface = _build_ir_gmsh_surfaces(builder, ir, mid_gap_circle=own_sizes)
         builder.apply_point_sizes()
         recorder.model.geo.synchronize()
         sector_curves = _tie_sector_curves(builder, mesh_sector) if mesh_sector is not None else []
         if mesh_sector is not None:
             _copy_stator_iron_pitches(builder, mesh_sector)
-        _apply_gmsh_physics_mesh_fields(
-            builder,
-            geom,
-            config,
-            airgap_width_mm=(
-                float(ir.metadata["airgap_rotor_side_radius_mm"]) - float(ir.metadata["airgap_stator_side_radius_mm"])
-                if is_outer_rotor(config) else None
-            ),
-            feature_size_scale=feature_size_scale,
-        )
+        if own_sizes:
+            size_metadata = _apply_magnetomesh_size_fields(
+                builder, geom, config, resolved_density, airgap_width_mm, feature_size_scale
+            )
+        else:
+            _apply_gmsh_physics_mesh_fields(
+                builder, geom, config, airgap_width_mm=airgap_width_mm, feature_size_scale=feature_size_scale
+            )
+            size_metadata = {
+                **_gmsh_refinement_profile_metadata(config),
+                **_gmsh_mesh_size_metadata(config, builder.base_lc_mm),
+            }
         for region in ir.regions:
             surfaces = builder.surfaces_by_region.get(region.region_id, [])
             if surfaces:
@@ -820,8 +844,7 @@ def build_magnetomesh_ir_request(
         "angular_divisions": 0,
         "radial_rings": 0,
         "mesh_density": f"gmsh_{resolved_density}",
-        **_gmsh_refinement_profile_metadata(config),
-        **_gmsh_mesh_size_metadata(config, builder.base_lc_mm),
+        **size_metadata,
         "corner_refinement": refined_gmsh,
         "radial_layers": ["geometry_ir"],
         "physics_aware_refinement": True,
@@ -990,6 +1013,12 @@ def _run_magnetomesh_ir_mesh_preview(
 
     solve_mesh_artifact = response["solve_mesh_artifact"]
     mesh_qa = response["mesh_qa"]
+    # The mesher's JSON reader can change the last digit of a number. Put back the exact
+    # record of the motor's dimensions: rotor loss turns a mesh only if they match exactly.
+    provenance = request["artifact"]["topology_provenance"]
+    solve_mesh_artifact["topology_provenance"] = provenance
+    solve_mesh_artifact["mesh"]["info"]["topology_provenance"] = provenance
+    solve_mesh_artifact["physics_contract"]["provenance"]["topology_provenance"] = provenance
     reference = reference_model(config)
     if reference is not None and reference.exact_currents is not None:
         reference.exact_currents(solve_mesh_artifact, config, rotor_angle_deg)
@@ -1042,8 +1071,12 @@ def _run_gmsh_ir_mesh_preview(
     start_time: float,
     feature_size_scale: float = 1.0,
     airgap_split_radius_mm: float | None = None,
+    min_cut_arc_deg: float = 0.0,
 ) -> dict[str, Any]:
-    """Generate an IR-driven Gmsh mesh for SPM/IPM topologies."""
+    """Generate an IR-driven Gmsh mesh for SPM/IPM topologies.
+
+    ``min_cut_arc_deg`` is for a second try at a sector (see the mesh checks below).
+    """
 
     with solve_profile.span("mesh: describe the geometry"):
         ir = build_geometry_ir(config, geom=geom, rotor_angle_deg=rotor_angle_deg)
@@ -1053,9 +1086,8 @@ def _run_gmsh_ir_mesh_preview(
         raise GmshMeshQAError(f"Geometry IR failed before Gmsh meshing: {joined}")
 
     base_lc_mm = _base_lc_mm(config, density)
-    sector, sector_fallback = _sector_ir_for_solve(
-        config, _drawing_to_cut(config, ir, geom=geom, rotor_angle_deg=rotor_angle_deg), base_lc_mm
-    )
+    drawing = _drawing_to_cut(config, ir, geom=geom, rotor_angle_deg=rotor_angle_deg)
+    sector, sector_fallback = _sector_ir_for_solve(config, drawing, base_lc_mm, min_cut_arc_deg=min_cut_arc_deg)
     mesh_sector, turn_back_rad = (None, 0.0) if sector is None else _sector_in_mesh_frame(sector)
     if sector is not None:
         ir = sector.ir
@@ -1172,8 +1204,29 @@ def _run_gmsh_ir_mesh_preview(
         from backend.triangle_stator import split_radius
 
         solve_mesh_artifact["mesh"]["info"]["stator_air_radius_mm"] = split_radius(ir.airgap_spec)
-    with solve_profile.span("mesh: mesh checks"):
-        mesh_qa = _validate_gmsh_ir_solve_mesh_artifact(solve_mesh_artifact, ir)
+    try:
+        with solve_profile.span("mesh: mesh checks"):
+            mesh_qa = _validate_gmsh_ir_solve_mesh_artifact(solve_mesh_artifact, ir)
+    except GmshMeshQualityError:
+        # A cut that just misses a join of the shaft circle leaves triangles too thin to
+        # use; without that join the sector meshes. MagnetoMesh leaves it out from the
+        # start. Here only a mesh that failed is made again, so no design that Gmsh could
+        # mesh gets a different mesh.
+        if sector is None or min_cut_arc_deg > 0.0:
+            raise
+        without_join, _ = _sector_ir_for_solve(config, drawing, base_lc_mm, min_cut_arc_deg=MIN_CUT_ARC_DEG)
+        if without_join is None or without_join.ir == sector.ir:
+            raise
+        return _run_gmsh_ir_mesh_preview(
+            config,
+            geom=geom,
+            density=density,
+            rotor_angle_deg=rotor_angle_deg,
+            start_time=start_time,
+            feature_size_scale=feature_size_scale,
+            airgap_split_radius_mm=airgap_split_radius_mm,
+            min_cut_arc_deg=MIN_CUT_ARC_DEG,
+        )
     return _ir_mesh_preview(config, solve_mesh_artifact, mesh_qa, start_time)
 
 
@@ -1234,6 +1287,8 @@ def _sector_ir_for_solve(
     config: MotorConfig,
     ir: GeometryIR,
     base_lc_mm: float,
+    airgap_lc_mm: float | None = None,
+    min_cut_arc_deg: float = 0.0,
 ) -> tuple[SectorIR | None, str | None]:
     """The sector to mesh, or None with the reason the full circle is meshed.
 
@@ -1249,7 +1304,8 @@ def _sector_ir_for_solve(
         sector = build_sector_ir(
             ir,
             symmetry,
-            min_mid_gap_offset_mm=0.5 * _feature_lc_mm(base_lc_mm, "airgap"),
+            min_mid_gap_offset_mm=0.5 * (_feature_lc_mm(base_lc_mm, "airgap") if airgap_lc_mm is None else airgap_lc_mm),
+            min_cut_arc_deg=min_cut_arc_deg,
         )
     except SectorUnsupportedError as exc:
         return None, str(exc)
@@ -1518,10 +1574,14 @@ def _build_ir_gmsh_surfaces(
     builder: _GmshGeometryBuilder,
     ir: GeometryIR,
     airgap_split_radius_mm: float | None = None,
+    *,
+    mid_gap_circle: bool = False,
 ) -> dict[int, str]:
     """``airgap_split_radius_mm`` cuts a circular air gap into two surfaces at
     that radius, so a sliding strip can stop there and leave the mesher's
-    graded air next to the stator in place.
+    graded air next to the stator in place. ``mid_gap_circle`` cuts every
+    circular gap at its middle, not only one too thin for two elements: evenly
+    spaced points there keep mesh noise out of the cogging torque.
     """
     region_by_surface: dict[int, str] = {}
     for region in ir.regions:
@@ -1541,6 +1601,7 @@ def _build_ir_gmsh_surfaces(
                 and outer_radius > inner_radius
                 and (
                     airgap_split_radius_mm is not None
+                    or mid_gap_circle
                     or outer_radius - inner_radius <= 2.0 * _feature_lc_mm(builder.base_lc_mm, "airgap")
                 )
             ):
@@ -1747,6 +1808,7 @@ _QA_STEEL_GRADES = {"M350-50A", "M19", "M27", "M36", "NO20", "NO27", "1018_steel
 _QA_MAGNET_GRADES = {
     "N35",
     "N38",
+    "N38SH",
     "N42",
     "N45",
     "N48",
@@ -2162,7 +2224,7 @@ def _validate_gmsh_ir_solve_mesh_artifact(
     qualities = [_triangle_quality(nodes, tri) for tri in triangles]
     min_observed = min(qualities)
     if min_observed < min_quality:
-        raise GmshMeshQAError(
+        raise GmshMeshQualityError(
             f"Gmsh mesh quality below threshold: min={min_observed:.5f}, "
             f"threshold={min_quality:.5f}"
         )
@@ -2659,6 +2721,101 @@ def _apply_gmsh_refined_size_options(*, min_lc_mm: float, max_lc_mm: float) -> N
     api.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
 
 
+def _airgap_width_mm(geom: MotorGeometry, config: MotorConfig, outer_rotor_gap_mm: float | None) -> float:
+    if outer_rotor_gap_mm is not None:
+        return max(0.05, outer_rotor_gap_mm)
+    magnet_outer_radius = max(
+        (m.outer_radius_mm for m in geom.magnets),
+        default=geom.rotor_OD_r,
+    )
+    # Only surface magnets extend the physical rotor/air-gap interface. IPM
+    # magnets are embedded inside the rotor, so using their outermost corner
+    # radius exaggerates the gap and can leave a one-element radial bridge in
+    # narrow IPM air gaps.
+    airgap_inner_radius = (
+        magnet_outer_radius
+        if str(config.topology).upper() == "SPM"
+        else geom.rotor_OD_r
+    )
+    return max(0.05, geom.stator_ID_r - airgap_inner_radius)
+
+
+def _apply_magnetomesh_size_fields(
+    builder: _GmshGeometryBuilder,
+    geom: MotorGeometry,
+    config: MotorConfig,
+    density: str,
+    airgap_width_mm: float,
+    feature_size_scale: float,
+) -> dict[str, Any]:
+    """MagnetoMesh's own sizes (backend/magnetomesh_sizes.py) as background fields.
+
+    Returns the sizes for the mesh's record.
+    """
+    slot_points = _slot_corner_points(builder, config)
+    where = {
+        "gap": {"curves": sorted(builder.curves_by_feature.get("airgap_band", set()))},
+        "magnet_corner": {"points": sorted(builder.points_by_feature.get("magnet_corner", set()))},
+        "slot_corner": {"points": slot_points},
+        "shaft": {"curves": sorted(builder.curves_by_feature.get("shaft_bore", set()))},
+    }
+    tip = None
+    if _surface_block_mesh(config):
+        tip = _surface_block_tip_mm(density, _base_lc_mm(config, density))
+    sizes = [
+        field
+        for field in size_fields(
+            config,
+            density,
+            gap_mm=airgap_width_mm,
+            shaft_radius_mm=geom.shaft_r,
+            slot_tip_mm=tip,
+            scale=feature_size_scale,
+        )
+        if any(where[field.feature].values())
+    ]
+    fields = [
+        _add_threshold_field(
+            **where[field.feature],
+            size_min_mm=field.size_mm,
+            size_max_mm=builder.base_lc_mm,
+            dist_min_mm=field.reach_mm,
+            dist_max_mm=field.end_mm,
+            sampling=80,
+        )
+        for field in sizes
+    ]
+    api = _mesh_api()
+    api.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
+    min_field = api.model.mesh.field.add("Min")
+    api.model.mesh.field.setNumbers(min_field, "FieldsList", fields)
+    api.model.mesh.field.setAsBackgroundMesh(min_field)
+    return {
+        "magnetomesh_bulk_size_mm": builder.base_lc_mm,
+        "magnetomesh_size_fields_mm": [
+            {"feature": field.feature, "size": field.size_mm, "reach": field.reach_mm, "end": field.end_mm}
+            for field in sizes
+        ],
+    }
+
+
+def _slot_corner_points(builder: _GmshGeometryBuilder, config: MotorConfig) -> list[int]:
+    points = sorted(
+        builder.points_by_feature.get("slot_mouth", set())
+        | builder.points_by_feature.get("slot_tooth_corner", set())
+    )
+    if _surface_block_mesh(config) and is_outer_rotor(config):
+        # Only the exposed shoe corners need this resolution. A
+        # two-layer slot also has winding split points on the OD.
+        radius = config.stator.OD_mm / 2
+        points = [tag for tag in points if math.isclose(math.hypot(*builder.point_xy[tag]), radius, abs_tol=1e-6)]
+    return points
+
+
+def _surface_block_tip_mm(density: str | None, base_lc_mm: float) -> float:
+    return min(0.01 if density in {"fine", "very_fine"} else 0.02, base_lc_mm / 30)
+
+
 def _apply_gmsh_physics_mesh_fields(
     builder: _GmshGeometryBuilder,
     geom: MotorGeometry,
@@ -2681,20 +2838,7 @@ def _apply_gmsh_physics_mesh_fields(
         if refined_profile is not None
         else base_lc
     )
-    magnet_outer_radius = max(
-        (m.outer_radius_mm for m in geom.magnets),
-        default=geom.rotor_OD_r,
-    )
-    # Only surface magnets extend the physical rotor/air-gap interface. IPM
-    # magnets are embedded inside the rotor, so using their outermost corner
-    # radius exaggerates the gap and can leave a one-element radial bridge in
-    # narrow IPM air gaps.
-    airgap_inner_radius = (
-        magnet_outer_radius
-        if str(config.topology).upper() == "SPM"
-        else geom.rotor_OD_r
-    )
-    airgap_width = max(0.05, geom.stator_ID_r - airgap_inner_radius if airgap_width_mm is None else airgap_width_mm)
+    airgap_width = _airgap_width_mm(geom, config, airgap_width_mm)
 
     airgap_curves = sorted(builder.curves_by_feature.get("airgap_band", set()))
     if airgap_curves:
@@ -2804,10 +2948,7 @@ def _apply_gmsh_physics_mesh_fields(
             )
         )
 
-    slot_points = sorted(
-        builder.points_by_feature.get("slot_mouth", set())
-        | builder.points_by_feature.get("slot_tooth_corner", set())
-    )
+    slot_points = _slot_corner_points(builder, config)
     if slot_points:
         if refined_profile is not None:
             slot_size, corner_dist_min, corner_dist_max, corner_sampling = (
@@ -2832,16 +2973,7 @@ def _apply_gmsh_physics_mesh_fields(
             # The slot opening is a re-entrant corner in the air domain.
             # Refine locally and grade out to the background size. Global
             # refinement alone leaves the small cogging residual mesh-sensitive.
-            fine = config.solve_params.mesh_density in {"fine", "very_fine"}
-            tip = min(0.01 if fine else 0.02, base_lc / 30)
-            if is_outer_rotor(config):
-                # Only the exposed shoe corners need this resolution. A
-                # two-layer slot also has winding split points on the OD.
-                radius = config.stator.OD_mm / 2
-                slot_points = [
-                    tag for tag in slot_points
-                    if math.isclose(math.hypot(*builder.point_xy[tag]), radius, abs_tol=1e-6)
-                ]
+            tip = _surface_block_tip_mm(config.solve_params.mesh_density, base_lc)
             fields.append(
                 _add_threshold_field(
                     size_min_scale=feature_size_scale,

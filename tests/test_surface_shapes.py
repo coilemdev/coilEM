@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import cmath
 import json
 import math
 from collections import Counter
@@ -10,6 +11,7 @@ from dataclasses import replace
 import pytest
 
 from backend.client import Motor
+from backend.geometry import magnet_radial_center_mm, validate_geometry
 from backend.geometry_ir_builders import (
     GenericStatorSpec,
     SpmRotorSpec,
@@ -19,6 +21,8 @@ from backend.geometry_ir_builders import (
 )
 from backend.geometry_ir_motor import build_geometry_ir
 from backend.geometry_shapes import SHAPES, profile_for
+from backend.gmsh_solver import GMSH_AVAILABLE, run_gmsh_mesh_preview
+from backend.magnetomesh_native import magnetomesh_cdylib_available
 from backend.models import MotorConfig
 from backend.preview import generate_preview
 from backend.public_policy import parse_public_motor_config
@@ -69,6 +73,7 @@ def test_opt_in_and_client_round_trip(shape, monkeypatch, tmp_path):
     ({"magnet_edge_thickness_mm": 3}, "below 3"),
     ({"magnet_width_mm": 5, "magnet_edge_thickness_mm": 0.2}, "front arc"),
     ({"magnet_width_mm": 24}, "wider than its pole"),
+    ({"magnet_edge_thickness_mm": 0.09}, "at least 0.1 mm"),
     ({"ID_mm": 23.5}, "rotor iron or shaft"),
     ({"magnet_thickness_mm": 4.3}, "air gap"),
     ({"ipm_topology": "pyleecan_holem50"}, "HoleM50"),
@@ -78,6 +83,112 @@ def test_invalid_geometry(change, message):
     data["rotor"].update(change)
     with pytest.raises(ValueError, match=message):
         MotorConfig.model_validate(data)
+
+
+def _accepted(data, mesher="magnetomesh"):
+    config = MotorConfig.model_validate(data)
+    errors = validate_geometry(config)
+    if errors:
+        raise ValueError(errors[0].message + " " + errors[0].suggestion)
+    config.solve_params.mesher = mesher
+    return config
+
+
+def _limit(data, key, good, bad):
+    """The last value of a rotor dimension that Design accepts on the way from ``good`` to ``bad``."""
+    def ok(value):
+        try:
+            _accepted(data | {"rotor": data["rotor"] | {key: value}})
+        except ValueError:
+            return False
+        return True
+
+    assert ok(good) and not ok(bad)
+    for _ in range(40):
+        middle = (good + bad) / 2
+        good, bad = (middle, bad) if ok(middle) else (good, middle)
+    return good
+
+
+@pytest.mark.parametrize("layout", ["inner", "outer"])
+@pytest.mark.parametrize("shape", ["bread_loaf", "rectangular"])
+def test_the_widest_flat_magnet_leaves_a_gap_that_meshes(layout, shape):
+    data = config_for(layout, shape, 10).model_dump()
+    width = data["rotor"]["magnet_width_mm"]
+    data["rotor"]["magnet_width_mm"] = _limit(data, "magnet_width_mm", width, 3 * width)
+    config = _accepted(data)
+    profile, poles = profile_for(config), config.rotor.pole_count
+    narrow = profile.back - profile.edge if layout == "outer" else profile.back
+    corner = complex(narrow, profile.half_width)
+    neighbour = corner.conjugate() * cmath.exp(2j * math.pi / poles)
+    assert abs(neighbour - corner) >= 0.05 - 1e-6
+    if magnetomesh_cdylib_available():
+        for angle in (0.0, 41.7):
+            assert run_gmsh_mesh_preview(config, rotor_angle_deg=angle)["mesh_qa"]["status"] == "pass"
+
+
+def test_flat_magnets_that_touch_are_refused():
+    data = config_for("inner", "rectangular", 10).model_dump()
+    width = data["rotor"]["magnet_width_mm"]
+    widest = _limit(data, "magnet_width_mm", width, 3 * width)
+    data["rotor"]["magnet_width_mm"] = widest + 0.02
+    with pytest.raises(ValueError, match="corners of neighbouring magnets are 0.0.. mm apart. Leave at least 0.05 mm"):
+        _accepted(data)
+
+
+def test_an_outer_flat_magnet_leaves_room_for_the_air_gap_mesh():
+    data = config_for("outer", "rectangular", 10).model_dump()
+    clearance = profile_for(MotorConfig.model_validate(data)).envelope - data["stator"]["OD_mm"] / 2
+    data["rotor"]["ID_mm"] -= 2 * (clearance - 0.1)
+    with pytest.raises(ValueError, match="Leave at least 0.15 mm, got 0.1 mm"):
+        _accepted(data)
+    data["rotor"]["ID_mm"] += 0.1
+    config = _accepted(data)
+    if magnetomesh_cdylib_available():
+        assert run_gmsh_mesh_preview(config, rotor_angle_deg=0.0)["mesh_qa"]["status"] == "pass"
+
+
+@pytest.mark.parametrize("layout", ["inner", "outer"])
+def test_arc_magnets_touch_or_leave_a_gap_that_meshes(layout):
+    data = config_for(layout, "bread_loaf", 10).model_dump()
+    data["rotor"].pop("magnet_edge_thickness_mm")
+    data["rotor"]["magnet_shape"] = "arc"
+    centre = magnet_radial_center_mm(MotorConfig.model_validate(data))
+    inner = centre - data["rotor"]["magnet_thickness_mm"] / 2
+    touching = 2 * math.pi * centre / data["rotor"]["pole_count"]
+
+    def with_gap(gap):
+        return data | {"rotor": data["rotor"] | {"magnet_width_mm": touching - gap * centre / inner}}
+
+    with pytest.raises(ValueError, match="Neighbouring magnets are 0.0020mm apart. At least 0.01mm is needed. Reduce magnet width to <= "):
+        _accepted(with_gap(0.002))
+    for gap in (0.0, 0.01) if layout == "inner" else (0.01,):
+        config = _accepted(with_gap(gap))
+        if magnetomesh_cdylib_available():
+            assert run_gmsh_mesh_preview(config, rotor_angle_deg=0.0)["mesh_qa"]["status"] == "pass"
+
+
+@pytest.mark.parametrize("mesher", ["magnetomesh", "gmsh"])
+@pytest.mark.parametrize("symmetry", ["full", "auto"])
+@pytest.mark.parametrize("poles,share", [(4, 1.0), (2, 0.5), (8, 1.0)])
+def test_magnets_whose_corners_quarter_the_rotor_share_its_surface(poles, share, symmetry, mesher):
+    """Four corners on the rotor surface make four quarter arcs. They were redrawn as a plain circle, off the magnets."""
+    if mesher == "magnetomesh" and not magnetomesh_cdylib_available():
+        pytest.skip("MagnetoMesh is not built")
+    if mesher == "gmsh" and not GMSH_AVAILABLE:
+        pytest.skip("Gmsh is not installed")
+    data = config_for("inner", "bread_loaf", 10).model_dump()
+    data["rotor"].pop("magnet_edge_thickness_mm")
+    data["rotor"].update(magnet_shape="arc", pole_count=poles)
+    centre = magnet_radial_center_mm(MotorConfig.model_validate(data))
+    data["rotor"]["magnet_width_mm"] = share * 2 * math.pi * centre / poles
+    data["solve_params"].update(symmetry=symmetry, mesh_density="coarse")
+    config = _accepted(data, mesher)
+    core = next(r for r in build_geometry_ir(config).regions if r.kind == "RotorCore")
+    corners = 2 * poles if share < 1 else poles
+    assert len(core.loops[0].segments) == corners
+    for angle in (0.0, 33.3):
+        assert run_gmsh_mesh_preview(config, rotor_angle_deg=angle)["mesh_qa"]["connected_components"] == 1
 
 
 @pytest.mark.parametrize("change", [{"topology": "IPM"}, {"geometry_reference": "lrk_12s14p"}])

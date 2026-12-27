@@ -623,8 +623,9 @@ def test_worker_preserves_selected_protocol_for_runtime_verification(tmp_path, m
             return copy.deepcopy(result)
 
     class RecordedSolver:
-        def __init__(self, *, launch_surface):
+        def __init__(self, *, launch_surface, visual_outputs, keep_meshes, max_positions):
             assert launch_surface is True
+            assert visual_outputs is True, "a registered run solves as the app does"
 
         def solve(self, parsed, **kwargs):
             return RecordedMeasurement()

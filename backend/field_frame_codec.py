@@ -168,8 +168,22 @@ def encode_compact_field_frame(payload: dict[str, Any]) -> bytes:
     return MAGIC + lzma.compress(body, format=lzma.FORMAT_XZ, preset=_XZ_PRESET)
 
 
-def decode_compact_field_frame(raw: bytes) -> dict[str, Any]:
-    """Inverse of ``encode_compact_field_frame``; arrays come back as plain lists."""
+def plain_lists(value: Any) -> Any:
+    """``value`` with every numpy array in it as a plain list."""
+
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, dict):
+        return {key: plain_lists(child) for key, child in value.items()}
+    return [plain_lists(child) for child in value] if isinstance(value, list) else value
+
+
+def decode_compact_field_frame(raw: bytes, *, arrays: bool = False) -> dict[str, Any]:
+    """Inverse of ``encode_compact_field_frame``; its arrays come back as plain lists.
+
+    With ``arrays`` they stay (read-only) numpy arrays, for a reader that would
+    make them that again: turning a frame into lists takes longer than unpacking it.
+    """
 
     if not raw.startswith(MAGIC):
         raise ValueError("not a compact field frame")
@@ -182,12 +196,12 @@ def decode_compact_field_frame(raw: bytes) -> dict[str, Any]:
     header = json.loads(body[8:offset].decode("utf-8"))
     if header.get("schema_version") != SCHEMA_VERSION:
         raise ValueError("unsupported compact field frame schema")
-    arrays: list[np.ndarray] = []
+    stored: list[np.ndarray] = []
     for spec in header["arrays"]:
         dtype = np.dtype(spec["dtype"])
         shape = tuple(int(size) for size in spec["shape"])
         count = int(np.prod(shape, dtype=np.int64))
-        arrays.append(np.frombuffer(body, dtype=dtype, count=count, offset=offset).reshape(shape))
+        stored.append(np.frombuffer(body, dtype=dtype, count=count, offset=offset).reshape(shape))
         offset += count * dtype.itemsize
     if offset != len(body):
         raise ValueError("compact field frame has trailing or missing array data")
@@ -195,11 +209,11 @@ def decode_compact_field_frame(raw: bytes) -> dict[str, Any]:
     def decode(value: Any) -> Any:
         if isinstance(value, dict):
             if _ARRAY_KEY in value:
-                array = arrays[int(value[_ARRAY_KEY])]
+                array = stored[int(value[_ARRAY_KEY])]
                 table = value.get(_STRINGS_KEY)
                 if isinstance(table, list):
-                    return [table[index] for index in array.tolist()]
-                return array.tolist()
+                    return np.asarray(table, dtype=object)[array] if arrays else [table[index] for index in array.tolist()]
+                return array if arrays else array.tolist()
             return {_unescape_key(key): decode(child) for key, child in value.items()}
         if isinstance(value, list):
             return [decode(child) for child in value]

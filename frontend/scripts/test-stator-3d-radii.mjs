@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { importTypeScriptModule } from './import-typescript-module.mjs';
 
 // The parametric 3D view's stator radii (stator3dRadii.ts), checked against the
 // geometry the backend draws.
-const { shoeShoulderFraction, stator3dRadii } = await importTypeScriptModule(
+const { isJointMotor, shoeShoulderFraction, stator3dRadii } = await importTypeScriptModule(
   new URL('../src/public/stator3dRadii.ts', import.meta.url),
 );
 
@@ -48,5 +49,17 @@ assert.ok(Math.abs(shoeShoulderFraction(14, 12.5, 7) - 1.5 / 7) < 1e-12);
 assert.ok(Math.abs(shoeShoulderFraction(30, 31.5, 42) - 1.5 / 12) < 1e-12);
 assert.equal(shoeShoulderFraction(14, 14, 7), 0);
 assert.equal(shoeShoulderFraction(14, 6, 7), 1);
+
+// The closed rotor cover and hollow shaft go to the thin-ring stator of a robot
+// joint. The drone outrunners keep the open, spoked bell; inner rotors have neither.
+const shippedMotor = (file) => {
+  const design = JSON.parse(readFileSync(new URL(`../src/public/examples/${file}.coilem`, import.meta.url), 'utf8'));
+  const config = design.stator ? design : Object.values(design).find((value) => value?.stator && value?.rotor);
+  return { ...config, rotor_layout: config.rotor_layout ?? design.rotor_layout };
+};
+assert.equal(isJointMotor(shippedMotor('joint_outrunner_36s40p')), true);
+assert.equal(isJointMotor(shippedMotor('drone_outrunner_36s40p_b')), false);
+assert.equal(isJointMotor(shippedMotor('spm_outrunner_14p12s')), false);
+assert.equal(isJointMotor({ rotor_layout: 'inner', stator: { OD_mm: 100, ID_mm: 80 } }), false);
 
 console.log('stator 3D radii checks passed');

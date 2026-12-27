@@ -16,7 +16,7 @@ const fileById = new Map([...filesBlock.matchAll(/'([^']+)': (\w+),/g)].map((mat
 
 for (const id of ids) {
   if (id === 'spm-8p12s') {
-    // The starter motor is the default design, an inrunner.
+    // This example is the app's default design values, not a file: an inrunner.
     assert.equal(declared.get(id), 'inner');
     continue;
   }

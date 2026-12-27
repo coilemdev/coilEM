@@ -1,8 +1,7 @@
 """Select which 2D mesh generator produces geometry-IR meshes.
 
-Gmsh remains the default so all existing benchmark qualification records and
-tests remain unchanged. Users can pick ``solve_params.mesher = "magnetomesh"``
-in Advanced solver options to route meshing through the native Rust
+The app writes ``solve_params.mesher = "magnetomesh"`` for new designs.
+Older requests that omit the field keep Gmsh. MagnetoMesh uses the native Rust
 ``magnetomesh`` engine (in-process via ctypes or embedded directly inside
 ``magneto2d``). In a source checkout, ``COILEM_MESHER=magnetomesh`` (aliases
 ``rust`` / ``native``) does the same for every design that names Gmsh. An

@@ -20,6 +20,10 @@ coilem benchmark --suite 2.0 --list
 coilem benchmark --suite 2.0 --out benchmark-2-full
 ```
 
+Benchmark 2.0 is meshed by Gmsh, whichever mesher the app starts with. `--mesher magnetomesh` meshes every
+cell with MagnetoMesh instead. The request of a cell names its mesher, so the same cell has another request hash
+with each mesher, and the report says which one the run used.
+
 The full run uses Magneto2D for all 124 cases. Open `benchmark-2-full/report/grid_report.pdf`
 for one page per motor. Use `report/grid_results.json` in that folder to compare request hashes,
 solver identity, values and curves. Smoke, quick and budget runs cover only part of the suite.

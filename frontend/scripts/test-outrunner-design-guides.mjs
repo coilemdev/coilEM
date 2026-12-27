@@ -71,6 +71,10 @@ assert.deepEqual(designPartsOrder('outer').map(({ id }) => id), ['rotor', 'magne
 assert.deepEqual(designPartsOrder('inner').map(({ id }) => id), ['stator', 'slots', 'teeth', 'rotor', 'magnets', 'winding']);
 // Until it is entered, an outrunner's stator follows the entered rotor and fits inside its magnets.
 const start = newBuildConfig('outer');
+assert.equal(start.solve_params.mesher, 'magnetomesh');
+assert.equal(newBuildConfig('inner').solve_params.mesher, 'magnetomesh');
+const { starterDesign } = await importTypeScriptModule(new URL('../src/public/exampleDesigns.ts', import.meta.url));
+assert.equal(starterDesign().config.solve_params.mesher, 'magnetomesh');
 start.rotor.OD_mm = 150;
 const fitted = fitUnbuiltParts(start, { rotor: true }, { 'rotor:Rotor OD': true });
 assert.equal(fitted.rotor.ID_mm, 136.2, 'the unentered Magnet Seat leaves a thin back-iron ring');

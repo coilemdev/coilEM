@@ -200,6 +200,15 @@ Magneto2D measurements without reference results or a qualification verdict.
 The default free-space check is 3 GB. Resume a stopped run with its original
 installation and folder. Use a fresh folder when switching from an older suite.
 
+## What the model leaves out
+
+- It is 2D: end effects and skew are not modelled.
+- Six-step drive is the ideal commanded current, without PWM, switching, ESC dynamics or thermal behavior.
+- Electromagnetic solves use entered winding and magnet temperatures. Solve → Thermal estimates steady-state part temperatures from losses and cooling assumptions. Its heat balance includes the rotor iron loss when the electromagnetic run calculated one, and omits magnet eddy-current loss.
+- Losses omit magnet and rotor eddy currents, AC copper loss and the inverter.
+- Each rotor position is meshed separately, so check mesh and angle settings
+  before reading meaning into small torque-ripple or cogging differences.
+
 ## Qualification status
 
 The earlier [registered parity reports](../benchmarks/qualification-70c5e3404c19/README.md)
@@ -220,12 +229,14 @@ silicon Mac (macOS 27.2) with the same workflow commands, because hosted macOS
 runners were not available; the linked receipt records this.
 
 The app compares its installed solver sources with the sources that record
-measured. When they differ or cannot be checked, a design the record covers is labelled **Not
-publicly qualified** and its results Experimental: the public record does not
-describe that build. coilEM 0.5.9, 0.6.0 and 0.6.1 are such builds. The label is a fact about
-the build, not a finding about the design, so Design Health shows it as a note
-and does not count it as a warning. Runs saved by 0.5.9 pre-release builds
-carry the earlier wording of the same status and display the same label.
+measured. When they differ or cannot be checked, no result is called
+Qualified: the public record does not describe that build. coilEM 0.5.9 and
+every release since are such builds. From 0.7.0 a design the record covers then
+carries no label, and the app, PDF and CSV link to the
+[benchmarks](benchmarks/README.md) instead; 0.5.9 to 0.6.2 labelled it "Not
+publicly qualified". That was a fact about the build, not a finding about the
+design. A design or output with its own reason to be Experimental keeps that
+label and its reason.
 
 ### What the `5e6fab2` record covered
 

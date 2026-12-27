@@ -13,6 +13,9 @@ import pytest
 
 from backend import __version__, resources
 from backend import magneto2d_adapter as adapter
+
+# Imported here because it finds the checkout's files on import, and the installed fixture hides the checkout.
+from backend.benchmark_suite.contract import SPEC
 from backend.material_contract import M350_50A_SPEC, load_electrical_steel_curve
 from tools.release import private_evidence
 
@@ -181,7 +184,6 @@ def test_installed_package_resolves_every_runtime_file(installed: Path) -> None:
 
 def test_installed_grid_reproduces_every_pinned_request_without_reference_bundles(installed, monkeypatch):
     from backend.benchmark_suite import grid, references
-    from backend.benchmark_suite.contract import SPEC
 
     data = installed / resources.PACKAGED_DATA_DIR
     assert not (data / "benchmarks/reference-baselines").exists()
@@ -295,13 +297,15 @@ def test_a_checkout_reports_its_own_commit(tmp_path: Path) -> None:
     """#371: the snapshot's commit is not renewed by every commit, so it named an older tree."""
 
     recorded = "a" * 40
+    # Gmsh shortens the native PATH on Windows, where a bare "git" is then not found.
+    executable = shutil.which("git") or "git"
     tree = tmp_path / "tree"
     tree.mkdir()
     (tree / "snapshot-manifest.json").write_text(json.dumps({"source_commit": recorded}), encoding="utf-8")
 
     def git(where: Path, *arguments: str) -> str:
         identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
-        return subprocess.run(["git", "-C", str(where), *identity, *arguments], capture_output=True, check=True, text=True).stdout.strip()
+        return subprocess.run([executable, "-C", str(where), *identity, *arguments], capture_output=True, check=True, text=True).stdout.strip()
 
     # A published source tree, also when it is unpacked inside another repository.
     assert resources.source_checkout_commit(tree) == recorded

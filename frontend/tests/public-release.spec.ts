@@ -5,8 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { checkPerformanceRegressions } from './performance-regressions';
-import { configureSection } from './design-helpers';
+import { configureSection, openSpmExample } from './design-helpers';
 import { parseCsv } from '../scripts/csv-test-helpers.mjs';
+import { drawingBytes } from '../scripts/field-drawing-bytes.mjs';
 
 const apiUrl = `http://127.0.0.1:${process.env.COILEM_TEST_API_PORT || 58000}`;
 const viewportHarness = fileURLToPath(new URL('./viewport-harness.tsx', import.meta.url)).replaceAll('\\', '/');
@@ -59,8 +60,8 @@ test('winding layout zoom redraws SVG detail and preserves the pointer anchor an
 test('layout dock highlights, traces and exports the winding', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-  // The starter motor: 12 slots, 8 poles, a coil on every other tooth, two paths.
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  // The SPM example: 12 slots, 8 poles, a coil on every other tooth, two paths.
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Show layout view', exact: true }).click();
   const view = page.locator('.public-winding-layout');
   const dock = page.locator('.public-layout-dock-rows');
@@ -282,6 +283,54 @@ test('field tooth poles reverse on stationary teeth while magnet labels turn wit
   await expect(toothToggle).toBeDisabled();
 });
 
+test('the magnifier shows the magnets as the main view does, dimmed as a PM reference', async ({ page }) => {
+  await page.context().route('**/solve/field-frame/tooth-test-*', async route => {
+    const frame = await page.evaluate(() => (window as any).toothPoleFixture.frame);
+    await route.fulfill({ json: { field_line_frame: frame } });
+  });
+  await openViewportHarness(page, 'tooth-poles');
+  await page.getByRole('button', { name: /^Stator-current-only field/ }).click();
+  const menu = page.locator('details.public-field-layer-menu');
+  await menu.locator('summary').click();
+  const loupe = page.locator('.public-field-loupe canvas');
+  // Beside the cross that marks the pointer.
+  const besidePointer = () => loupe.evaluate((canvas: HTMLCanvasElement) => Array.from(canvas.getContext('2d')!
+    .getImageData(Math.round(canvas.width * 0.5 + 6), Math.round(canvas.height * 0.5 + 12), 1, 1).data.slice(0, 3)));
+  const whitePixels = () => loupe.evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let index = 0; index < data.length; index += 4) if (Math.min(data[index], data[index + 1], data[index + 2]) > 200) count += 1;
+    return count;
+  });
+  const magnetToggle = menu.getByRole('button', { name: /^(PM reference|Magnets)$/ });
+  await magnetToggle.click();
+  const box = (await page.locator('.public-field-result-magnet').boundingBox())!;
+  const pointAtMagnet = () => page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.25);
+  await magnetToggle.click();
+  await expect(page.locator('.public-field-result-magnet')).toHaveCount(0);
+  await pointAtMagnet();
+  await expect(loupe).toHaveAttribute('data-render-mode', 'exact');
+  // This mesh leaves the magnet's place empty: the magnifier's own background.
+  const field = [11, 13, 18];
+  await expect.poll(besidePointer).toEqual(field);
+  const tinted = (opacity: number) => [239, 68, 68].map((red, channel) => Math.round(field[channel] * (1 - opacity) + red * opacity));
+  const differs = async (expected: number[]) => (await besidePointer()).reduce((most, value, channel) => Math.max(most, Math.abs(value - expected[channel])), 0);
+  await magnetToggle.click();
+  await pointAtMagnet();
+  await expect.poll(() => differs(tinted(0.4 * 0.86))).toBeLessThanOrEqual(2);
+  const unlabelled = await whitePixels();
+  await menu.getByRole('button', { name: 'Magnet labels', exact: true }).click();
+  await page.getByRole('button', { name: /^Resultant field/ }).click();
+  await pointAtMagnet();
+  await expect.poll(whitePixels).toBeGreaterThan(unlabelled + 20);
+  // The label's outline can cover the sampled pixel, depending on the system's font.
+  await menu.locator('summary').click();
+  await menu.getByRole('button', { name: 'Magnet labels', exact: true }).click();
+  await pointAtMagnet();
+  await expect.poll(whitePixels).toBeLessThanOrEqual(unlabelled + 20);
+  await expect.poll(async () => { const [red, , blue] = await besidePointer(); return red - blue; }).toBeGreaterThan(120);
+});
+
 test('combined multipole field shows one aligned axis arrow per source as the rotor turns', async ({ page }) => {
   await page.context().route('**/solve/field-frame/tooth-test-*', async route => {
     const frame = await page.evaluate(() => (window as any).toothPoleFixture.frame);
@@ -366,17 +415,7 @@ test('field compositions remember their arrow densities after switching and play
   await expectDensity('High');
 });
 
-test('zoomed field playback uses its raster in both the viewport and magnifier, then restores exact detail', async ({ page }) => {
-  await page.addInitScript(() => {
-    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = new Proxy(drawImage, {
-      apply(original, context, args) {
-        if (context.canvas.closest('.public-field-loupe') && args[0] instanceof HTMLCanvasElement
-          && args[0].dataset.renderMode === 'playback-raster') context.canvas.dataset.sampledPlayback = 'true';
-        return Reflect.apply(original, context, args);
-      },
-    });
-  });
+test('zoomed field playback without its elements uses its raster in both the viewport and magnifier, then restores exact detail', async ({ page }) => {
   await page.context().route('**/solve/field-frame/tooth-test-*', async route => {
     const frame = await page.evaluate(() => (window as any).toothPoleFixture.frame);
     await route.fulfill({ json: { field_line_frame: frame } });
@@ -409,11 +448,12 @@ test('zoomed field playback uses its raster in both the viewport and magnifier, 
   await expect(page.getByRole('button', { name: 'Medium arrow density' })).toHaveAttribute('aria-pressed', 'true');
   await expect(high).toBeDisabled();
   await page.locator('.public-field-result-canvas').hover();
-  await expect(page.locator('.public-field-loupe canvas')).toHaveAttribute('data-sampled-playback', 'true');
+  await expect(page.locator('.public-field-loupe canvas')).toHaveAttribute('data-render-mode', 'playback-raster');
   await expect.poll(() => waveform.getAttribute('data-paints').then(Number)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Pause clockwise field playback' }).click();
   await expect(canvas).toHaveAttribute('data-render-mode', 'vector-detail');
   await expect(high).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.public-field-loupe canvas')).toHaveAttribute('data-render-mode', 'exact');
 });
 
 async function openImagePlaybackHarness(page: Page, missingImage?: string) {
@@ -487,6 +527,73 @@ test('enabling field layers at the same position loads and displays the missing 
   await arrows.click();
   await expect.poll(() => layerWasFetched('arrows')).toBe(true);
   await expect(page.locator('.viewport-cad-status')).toHaveText(/^150\.0° elec/);
+});
+
+test('the magnifier rests on slot 1 from the playback image when a zoomed view leaves it out', async ({ page }) => {
+  await openImagePlaybackHarness(page);
+  const canvas = page.getByRole('img', { name: /^Solved / });
+  for (let step = 0; step < 8; step += 1) await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await page.getByRole('button', { name: 'Play field clockwise' }).click();
+  await expect(canvas).toHaveAttribute('data-render-mode', 'playback-raster');
+  await page.mouse.move(1500, 900);
+  const loupe = page.locator('.public-field-loupe');
+  await expect(loupe.locator('small')).toContainText('Slot 1');
+  // Slot 1 is past the view's right edge here, so a copy of the view would be empty.
+  await expect.poll(() => loupe.locator('canvas').evaluate((c: HTMLCanvasElement) =>
+    Array.from(c.getContext('2d')!.getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data)))
+    .toEqual([240, 64, 128, 255]);
+});
+
+test('a zoomed view and the magnifier play the solved elements once the whole loop is loaded', async ({ page }) => {
+  const { values } = await openImagePlaybackHarness(page);
+  const requested: number[] = [];
+  let last: (() => void) | null = null;
+  await page.context().route('**/solve/field-frame/image-test-*-values/drawing?*', async route => {
+    requested.push(Number(route.request().url().match(/image-test-(\d+)-values/)![1]));
+    expect(route.request().url()).toContain('composition=frame');
+    // Above 2 T, so its magenta cannot be mistaken for the images' pink.
+    const body = Buffer.from(drawingBytes({
+      nodes: [[-10, -10], [10, -10], [10, 10], [-10, 10]], triangles: [[0, 1, 2], [0, 2, 3]],
+      b: [2.5, 2.5], bx: [2.5, 2.5], by: [0, 0], levels: [[[-10, -6, 10, -6, 2.5]]],
+    }));
+    if (requested.length === 12) await new Promise<void>(resolve => { last = resolve; });
+    await route.fulfill({ contentType: 'application/octet-stream', body });
+  });
+  const canvas = page.getByRole('img', { name: /^Solved / });
+  const loupe = page.locator('.public-field-loupe canvas');
+  const center = (target: typeof canvas) => target.evaluate((c: HTMLCanvasElement) =>
+    Array.from(c.getContext('2d')!.getImageData(Math.floor(c.width / 2), Math.floor(c.height * 0.42), 1, 1).data));
+  const image = [240, 64, 128, 255], element = [244, 60, 245, 255];
+  for (let step = 0; step < 3; step += 1) await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-render-mode', 'vector-detail');
+  expect(requested).toHaveLength(0);
+  const exactRequests = values.length;
+  await page.getByRole('button', { name: 'Play field clockwise' }).click();
+  // One position is still missing: both keep to the images rather than change back and forth.
+  await expect.poll(() => last !== null).toBe(true);
+  await expect.poll(() => requested.length).toBeGreaterThan(12);
+  await expect(canvas).toHaveAttribute('data-render-mode', 'playback-raster');
+  await expect(loupe).toHaveAttribute('data-render-mode', 'playback-raster');
+  await expect.poll(() => center(canvas)).toEqual(image);
+  last!();
+  await expect(canvas).toHaveAttribute('data-render-mode', 'playback-elements');
+  await expect(loupe).toHaveAttribute('data-render-mode', 'playback-elements');
+  await expect.poll(() => center(canvas)).toEqual(element);
+  await expect.poll(() => center(loupe)).toEqual(element);
+  expect(new Set(requested).size).toBe(requested.length);
+  expect(values).toHaveLength(exactRequests);
+  // At the full view the image is not enlarged, so it is shown again.
+  await page.getByRole('button', { name: /^Fit .* to view$/ }).click();
+  await expect(canvas).toHaveAttribute('data-render-mode', 'playback-raster');
+  await expect(loupe).toHaveAttribute('data-render-mode', 'playback-elements');
+  const loaded = requested.length;
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause clockwise field playback' }).click();
+  await expect(canvas).toHaveAttribute('data-render-mode', 'vector-detail');
+  await expect(loupe).toHaveAttribute('data-render-mode', 'exact');
+  await page.getByRole('button', { name: 'Play field clockwise' }).click();
+  await expect(canvas).toHaveAttribute('data-render-mode', 'playback-elements');
+  expect(requested).toHaveLength(loaded);
 });
 
 async function checkPmArrowPlayback(page: Page) {
@@ -749,11 +856,24 @@ for (const source of ['mesh', 'field'] as const) {
     const before = (await panel.boundingBox())!;
     expect(before.height).toBe(240);
     expect(before.width).toBeGreaterThan(300);
+    // Off the motor, or before the first hover, the panel shows slot 1 and never an empty picture.
+    const drawnPixels = () => panel.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) if (data[index] + data[index + 1] + data[index + 2] > 90) count += 1;
+      return count;
+    });
+    const caption = panel.locator('small');
+    await expect(caption).toContainText('Slot 1');
+    await expect(panel.locator('p')).toHaveCount(0);
+    await expect.poll(drawnPixels).toBeGreaterThan(200);
     const sourceCanvas = source === 'mesh' ? page.locator('.motor-canvas') : page.locator('.public-field-result-canvas > canvas');
     const view = (await sourceCanvas.boundingBox())!;
     await page.mouse.move(view.x + view.width * 0.75, view.y + view.height / 2);
-    await expect(panel.locator('p')).toHaveCount(0);
+    await expect(caption).toHaveCount(0);
     await page.mouse.move(view.x + 20, view.y + 20);
+    await expect(caption).toContainText('Slot 1');
+    await expect.poll(drawnPixels).toBeGreaterThan(200);
     expect(await panel.boundingBox()).toEqual(before);
     // Leaving the source retains the inspected image and its fixed panel.
     await page.mouse.move(1500, 900);
@@ -880,7 +1000,7 @@ with tempfile.TemporaryDirectory() as root:
       contentType: 'text/event-stream', body: `event: complete\ndata: ${JSON.stringify(fixture)}\n\n`,
     }));
     await page.goto('/');
-    await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+    await openSpmExample(page);
     await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
     await openSetupSection(page, 'analysis');
     await page.getByRole('checkbox', { name: 'Torque', exact: true }).setChecked(combined);
@@ -930,7 +1050,7 @@ with tempfile.TemporaryDirectory() as root:
     body: `event: complete\ndata: ${JSON.stringify({ ...fixture, summary: { ...fixture.summary, avg_torque_Nm: 5 } })}\n\n`,
   }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await openSetupSection(page, 'analysis');
   await page.getByRole('checkbox', { name: 'Torque–speed map', exact: true }).check();
@@ -964,7 +1084,7 @@ print(result_for(config(back_emf=True)).model_dump_json())
     contentType: 'text/event-stream', body: `event: complete\ndata: ${JSON.stringify(fixture)}\n\n`,
   }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await openSetupSection(page, 'analysis');
   await page.getByRole('checkbox', { name: 'Torque', exact: true }).uncheck();
@@ -1139,7 +1259,7 @@ test('guided progressive reset restarts blank entry and Exit preserves the unfin
 test('ordinary example setup still opens the accuracy plan without a guide', async ({ page }) => {
   await page.route('**/solver/mesh-preview', route => route.fulfill({ status: 400, json: { detail: 'No native meshing in this navigation check.' } }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Guided motor setup' })).toHaveCount(0);
   await expect(page.locator('[data-guide="solve-plan"]')).toHaveAttribute('data-guide-active', 'true');
@@ -1149,7 +1269,7 @@ test('the workflow steps sit over the centre of the motor panel in Design and So
   await page.route('**/solver/mesh-preview', route => route.fulfill({ status: 400, json: { detail: 'No native meshing in this layout check.' } }));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   const offCentre = () => page.evaluate(() => {
     const steps = [...document.querySelectorAll('.workflow-stepper-inline .stepper-step')].map(step => step.getBoundingClientRect());
     const panel = document.querySelector('.design-workspace-main .public-motor-viewport, .public-solve-workspace > .public-live-stage')!.getBoundingClientRect();
@@ -1188,7 +1308,7 @@ print(json.dumps(r))
     contentType: 'text/event-stream', body: `event: complete\ndata: ${JSON.stringify(result)}\n\n`,
   }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   const run = page.getByRole('button', { name: '▶ Run analysis', exact: true });
   await expect(run).toBeEnabled({ timeout: 120_000 });
@@ -1242,7 +1362,7 @@ print(json.dumps(r))
     no_load_nonlinear_convergence: undefined };
   await page.setViewportSize({ width: 1753, height: 980 });
   await page.reload();
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await run.click();
   await page.getByRole('button', { name: 'Full results →', exact: true }).click();
@@ -1266,7 +1386,7 @@ async function openMoreRunActions(page: Page): Promise<void> {
 }
 
 // The Solve setup shows one section at a time; open the one whose controls come next.
-async function openSetupSection(page: Page, section: 'operating' | 'analysis' | 'plan'): Promise<void> {
+async function openSetupSection(page: Page, section: 'operating' | 'analysis' | 'plan' | 'advanced'): Promise<void> {
   const header = page.locator(`button[aria-controls="param-group-content-${section}"]`);
   if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
   await expect(header).toHaveAttribute('aria-expanded', 'true');
@@ -1318,8 +1438,14 @@ async function solveStandard(page: Page, mode: Excitation): Promise<void> {
   await page.getByRole('button', { name: 'Full results →', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Electromagnetic performance', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Saved solve run' })).toBeVisible();
-  // The starter SPM 8p/12s is a qualified combination under the FEMM v3 benchmark report.
-  await expect(page.locator('.public-report-stage').getByRole('note', { name: 'Benchmark qualification' })).toContainText(/Qualified|Experimental|Not publicly qualified/);
+  // Nothing about the example is experimental on a sine drive, so Results shows no label. The benchmarks
+  // never measured an outer rotor on six-step, and Results says so. Both link to the benchmarks.
+  const qualification = page.locator('.public-report-stage').getByRole('note', { name: 'Benchmark qualification' });
+  if (mode === 'sinusoidal') await expect(qualification).toHaveCount(0);
+  else await expect(qualification).toContainText('Outer-rotor SPM under ideal six-step excitation was not measured by the benchmark.');
+  await expect(page.getByRole('link', { name: 'Benchmarks and published measurements', exact: true })).toBeVisible();
+  await expect(page.getByText('Air-gap shear stress', { exact: true })).toBeVisible();
+  await expect(page.getByText('Active mass', { exact: true })).toBeVisible();
   for (const tabName of ['Back EMF', 'Torque']) {
     const tab = page.getByRole('tab', { name: tabName, exact: true });
     await tab.click();
@@ -1356,7 +1482,7 @@ test('switches to Elmer with cogging enabled without submitting the unsupported 
   }));
   await page.goto('/');
   await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await openSetupSection(page, 'analysis');
   const cogging = page.getByRole('checkbox', { name: 'Cogging torque', exact: true });
@@ -1411,15 +1537,17 @@ test.describe('public developer preview release rehearsal', () => {
   test('loads every bundled example as the geometry its file describes', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
-    // The files define no tooth shoes, so none may be inherited from the starter motor.
-    for (const [label, slots] of [['IPM 10p V-shape', 12], ['IPM 14p flat buried', 18], ['SPM 24p', 27], ['SPM 6p/36s', 36]] as const) {
+    await openSpmExample(page);
+    // The files define no tooth shoes, so none may be inherited from the default design.
+    // Both counts identify the motor: the SPM example's own preview, which also has 12 slots, can still arrive here.
+    for (const [label, poles, slots] of [['IPM 10p V-shape', 10, 12], ['IPM 14p flat buried', 14, 18], ['SPM 24p', 24, 27], ['SPM 6p/36s', 6, 36]] as const) {
       await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
       const previewed = page.waitForResponse((response) => (
         response.request().method() === 'POST'
         && new URL(response.url()).pathname === '/preview'
         && response.request().postDataJSON()?.stator?.slot_count === slots
+        && response.request().postDataJSON()?.rotor?.pole_count === poles
       ));
       await page.getByRole('menuitem', { name: new RegExp(`^${label}`) }).click();
       const response = await previewed;
@@ -1437,6 +1565,63 @@ test.describe('public developer preview release rehearsal', () => {
         expect(requestConfig.solve_params).toMatchObject({ solve_quality: 'standard', mesh_density: 'normal', nonlinear_solver: 'newton' });
       }
     }
+  });
+
+  test('lists MagnetoMesh first and lets users switch to Gmsh and back', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+    await openSetupSection(page, 'advanced');
+
+    const choices = page.getByRole('group', { name: 'Mesher', exact: true }).getByRole('button');
+    const magnetomesh = choices.first();
+    const gmsh = choices.nth(1);
+    await expect(magnetomesh).toHaveText('MagnetoMesh');
+    await expect(magnetomesh).toHaveAttribute('aria-pressed', 'true');
+    await expect(gmsh).toHaveText('Gmsh');
+    // The first mesh preview can build the native solver on a clean checkout.
+    await expect(gmsh).toBeEnabled({ timeout: 180_000 });
+    await gmsh.click();
+    await expect(gmsh).toHaveAttribute('aria-pressed', 'true');
+    await expect(magnetomesh).toHaveAttribute('aria-pressed', 'false');
+    await magnetomesh.click();
+    await expect(magnetomesh).toHaveAttribute('aria-pressed', 'true');
+    await expect(gmsh).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('opens the robot-joint motor in 3D on its open face, with its cover and housing to add', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.goto('/');
+    await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+    await page.getByText('3D', { exact: true }).first().click();
+    const parts = page.locator('.public-dock-parts');
+    const slider = page.getByLabel('Parts shown, from the stator outwards');
+    const part = (label: string) => parts.getByRole('button', { name: label, exact: true });
+    await expect(parts.locator('summary')).toContainText('4 of 9');
+    await expect(slider).toHaveValue('5');
+    await parts.locator('summary').click();
+    for (const label of ['Stator', 'Windings', 'Magnets', 'Rotor']) {
+      await expect(part(label), label).toHaveAttribute('aria-pressed', 'true');
+    }
+    for (const label of ['Rotor cover', 'Rear housing', 'Hollow shaft', 'Bearings', 'Air gap']) {
+      await expect(part(label), label).toHaveAttribute('aria-pressed', 'false');
+    }
+    await part('Rotor cover').click();
+    await expect(part('Rotor cover')).toHaveAttribute('aria-pressed', 'true');
+    await parts.locator('summary').click();
+    await slider.fill('9');
+    await expect(parts.locator('summary')).toContainText('9 of 9');
+
+    // Another kind of motor starts from its own view: a drone motor keeps its spoked bell and shaft.
+    await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
+    await page.getByRole('menuitem', { name: /^Drone outrunner 40p/ }).click();
+    await expect(parts.locator('summary')).toContainText('8 of 9');
+    await expect(page.getByLabel('Parts shown, from the shaft outwards')).toHaveValue('8');
+    expect(pageErrors).toEqual([]);
   });
 
   test('reopens a design, completes Standard sine and six-step runs, exports and compares them, then cancels safely', async ({ page }, info) => {
@@ -1470,11 +1655,10 @@ test.describe('public developer preview release rehearsal', () => {
       await info.attach('public-landing-page', { path: landingScreenshot, contentType: 'image/png' });
       await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
       await expect(page.getByRole('navigation', { name: 'Motor workflow' })).toBeVisible();
-      await expect(page.getByText(/^((Qualified|Experimental) motor combination|Not publicly qualified)$/)).toBeVisible();
-      // A build without a published benchmark record is a note, not a warning about the example.
-      if (await page.locator('.design-health-issue[aria-label="Benchmark qualification"]').count()) {
-        await expect(page.locator('.design-health-panel .design-health-score-label')).toHaveText('Ready to solve');
-      }
+      // The example is the robot-joint motor the landing page draws, ready to solve and with no label.
+      await expect(page.getByText(/Robot-joint outrunner 40p\/36s/).first()).toBeVisible();
+      await expect(page.locator('.design-health-panel .design-health-score-label')).toHaveText('Ready to solve');
+      await expect(page.getByText(/Experimental motor combination|Not publicly qualified/)).toHaveCount(0);
       await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
       // A mouse click on Examples hovers it first; the submenu must stay open.
       await page.getByRole('menuitem', { name: 'Examples', exact: true }).click();
@@ -1591,7 +1775,12 @@ test.describe('public developer preview release rehearsal', () => {
       await expect(history.locator('.run-history-row').first()).toBeVisible();
       await expect(history.getByLabel('Run A · baseline')).toHaveCount(0);
       await page.getByRole('button', { name: 'Close previous runs', exact: true }).click();
+      // Returning to Solve schedules a validation that briefly disables Run again.
+      // Wait for that refresh before checking the button and starting the cancellation test.
+      const refreshed = page.waitForResponse((response) =>
+        response.request().method() === 'POST' && new URL(response.url()).pathname === '/solve/validate');
       await page.getByRole('button', { name: '← Back to Solve', exact: true }).click();
+      expect((await refreshed).ok()).toBe(true);
     });
 
     await test.step('cancel a later run while preserving both completed records', async () => {
@@ -1634,7 +1823,7 @@ test('loads both exact Pyleecan Prius cases through the public Design and Solve 
   });
   await page.goto('/');
   await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   for (const [label, caseId, temperature] of [
     ['Pyleecan Prius 8p48s · BEMF', 'prius-2004-tutorial-bemf-v1', 20],
     ['Pyleecan Prius 8p48s · Loaded torque', 'prius-2004-loaded-torque-v1', 60],
@@ -1710,7 +1899,7 @@ test('loads both exact Pyleecan Prius cases through the public Design and Solve 
 // to zero, so its percentage ripple must not be presented as a useful metric.
 test('shows the cogging swing and exports a report for a real zero-current solve', async ({ page }, info) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await openSetupSection(page, 'operating');
   const current = page.getByLabel(/^Phase Current/);
@@ -1739,7 +1928,7 @@ for (const analysis of ['Back EMF', 'Cogging torque'] as const) {
     test.setTimeout(180_000);
     await page.goto('/');
     await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+    await openSpmExample(page);
     await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
     await openSetupSection(page, 'analysis');
     const torque = page.getByRole('checkbox', { name: 'Torque', exact: true });
@@ -1817,7 +2006,7 @@ for (const analysis of ['Back EMF', 'Cogging torque'] as const) {
 test('runs a standalone torque–speed map from Analysis and reopens its saved settings', async ({ page }, info) => {
   test.setTimeout(900_000);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await openSetupSection(page, 'analysis');
   const selectedMap = page.getByRole('checkbox', { name: 'Torque–speed map', exact: true });
@@ -1990,7 +2179,7 @@ test('Previous runs lists every saved run with its numbers, opens one with a cli
   });
   await page.route('**/runs/alpha/a2', route => { opened.push('a2'); return route.fulfill({ status: 404, json: { detail: 'Not needed here.' } }); });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Previous runs', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Previous runs', exact: true });
   const list = dialog.getByRole('region', { name: 'Saved runs', exact: true });
@@ -2112,7 +2301,7 @@ print(result_for(config(torque_sweep=True, back_emf=True)).model_dump_json())
     } });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Previous runs', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Previous runs', exact: true });
   const storedRow = dialog.locator('[data-run-id="stored"]');
@@ -2222,7 +2411,7 @@ print(result_for(config(torque_sweep=True, back_emf=True)).model_dump_json())
     saved_run: { ...current, schema_version: 'coilem.solve_run.v2' },
   } }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Previous runs', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Previous runs', exact: true });
   try {
@@ -2451,7 +2640,7 @@ for (const width of [900, 375]) {
   test(`priority fixes: Design Health remains reachable at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 850 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+    await openSpmExample(page);
     const health = page.locator('.design-health-panel');
     await health.scrollIntoViewIfNeeded();
     await expect(health).toBeVisible();
@@ -2492,7 +2681,7 @@ test('priority fixes: Halbach health fits split-screen and invalid diameters sur
 test('priority fixes: a partial loaded sweep keeps its averaging warning in Results', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await openSetupSection(page, 'analysis');
   await page.getByRole('checkbox', { name: 'Back EMF', exact: true }).uncheck();

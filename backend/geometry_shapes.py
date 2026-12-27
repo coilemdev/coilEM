@@ -104,6 +104,11 @@ def shape_metadata(config):
     return found
 
 
+# A flat-backed magnet needs a side, and room beside the next magnet's corner: below these the mesh has slivers.
+MIN_MAGNET_EDGE_MM = 0.1
+MIN_BLOCK_GAP_MM = 0.05
+
+
 @dataclass(frozen=True)
 class SurfaceProfile:
     seat: str
@@ -135,6 +140,8 @@ def surface_profile(*, outer: bool, radius: float, poles: int, width: float, thi
         if edge is None or not 0 < edge < thickness:
             raise ValueError(f"bread_loaf edge thickness must be positive and below {thickness:g} mm. "
                              "Use rectangular for equal thickness.")
+        if edge < MIN_MAGNET_EDGE_MM - 1e-9:
+            raise ValueError(f"bread_loaf edge thickness must be at least {MIN_MAGNET_EDGE_MM:g} mm, got {edge:g} mm.")
         rise = thickness - edge
         if rise >= h:
             raise ValueError(f"The front arc cannot reach that edge. Centre minus edge thickness must be below {h:g} mm.")
@@ -152,6 +159,11 @@ def surface_profile(*, outer: bool, radius: float, poles: int, width: float, thi
     narrow = back - edge if outer else back
     if narrow <= 0 or math.atan2(h, narrow) >= math.pi / poles:
         raise ValueError(f"Magnet is wider than its pole. Half-angle must be below {180/poles:g} degrees.")
+    # The sides are parallel, so neighbours come closest at the corners nearest the shaft.
+    corner_gap = 2 * (narrow * math.sin(math.pi / poles) - h * math.cos(math.pi / poles))
+    if corner_gap < MIN_BLOCK_GAP_MM - 1e-9:
+        raise ValueError(f"The corners of neighbouring magnets are {corner_gap:.3f} mm apart. "
+                         f"Leave at least {MIN_BLOCK_GAP_MM:g} mm: reduce magnet width.")
     # Keep the sliding circle strictly clear of tangent points and corners.
     # The thin strip between it and the block is still air, moving with the rotor.
     interface = envelope + (-0.05 if outer else 0.1)

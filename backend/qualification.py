@@ -55,14 +55,21 @@ LEGACY_PRIUS_QUALIFICATION_REPORT = "benchmarks/candidate-qualification-20261103
 PRIUS_QUALIFICATION_REPORT = _QUALIFICATION_RECORD.get(
     "prius_report", LEGACY_PRIUS_QUALIFICATION_REPORT)
 QUALIFICATION_REFERENCE = "https://github.com/coilemdev/coilem/blob/main/docs/VALIDATION.md#qualification-status"
-# A fact about the build, not the design: the app shows it as a note, never as a
-# design warning. Keep the first sentence equal to BUILD_NOT_PUBLICLY_QUALIFIED_PREFIXES
+# A fact about the build, not the design: the app and the reports show no label for
+# it and link to BENCHMARKS_URL instead. Keep the first sentence equal to BUILD_NOT_PUBLICLY_QUALIFIED_PREFIXES
 # in frontend/src/public/CoilEmWorkspace.tsx, which also recognizes the 0.5.9
 # pre-release wording stored in earlier runs.
 BUILD_NOT_PUBLICLY_QUALIFIED_REASON = (
     "The public benchmark record does not cover this build's physics. "
     "Its qualification has not been published."
 )
+# How the reason above, and the wording 0.5.9 pre-release runs saved, begin.
+_ABOUT_THE_BUILD_PREFIXES = (
+    "The public benchmark record does not cover this build's physics.",
+    "This build's physics do not match the measured benchmark basis.",
+)
+# What the app and the reports link to instead of a label when only the build differs.
+BENCHMARKS_URL = "https://github.com/coilemdev/coilem/blob/main/docs/benchmarks/README.md"
 _QUALIFIED_STEEL = "M350-50A"
 _QUALIFIED_IPM = "flat_buried"
 _EXPERIMENTAL_IPM = "v_shape"
@@ -81,6 +88,12 @@ def evidence_matches_runtime() -> bool:
                 and check_physics(record)["status"] == "MATCH")
     except (OSError, ValueError, KeyError, TypeError):
         return False
+
+
+def is_about_the_build(reason: object) -> bool:
+    """True when a reason describes the build's benchmark record, not the design. No label is shown for it."""
+
+    return isinstance(reason, str) and reason.startswith(_ABOUT_THE_BUILD_PREFIXES)
 
 
 class Qualification(TypedDict):
@@ -207,7 +220,10 @@ def classify_qualification(config: MotorConfig) -> Qualification:
         status, reason = "experimental", f"Custom steel: the benchmark qualified only the bundled {_QUALIFIED_STEEL} curve."
     # Before the Gmsh settings below, which MagnetoMesh does not use.
     if status == "qualified" and effective_mesh_generator(config) != "gmsh":
-        status, reason = "experimental", "MagnetoMesh native mesher: the benchmark measured Gmsh meshes."
+        status, reason = "experimental", (
+            "MagnetoMesh native mesher: the benchmark measured Gmsh meshes."
+            if evidence_matches_runtime() else BUILD_NOT_PUBLICLY_QUALIFIED_REASON
+        )
     if status == "qualified" and config.solve_params is not None and config.solve_params.mesh_build == "fast":
         status, reason = "experimental", "Fast mesh build: the benchmark measured meshes built with Precise node placement."
     if status == "qualified" and config.solve_params is not None and config.solve_params.symmetry != "full":

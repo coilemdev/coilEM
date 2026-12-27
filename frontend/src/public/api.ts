@@ -313,6 +313,14 @@ export function getPublicFieldFrame(artifactId: string, signal?: AbortSignal): P
   return requestJson(`/solve/field-frame/${encodeURIComponent(artifactId)}`, { signal });
 }
 
+/** One solved position, or its PM-only field, as the compact arrays playback draws (fieldDrawing.ts). */
+export function fieldDrawingUrl(artifactId: string, composition: 'frame' | 'pm'): string {
+  return new URL(
+    `${PUBLIC_API_BASE}/solve/field-frame/${encodeURIComponent(artifactId)}/drawing?composition=${composition}`,
+    window.location.href,
+  ).href;
+}
+
 /** How far a saved run's playback images are drawn; totals are null for images drawn with their result. */
 export interface PublicPlaybackStatus {
   frames_total: number | null;

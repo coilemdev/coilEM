@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { outerRotorRing } from './sectorFraming';
 
-import { getPublicFieldFrame, getPublicPlaybackStatus } from './api';
+import { fieldDrawingUrl, getPublicFieldFrame, getPublicPlaybackStatus } from './api';
 import {
   FIELD_FIT_LIKE_MOTOR_CANVAS,
   FieldResultPlot,
@@ -20,6 +20,7 @@ import {
   type FieldLineOverlay,
   type FieldProbe,
   type FieldResultRaster,
+  type PlaybackField,
 } from './FieldResultPlot';
 import { normalizeFieldPlaybackManifest } from './fieldPlaybackContract';
 import { fixedFluxScaleFor, statorSteelSaturationTicks } from './fluxColorScale';
@@ -35,6 +36,7 @@ import {
   playbackCycleSpanDeg,
   playbackFrameStride,
   playbackLookaheadFrameIndices,
+  playbackLoopFrameIndices,
   playbackSpanOf,
   playbackStrideFrameIndex,
   positionSliderFrameIndex,
@@ -54,6 +56,8 @@ import { describeFieldProbe } from './fieldProbeRegion';
 import { isSteppedCycle, phaseCurrentsAt, phaseCycleFromFrames, type FieldPhaseView } from './fieldPhases';
 import { slotCurrents, toothPoles, type PhaseDrive } from './phaseDrive';
 import type { FieldPositionLink } from './fieldPositionLink';
+import { FieldDrawingStore, fieldDrawingKey, type FieldDrawingRef } from './fieldDrawingStore';
+import { magnifierMotor } from './magnifierView';
 import { magneticAirgapMm, rotorAirgapBoundaryRadiusMm } from './motorAirgap';
 import type {
   GeometryPreview,
@@ -283,6 +287,7 @@ export function SolvedFieldViewer({
   const overlayLayers = showFieldLines ? FieldRasterLayer.Lines : 0;
   const [showMagnets, setShowMagnets] = useState(solveViewMemory.field.showMagnets);
   const [magnifier, setMagnifier] = useState(solveViewMemory.field.magnifier);
+  const restingMotor = useMemo(() => magnifierMotor(config), [config]);
   const fieldLayerMenu = useLayerMenu();
   const [showAirgap, setShowAirgap] = useState(solveViewMemory.field.showAirgap);
   const [showPoleLabels, setShowPoleLabels] = useState(solveViewMemory.field.showPoleLabels);
@@ -621,6 +626,41 @@ export function SolvedFieldViewer({
       playbackStride,
     ],
   );
+  // While the field plays, a zoomed view and the magnifier draw the loop's
+  // positions from their solved elements, and any view its field lines: the
+  // playback images are too coarse to enlarge.
+  const [drawingsReady, setDrawingsReady] = useState(false);
+  const drawingStoreRef = useRef<FieldDrawingStore | null>(null);
+  const wantsDrawings = magnifier || showFluxLines || fieldViewportScale >= DETAIL_VIEWPORT_SCALE;
+  const loopDrawings = useMemo<FieldDrawingRef[]>(() => {
+    if (!wantsDrawings) return [];
+    return playbackLoopFrameIndices(angleFrames, playbackSpanDeg, playbackStride, playbackSpan.windowed).flatMap((index) => {
+      const angleDeg = angleFrames[index].angle_deg;
+      const shown = nearestFrame(sourceFrames, angleDeg);
+      const over = overlayActive && showFieldLines ? nearestFrame(resultantFrames, angleDeg) : null;
+      return [
+        ...(shown ? [{ artifactId: shown.field_frame_artifact.artifact_id, composition: source === 'pm' ? 'pm' : 'frame' } as const] : []),
+        ...(over ? [{ artifactId: over.field_frame_artifact.artifact_id, composition: 'pm' } as const] : []),
+      ];
+    });
+  }, [angleFrames, overlayActive, playbackSpan.windowed, playbackSpanDeg, playbackStride, resultantFrames, showFieldLines, source, sourceFrames, wantsDrawings]);
+  useEffect(() => {
+    // Nothing is loaded before the first Play. After it, a paused loop keeps its drawings for the next one.
+    if (playing && loopDrawings.length > 0) drawingStoreRef.current ??= new FieldDrawingStore((ref) => fieldDrawingUrl(ref.artifactId, ref.composition), setDrawingsReady);
+    drawingStoreRef.current?.setLoop(loopDrawings, playing);
+  }, [loopDrawings, playing]);
+  useEffect(() => () => {
+    drawingStoreRef.current?.dispose();
+    drawingStoreRef.current = null;
+  }, []);
+  const playbackField = useMemo<PlaybackField | null>(() => {
+    // Not with an image still held from the position before: both must show one position.
+    if (!drawingsReady || highResolutionPlot || !artifactId || !drawnRaster) return null;
+    const drawing = (ref: FieldDrawingRef) => drawingStoreRef.current?.get(fieldDrawingKey(ref)) ?? null;
+    const field = drawing({ artifactId, composition: source === 'pm' ? 'pm' : 'frame' });
+    if (!field) return null;
+    return { field, overlay: overlayArtifactId ? drawing({ artifactId: overlayArtifactId, composition: 'pm' }) : null };
+  }, [artifactId, drawingsReady, drawnRaster, highResolutionPlot, overlayArtifactId, source]);
   // Playing preloads the frames it shows next. Stopped, the slider preloads a
   // few positions in the direction it was last dragged, and nothing while it
   // is being dragged.
@@ -1381,6 +1421,8 @@ export function SolvedFieldViewer({
               showStatistics={false}
               magnifier={magnifier}
               magnifierSlot={magnifierSlot}
+              magnifierMotor={restingMotor}
+              playbackField={playbackField}
               probeSlot={probeSlot}
               fitScale={FIELD_FIT_LIKE_MOTOR_CANVAS}
               rotorMarkDeg={mechanicalAngleDeg}

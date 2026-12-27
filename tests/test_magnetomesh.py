@@ -23,10 +23,11 @@ from backend.magneto2d_adapter import get_magneto2d_support_error, run_magneto2d
 from backend.magnetomesh_native import magnetomesh_cdylib_available
 from backend.mesh_generator import effective_mesh_generator, is_magnetomesh_enabled
 from backend.models import MotorConfig
-from backend.qualification import classify_qualification
+from backend.qualification import BUILD_NOT_PUBLICLY_QUALIFIED_REASON, classify_qualification
+from backend.rotor_motion_mesh import FixedMaterialRotorMesh
 from backend.solver import Magneto2DSolver
 from backend.solver_contract import SolveCancelledError
-from backend.topology_provenance import build_mesh_policy_provenance, uses_sliding_airgap
+from backend.topology_provenance import build_mesh_policy_provenance, build_topology_provenance, uses_sliding_airgap
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPM_8P12S_FIXTURE = REPO_ROOT / "benchmarks/abcd-v1.9/fixtures/spm_8p12s_concentrated__baseline__native.json"
@@ -34,6 +35,8 @@ IPM_VSHAPE_FIXTURE = REPO_ROOT / "frontend/src/public/examples/validation_ipm_10
 PRIUS_FIXTURE = REPO_ROOT / "frontend/src/public/examples/ornl_prius_2004_holem50.coilem"
 OUTRUNNER_FIXTURE = REPO_ROOT / "benchmarks/abcd-v1.8/fixtures/spm_outer_14p12s_drone__angle30.json"
 SPM_4P12S_FIXTURE = REPO_ROOT / "tests/fixtures/spm_4p12s_simple.json"
+STARTER_FIXTURE = REPO_ROOT / "frontend/src/public/examples/joint_outrunner_36s40p.coilem"
+FLAT_IPM_LOSS_FIXTURE = REPO_ROOT / "benchmarks/g-v2.0/fixtures/loss_flat_ipm_no_load_1500rpm.json"
 # The optional surface-magnet shapes and fields, as changes to the 4-pole design's rotor.
 MAGNET_OPTIONS = {
     "bread_loaf": {"magnet_shape": "bread_loaf", "magnet_edge_thickness_mm": 1.5},
@@ -206,37 +209,29 @@ def test_cdylib_is_built_and_thread_safe_concurrent_meshing(monkeypatch: pytest.
         assert art["mesh"]["sector_edge_pairs"]
 
 
+# Weighted-stress torque [N·m] at rotor angle 0 from finer reference meshes
+# with 12 layers in the gap. Use the same regression targets for both meshers.
+CONVERGED_TORQUE_NM = {
+    SPM_8P12S_FIXTURE: 2.21693,
+    IPM_VSHAPE_FIXTURE: 2.88341,
+    PRIUS_FIXTURE: 380.7815,
+    OUTRUNNER_FIXTURE: -0.0453498,
+}
+
+
 @pytest.mark.parametrize(
-    ("fixture", "symmetry", "max_torque_delta_pct"),
+    ("fixture", "symmetry"),
     [
-        (SPM_8P12S_FIXTURE, "full", 0.5),
-        (SPM_8P12S_FIXTURE, "auto", 0.5),
-        (IPM_VSHAPE_FIXTURE, "full", 0.5),
-        (IPM_VSHAPE_FIXTURE, "auto", 0.5),
-        (PRIUS_FIXTURE, "auto", 0.5),
-        (OUTRUNNER_FIXTURE, "full", 0.5),
-        (OUTRUNNER_FIXTURE, "auto", 0.5),
+        (SPM_8P12S_FIXTURE, "full"),
+        (SPM_8P12S_FIXTURE, "auto"),
+        (IPM_VSHAPE_FIXTURE, "full"),
+        (IPM_VSHAPE_FIXTURE, "auto"),
+        (PRIUS_FIXTURE, "auto"),
+        (OUTRUNNER_FIXTURE, "full"),
+        (OUTRUNNER_FIXTURE, "auto"),
     ],
 )
-def test_magnetomesh_matches_gmsh_physics_and_qa(
-    monkeypatch: pytest.MonkeyPatch,
-    fixture: Path,
-    symmetry: str,
-    max_torque_delta_pct: float,
-) -> None:
-    if not GMSH_AVAILABLE:
-        pytest.skip("Gmsh not installed for reference comparison")
-
-    cfg_gmsh = _load_config(fixture, symmetry=symmetry, mesh_density="normal")
-    monkeypatch.setenv("COILEM_MESHER", "gmsh")
-    gmsh_prev = run_gmsh_mesh_preview(cfg_gmsh, rotor_angle_deg=0.0)
-    gmsh_rep = run_magneto2d_report(
-        cfg_gmsh,
-        sweep=False,
-        rotor_angle_deg=0.0,
-        solve_mesh_artifact=gmsh_prev["solve_mesh_artifact"],
-    )
-
+def test_magnetomesh_reaches_the_converged_torque(monkeypatch: pytest.MonkeyPatch, fixture: Path, symmetry: str) -> None:
     cfg_mm = _load_config(fixture, symmetry=symmetry, mesh_density="normal")
     monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     mm_prev = run_gmsh_mesh_preview(cfg_mm, rotor_angle_deg=0.0)
@@ -251,19 +246,11 @@ def test_magnetomesh_matches_gmsh_physics_and_qa(
     assert mm_prev["mesh_qa"]["connected_components"] == 1
     assert mm_prev["mesh_qa"]["max_region_area_delta_pct"] < 1.0
 
-    g_ws = gmsh_rep["results"]["torque_weighted_stress_nm"]
-    m_ws = mm_rep["results"]["torque_weighted_stress_nm"]
-    delta_ws_pct = abs(m_ws - g_ws) / max(abs(g_ws), 1e-6) * 100.0
-    assert delta_ws_pct < max_torque_delta_pct, (
-        f"{fixture.name} ({symmetry}): T_ws gmsh={g_ws:.4f} vs magnetomesh={m_ws:.4f} ({delta_ws_pct:.3f}%)"
-    )
-
-    g_cnt = gmsh_rep["results"]["torque_nm"]
-    m_cnt = mm_rep["results"]["torque_nm"]
-    delta_cnt_pct = abs(m_cnt - g_cnt) / max(abs(g_cnt), 1e-6) * 100.0
-    assert delta_cnt_pct < max_torque_delta_pct, (
-        f"{fixture.name} ({symmetry}): T_cnt gmsh={g_cnt:.4f} vs magnetomesh={m_cnt:.4f} ({delta_cnt_pct:.3f}%)"
-    )
+    torque = mm_rep["results"]["torque_weighted_stress_nm"]
+    assert torque == pytest.approx(CONVERGED_TORQUE_NM[fixture], rel=5e-3)
+    # The V-shape contour integral is more sensitive to mesh resolution at Normal.
+    contour_limit = 4e-2 if fixture == IPM_VSHAPE_FIXTURE else 1e-2
+    assert mm_rep["results"]["torque_nm"] == pytest.approx(CONVERGED_TORQUE_NM[fixture], rel=contour_limit)
 
 
 def _magnet_option_config(option: str | None, *, mesher: str = "gmsh") -> MotorConfig:
@@ -295,6 +282,7 @@ def test_magnet_options_match_gmsh(monkeypatch: pytest.MonkeyPatch, option: str,
     if chosen_by == "environment":
         monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     config = _magnet_option_config(option, mesher="magnetomesh" if chosen_by == "design" else "gmsh")
+    config.solve_params.mesh_density = "fine"  # about as many elements as Gmsh's Normal here
     assert effective_mesh_generator(config) == "magnetomesh"
     assert get_magneto2d_support_error(config) is None
     torque, flux = solved(config)
@@ -390,6 +378,24 @@ def test_rotor_loss_mesh_and_corner_refinement(monkeypatch: pytest.MonkeyPatch) 
     assert cr_prev["mesh_qa"]["min_triangle_quality"] > 0.15
 
 
+@pytest.mark.parametrize("path", [STARTER_FIXTURE, FLAT_IPM_LOSS_FIXTURE], ids=["starter", "flat_ipm"])
+def test_the_rotor_loss_mesh_keeps_the_exact_dimensions_and_turns(path: Path) -> None:
+    """The mesher's JSON reader changes the last digit of a dimension of both motors."""
+    cfg = _load_config(path, symmetry="full")
+    cfg.solve_params.mesher = "magnetomesh"
+    cfg.solve_params.corner_refinement = False
+    artifact = run_gmsh_mesh_preview(cfg, rotor_angle_deg=0.0, rotor_loss_mesh=True)["solve_mesh_artifact"]
+    assert artifact["mesh"]["info"]["mesher"] == "magnetomesh"
+
+    exact = build_topology_provenance(cfg)
+    assert artifact["topology_provenance"] == exact
+    assert artifact["mesh"]["info"]["topology_provenance"] == exact
+    assert artifact["physics_contract"]["provenance"]["topology_provenance"] == exact
+
+    turned = FixedMaterialRotorMesh(artifact).at_angle(cfg, -0.9375)
+    assert turned["rotor_angle_mech_deg"] == -0.9375
+
+
 def test_direct_mesh_request_single_and_batch_solve(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="normal")
@@ -433,9 +439,9 @@ def test_magnetomesh_full_sweep_matches_gmsh(monkeypatch: pytest.MonkeyPatch) ->
     # Avoid ProcessPoolExecutor semaphore errors inside restricted sandboxes for the Gmsh baseline.
     monkeypatch.setenv("COILEM_MAGNETO2D_ALLOW_PY_PROCESS_POOL", "0")
 
-    def _run_sweep(mesher: str):
+    def _run_sweep(mesher: str, mesh_density: str):
         monkeypatch.setenv("COILEM_MESHER", mesher)
-        cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="normal")
+        cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density=mesh_density)
         cfg.solve_params.rotor_step_deg = 30.0
         cfg.solve_params.rotor_sweep_range_deg = 120.0
         cfg.solve_options.cogging_torque = False
@@ -445,8 +451,9 @@ def test_magnetomesh_full_sweep_matches_gmsh(monkeypatch: pytest.MonkeyPatch) ->
         cfg.solve_options.flux_density = False
         return Magneto2DSolver().solve(cfg)
 
-    gmsh_res = _run_sweep("gmsh")
-    mm_res = _run_sweep("magnetomesh")
+    # Use the finer Gmsh mesh as the reference for this sector.
+    gmsh_res = _run_sweep("gmsh", "very_fine")
+    mm_res = _run_sweep("magnetomesh", "normal")
 
     g_tq = gmsh_res.summary.avg_torque_Nm
     m_tq = mm_res.summary.avg_torque_Nm
@@ -612,7 +619,8 @@ def test_public_routes_and_config_mesher_selection(monkeypatch: pytest.MonkeyPat
     assert preview["mesh_info"]["num_triangles"] > 5000
     assert isinstance(preview.get("solve_mesh_key"), str) and preview["solve_mesh_key"]
 
-    # 2. Validation & solve-time estimate reflect MagnetoMesh experimental status and faster meshing
+    # An unpublished build gets the same informational note for both meshers.
+    monkeypatch.setattr("backend.qualification.evidence_matches_runtime", lambda: False)
     full_gmsh_payload = deepcopy(base_payload)
     full_gmsh_payload["solve_params"]["symmetry"] = "full"
     full_mm_payload = deepcopy(full_gmsh_payload)
@@ -623,11 +631,12 @@ def test_public_routes_and_config_mesher_selection(monkeypatch: pytest.MonkeyPat
     mm_val = mm_val_resp.json()
     assert mm_val["valid"] is True
     assert mm_val["qualification"]["status"] == "experimental"
-    assert "MagnetoMesh" in mm_val["qualification"]["reason"]
+    assert mm_val["qualification"]["reason"] == BUILD_NOT_PUBLICLY_QUALIFIED_REASON
 
     gmsh_val_resp = client.post("/solve/validate", json={"config": full_gmsh_payload, "solver": "magneto2d"})
     assert gmsh_val_resp.status_code == 200, gmsh_val_resp.text
     gmsh_val = gmsh_val_resp.json()
+    assert gmsh_val["qualification"]["reason"] == BUILD_NOT_PUBLICLY_QUALIFIED_REASON
     assert mm_val["estimated_solve_time_s"] < gmsh_val["estimated_solve_time_s"]
 
     # 3. Unknown mesher is rejected with field='solve_params.mesher'

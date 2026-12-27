@@ -515,6 +515,7 @@ def test_a_sector_frame_is_stored_as_one_sector_and_read_back_as_the_full_motor(
     assert len(read_back["triangles"]) == len(frame["triangles"])
     np.testing.assert_allclose(read_back["element_bx_t"], frame["element_bx_t"], atol=2e-6 * max(frame["element_b_mag_t"]))
     assert len(read_back["noload_plot"]["triangles"]) == len(frame["triangles"])
+    assert field_artifacts.read_field_line_frame_artifact(stored, arrays=True)["field_line_frame"] == read_back
 
 
 def test_a_full_circle_frame_is_stored_as_it_is() -> None:

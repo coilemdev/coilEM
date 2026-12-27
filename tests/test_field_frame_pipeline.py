@@ -296,3 +296,25 @@ def test_pm_stream_flag_does_not_wait_for_a_no_load_solve_that_was_not_scheduled
     assert Counter(index for index, _, _ in state.frame_calls) == {0: 1, 1: 1}
     assert all(noload is None for _, _, noload in state.frame_calls)
     assert state.native_returned == {("loaded", 0.0), ("loaded", 60.0)}
+
+
+@pytest.mark.parametrize(("persist", "parallel"), [(True, True), (False, True), (True, False)])
+def test_field_pictures_leave_memory_once_the_report_files_hold_them(frame_pipeline, monkeypatch, persist, parallel):
+    state = frame_pipeline
+    state.persist = persist
+    if not parallel:
+        monkeypatch.setenv("COILEM_MAGNETO2D_ALLOW_FIELD_FRAME_PROCESS_POOL", "0")
+    native, aggregate, kept = solver.run_magneto2d_report, solver._aggregate_per_angle_mesh_sweep, {}
+
+    def keep(config, loaded, noload, *args, **kwargs):
+        kept.update(loaded=["field_plot" in report for report in loaded], noload=["field_plot" in report for report in noload])
+        return aggregate(config, loaded, noload, *args, **kwargs)
+
+    monkeypatch.setattr(solver, "run_magneto2d_report", lambda *args, **kwargs: {**native(*args, **kwargs), "field_plot": {"nodes_mm": []}})
+    monkeypatch.setattr(solver, "_aggregate_per_angle_mesh_sweep", keep)
+
+    _, single_report = state.run()
+
+    assert "field_plot" in single_report, "the result shows the first position's picture"
+    from_files = persist and parallel
+    assert kept == {"loaded": [True, not from_files], "noload": [not from_files, not from_files]}

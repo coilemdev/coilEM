@@ -32,6 +32,7 @@ import {
 } from 'react';
 import type { PublicApiError } from './api';
 import { DESIGN_FILE_ACCEPT, DESIGN_FILE_EXTENSION } from './designFile';
+import { BENCHMARKS_URL } from './publishedBenchmarks';
 import { publishedReference } from './publishedReferences';
 import { RotorArrangement } from './RotorArrangement';
 import { RotorArrangementPreview } from './RotorArrangementPreview';
@@ -97,6 +98,7 @@ import { rotorLayoutOf, thermalProblemSection, thermalSectionSummary, type Therm
 import { currentThermalJob, subscribeThermalJob } from './thermalJob';
 import { GRADE_TEMPERATURE, isDeratedRun, magnetTemperatureView } from './magnetTemperature';
 import { hasMotorConstants, motorConstantsView } from './machineConstants';
+import { dqAgreement } from './dqView';
 import { rotorHistoryPositions, type TorqueSpeedAnalysisSettings, type WireSpec } from './performance';
 import { readWindingResistance, windingReadout } from './windingResistance';
 import { StatusBadge } from './OutputStatusBadge';
@@ -104,7 +106,7 @@ import { MAGNET_TEMPERATURE_STATUS_REASON, STATUS_LABEL } from './outputStatus';
 import { ResultSummary } from './ResultSummary';
 import { AnalysisOptions } from './AnalysisSelector';
 import { analysisSummary, analysisPositions, selectedAnalyses, hasTorqueResult, hasBackEmfResult, defaultResultPlot, type AnalysisKey } from './analysisOptions';
-import { sectorCoggingNote } from './coggingView';
+import { sectorCoggingNote, smallCoggingNote } from './coggingView';
 import { examplesByLayout, publicExampleOptions, type PublicExampleId } from './exampleDesigns';
 import {
   magneticAirgapMm,
@@ -1774,7 +1776,7 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
         <>
           <NumberRow label="Magnet Thick." value={config.rotor.magnet_thickness_mm} unit="mm" min={outer ? 0.5 : 2} step={outer ? 0.1 : 0.5} disabled={disabled} onChange={set('rotor', 'magnet_thickness_mm', 'rotor')} />
           {config.topology === 'SPM' && config.rotor.magnet_shape === 'bread_loaf' &&
-            <NumberRow entryOptional label="Edge thickness" value={config.rotor.magnet_edge_thickness_mm ?? 0} unit="mm" min={0.01}
+            <NumberRow entryOptional label="Edge thickness" value={config.rotor.magnet_edge_thickness_mm ?? 0} unit="mm" min={0.1}
               max={config.rotor.magnet_thickness_mm - 0.01} step={0.1} disabled={disabled}
               hint="Thickness at the two ends of the curved face. The centre is set by Magnet Thick."
               onChange={set('rotor', 'magnet_edge_thickness_mm', 'rotor')} />}
@@ -3102,14 +3104,14 @@ const BUILD_NOT_PUBLICLY_QUALIFIED_PREFIXES = [
   "This build's physics do not match the measured benchmark basis.",
 ];
 
-/** True when the status describes this build's benchmark record, not the design. */
-function buildNotPubliclyQualified(qualification: PublicQualification): boolean {
+/** True when the status describes this build's benchmark record, not the design. The app then shows no
+ * label: Results and Design Health link to the benchmarks instead. */
+function aboutTheBuildOnly(qualification: PublicQualification): boolean {
   return qualification.status === 'experimental'
     && BUILD_NOT_PUBLICLY_QUALIFIED_PREFIXES.some((prefix) => qualification.reason.startsWith(prefix));
 }
 
 function qualificationLabel(qualification: PublicQualification, suffix = ''): string {
-  if (buildNotPubliclyQualified(qualification)) return 'Not publicly qualified';
   return `${QUALIFICATION_LABELS[qualification.status]}${suffix}`;
 }
 
@@ -3125,6 +3127,7 @@ function readQualification(value: unknown): PublicQualification | null {
 }
 
 function qualificationForDisplay(qualification: PublicQualification | null, config: MotorConfig): PublicQualification | null {
+  if (qualification && aboutTheBuildOnly(qualification)) return null;
   if (qualification?.status === 'experimental' && config.stator.slot_shape && config.stator.slot_shape !== 'parallel_tooth') {
     const slot = config.stator.slot_shape === 'constant_width_tooth' ? 'Parallel teeth'
       : config.stator.slot_shape === 'parallel_slot' ? 'Parallel slots' : 'Round-bottom slots';
@@ -3327,7 +3330,6 @@ function HealthPanel({
   const statorWidths = deriveStatorSectionWidths(config, geometryStale ? null : geometry);
   const toothWidthAdvisory = currentToothWidthAdvisory(geometry, geometryStale);
   const qualification = geometryStale ? null : qualificationForDisplay(readQualification(geometry?.metadata?.qualification), config);
-  const buildNote = qualification && buildNotPubliclyQualified(qualification) ? qualification : null;
   // Can it be wound: the wire against the slot, the slot mouth and the bends it has to make (windingBuild.ts).
   const windingRecord = geometryStale ? null : readWindingResistance(geometry?.metadata?.winding_resistance);
   const windingChecks = windingRecord ? windingBuildChecks({
@@ -3351,7 +3353,7 @@ function HealthPanel({
     { severity: !error && geometry && !geometryStale ? 'positive' : 'info', title: error ? 'Preview waiting for valid inputs' : geometry && !geometryStale ? 'Geometry preview is current' : 'Updating geometry preview', copy: error ? 'Correct the input errors to refresh the preview.' : geometry && !geometryStale ? `${geometry.regions.length} regions returned by the local backend.` : 'The preview will refresh after the local backend responds.' },
     // A build without a published benchmark record says nothing about this design:
     // it is shown as a note below and never counts as a warning.
-    ...(qualification && !buildNote ? [{
+    ...(qualification ? [{
       severity: qualification.status === 'qualified' ? 'positive' as const : 'warning' as const,
       title: qualificationLabel(qualification, ' motor combination'),
       copy: [qualification.reason, ...qualification.caveats].join(' '),
@@ -3407,12 +3409,6 @@ function HealthPanel({
             <span className="design-health-issue-body"><span className="design-health-issue-title">{issue.title}</span><span className="design-health-issue-copy">{issue.copy}</span></span>
           </div>
         ))}
-        {buildNote && (
-          <div className="design-health-issue severity-info" role="note" aria-label="Benchmark qualification">
-            <span className="design-health-issue-icon"><StatusGlyph tone="info" /></span>
-            <span className="design-health-issue-body"><span className="design-health-issue-title">{qualificationLabel(buildNote)}</span><span className="design-health-issue-copy">{[buildNote.reason, ...buildNote.caveats].join(' ')}</span></span>
-          </div>
-        )}
       </div>
     </aside>
   );
@@ -3754,6 +3750,7 @@ function CompletedResultMonitor({ result, onOpenReport, positionLink }: { result
   const hasTorque = hasTorqueResult(result);
   const hasBackEmf = hasBackEmfResult(result);
   const cogging = result.summary.cogging;
+  const coggingNote = smallCoggingNote(result);
   const losses = result.summary.loss_breakdown;
   const torqueSpeed = result.torque_speed_analysis;
   const firstPlot = hasTorque ? 'torque' : hasBackEmf ? 'back-emf' : result.cogging_torque_waveform ? 'cogging' : 'torque-speed';
@@ -3773,7 +3770,9 @@ function CompletedResultMonitor({ result, onOpenReport, positionLink }: { result
   // With no current (or a near-zero average) ripple % means nothing: show the swing.
   const ripple = torqueRippleView(result);
   const allResultCount = 3 + (hasTorque ? 2 + (ripple.ripplePct === null ? 1 : 0) : 0) + (hasBackEmf ? 2 : 0)
-    + (cogging ? 1 : 0) + (result.torque_speed_analysis ? 1 : 0) + (losses ? 2 : 0) + (result.workflow_elapsed_s != null ? 1 : 0) + (constants ? 5 : 0);
+    + (cogging ? 1 : 0) + (result.torque_speed_analysis ? 1 : 0) + (losses ? 2 : 0) + (result.workflow_elapsed_s != null ? 1 : 0)
+    // The motor constants, and the Torque–λdq row they carry when the run has a d/q record.
+    + (constants ? 6 + (dqAgreement(result.summary.dq_flux_linkage).status !== 'unavailable' ? 1 : 0) : 0);
   // Read like the motor constants below: one row per value, numbers in one
   // right-aligned column, units beside them, a rule between groups.
   const resultRow = (label: string, value: string, unit: string, groupStart = false, title?: string) => (
@@ -3848,6 +3847,7 @@ function CompletedResultMonitor({ result, onOpenReport, positionLink }: { result
           </table>
         </section>
       )}
+      {coggingNote && <p className="public-plan-advisory" role="note">{coggingNote}</p>}
       <button
         type="button"
         className="public-result-list-toggle"
@@ -4156,24 +4156,29 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   const deltaWinding = windingConnection(config) === 'delta';
   const sixStepSupported = config.topology === 'SPM' && selectedSolver === 'magneto2d';
   const solverLabel = selectedSolver === 'elmer' ? 'Elmer FEM' : 'Magneto2D';
-  const densityChoices: Array<{ value: MotorConfig['solve_params']['mesh_density']; label: string; title?: string }> = [
-    { value: 'coarse', label: MESH_DENSITY_LABELS.coarse },
-    { value: 'normal', label: MESH_DENSITY_LABELS.normal },
-    { value: 'fine', label: MESH_DENSITY_LABELS.fine },
-    { value: 'very_fine', label: MESH_DENSITY_LABELS.very_fine, title: 'About 3–6× the elements of Medium: slower meshing and solving. For cogging and mesh-convergence checks.' },
-  ];
   const triangleStator = config.solve_params.mesher === 'triangle';
   const mesher = config.solve_params.mesher ?? 'gmsh';
   // Elmer meshes with Gmsh, so a MagnetoMesh design shows Gmsh there. A design saved
   // with Triangle keeps showing it, so it can be switched back to Gmsh.
   const activeMesher: MotorConfig['solve_params']['mesher'] = selectedSolver === 'elmer' && mesher === 'magnetomesh' ? 'gmsh' : mesher;
+  const veryFineHint = activeMesher === 'magnetomesh'
+    ? 'Very fine typically uses about 3× as many elements as Medium.'
+    : activeMesher === 'gmsh'
+      ? 'Very fine typically uses 3–6× as many elements as Medium.'
+      : 'Very fine uses more elements than Medium.';
+  const densityChoices: Array<{ value: MotorConfig['solve_params']['mesh_density']; label: string; title?: string }> = [
+    { value: 'coarse', label: MESH_DENSITY_LABELS.coarse },
+    { value: 'normal', label: MESH_DENSITY_LABELS.normal },
+    { value: 'fine', label: MESH_DENSITY_LABELS.fine },
+    { value: 'very_fine', label: MESH_DENSITY_LABELS.very_fine, title: `${veryFineHint} Use it to check cogging and mesh convergence.` },
+  ];
   // Triangle is offered only where the backend has the Triangle package.
   const triangleOffered = Boolean((config.topology === 'SPM' && !config.geometry_reference && selectedSolver !== 'elmer' && experimentalRotors?.triangleMesher) || triangleStator);
-  const magnetomeshChoiceLabel = 'MagnetoMesh (Experimental)';
+  const magnetomeshChoiceLabel = 'MagnetoMesh';
   const mesherChoices: Array<{ value: MotorConfig['solve_params']['mesher']; label: string; title: string }> = [
-    { value: 'gmsh', label: 'Gmsh', title: 'Benchmark-qualified Gmsh 2D mesher.' },
+    { value: 'magnetomesh', label: magnetomeshChoiceLabel, title: 'The native Rust mesher used for new Magneto2D designs.' },
+    { value: 'gmsh', label: 'Gmsh', title: 'Use Gmsh to reproduce an earlier Gmsh run.' },
     ...(triangleOffered ? [{ value: 'triangle' as const, label: 'Triangle (experimental)', title: 'Triangle meshes the stator and Gmsh the rotor, joined by a sliding air gap. Full-circle SPM designs only. Requires the optional Triangle package.' }] : []),
-    { value: 'magnetomesh', label: magnetomeshChoiceLabel, title: 'Native Rust 2D mesher running in-process and inside Magneto2D: faster meshing with comparable quality. Marked experimental until benchmarked.' },
   ];
   const meshBuild = config.solve_params.mesh_build ?? 'precise';
   const meshBuildChoices: Array<{ value: MotorConfig['solve_params']['mesh_build']; label: string; title: string }> = [
@@ -4837,14 +4842,14 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
             <section className="public-advanced-section public-advanced-mesh-section" aria-labelledby="public-mesh-preparation-heading">
               <span className="public-section-kicker" id="public-mesh-preparation-heading">Mesh preparation</span>
               <div className="mesh-segmented-control">{densityChoices.map((choice) => <button ref={choice.value === 'fine' ? fineMeshRef : undefined} type="button" className={config.solve_params.mesh_density === choice.value ? 'active' : ''} aria-pressed={config.solve_params.mesh_density === choice.value} disabled={busy !== null} title={choice.title} onClick={() => onMeshSettingChange('mesh_density', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
-              {config.solve_params.mesh_density === 'very_fine' && <p className="public-mesh-build-note">Very fine meshes have about 3–6× the elements of Medium, so meshing and solving take several times longer and saved runs are larger. Use it for cogging and for checking that results have converged.</p>}
+              {config.solve_params.mesh_density === 'very_fine' && <p className="public-mesh-build-note">{veryFineHint} Solves take longer and saved runs are larger. Use Very fine to check cogging and mesh convergence.</p>}
               <label className="public-check-row"><input type="checkbox" checked={config.solve_params.corner_refinement} disabled={busy !== null} onChange={(event) => onMeshSettingChange('corner_refinement', event.target.checked)} /> Corner refinement</label>
               <div className="public-mesh-build" role="group" aria-labelledby="public-mesher-label">
                 <span id="public-mesher-label">Mesher</span>
                 <div className="mesh-segmented-control">{mesherChoices.map((choice) => <button type="button" className={activeMesher === choice.value ? 'active' : ''} aria-pressed={activeMesher === choice.value} title={choice.title} disabled={busy !== null || (selectedSolver === 'elmer' && choice.value !== 'gmsh')} onClick={() => onMeshSettingChange('mesher', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               </div>
               {triangleStator && <p className="public-mesh-build-note">Triangle meshes the stator. Gmsh meshes the rotor. A sliding air gap connects them across the full motor. Requires the optional Triangle package.</p>}
-              {activeMesher === 'magnetomesh' && <p className="public-mesh-build-note">Native Rust 2D mesher running in-process and inside Magneto2D for faster meshing. Results match Gmsh closely and are marked experimental until benchmarked.</p>}
+              {activeMesher === 'magnetomesh' && <p className="public-mesh-build-note">MagnetoMesh is the default for new Magneto2D designs.</p>}
               {activeMesher !== 'magnetomesh' && <>
                 <div className="public-mesh-build" role="group" aria-labelledby="public-mesh-build-label">
                   <span id="public-mesh-build-label">Mesh build</span>
@@ -5107,7 +5112,8 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               <div><dt>Corner refinement</dt><dd className={mesh && appliedRefinement ? 'pass' : ''}>{mesh ? (appliedRefinement ? 'Applied' : 'Off') : 'Pending'}</dd></div>
               <div><dt>Positions</dt><dd>{positionsText}</dd></div>
               <div><dt>Run-time estimate</dt><dd>{estimatedTimeText}</dd></div>
-              <div><dt>Qualification</dt><dd>{validationQualification ? qualificationLabel(validationQualification) : validationChecking ? 'Calculating…' : 'Unavailable'}</dd></div>
+              {validationQualification && <div><dt>Qualification</dt><dd>{qualificationLabel(validationQualification)}</dd></div>}
+              <div><dt>Benchmarks</dt><dd><a href={BENCHMARKS_URL} target="_blank" rel="noreferrer">Published results</a></dd></div>
             </dl>
           </div>
         </details>

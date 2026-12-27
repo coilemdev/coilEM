@@ -6,7 +6,7 @@ report export. If you installed coilEM with `uv tool install coilem`, run
 `coilem` and start at [6. Load the example motor](#6-load-the-example-motor);
 sections 1 to 5 build it from source.
 
-This guide follows the coilEM 0.6.2 development branch with Magneto2D 0.6.2.
+This guide follows the coilEM 0.7.0 development branch with Magneto2D 0.7.0.
 Run `coilem version` to identify your installed build.
 coilEM requires Python 3.11 to 3.15, Node.js 24 with npm, a Rust
 toolchain with Cargo (the locked `faer` dependency requires Rust 1.84+), and Git. The platform-specific commands below are setup
@@ -119,15 +119,19 @@ Halbach exports are described in [Cylindrical Halbach array](HALBACH_ARRAY.md).
 
 On the landing page, select **Use Example Motor**.
 
-The example is an 8-pole, 12-slot SPM motor using:
+The example is the 40-pole, 36-slot outer-rotor motor of a robot joint, from
+[Zhang et al., Electronics 12(2):397](https://doi.org/10.3390/electronics12020397):
 
-- a 200 mm stator outside diameter;
-- a 100 mm stack length;
-- single-layer concentrated windings;
-- N42 permanent magnets;
+- an 84 mm rotor outside diameter around a 76.4 mm stator;
+- a 7 mm stack length;
+- a coil on every tooth, 13 turns each;
+- N38SH permanent magnets;
 - the bundled M350-50A nonlinear steel model;
-- 30 A RMS phase current; and
-- a 2,400 rpm rated speed.
+- 1.27 A RMS phase current; and
+- 600 rpm.
+
+The paper measured this motor, so Results shows its back-EMF and torque beside
+coilEM's. The [benchmarks page](benchmarks/README.md) explains the comparison.
 
 The Design stage shows the parameter editor, geometry viewport, and design
 health panel. For this first run, leave the example values unchanged. Review
@@ -194,15 +198,22 @@ the actual zero current rather than the design's loaded current setting.
 For the first run, keep **Accuracy plan → Standard**:
 
 - **Medium** mesh density (the `normal` configuration value);
-- corner refinement enabled;
-- **Precise** mesh build;
+- corner refinement off, as the example sets it;
+- **MagnetoMesh** as the mesher;
 - weighted-stress torque;
 - damped Newton nonlinear iteration, with Picard as the per-position fallback; and
 - direct Cholesky linear solve.
 
-**Mesh build → Fast** places the mesh's boundary nodes less exactly, which
-makes each Gmsh mesh about four times faster with nearly the same element
-count. Results move at mesh-noise level. The benchmark measured Precise
+New designs, the robot-joint starter and the SPM 8p/12s example use
+**MagnetoMesh** with Magneto2D. On some motors, including
+the starter, MagnetoMesh creates more elements than Gmsh and the solve
+takes longer. To repeat a Gmsh result, choose **Gmsh** under **Mesher**
+in the advanced Solve settings. Saved designs keep their choice. Older
+files without a mesher use Gmsh. Elmer always meshes with Gmsh.
+
+With Gmsh selected, **Mesh build → Fast** places boundary nodes less
+exactly. Gmsh builds the mesh about four times faster with nearly the
+same element count. Results move at mesh-noise level. The benchmark measured Precise
 meshes, so a Fast run is experimental.
 
 **Solved region → One sector (Experimental)** meshes and solves a repeating
@@ -227,7 +238,7 @@ new mesh at once; check these rows again before running the analysis.
 Select **Run analysis**. coilEM validates the configuration again and streams
 progress while it:
 
-1. generates the required per-angle Gmsh meshes;
+1. generates the required meshes with the selected mesher;
 2. runs Magneto2D at the requested positions;
 3. computes torque, flux linkage, Back-EMF, and field outputs;
 4. packages the public result; and
@@ -242,16 +253,19 @@ one cogging period, 180·gcd(slots, poles)/slots electrical degrees, at 12, 24
 or 48 positions per period for Preview, Standard and High accuracy (Maximum
 accuracy uses High accuracy's 48), plus the repeated end. The run estimate
 includes this sweep. Keep **Corner refinement** on when inspecting cogging
-torque. See [Validation](VALIDATION.md) for the measured full-motor cases
-and mesh conditions.
+torque. If the cogging is under about 2% of the loaded torque, solve again with
+the **Very fine** mesh to confirm it. See [Validation](VALIDATION.md) for the
+measured full-motor cases and mesh conditions.
 
 If you only want a fast pipeline check, choose **Preview**. Preview does not
 report an under-sampled THD value. Use **Standard** for the release walkthrough; it
 reports Back-EMF THD and the H1-H12 spectrum. **High accuracy** is the UI name
 for the `fine` preset; it uses a fine mesh and extends the spectrum through H24,
 but it is not a separate launch benchmark requirement. **Maximum accuracy** is High
-accuracy's angle grid on the Very fine mesh, about 3–6 times Medium's elements
-and correspondingly slower. Use it to check how sensitive a result is to mesh density.
+accuracy's angle grid on the Very fine mesh. Compared with Medium, Very fine
+typically uses about 3 times as many elements with MagnetoMesh and 3–6 times
+as many with Gmsh. The ratio depends on the motor. Use Very fine to check
+how sensitive a result is to mesh density.
 
 ## 9. Review the result
 

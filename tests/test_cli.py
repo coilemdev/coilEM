@@ -208,6 +208,7 @@ def test_solve_gives_a_delta_designs_values_at_its_leads(capsys, design, monkeyp
     assert terminals["connection"] == "delta"
     assert terminals["line_current_peak_A"] == pytest.approx(10.0 * 3**0.5)
     assert terminals["Kt_Nm_per_A_rms_line"] == pytest.approx(0.3 * 2**0.5 / 3**0.5)
+    assert terminals["Km_Nm_per_sqrt_W"] == pytest.approx(0.3 / (1.5 * 0.03) ** 0.5)
     assert terminals["back_emf_line_to_line_rms_V"] == 12.0, "a delta's leads span one winding"
     assert terminals["line_to_line_resistance_ohm"] == pytest.approx(0.02)
     assert terminals["Ke_V_per_krpm"] is None and terminals["line_to_line_resistance_20C_ohm"] is None

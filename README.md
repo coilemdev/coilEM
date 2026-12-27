@@ -1,194 +1,122 @@
 # coilEM
 
-coilEM is an open-source app for designing electric motors. Draw a motor, mesh
-it, solve it with the built-in 2D finite-element solver, and read off torque,
-back-EMF and field plots. It runs on your computer, with no account, and
-your designs stay there.
+**Design an electric motor and see its torque and magnetic field before you
+build it.** coilEM is a free, open-source app with its own 2D finite-element
+solver. It installs with one command and runs on your computer: no account, and
+your designs stay with you.
 
-Website: [coilem.com](https://coilem.com)
+[Website](https://coilem.com) · [Getting started](docs/GETTING_STARTED.md) · [Compared with real motors](#compared-with-real-motors) · [Python](#use-it-from-python) · [Ask a question](https://github.com/coilemdev/coilem/discussions)
 
-![coilEM workspace](docs/images/coilem-landing-page.png)
+![coilEM 0.7.0 landing page showing the 40-pole, 36-slot robot-joint outrunner in 3D](docs/images/coilem-landing-page.png)
 
 ## Install
 
-One command installs coilEM and adds a coilEM shortcut (Applications on macOS,
-the applications menu on Linux, the Start menu on Windows). On macOS or Linux:
+macOS or Linux:
 
 ```sh
 curl -LsSf https://coilem.com/install.sh | sh
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://coilem.com/install.ps1 | iex"
 ```
 
-See [coilem.com/install](https://coilem.com/install). The installer uses uv,
-as below. If you already use [uv](https://docs.astral.sh/uv/), install coilEM
-and start it directly:
+This adds a coilEM shortcut. Open it, choose **Use Example Motor**, and follow
+Design → Solve → Results.
 
-```sh
-uv tool install coilem
-coilem
-```
+Already use [uv](https://docs.astral.sh/uv/)? Run `uvx coilem` to try it without
+installing, or `uv tool install coilem` to keep it.
 
-`coilem` opens [http://127.0.0.1:2645](http://127.0.0.1:2645) in your browser.
-Press Ctrl+C in its terminal to stop it. To try it once without installing,
-run `uvx coilem`. Nothing else is needed: the wheel includes the solver and the
-UI, and uv fetches a compatible Python (3.11 to 3.15) if you do not have one.
+<details>
+<summary>Supported systems, Linux libraries and uninstalling</summary>
 
-If you do not have uv yet, install it and open a new terminal:
+coilEM runs on macOS 12 or newer on Apple silicon, macOS 10.15 or newer on
+Intel, 64-bit Windows, and x86_64 Linux with glibc 2.27 or newer. Linux and
+Windows on ARM are not supported yet.
 
-```sh
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-On Windows PowerShell:
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-Supported platforms: macOS 12 or newer on Apple silicon, macOS 10.15 or newer
-on Intel, 64-bit Windows, and x86_64 Linux with glibc 2.27 or newer. Linux and
-Windows on ARM are not supported yet. On Debian and Ubuntu, install the
-libraries the mesher needs first:
+On Debian and Ubuntu, install the libraries the mesher needs first:
 
 ```sh
 sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
 ```
 
-Remove it with `uv tool uninstall coilem`.
-If `coilem` is not found after installing, run `uv tool update-shell` and open
-a new terminal. [The `coilem` launcher](docs/RUNTIME_SETTINGS.md#the-coilem-launcher)
+`coilem` starts the app at [http://127.0.0.1:2645](http://127.0.0.1:2645). Press
+Ctrl+C in its terminal to stop it. If the command is not found after installing,
+run `uv tool update-shell` and open a new terminal. Remove coilEM with
+`uv tool uninstall coilem`. [Runtime settings](docs/RUNTIME_SETTINGS.md#the-coilem-launcher)
 covers ports and options.
+
+</details>
 
 ## What you can do
 
-Choose **Use Example Motor**, or one of the motor types on the first screen,
-and follow Design → Solve → Results. The
-[Getting started guide](docs/GETTING_STARTED.md) walks through it.
-
-- **Design** inner-rotor and outer-rotor (outrunner) surface-magnet motors, and
-  flat-buried and V-shape IPM motors, with concentrated or distributed
-  windings. See the motor in 2D and 3D as you edit it.
-- **Drive** it with sinusoidal current, or with ideal six-step (BLDC)
-  commutation for surface-magnet motors.
-- **Solve** for loaded torque, phase and line back-EMF, flux linkage and
-  cogging torque, then play the field back as the rotor turns.
-- **Go further** with d/q flux linkage and inductances, torque–speed and
-  efficiency maps, copper and iron loss, and magnet temperature.
-- **Keep your work**: saved runs, side-by-side comparison, and PDF and CSV
-  exports.
-- **Learn**: ten solver-backed lessons, and workspaces for cylindrical and
+- **Design** inrunners and outrunners with surface magnets, and inrunners with
+  flat or V-shape buried magnets. See the motor in 2D and 3D as you edit it.
+- **Solve** for torque, back-EMF, flux linkage and cogging torque, then watch
+  the field as the rotor turns.
+- **Go further** with torque–speed and efficiency maps, copper and iron loss,
+  inductances and temperatures.
+- **Compare** saved runs side by side, and export PDF and CSV reports.
+- **Learn** from ten lessons that use the real solver, and try cylindrical and
   linear [Halbach arrays](docs/HALBACH_ARRAY.md).
 
-## How far to trust it
+## Compared with real motors
 
-coilEM is a developer preview. Treat its results as engineering estimates, and
-check a design by test before you build it.
+Open **Examples → Benchmarks** and solve the robot-joint or drone outrunner
+without editing it. Results shows your back-EMF and torque alongside the
+measurements published by the motor's authors.
 
-### Local benchmarks
+The [benchmarks page](https://github.com/coilemdev/coilem/blob/main/docs/benchmarks/README.md)
+lists the operating points, sources and modeling assumptions. It also links to
+the earlier Honda Accord and Prius comparisons.
 
-[Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md)
-covers 29 motors and 124 cells. Each cell pairs a motor with an operating
-point. Run the same inputs on your computer to inspect torque, back-EMF,
-cogging torque and flux density. [Check it yourself](#check-it-yourself)
-explains how to start with a short run.
+**coilEM is a developer preview.** Treat its results as engineering estimates
+and test a design before you rely on it. The model is 2D, so it leaves out end
+effects and skew, and its losses leave out magnet eddy currents and AC copper
+loss. Six-step (BLDC) drive is the ideal current, without PWM, switching,
+ESC dynamics or thermal behavior. The app marks results its benchmarks have not covered as **Experimental**.
+[Validation](https://github.com/coilemdev/coilem/blob/main/docs/VALIDATION.md) has the full scope and limits.
 
-**[Windows report for 0.6.1](https://github.com/coilemdev/coilEM/tree/main/docs/benchmarks/0.6.1)**
-includes the measured commit, motor plots and machine-readable values and curves.
-Run `coilem benchmark --suite 2.0 --out benchmark-2-full` with a fresh output
-directory to compare your machine. Mesh generation can vary across platforms,
-even with the same inputs. Compare the mesh and solver settings before
-interpreting a difference in the results.
-
-### Qualified and Experimental results
-
-The app, PDF and CSV label each result **Qualified** or **Experimental**. In
-this release every electromagnetic result (torque, back-EMF, cogging, flux
-linkage, inductance, iron loss, efficiency, maps and the thermal estimate) is
-**Experimental**, and a design that the last benchmark qualification covered
-is labelled **Not publicly qualified**. That qualification measured commit
-`5e6fab2`. The solver and geometry code have changed since, no qualification
-of the current code has been published, and the app checks its installed
-solver sources against that record before it calls anything Qualified.
-
-Phase resistance and copper loss stay **Qualified** when you choose a wire:
-they are checked against hand calculations, which do not depend on the solver.
-A wire coilEM derives for you is an assumption, so those results stay
-Experimental.
-
-What the `5e6fab2` qualification covered, by motor type and output, is in
-[Validation](https://github.com/coilemdev/coilem/blob/main/docs/VALIDATION.md#qualification-status). It describes that
-record, not this release.
-
-Things the model leaves out:
-
-- It is 2D: end effects and skew are not modelled.
-- Six-step drive is the ideal commanded current, without PWM, switching, ESC dynamics or thermal behavior.
-- Electromagnetic solves use entered winding and magnet temperatures. Solve → Thermal estimates steady-state part temperatures from losses and cooling assumptions. Its heat balance includes the rotor iron loss when the electromagnetic run calculated one, and omits magnet eddy-current loss.
-- Losses omit magnet and rotor eddy currents, AC copper loss and the inverter.
-- Each rotor position is meshed separately, so check mesh and angle settings
-  before reading meaning into small torque-ripple or cogging differences.
-
-[Validation](https://github.com/coilemdev/coilem/blob/main/docs/VALIDATION.md) has the full scope and limits, and the
-[benchmark index](https://github.com/coilemdev/coilem/blob/main/benchmarks/README.md) has every qualification record.
-
-## Check it yourself
-
-Start a short [Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md) run on your computer.
-
-```sh
-coilem benchmark --smoke
-```
-
-It solves each motor at its operating points and reports every value, with no
-reference and no grading. The smoke tier solves the first cells of the
-benchmark's [run order](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md#run-order),
-which puts the cells that cover the most motor types and operating points per
-minute first, in about 5% of the full run time; `--quick` takes about 25%,
-`--budget 10` runs what fits in ten minutes, and no tier option runs all 124
-cells. Use `--list` to see the selection and estimated run times. It needs no
-Git, Rust, Node.js or FEMM.
-
-To compare two local runs, install the same coilEM version on both machines
-and run `coilem benchmark --suite 2.0` without a tier. The JSON report
-includes the solver identity and a hash of each request. Benchmark 2.0
-supersedes the A–F command. Earlier qualification records keep their original
-measured commits.
-
-## Script it from Python or the command line
-
-Define a motor, solve it and read the results from Python, with no request
-JSON to write by hand:
+## Use it from Python
 
 ```python
 import coilem
 
 if __name__ == "__main__":  # the solver's worker processes import this file again
-    motor = coilem.Motor.load("my_motor.coilem")  # or build one from coilem.Stator(...), Rotor(...), Winding(...)
+    motor = coilem.Motor.load("my_motor.coilem")  # or build one in code
     result = coilem.solve(motor, coilem.OperatingPoint(current_A=20, current_angle_deg=30))
     print(result.average_torque_Nm, result.torque_ripple_pct, result.dq.L_d_H, result.dq.L_q_H)
 ```
 
-The [Python client guide](docs/PYTHON_CLIENT.md) covers typed inputs and
-their errors, current and current-angle sweeps, waveforms as arrays, solving
-in a running app, and two example scripts.
+The [Python guide](docs/PYTHON_CLIENT.md) covers building a motor in code,
+sweeps and waveforms. The `coilem` command does the same from a terminal or a
+coding agent, with JSON output: see [Command line](docs/COMMAND_LINE.md).
 
-The `coilem` command does the same from a terminal or a coding agent, with
-one JSON document per command and the design file's saved run setups:
+## Run the benchmark yourself
 
-```bash
-coilem setups my_motor.coilem
-coilem solve my_motor.coilem --setup "High Speed" --quality quick --out result.json
+```sh
+coilem benchmark --smoke
 ```
 
-See [Command line](docs/COMMAND_LINE.md) for every command, its options and
-exit codes.
+This solves a short selection from [Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md), which
+covers 29 motors and 124 cells (a motor at one operating point). Compare your
+values with the [0.6.1 report](https://github.com/coilemdev/coilEM/tree/main/docs/benchmarks/0.6.1).
 
-## Build from source
+## Get involved
+
+- **Star the repo** if coilEM is useful to you. It helps other motor designers
+  find it.
+- **Built and measured a motor?** Share it in
+  [Discussions](https://github.com/coilemdev/coilem/discussions). Real
+  measurements are what the project needs most.
+- **Found a bug?** [Open an issue](https://github.com/coilemdev/coilem/issues).
+  [Support](SUPPORT.md) says what to include, and [Security](SECURITY.md) how to
+  report a vulnerability privately.
+
+<details>
+<summary>Build from source</summary>
 
 To work on coilEM itself you need Python 3.11 to 3.15, Node.js 24 with npm,
 and stable Rust (1.84 or newer). On Debian and Ubuntu, install the Linux
@@ -225,36 +153,26 @@ npm run dev
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Keep the backend bound to
 loopback.
 
-## Updates
+</details>
 
-When you start coilEM, it checks coilem.com at most once a day for a newer
-version and shows an **Update** tag in the app if there is one. On macOS and
-Linux the tag offers **Upgrade and restart**; elsewhere, stop coilEM and run
-`uv tool upgrade coilem`. Turn the check off with `COILEM_UPDATE_CHECK=0`. The
-[privacy page](https://coilem.com/privacy) lists what it sends.
+## Updates and privacy
 
-### Crash reports and the log file
-
-If coilEM hits an error it did not expect, it asks whether to send a crash
-report to coilem.com. Nothing is sent unless you click **Send report**, and
-**What is sent** shows the report first: the coilEM, Python and operating
-system versions and where in coilEM's code the error happened, with no error
-text, file paths or design data. The full error is written to `logs/coilem.log`
-in coilEM's data folder, which stays on your computer; attach it to an issue if
-you like.
+coilEM checks coilem.com at most once a day for a newer version. Turn that off
+with `COILEM_UPDATE_CHECK=0`. After an unexpected error it asks before sending a
+crash report, shows you the report first, and leaves out error text, file paths
+and design data. The [privacy page](https://coilem.com/privacy) lists what is
+sent.
 
 ## More
 
-- [Release notes](RELEASE_NOTES.md) and [release status](PUBLICATION_STATUS.md).
-  This is coilEM 0.6.2, with the Magneto2D 0.6.2 solver.
-- [Architecture](docs/ARCHITECTURE.md), the [Magneto2D solver](docs/MAGNETO2D.md)
-  and [solver convergence](docs/SOLVER_CONVERGENCE.md).
-- [Materials](MATERIALS.md), [runtime settings](docs/RUNTIME_SETTINGS.md) and
-  [where saved runs live](docs/local_solve_workspace.md).
-- Design files use `.coilem`; older `.openem` files still open.
-- Report bugs through [Support](SUPPORT.md), and vulnerabilities privately
-  through [Security](SECURITY.md).
+[Release notes](RELEASE_NOTES.md) ·
+[Architecture](docs/ARCHITECTURE.md) ·
+[Solver](docs/MAGNETO2D.md) ·
+[Materials](MATERIALS.md) ·
+[Saved runs](docs/local_solve_workspace.md) ·
+[Release status](PUBLICATION_STATUS.md)
 
-coilEM is licensed under AGPL-3.0-or-later. See [LICENSE](LICENSE), the
+This is coilEM 0.7.0, with the Magneto2D 0.7.0 solver. It is licensed under
+AGPL-3.0-or-later. See [LICENSE](LICENSE), the
 [third-party notices](THIRD_PARTY_NOTICES.md) and the
 [trademark terms](TRADEMARKS.md).

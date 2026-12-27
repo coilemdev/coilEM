@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useMagnifierCanvas, ViewportMagnifier } from './ViewportMagnifier';
+import { MAGNIFIER_REST_CAPTION, magnifierMotor, magnifierPoint, magnifierReachPx } from './magnifierView';
 
 import {
   buildDimensionAnnotations,
@@ -2018,21 +2019,37 @@ export function MotorCanvas({
     hits: MeshTriangleHit[];
   } | null>(null);
   const meshHitRotationRef = useRef<{ origin: [number, number]; angleDeg: number } | null>(null);
-  // Hold the last inspected point when the pointer leaves the view.
+  // Hold the last inspected point when the pointer leaves the view; off the motor
+  // the magnifier shows slot 1 instead (magnifierView.ts).
   const [loupePoint, setLoupePoint] = useState<{ x: number; y: number } | null>(null);
   const loupeShown = magnifier && mode === 'mesh' && Boolean(mesh);
   const { canvasRef: loupeCanvasRef, width: loupeWidth, height: loupeHeight } = useMagnifierCanvas(loupeShown, magnifierSlot);
+  const [loupeAtPointer, setLoupeAtPointer] = useState(false);
+  const restingMotor = useMemo(() => magnifierMotor(config), [config]);
   useEffect(() => {
-    if (!loupeShown) setLoupePoint(null);
+    if (loupeShown) return;
+    setLoupePoint(null);
+    setLoupeAtPointer(false);
   }, [loupeShown]);
-  const loupeX = loupePoint?.x ?? null;
-  const loupeY = loupePoint?.y ?? null;
   useEffect(() => {
     const loupe = loupeCanvasRef.current;
     const canvas = canvasRef.current;
-    if (!loupeShown || !mesh || loupeX === null || loupeY === null || !loupe || !canvas) return undefined;
+    if (!loupeShown || !mesh || !loupe || !canvas) return undefined;
     const animationFrame = window.requestAnimationFrame(() => {
       const rect = canvas.getBoundingClientRect();
+      const { map, scale } = fitTransform(
+        mesh.nodes_mm, rect.width, rect.height, navigation.scale,
+        [navigation.pan.x, navigation.pan.y], undefined, (navigation.rotationDeg * Math.PI) / 180,
+      );
+      const [centerX, centerY] = map([0, 0]);
+      const point = magnifierPoint(
+        loupePoint, restingMotor,
+        { x: centerX, y: centerY, pixelsPerMm: scale, rotationDeg: navigation.rotationDeg },
+        magnifierReachPx(loupeWidth, loupeHeight, MESH_LOUPE_MAGNIFICATION),
+      );
+      setLoupeAtPointer(point?.atPointer ?? false);
+      if (!point) return;
+      const { x: loupeX, y: loupeY } = point;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const pixelWidth = Math.round(loupeWidth * ratio);
       const pixelHeight = Math.round(loupeHeight * ratio);
@@ -2045,7 +2062,7 @@ export function MotorCanvas({
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.fillStyle = '#0b0d12';
       context.fillRect(0, 0, pixelWidth, pixelHeight);
-      // The view's own drawing, redrawn larger about the pointer, so it stays sharp.
+      // The view's own drawing, redrawn larger about that point, so it stays sharp.
       const zoom = MESH_LOUPE_MAGNIFICATION;
       context.setTransform(
         ratio * zoom, 0, 0, ratio * zoom,
@@ -2066,6 +2083,7 @@ export function MotorCanvas({
           edgeWidthScale: 0.6,
         },
       );
+      if (!point.atPointer) return;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.strokeStyle = 'rgba(255, 255, 255, 0.85)';
       context.lineWidth = 1;
@@ -2082,7 +2100,7 @@ export function MotorCanvas({
     // drawMeshOverlayGeometry reads only values listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    focusedMeshElementIndex, geometry, loupeShown, loupeX, loupeY, loupeWidth, loupeHeight, magnifierSlot, magnetPolarityView, mesh, meshDisplayMode,
+    focusedMeshElementIndex, geometry, loupeShown, loupePoint, restingMotor, loupeWidth, loupeHeight, magnifierSlot, magnetPolarityView, mesh, meshDisplayMode,
     meshEdgeColor, meshOverlay, meshOverlays, meshQualities, meshQualityThreshold, navigation.pan.x, navigation.pan.y,
     navigation.rotationDeg, navigation.scale, phaseDrive, plainWinding, previewRpm, rotorAngleDeg, showMeshEdges, showToothPoles, windingType,
   ]);
@@ -2505,7 +2523,7 @@ export function MotorCanvas({
         <small>{navigation.scale === 1 ? 'Auto-fit' : 'View scale'}</small>
       </div>}
       {loupeShown && (
-        <ViewportMagnifier slot={magnifierSlot} canvasRef={loupeCanvasRef} hasPoint={loupePoint !== null} magnification={MESH_LOUPE_MAGNIFICATION} label="Mesh magnifier" />
+        <ViewportMagnifier slot={magnifierSlot} canvasRef={loupeCanvasRef} hasPoint={loupeAtPointer || restingMotor !== null} caption={loupeAtPointer ? null : MAGNIFIER_REST_CAPTION} magnification={MESH_LOUPE_MAGNIFICATION} label="Mesh magnifier" />
       )}
       {(() => {
         const zoomControls = (

@@ -11,10 +11,10 @@ import re
 import threading
 import time
 from collections.abc import AsyncGenerator, Callable
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, status
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
 from backend import crash_report, field_frame_codec, run_field_playback
@@ -33,6 +33,8 @@ from backend.field_artifacts import (
     solve_cache_folders,
 )
 from backend.field_composition import solve_armature_field_sweep
+from backend.field_frame_drawing import MEDIA_TYPE as FIELD_DRAWING_MEDIA_TYPE
+from backend.field_frame_drawing import encode_field_drawing
 from backend.geometry import validate_geometry, winding_feasibility_warnings
 from backend.gmsh_solver import GmshUnavailableError
 from backend.input_advisories import geometry_input_advisories, geometry_mesh_advisories
@@ -812,14 +814,8 @@ def _resolve_public_artifact_id(artifact_id: str):
     return resolve_solve_cache_artifact_id(artifact_id)
 
 
-@router.get("/solve/field-frame/{artifact_id}", tags=["solve"])
-def get_public_field_frame(artifact_id: str) -> dict[str, Any]:
-    """Return one sanitized, local Magneto2D field frame by opaque id.
-
-    Deliberately sync: reading and parsing a ~11 MB frame takes ~0.1 s, so
-    FastAPI runs it in its threadpool instead of blocking the event loop that
-    serves the lightweight playback rasters while the viewer scrubs.
-    """
+def _read_public_field_frame(artifact_id: str, *, arrays: bool = False) -> dict[str, Any]:
+    """One local field frame's public parts by opaque id, or the HTTP error that says why not."""
 
     try:
         path = _resolve_public_artifact_id(artifact_id)
@@ -836,7 +832,7 @@ def get_public_field_frame(artifact_id: str) -> dict[str, Any]:
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="field frame not found")
     try:
-        artifact_payload = read_field_line_frame_artifact(path)
+        artifact_payload = read_field_line_frame_artifact(path, arrays=arrays)
     except (OSError, ValueError) as exc:  # a JSON or compact frame that does not parse
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -845,10 +841,44 @@ def get_public_field_frame(artifact_id: str) -> dict[str, Any]:
     field_frame = _public_field_plot_payload(artifact_payload.get("field_line_frame"))
     if field_frame is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="field frame not found")
+    return field_frame
+
+
+@router.get("/solve/field-frame/{artifact_id}", tags=["solve"])
+def get_public_field_frame(artifact_id: str) -> dict[str, Any]:
+    """Return one sanitized, local Magneto2D field frame by opaque id.
+
+    Deliberately sync: reading and parsing a ~11 MB frame takes ~0.1 s, so
+    FastAPI runs it in its threadpool instead of blocking the event loop that
+    serves the lightweight playback rasters while the viewer scrubs.
+    """
+
     return {
         "schema_version": "coilem.public_field_frame.v1",
-        "field_line_frame": field_frame,
+        "field_line_frame": _read_public_field_frame(artifact_id),
     }
+
+
+@router.get("/solve/field-frame/{artifact_id}/drawing", tags=["solve"])
+def get_public_field_drawing(artifact_id: str, composition: Literal["frame", "pm"] = "frame") -> Response:
+    """Return one field frame, or its PM-only field, as the arrays a zoomed view and the magnifier play.
+
+    Sync for the same reason as the frame itself.
+    """
+
+    field_frame = _read_public_field_frame(artifact_id, arrays=True)
+    plot = field_frame.get("noload_plot") if composition == "pm" else field_frame
+    if not isinstance(plot, dict):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="field composition not found")
+    try:
+        content = encode_field_drawing(plot)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="field frame has nothing to draw") from exc
+    return Response(
+        content,
+        media_type=FIELD_DRAWING_MEDIA_TYPE,
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/solve/playback-status/{artifact_id}", tags=["solve"])

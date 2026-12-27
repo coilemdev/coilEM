@@ -62,6 +62,19 @@ export function stator3dRadii(config: StatorRadiiConfig): Stator3dRadii {
   };
 }
 
+// Above this bore-to-OD ratio an outer rotor's stator is a thin ring with room for a hollow shaft.
+const JOINT_BORE_RATIO = 0.7;
+
+/**
+ * Whether the 3D view dresses an outer rotor as a robot-joint motor, like the
+ * one on the landing page: a bolted stator hub round a wide opening, and a rotor
+ * carried from behind. The thin-ring stator decides it, so renaming the design does not change its look.
+ * Drone motors keep more iron towards the hub, and get the open, spoked bell.
+ */
+export function isJointMotor(config: Pick<MotorConfig, 'rotor_layout'> & { stator: Pick<MotorConfig['stator'], 'OD_mm' | 'ID_mm'> }): boolean {
+  return config.rotor_layout === 'outer' && config.stator.ID_mm >= config.stator.OD_mm * JOINT_BORE_RATIO;
+}
+
 /**
  * How far a tooth shoe's shoulder sits from the gap face towards the slot
  * bottom, 0 at the gap and 1 at the yoke. Measured as distances, so it holds

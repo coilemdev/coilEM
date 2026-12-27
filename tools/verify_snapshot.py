@@ -595,10 +595,9 @@ def main() -> int:
             blockers.append(f"composed visual public frontend is incomplete: {missing_frontend}")
         landing_assets = {
             "Landing3DPreview.tsx",
-            "hero_field_8p12s.compact.json",
-            "hero_mesh_8p12s.compact.json",
-            "hero_motor_8p12s_200mm.json",
-            "hero_report_8p12s.compact.json",
+            "hero_b_heatmap_36s40p.compact.json",
+            "hero_field_36s40p.compact.json",
+            "hero_mesh_36s40p.compact.json",
         }
         landing_root = root / "frontend" / "src" / "components" / "landing-3d"
         missing_landing_assets = sorted(

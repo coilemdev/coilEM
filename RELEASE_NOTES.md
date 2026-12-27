@@ -1,3 +1,108 @@
+# coilEM 0.7.0 Developer Preview — release candidate
+
+This candidate is not published. It bundles Magneto2D 0.7.0. The benchmark run
+on the final build, platform wheel acceptance, the private release review and
+publication are pending; see [release status](PUBLICATION_STATUS.md). Its
+changes on top of 0.6.2:
+
+- **A robot-joint motor to start with.** **Use Example Motor** now opens a
+  40-pole, 36-slot outer-rotor motor of a robot joint
+  ([Zhang et al., Electronics 12(2):397](https://doi.org/10.3390/electronics12020397)),
+  and the landing page draws it, solved. The 8-pole, 12-slot motor it replaces
+  is still under **Examples** and behind the **SPM** tile.
+- **Robot-joint motors look like joint motors in 3D.** An outer-rotor motor
+  whose stator bore is at least 70% of its stator diameter, such as the
+  robot-joint motor, opens in 3D as the landing page draws it: a wide opening, a
+  bolted stator hub, the windings and magnets in view, and a vented bell that
+  carries the rotor from behind. Move **Outside in** to the right, or use
+  **Parts**, to add its bearings, hollow shaft, closed rotor cover with an output
+  bolt circle, and finned rear housing with a three-pin phase connector. The air
+  gap's tinted film is in **Parts** too. Other outer-rotor motors keep the open,
+  spoked bell. These parts are illustrative and do not change the solve.
+- **Smoother round parts in 3D.** Shafts, rotors, housings and bearings are
+  shaded as true curves. They used to show flat bands.
+- **N38SH magnets.** The new grade uses the typical remanence (1.26 T), coercivity
+  and temperature coefficients in Arnold's grade table, and is rated to 150 °C.
+  The robot-joint motor uses it, because its authors did.
+- **Published measurements beside your results.** The robot-joint motor and the
+  36-slot drone outrunner were built and measured by their authors. Solve either
+  one unedited and Results shows the measured back-EMF and torque next to
+  coilEM's, with the difference. The new
+  [benchmarks page](docs/benchmarks/README.md) lists the measurements and sources.
+- **New designs start with MagnetoMesh.** Magneto2D uses this native Rust
+  mesher for new designs, the robot-joint starter and the SPM 8p/12s example.
+  On some motors, including the starter, MagnetoMesh creates more elements
+  than Gmsh. These solves take longer and use more temporary disk space.
+  To repeat a Gmsh run, select **Gmsh** in the advanced Solve settings.
+  Saved designs keep their choice. Files and API requests without a mesher
+  still use Gmsh, as do Halbach arrays, lesson fields and Elmer.
+  MagnetoMesh retains its experimental status. The existing public benchmark
+  qualification covers Gmsh only.
+- **Shear stress, mass and torque per kilogram.** Results, Compare, the PDF and
+  CSV reports and the Python client gain the air-gap shear stress in kPa, the
+  active mass (steel, magnets and winding, without shaft, housing or bearings)
+  and the torque per kilogram of it.
+- **Motor constant Km.** Results, Compare, the PDF and CSV reports, the command
+  line and the Python client gain Km in N·m/√W: the torque a motor makes per
+  square root of its copper loss. It is at the run's winding temperature;
+  hover over it in Results for the value at 20 °C. A run without load or with
+  six-step current has none. Compare now keeps three significant figures for the
+  torque constant of a small motor.
+- **A note on very small cogging.** When a run's cogging torque is under 2% of
+  its loaded torque and the mesh is not Very fine, Results says to solve again
+  with the Very fine mesh to confirm it. Cogging that small depends more on the
+  mesh than the other results do.
+- **The magnifier always shows the motor.** With the pointer off the motor, the
+  enlarged view in Solve shows slot 1, at 0°, instead of an empty panel. Hover
+  over the motor to magnify another place.
+- **A spinning field stays sharp when you zoom in.** While the field played, a
+  zoomed view, the sector view and the magnifier enlarged saved pictures, which
+  looked blurred, with thick field lines. They now draw the solved mesh and field
+  at full resolution, as when paused. The first loop starts with the pictures and
+  turns sharp once all its positions are loaded, usually within a few seconds. A
+  loop that would take more than 256 MB of memory keeps the pictures.
+- **The magnifier shows the magnets.** With **Magnets** or **PM reference** on,
+  the enlarged view in Solve now has the magnets and their N and S labels too,
+  as the main view does.
+- **A smaller 3D view in Design.** The live 3D view in the lower left is half as
+  wide and half as high, so it covers less of the motor. Click it to open the
+  full 3D view, as before.
+- **Slots and rotors that cannot be built are refused in Design.** Tooth shoes
+  have to leave 0.1 mm of slot opening. The experimental HoleM50 rotor is
+  refused when its magnets or pockets cross each other, the next pole or the
+  shaft, or when W1 or H4 is above 0, which coilEM does not draw correctly yet.
+  Such rotors used to pass Design. MagnetoMesh then failed on them and Gmsh
+  never finished. The message names the dimension to change.
+- **Magnets that almost touch are refused in Design.** Neighbouring arc magnets
+  have to touch or stand at least 0.01 mm apart, because the sliver of air
+  between them cannot be meshed. The message gives the widest magnet that fits.
+- **Four-pole ring magnets solve.** A motor with four poles whose magnets touch
+  could not be meshed with either mesher. The rotor surface is now drawn with
+  the magnets' own corners on it.
+- **Benchmark 2.1.** `coilem benchmark --suite 2.1` solves the motors of Benchmark
+  2.0 and 37 more with the experimental magnet and slot shapes. It is meshed by
+  MagnetoMesh, and Benchmark 2.0 still by Gmsh; the new `--mesher` option picks
+  either one for either benchmark. The cogging torque of six motors where it is
+  very small is solved on the Very fine mesh too, and the report gives both
+  values. See [Benchmark 2.1](docs/BENCHMARK_2_1.md).
+- **The benchmark needs less memory.** Its Very fine solves could need more than
+  15 GB, and on a 16 GB computer the overflow could fill the disk. The command
+  now keeps only what a later solve needs, and with less than 40 GB of memory it
+  solves fewer rotor positions at once on that mesh. The results are the same.
+- **Rotor iron loss works with MagnetoMesh.** With this mesher, 0.6.2 reported
+  the optional rotor iron loss as unavailable for some motors that it can
+  calculate with Gmsh. Both meshers now support the same motors.
+- **A solve in the app keeps less in memory.** It held the field picture of every
+  rotor position until it ended. Now it keeps only the first and reads the
+  others from disk. The results are the same.
+- **No more "Not publicly qualified".** That label described the build, not the
+  design. Results and reports link to the benchmarks instead. A design or an
+  output with its own reason to be Experimental still says so.
+
+## Known limitations
+
+The known limitations of 0.6.2, listed below, still apply.
+
 # coilEM 0.6.2 Developer Preview — release candidate
 
 This candidate is not published. It bundles Magneto2D 0.6.2. Benchmark

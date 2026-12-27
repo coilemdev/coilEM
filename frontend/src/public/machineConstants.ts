@@ -25,6 +25,12 @@ export interface MotorConstantsSummary {
     apparent_L_d_H?: number | null;
     apparent_L_q_H?: number | null;
   } | null;
+  /** Winding resistance at the run's temperature, used to derive the motor constant Km. */
+  winding_resistance?: {
+    phase_resistance_ohm?: number | null;
+    phase_resistance_20C_ohm?: number | null;
+    winding_temperature_C?: number | null;
+  } | null;
 }
 
 export interface MotorConstantValue {
@@ -44,6 +50,7 @@ export interface MotorConstantsView {
   kt: MotorConstantValue;
   ke: MotorConstantValue;
   kv: MotorConstantValue;
+  km: MotorConstantValue;
   lambdaPm: MotorConstantValue;
   consistency: MotorConstantValue;
   consistencyStatus: ConsistencyStatus;
@@ -118,10 +125,30 @@ export function motorConstantsView(summary: MotorConstantsSummary, connection: W
   const kvEstimate = keLineRmsPerKrpm !== null && keLineRmsPerKrpm > 0
     ? finite((1000 / Math.SQRT2) / keLineRmsPerKrpm)
     : null;
+  // Copper heat of three balanced windings is 3·I_rms²·R = 1.5·I_pk²·R (same for wye and delta),
+  // so Km = T / √P_cu = Kt_pk / √(1.5·R) = Kt_rms_line / √(1.5·R_LL).
+  const phaseOhm = finite(summary.winding_resistance?.phase_resistance_ohm);
+  const phaseOhm20C = finite(summary.winding_resistance?.phase_resistance_20C_ohm);
+  const windingTempC = finite(summary.winding_resistance?.winding_temperature_C);
+  const kmValue = kt !== null && kt > 0 && phaseOhm !== null && phaseOhm > 0
+    ? finite(kt / Math.sqrt(1.5 * phaseOhm))
+    : null;
+  const kmShown = constantValue('km', 'N·m/√W', kmValue);
+  const km20C = kt !== null && kt > 0 && phaseOhm20C !== null && phaseOhm20C > 0
+    ? finite(kt / Math.sqrt(1.5 * phaseOhm20C))
+    : null;
+  let kmHint: string | undefined;
+  if (kmValue !== null && windingTempC !== null) {
+    const tempText = String(Number(windingTempC.toFixed(1))).replace(/^-/, '−');
+    kmHint = km20C !== null && Math.abs(windingTempC - 20) > 1e-6
+      ? `At ${tempText} °C (${constantValue('km-20c', '', km20C).text} N·m/√W at 20 °C)`
+      : `At ${tempText} °C`;
+  }
   return {
     kt: kt === null ? ktShown : { ...ktShown, siHint: `${constantValue('kt-peak', '', kt).text} N·m/A per peak ${connection === 'delta' ? 'winding ' : ''}ampere (SI)` },
     ke: ke === null ? keShown : { ...keShown, siHint: `${constantValue('ke-si', '', ke).text} V·s/rad, phase peak per mechanical rad/s (SI)` },
     kv: constantValue('kv-estimate', 'RPM/V L-L peak', kvEstimate),
+    km: kmHint ? { ...kmShown, siHint: kmHint } : kmShown,
     lambdaPm: constantValue('lambda-pm', 'mWb', lambdaPm === null ? null : lambdaPm * 1000),
     consistency: constantValue('consistency', '%', consistency, formatPercent),
     consistencyStatus: shownPercent === null

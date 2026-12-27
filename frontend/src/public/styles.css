@@ -1136,6 +1136,7 @@ button.landing-motor-type:hover, button.landing-motor-type:focus-visible { backg
 .public-field-loupe > p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; color: var(--text-muted); font-size: 12px; text-align: center; }
 .public-field-result-canvas .public-field-loupe > canvas { position: static; display: block; width: 100%; height: 100%; }
 .public-motor-navigation .public-field-loupe > canvas { position: static; display: block; width: 100%; height: 100%; }
+.public-field-loupe > small { position: absolute; left: 8px; bottom: 6px; padding: 1px 6px; border-radius: 5px; background: rgba(8, 10, 14, 0.78); color: rgba(226, 232, 240, 0.9); font-size: 11px; line-height: 1.4; }
 .public-field-loupe > span { position: absolute; right: 8px; bottom: 6px; color: rgba(226, 232, 240, 0.8); font: 600 11px var(--font-mono); }
 .public-viewport-navigation-content { position: absolute; inset: 0; display: grid; transform-origin: center center; will-change: transform; }
 .public-motor-navigation { z-index: 1; width: 100%; height: 100%; }
@@ -1164,7 +1165,7 @@ button.landing-motor-type:hover, button.landing-motor-type:focus-visible { backg
 .public-viewport-stage-3d { z-index: 3; }
 /* The 2D Design view keeps a small live 3D view in its corner; a click opens the 3D view. */
 /* The inset sits on the viewport's left edge, in line with the dock below it, so it covers less of the 2D motor. */
-.public-viewport-3d-inset { position: absolute; left: 0; bottom: calc(var(--viewport-dock-height, 0px) + 16px); z-index: 4; width: clamp(180px, 22%, 280px); aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; background: radial-gradient(circle at 50% 40%, #171a22, #0b0d12); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
+.public-viewport-3d-inset { position: absolute; left: 0; bottom: calc(var(--viewport-dock-height, 0px) + 16px); z-index: 4; width: clamp(90px, 11%, 140px); aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; background: radial-gradient(circle at 50% 40%, #171a22, #0b0d12); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
 .public-viewport-3d-inset-scene { position: absolute; inset: 0; pointer-events: none; }
 .public-viewport-3d-inset-scene .public-3d-part-toggles, .public-viewport-3d-inset-scene .public-3d-hint, .public-viewport-3d-inset-scene .public-3d-peel { display: none; }
 /* The 3D view's slider: peel the motor from the outside in. */
@@ -1172,7 +1173,7 @@ button.landing-motor-type:hover, button.landing-motor-type:focus-visible { backg
 .public-3d-peel > span { color: var(--text-tertiary, rgba(148, 163, 184, 0.8)); font: 700 10px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .public-3d-peel > input { width: 180px; accent-color: #fbbf24; }
 .public-3d-peel > em { min-width: 64px; color: var(--text-primary); font-style: normal; }
-.public-viewport-3d-inset > button { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-end; padding: 7px 9px; border: 0; border-radius: inherit; background: transparent; color: rgba(226, 232, 240, 0.72); font: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; cursor: pointer; }
+.public-viewport-3d-inset > button { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-end; padding: 3px 5px; border: 0; border-radius: inherit; background: transparent; color: rgba(226, 232, 240, 0.72); font: inherit; font-size: 9px; font-weight: 600; letter-spacing: 0.08em; cursor: pointer; }
 .public-viewport-3d-inset > button:hover, .public-viewport-3d-inset > button:focus-visible { color: #fbbf24; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.7); outline: none; }
 @media (max-width: 900px) { .public-viewport-3d-inset { display: none; } }
 .public-motor-3d-stage {
@@ -2067,6 +2068,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 /* Cogging torque (#185): the values on the left, the period and its harmonics on the right. */
 .public-result-detail > .cogging-card { grid-column: 1 / -1; }
 .cogging-card-body { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 380px); justify-content: space-between; gap: 28px; align-items: start; }
+.cogging-card > .public-plan-advisory { margin-bottom: 10px; }
 .cogging-card tr[title] th { cursor: help; }
 .cogging-card-noise tr:first-child > * { padding-top: 6px; border-top: 1px solid var(--border-subtle); }
 .cogging-card-figures { display: grid; gap: 10px; }
@@ -2102,6 +2104,16 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-loading-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: color-mix(in srgb, var(--accent-primary) 80%, transparent); }
 .public-loading-knee { position: absolute; z-index: 1; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(248,113,113,.55) 0 3px, transparent 3px 6px); }
 .public-magnetic-loading p { margin: 4px 0 0; color: var(--text-muted); font-size: 10px; line-height: 1.45; }
+/* A paper's bench values beside this run's, for an unedited bundled example. */
+.public-published-measurement { padding: 14px 16px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-surface-1); }
+.public-published-measurement h3 { margin: 0 0 8px; color: var(--text-muted); font: 700 9px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.public-published-measurement table { width: 100%; max-width: 560px; border-collapse: collapse; font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
+.public-published-measurement th, .public-published-measurement td { padding: 4px 6px; border-top: 1px solid var(--border-subtle); color: var(--text-primary); text-align: right; white-space: nowrap; }
+.public-published-measurement thead th { border-top: 0; color: var(--text-muted); font-size: 9px; font-weight: 600; }
+.public-published-measurement tbody th { padding-left: 0; color: var(--text-secondary); font-weight: 500; text-align: left; }
+.public-published-measurement p { margin: 8px 0 0; color: var(--text-muted); font-size: 10px; line-height: 1.45; }
+.public-published-measurement a, .public-result-benchmarks a, .public-quality-list a { color: var(--text-accent); }
+.public-result-benchmarks { margin: 0; font-size: 10px; }
 .public-result-timings { margin: 0; color: var(--text-muted); font: 10px var(--font-mono); cursor: help; }
 @media (max-width: 900px) {
   .public-result-headline,
@@ -2167,6 +2179,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-field-result-canvas canvas { height: 100%; }
 .public-field-result-canvas svg { pointer-events: none; }
 .public-field-result-base { fill: #202733; stroke: rgba(255,255,255,.018); stroke-width: .08; }
+/* The magnifier draws the magnets and their labels the same way on its canvas (drawMagnetOverlay in FieldResultPlot.tsx). */
 .public-field-result-magnet { stroke: rgba(255,255,255,.72); stroke-width: .24; opacity: .86; vector-effect: non-scaling-stroke; }
 .public-field-result-magnet.is-north { fill: #ef4444; }
 .public-field-result-magnet.is-south { fill: #3b82f6; }
@@ -3655,7 +3668,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-status-tag-details a { color: var(--text-primary); text-decoration: underline; }
 /* Run plan header tags anchor their details to the group's right edge, so the
    details stay inside the panel at its minimum width. */
-/* Two long tags (a run state and "Not publicly qualified") wrap rather than clip. */
+/* Two long tags wrap rather than clip. */
 .public-run-plan-tags { position: relative; display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .public-run-plan-tags .public-status-tag { position: static; }
 .public-qualification-note {

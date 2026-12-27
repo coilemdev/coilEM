@@ -30,6 +30,7 @@ TERMINAL_VALUE_UNITS: dict[str, str] = {
     "Kt_Nm_per_A_rms_line": "N m/A rms line",
     "Ke_V_per_krpm": "V/krpm line-to-line rms",
     "Kv_rpm_per_V": "rpm/V line-to-line peak",
+    "Km_Nm_per_sqrt_W": "N m/sqrt(W)",
     "line_to_line_resistance_ohm": "ohm",
     "line_to_line_resistance_20C_ohm": "ohm",
 }
@@ -72,7 +73,9 @@ def terminal_values(result: Mapping[str, Any]) -> dict[str, Any]:
 
     ``Kt_Nm_per_A_rms_line`` is torque per rms line ampere and ``Ke_V_per_krpm``
     the line-to-line rms back-EMF per 1000 rpm; ``Kv_rpm_per_V`` is its inverse
-    on the line-to-line peak. The line-to-line back-EMF is the fundamental's:
+    on the line-to-line peak, and ``Km_Nm_per_sqrt_W`` is torque per square root
+    of three-phase copper loss at the run's winding temperature (unchanged by
+    wye or delta connection). The line-to-line back-EMF is the fundamental's:
     √3 times the winding's for wye, the winding's own for delta. A value the
     run did not compute is None.
     """
@@ -107,6 +110,13 @@ def terminal_values(result: Mapping[str, Any]) -> dict[str, Any]:
         winding_ohm = _finite(resistance.get(key))
         return None if winding_ohm is None else terminal_resistance_ohm(winding_ohm, connection)
 
+    line_to_line_ohm = lead_to_lead("phase_resistance_ohm")
+    km = (
+        kt / math.sqrt(1.5 * line_to_line_ohm)
+        if kt is not None and kt > 0 and line_to_line_ohm is not None and line_to_line_ohm > 0
+        else None
+    )
+
     values = {
         "connection": connection,
         "line_current_peak_A": line_current_peak,
@@ -115,7 +125,8 @@ def terminal_values(result: Mapping[str, Any]) -> dict[str, Any]:
         "Kt_Nm_per_A_rms_line": kt,
         "Ke_V_per_krpm": ke,
         "Kv_rpm_per_V": (1000.0 / math.sqrt(2.0)) / ke if ke is not None and ke > 0 else None,
-        "line_to_line_resistance_ohm": lead_to_lead("phase_resistance_ohm"),
+        "Km_Nm_per_sqrt_W": km,
+        "line_to_line_resistance_ohm": line_to_line_ohm,
         "line_to_line_resistance_20C_ohm": lead_to_lead("phase_resistance_20C_ohm"),
     }
     return {name: values[name] for name in TERMINAL_VALUE_UNITS}

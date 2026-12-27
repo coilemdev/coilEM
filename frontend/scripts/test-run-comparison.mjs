@@ -472,5 +472,17 @@ console.log('Multi-run comparison preserves pinned identities, the six-run limit
   assert.deepEqual(peaks(1.6, 1.3), [1.6, 1.3, null]);
   assert.deepEqual(peaks(null, 1.81), [null, null, 1.81]);
   assert.deepEqual(peaks(0, 1.81), [null, null, 1.81]);
+  // Km is compared as Results shows it; a run without load or resistance has none, and the row then stays out.
+  const km = COMPARISON_METRICS.find((metric) => metric.label === 'Motor constant (Km)');
+  const winding = { phase_resistance_ohm: 0.03, winding_temperature_C: 80 };
+  assert.equal(km.unit, 'N·m/√W');
+  assert.equal(km.optional, true);
+  // Small motors keep three significant figures in both constants, not 0.00.
+  assert.deepEqual(COMPARISON_METRICS.filter((metric) => /^(Torque constant|Motor constant)/.test(metric.label)).map((metric) => metric.torque), [true, true]);
+  for (const phase_connection of ['wye', 'delta']) {
+    assert.ok(Math.abs(km.value(run({ phase_connection }, { Kt_Nm_per_A: 0.3, winding_resistance: winding })) - 0.3 / Math.sqrt(1.5 * 0.03)) < 1e-12);
+  }
+  assert.equal(km.value(run({}, { winding_resistance: winding })), null);
+  assert.equal(km.value(run({}, { Kt_Nm_per_A: 0.3 })), null);
   console.log('Run details name the solved sector and the rotor positions of each run.');
 }

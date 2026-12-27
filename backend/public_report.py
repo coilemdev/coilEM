@@ -56,6 +56,7 @@ from backend.models.performance import (
     MAGNET_TEMPERATURE_STATUS_REASON,
     PHASE_RESISTANCE_UNRECORDED_STATUS_REASON,
 )
+from backend.qualification import BENCHMARKS_URL, is_about_the_build
 from backend.reference_models import reference_model
 from backend.report_numbers import format_report_number
 from backend.thermal_reporting import thermal_csv_rows, thermal_story
@@ -94,12 +95,13 @@ _SUMMARY_RECORD_SECTIONS = {
     "cogging": "cogging",
     "dq_flux_linkage": "dq",
     "winding_resistance": "winding",
+    "sizing": "sizing",
     "loss_breakdown": "losses",
     "iron_loss": "iron_loss",
     "rotor_iron_loss": "rotor_iron_loss",
 }
 _RECORD_UNIT_SUFFIXES = (
-    ("_per_K", "1/K"), ("_mm2", "mm2"), ("_mm", "mm"), ("_ohm", "Ohm"), ("_Nm", "N m"),
+    ("_Nm_per_kg", "N m/kg"), ("_kPa", "kPa"), ("_per_K", "1/K"), ("_mm2", "mm2"), ("_mm", "mm"), ("_ohm", "Ohm"), ("_Nm", "N m"),
     ("_rpm", "rpm"), ("_pct", "%"), ("_kg", "kg"), ("_Hz", "Hz"), ("_Wb", "Wb"), ("_W", "W"),
     ("_A", "A"), ("_C", "C"), ("_T", "T"), ("_H", "H"), ("_deg", "deg"),
 )
@@ -258,12 +260,16 @@ def _qualification_row(manifest: Mapping[str, Any]) -> list[tuple[str, Any]]:
     status = _plain(qualification.get("status"))
     if not status:
         return []
+    if is_about_the_build(qualification.get("reason")):
+        return [("Benchmarks", BENCHMARKS_URL)]
     return [("Qualification", f"{status.capitalize()}: {_plain(qualification.get('reason'))} ({_plain(qualification.get('basis'))})")]
 
 
 def _qualification_limitations(manifest: Mapping[str, Any]) -> list[str]:
     qualification = _mapping(_mapping(manifest.get("provenance")).get("qualification"))
-    limitations = []
+    limitations: list[str] = []
+    if is_about_the_build(qualification.get("reason")):
+        return limitations
     if qualification.get("status") == "experimental":
         limitations.append(f"Experimental combination: {_plain(qualification.get('reason'))}")
     limitations.extend(_plain(caveat) for caveat in _sequence(qualification.get("caveats")))
@@ -393,8 +399,13 @@ def build_public_run_csv(
     row("identity", "project_schema", project.get("openem_schema_version"))
     row("identity", "request_schema", request.get("schema_version"))
 
-    for field, value in _flatten(_mapping(manifest.get("provenance"))):
-        row("provenance", field, value)
+    provenance = _mapping(manifest.get("provenance"))
+    about_the_build = is_about_the_build(_mapping(provenance.get("qualification")).get("reason"))
+    for field, value in _flatten(provenance):
+        if not (about_the_build and field.startswith("qualification.")):
+            row("provenance", field, value)
+    if about_the_build:
+        row("provenance", "benchmarks", BENCHMARKS_URL)
     for field, value in _flatten(_mapping(manifest.get("bindings"))):
         row("binding", field, value)
     for index, record in enumerate(_sequence(material.get("records"))):
@@ -1701,17 +1712,52 @@ def _torque_speed_story(result: Mapping[str, Any], styles: Mapping[str, Paragrap
     return story
 
 
+def _sizing_story(result: Mapping[str, Any], styles: Mapping[str, ParagraphStyle]) -> list[Any]:
+    """Air-gap shear stress, active mass and torque per mass (backend/motor_sizing.py)."""
+
+    sizing = _mapping(_mapping(result.get("summary")).get("sizing"))
+    if not sizing:
+        return []
+    note = "Active mass is the steel, solid over the stack, with the magnets and winding: no shaft, housing or bearings."
+    if sizing.get("steel_density_assumed"):
+        note += " A custom steel gives no density, so 7650 kg/m3 is used."
+
+    def value(field: str, unit: str) -> str:
+        number = sizing.get(field)
+        return f"{_number(number)} {unit}" if isinstance(number, (int, float)) else "Not recorded"
+
+    return [
+        _section("Size and mass", styles),
+        _settings_grid(
+            [
+                ("Air-gap shear stress", value("airgap_shear_stress_kPa", "kPa")),
+                ("Active mass", value("active_mass_kg", "kg")),
+                ("Torque per active mass", value("torque_per_active_mass_Nm_per_kg", "N m/kg")),
+                ("Air-gap radius", value("airgap_radius_mm", "mm")),
+                ("Stator steel", value("stator_steel_mass_kg", "kg")),
+                ("Rotor steel", value("rotor_steel_mass_kg", "kg")),
+                ("Magnets", value("magnet_mass_kg", "kg")),
+                ("Winding", value("winding_mass_kg", "kg")),
+            ],
+            styles,
+            columns=2,
+        ),
+        _safe_paragraph(note, styles["small"]),
+    ]
+
+
 def _winding_and_loss_story(result: Mapping[str, Any], styles: Mapping[str, ParagraphStyle]) -> list[Any]:
     summary = _mapping(result.get("summary"))
     winding = _mapping(summary.get("winding_resistance"))
     losses = _mapping(summary.get("loss_breakdown"))
     iron = _mapping(summary.get("iron_loss"))
-    story: list[Any] = _dq_story(result, styles)
+    story: list[Any] = [*_dq_story(result, styles), *_sizing_story(result, styles)]
     if winding:
         wire = (
             f"{winding.get('strands_in_hand')} x {_number(winding.get('strand_diameter_mm'))} mm"
             + (" (derived from the slot)" if winding.get("wire_source") == "derived" else "")
         )
+        km = terminal_values(result).get("Km_Nm_per_sqrt_W")
         story.extend([
             _section("Winding", styles),
             _settings_grid(
@@ -1727,6 +1773,7 @@ def _winding_and_loss_story(result: Mapping[str, Any], styles: Mapping[str, Para
                     *([("Phase resistance, 20 C", _resistance_text(winding.get("phase_resistance_20C_ohm")))]
                       if winding.get("winding_temperature_C") != 20 else []),
                     (f"Phase resistance, {_number(winding.get('winding_temperature_C'))} C", _resistance_text(winding.get("phase_resistance_ohm"))),
+                    *([("Motor constant (Km)", f"{_number(km)} N m/sqrt(W)")] if km is not None else []),
                 ],
                 styles,
                 columns=2,
