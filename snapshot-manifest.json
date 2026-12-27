@@ -25,8 +25,8 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 17933,
-      "sha256": "b220c972e8bf77478212fc00d750d2f0424e97d974d946af747d66a7aa7279a0"
+      "bytes": 18067,
+      "sha256": "8eb84844ac4bae85886235ae3c5fec8f926dce04cb12092a99b6360657413802"
     },
     {
       "path": ".github/workflows/release-benchmarks.yml",
@@ -7575,8 +7575,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 213374,
-      "sha256": "7c60f6a8a17f99024190b3782f60243b74b690d3b1a7ca4233bc2ef7487f0c41"
+      "bytes": 213928,
+      "sha256": "0cc79b58bc40be7e65b33e3d2150cf0e1c768862b233a1fcff93225efdfd5b17"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -60944,6 +60944,18 @@
       "path": "frontend/tests/public-release.spec.ts",
       "source_sha256": "7863bc1c48d99fc97d81886983d1d1c31001cac70b22bfbeb7034dfc308aa65b",
       "reason": "Show the 0.7.0 starter, link to the published measurements, correct Python formatting and synchronize the browser check with solve validation."
+    },
+    {
+      "base_commit": "214a63a0e9ccd7c9186cf93fcd8a62402e88bc57",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "b220c972e8bf77478212fc00d750d2f0424e97d974d946af747d66a7aa7279a0",
+      "reason": "Allow time for the Standard solves and map in browser CI and check the replay mesh response separately from the controls."
+    },
+    {
+      "base_commit": "214a63a0e9ccd7c9186cf93fcd8a62402e88bc57",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "7c60f6a8a17f99024190b3782f60243b74b690d3b1a7ca4233bc2ef7487f0c41",
+      "reason": "Allow time for the Standard solves and map in browser CI and check the replay mesh response separately from the controls."
     }
   ]
 }

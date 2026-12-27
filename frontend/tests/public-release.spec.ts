@@ -1722,12 +1722,22 @@ test.describe('public developer preview release rehearsal', () => {
       }, { times: 1 });
       try {
         await openMoreRunActions(page);
-        await page.getByRole('button', { name: 'Rerun settings', exact: true }).click();
-        // The restore message is a short toast: read it before waiting on the mesh.
-        await expect(page.getByRole('status').filter({ hasText: /settings restored/ })).toBeVisible();
+        // Distinguish a slow mesh response from a control that stays disabled after meshing.
+        const [meshResponse] = await Promise.all([
+          page.waitForResponse(
+            response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/solver/mesh-preview',
+            { timeout: 180_000 },
+          ),
+          test.step('restore the saved settings', async () => {
+            await page.getByRole('button', { name: 'Rerun settings', exact: true }).click();
+            // The restore message is a short toast: read it before waiting on the mesh.
+            await expect(page.getByRole('status').filter({ hasText: /settings restored/ })).toBeVisible();
+          }),
+        ]);
+        expect(meshResponse.ok(), `Mesh preview returned HTTP ${meshResponse.status()}`).toBe(true);
         await pendingPreview;
         await openSetupSection(page, 'plan');
-        // Rerun settings prepares the mesh; the plan is usable again once it is ready.
+        // The plan must be usable while the background geometry preview is still held.
         await expect(page.getByRole('button', { name: /Standard.*Medium mesh/ })).toBeEnabled({ timeout: 60_000 });
       } finally {
         releasePreview();
