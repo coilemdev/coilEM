@@ -28,10 +28,10 @@ the tooltip; press **Escape** to dismiss it.
 
 User setups are stored locally in this browser for the current design. Reopening
 the same original file, or reloading an example, restores its active setup and
-the settings it captured. The starter motor and the gallery's SPM 8p/12s example
-share one library, and **Reset** restores the starter with its active setup, as
-launching the app does. Switching the rotor arrangement to Outrunner and back
-returns the previous inrunner with its own library. Once an example's geometry,
+the settings it captured. **Use Example Motor** and the gallery's robot-joint
+outrunner are one design and share one library, and **Reset** restores that
+design with its active setup, as launching the app does. Switching the rotor
+arrangement and back returns the previous motor with its own library. Once an example's geometry,
 winding or materials are edited, its setups move to a library of the edited
 design, saved with its design file, so other designs started from the same
 example neither list nor restore them. A new design, or an edited example, keeps

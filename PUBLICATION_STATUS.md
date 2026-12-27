@@ -4,6 +4,17 @@ Published December 20, 2026 (UTC): **coilEM 0.6.1 Developer Preview**, with
 **Magneto2D 0.6.0**, from `main` at `fc6ab3293ae0a4161c43da27f1d1c699e4756dad`
 (tag `v0.6.1`).
 
+## 0.7.0 release candidate
+
+coilEM 0.7.0 is a release candidate and is not published. It is prepared on a
+release branch that starts from the 0.6.2 release and bundles Magneto2D 0.7.0.
+New designs start with MagnetoMesh, and Gmsh stays selectable.
+Still pending: the installed-package checks, the benchmark run on the final
+build, the merge of the 0.7.0 release into `main`, the private release review of
+that exact commit, the TestPyPI rehearsal, platform wheel acceptance, the tag
+and the PyPI upload. See the [release notes](RELEASE_NOTES.md) and
+[releasing](docs/RELEASING.md).
+
 ## 0.6.2 release candidate
 
 coilEM 0.6.2 is a release candidate and is not published. It is prepared on a

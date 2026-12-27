@@ -75,7 +75,7 @@ import { projectMaterialCatalog, type CustomSteel, type SteelTarget } from './cu
 import { changeSlotShape, deriveParallelSlot, type SlotMemory } from './slotShapes';
 import { resetDesignViewMemory } from './designViewMemory';
 import { acceptDesignSection, designPartsComplete, fitPoleMagnets, fitUnbuiltParts, newBuildConfig, revealEditedPart, type BuiltParts, type DesignIssue } from './progressiveDesign';
-import { createPublicExampleDesign, starterDesignConfig, type PublicExampleId } from './exampleDesigns';
+import { createPublicExampleDesign, starterDesign, type PublicExampleId } from './exampleDesigns';
 import {
   cloneDefaultConfig,
   type GeometryPreview,
@@ -444,12 +444,12 @@ export function App({ initialNewDesign = false, initialExample }: {
   const [tutorialsStage, setTutorialsStage] = useState<LearningLessonStage>('design');
   const [tutorialHeaderProgress, setTutorialHeaderProgress] = useState<LearningLessonHeaderProgress | null>(null);
   const [initialSetup] = useState(() => restoreActiveProfile(
-    initialNewDesign ? newBuildConfig('inner') : initialExample?.config ?? starterDesignConfig(),
+    initialNewDesign ? newBuildConfig('inner') : initialExample?.config ?? starterDesign().config,
     initialNewDesign || initialExample ? newSessionProfileDocument() : loadProfileDocument(STARTER_SETUP_SCOPE), BUILTIN_SOLVE_PROFILES,
   ));
   const [config, setConfig] = useState<MotorConfig>(initialSetup.config);
   const [runSetups, setRunSetups] = useState(initialSetup.document);
-  const [designName, setDesignName] = useState<string | null>(initialNewDesign ? 'New Design' : initialExample?.name ?? null);
+  const [designName, setDesignName] = useState<string | null>(initialNewDesign ? 'New Design' : initialExample ? initialExample.name : starterDesign().name);
   const [blankDesign, setBlankDesign] = useState(initialNewDesign);
   const [newDesignParts, setNewDesignParts] = useState<BuiltParts | null>(initialNewDesign ? {} : null);
   const [designSession, setDesignSession] = useState(0);
@@ -1433,7 +1433,7 @@ export function App({ initialNewDesign = false, initialExample }: {
 
   /** The starter motor with its browser setup library and that library's active setup, as at launch. */
   const loadStarterMotor = () => {
-    const starter = restoreActiveProfile(starterDesignConfig(), loadProfileDocument(STARTER_SETUP_SCOPE), BUILTIN_SOLVE_PROFILES);
+    const starter = restoreActiveProfile(starterDesign().config, loadProfileDocument(STARTER_SETUP_SCOPE), BUILTIN_SOLVE_PROFILES);
     rememberPresetSweep(starter.config);
     setConfig(starter.config);
     setRunSetups(starter.document);
@@ -1453,7 +1453,7 @@ export function App({ initialNewDesign = false, initialExample }: {
   const resetDesign = () => {
     reset();
     setBlankDesign(false);
-    setDesignName(null);
+    setDesignName(starterDesign().name);
     setNotice('Design reset to the example motor.');
   };
 
@@ -1542,8 +1542,8 @@ export function App({ initialNewDesign = false, initialExample }: {
   };
 
   // The arrangement switch swaps designs rather than reinterpreting inrunner
-  // dimensions as an outer rotor's; the last inrunner comes back on return.
-  const lastInrunnerRef = useRef<{ name: string | null; config: MotorConfig; runSetups: SolveProfileDocument } | null>(null);
+  // dimensions as an outer rotor's; the last design of each layout comes back on return.
+  const lastDesignRef = useRef<Partial<Record<RotorLayout, { name: string | null; config: MotorConfig; runSetups: SolveProfileDocument }>>>({});
   const updateRotorLayout = (layout: RotorLayout) => {
     if (newDesignParts) {
       const next = newBuildConfig(layout);
@@ -1558,14 +1558,10 @@ export function App({ initialNewDesign = false, initialExample }: {
       resetComputedState();
       return;
     }
-    if (layout === (config.rotor_layout ?? 'inner')) return;
-    if (layout === 'outer') {
-      lastInrunnerRef.current = { name: designName, config, runSetups };
-      loadExampleDesign('spm-outrunner-14p12s');
-      return;
-    }
-    const previous = lastInrunnerRef.current;
-    loadExampleDesign('spm-8p12s', previous ?? undefined);
+    const current = config.rotor_layout ?? 'inner';
+    if (layout === current) return;
+    lastDesignRef.current[current] = { name: designName, config, runSetups };
+    loadExampleDesign(layout === 'outer' ? 'spm-outrunner-14p12s' : 'spm-8p12s', lastDesignRef.current[layout]);
   };
 
   const loadExampleDesign = (exampleId: PublicExampleId, restored?: { name: string | null; config: MotorConfig; runSetups: SolveProfileDocument }) => {
@@ -1573,7 +1569,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setDesignInputErrors({});
     resetDesignViewMemory();
     const example = restored ?? createPublicExampleDesign(exampleId);
-    // Returning to the previous inrunner retains its unsaved operating edits and its own
+    // Returning to the previous design of a layout retains its unsaved operating edits and its own
     // setup library; a gallery example restores its library's active setup.
     const restoredSetup = restored
       ? { config: restored.config, document: restored.runSetups, solver: undefined }
@@ -1596,7 +1592,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setShowLanding(false);
     setTutorialsView(null);
     setView('design');
-    setNotice(`Loaded ${example.name ?? 'the previous inrunner'}.${unavailableElmer ? ' The saved setup uses Elmer, which is not available. Review the restored settings with Magneto2D selected.' : ''}`);
+    setNotice(`Loaded ${example.name ?? 'the previous design'}.${unavailableElmer ? ' The saved setup uses Elmer, which is not available. Review the restored settings with Magneto2D selected.' : ''}`);
     if (typeof window !== 'undefined' && window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
     }

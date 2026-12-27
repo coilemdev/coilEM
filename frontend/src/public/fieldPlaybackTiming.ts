@@ -211,6 +211,23 @@ export function playbackLookaheadFrameIndices(
   return indices;
 }
 
+/** Every solved position a loop shows: the stride grid's, or all of a window's. */
+export function playbackLoopFrameIndices(
+  frames: readonly PublicFieldPlaybackAngleFrame[],
+  cycleSpanDeg: number,
+  stride: number,
+  windowed: boolean,
+): number[] {
+  if (frames.length === 0) return [];
+  if (windowed) return frames.map((_, index) => index);
+  const step = Math.max(1, stride);
+  const gridDeg = (cycleSpanDeg / frames.length) * step;
+  return [...new Set(Array.from(
+    { length: Math.ceil(frames.length / step) },
+    (_, index) => playbackStrideFrameIndex(frames, frames[0].angle_deg + index * gridDeg, cycleSpanDeg, step),
+  ))];
+}
+
 export function publicFieldPlaybackBufferFrames(rpm: number): number {
   if (rpm >= 60) return 14;
   if (rpm >= 15) return 10;

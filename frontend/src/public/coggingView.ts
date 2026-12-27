@@ -102,6 +102,23 @@ export function sectorCoggingNote(
     && config.solve_params.mesh_density !== 'very_fine' ? SECTOR_COGGING_NOTE : null;
 }
 
+/** Cogging under this share of the loaded torque is small enough that a mesh below Very fine can misread it. */
+export const SMALL_COGGING_PCT = 2;
+export const SMALL_COGGING_NOTE = 'This cogging is very small. Solve again with the Very fine mesh to confirm it.';
+/** For a run with no loaded torque to compare with, so the app cannot tell whether the cogging is small. */
+export const UNCOMPARED_COGGING_NOTE = `If this cogging is under about ${SMALL_COGGING_PCT}% of the motor's rated torque, solve again with the Very fine mesh to confirm it.`;
+
+/** The note under a cogging result solved below the Very fine mesh, or null. */
+export function smallCoggingNote(
+  result: { summary: Pick<SolveResult['summary'], 'cogging'>; solve_metadata?: { mesh_density?: string } },
+): string | null {
+  const density = result.solve_metadata?.mesh_density;
+  if (!result.summary.cogging || !density || density === 'very_fine') return null;
+  const share = result.summary.cogging.peak_to_peak_of_loaded_pct;
+  if (!finite(share)) return UNCOMPARED_COGGING_NOTE;
+  return share < SMALL_COGGING_PCT ? SMALL_COGGING_NOTE : null;
+}
+
 /** The card's content, or null for a run without a cogging sweep. */
 export function coggingView(
   result: { summary: Pick<SolveResult['summary'], 'cogging'>; cogging_torque_waveform?: SolveResult['cogging_torque_waveform'] },

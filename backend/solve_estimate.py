@@ -58,6 +58,8 @@ _RANGE = (0.7, 1.75)
 # Elements per mesh-density step relative to coarse, for when no prepared mesh exists.
 # Measured: normal about 2x coarse, fine about 3% above normal; very fine is a guess.
 _DENSITY_ELEMENT_FACTOR = {"coarse": 1.0, "normal": 2.0, "fine": 2.1, "very_fine": 4.0}
+# The same for MagnetoMesh's own sizes: the geometric mean over 20 benchmark motors.
+_MAGNETOMESH_ELEMENT_FACTOR = {"coarse": 2.5, "normal": 4.5, "fine": 8.6, "very_fine": 20.0}
 # The Elmer lane remeshes and solves every position externally.
 _ELMER_FACTOR = 3.0
 # A torque-speed map solves its grid points one after another, each over half an
@@ -85,7 +87,9 @@ def heuristic_mesh_elements(config: MotorConfig) -> int:
 
     coarse = config.stator.slot_count * 500 + config.rotor.pole_count * 200 + 5000
     density = config.solve_params.mesh_density if config.solve_params else "normal"
-    return int(round(coarse * _DENSITY_ELEMENT_FACTOR.get(density, 2.0)))
+    own_sizes = config.solve_params is not None and config.solve_params.mesher == "magnetomesh"
+    factors = _MAGNETOMESH_ELEMENT_FACTOR if own_sizes else _DENSITY_ELEMENT_FACTOR
+    return int(round(coarse * factors.get(density, factors["normal"])))
 
 
 def sector_repeats(config: MotorConfig, solver_id: str = "magneto2d") -> int:

@@ -86,6 +86,7 @@ The coilEM launch service is local-only and exposes exactly these paths:
 - `POST /solve/field-composition/armature`
 - `POST /solve/field-composition/armature/stream`
 - `GET /solve/field-frame/{artifact_id}`
+- `GET /solve/field-frame/{artifact_id}/drawing`
 - `GET /solve/playback-frame/{artifact_id}`
 - `GET /solve/playback-status/{artifact_id}`
 - `POST /solve/stream`
@@ -287,7 +288,9 @@ how far that drawing has got. Catalogs use
 content-defined composition and layer IDs with semantic roles. Existing v1 manifests remain readable through
 the frontend compatibility adapter. See `docs/FIELD_PLAYBACK_V2.md`. The image
 route serves only those local image layers; the numerical
-field-frame route remains the format fallback and inspection path. The
+field-frame route remains the format fallback and inspection path. Its
+`/drawing` route returns the same frame as compact arrays, from which a zoomed
+view and the magnifier draw the field while it plays. The
 composition route computes an exact Br=0 stator-current sweep for Magneto2D
 results; PM-only frames come from the normal Magneto2D solve's exact
 zero-current sweep. When the testing override is enabled, Elmer result
@@ -324,8 +327,8 @@ for excluded product surfaces. Development and preview use only
 `127.0.0.1:5173` and `127.0.0.1:4173` by default, with their `localhost`
 equivalents and the explicit loopback override described above.
 
-The landing preview's compact geometry, mesh, field, and report assets are
-self-authored outputs from the included 8-pole/12-slot motor example and a
+The landing preview's compact mesh and field assets are
+self-authored outputs from the included 40-pole/36-slot robot-joint example and a
 linear Halbach example, generated with Magneto2D and Gmsh. Their source and
 solver metadata are embedded in the JSON files. The two `hero_linear_halbach_*`
 assets cite `scripts/generate_linear_halbach_landing_assets.py` as their

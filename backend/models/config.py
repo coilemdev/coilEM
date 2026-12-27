@@ -454,7 +454,7 @@ class MaterialsConfig(BaseModel):
     # Keep in sync with backend.material_catalog.MAGNET_PROPERTIES keys. Unknown
     # grades must 422 at config parse time — never crash post-solve demag.
     magnet_grade: Literal[
-        "N35", "N42", "N48", "N52", "N48SH", "Ferrite_Y30", "Prius_2004_NdFeB", "ORNL_Prius_2004_NdFeB", "LRK_NdFeB_40MGOe",
+        "N35", "N42", "N48", "N52", "N38SH", "N48SH", "Ferrite_Y30", "Prius_2004_NdFeB", "ORNL_Prius_2004_NdFeB", "LRK_NdFeB_40MGOe",
         "Prius_Gen4_N40"
     ] = Field(default="N42", description="Magnet grade")
     conductor: Literal["copper", "aluminum"] = Field(
@@ -1000,7 +1000,8 @@ class MotorConfig(BaseModel):
         profile = profile_for(self)
         if self.rotor_layout == "outer":
             gap = profile.envelope - self.stator.OD_mm / 2
-            limit = 0.1
+            # 0.05 mm of it moves with the rotor (surface_profile), and the rest has to hold the air-gap mesh.
+            limit = 0.15
         else:
             shaft = self.rotor.ID_mm / 2 if self.rotor.ID_mm is not None else self.rotor.OD_mm * 0.1
             if profile.back <= shaft + 1:

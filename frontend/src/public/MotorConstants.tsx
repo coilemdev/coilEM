@@ -12,6 +12,9 @@ import { dqAgreement } from './dqView';
 const KV_HELP = 'Estimated from Ke using peak line-to-line back-EMF. '
   + 'Divide 1,000 by √2 × Ke in line-to-line RMS volts per 1,000 RPM.';
 
+const KM_HELP = 'Torque per square root of copper heat, Kt / √(1.5·R_LL), at the run\'s winding temperature. '
+  + 'A higher Km means less copper heat for the same torque. Wye or delta gives the same Km, and so does rewinding at the same copper fill.';
+
 const CONSISTENCY_HELP = 'Average torque divided by the torque the back EMF predicts, Kt / (1.5·Ke). '
   + '100% is ideal for magnet torque with the current on the q-axis (0° current angle); a few percent low '
   + 'under load is normal. Saturation, reluctance torque or another current angle move it. '
@@ -38,7 +41,7 @@ function Label({ symbol, name }: { symbol: string; name: string }) {
 }
 
 /**
- * Kt, Ke, estimated Kv, λpm and the torque–EMF consistency of a completed run, as a
+ * Kt, Ke, estimated Kv, Km, λpm and the torque–EMF consistency of a completed run, as a
  * table whose numbers share one right-aligned column. Renders nothing for a
  * run that reported none of them.
  */
@@ -64,6 +67,10 @@ export function MotorConstants({ summary, connection = 'wye', variant = 'panel' 
           <tr>
             <th scope="row" title={KV_HELP}><Label symbol="Kv" name="speed constant estimate" /></th>
             <Value item={view.kv} />
+          </tr>
+          <tr>
+            <th scope="row" title={KM_HELP}><Label symbol="Km" name="motor constant" /></th>
+            <Value item={view.km} />
           </tr>
           <tr>
             <th scope="row"><Label symbol="λpm" name="magnet flux linkage" /></th>
@@ -92,7 +99,7 @@ export function MotorConstants({ summary, connection = 'wye', variant = 'panel' 
         </tbody>
       </table>
       {view.kt.value === null && (
-        <p className="motor-constants-note">Kt and the consistency check need a loaded run with sinusoidal current.</p>
+        <p className="motor-constants-note">Kt, Km and the consistency check need a loaded run with sinusoidal current.</p>
       )}
       {view.consistencyNote && <p className="motor-constants-note">{view.consistencyNote}</p>}
     </section>

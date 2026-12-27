@@ -174,8 +174,9 @@ class Terminals:
       winding's, and 2/3 R between two leads.
 
     ``Kt_Nm_per_A_rms_line`` is torque per rms line ampere, ``Ke_V_per_krpm``
-    the line-to-line rms back-EMF per 1000 rpm and ``Kv_rpm_per_V`` rpm per
-    line-to-line peak volt, the three constants the app's Results show. The
+    the line-to-line rms back-EMF per 1000 rpm, ``Kv_rpm_per_V`` rpm per
+    line-to-line peak volt and ``Km_Nm_per_sqrt_W`` torque per square root of
+    copper loss (N·m/√W), the four constants the app's Results show. The
     back-EMF is the fundamental's. The resistance is at the run's winding
     temperature, and at 20 °C. A value the run did not compute is None.
     """
@@ -187,6 +188,7 @@ class Terminals:
     Kt_Nm_per_A_rms_line: float | None  # noqa: N815 - the app's symbol
     Ke_V_per_krpm: float | None  # noqa: N815 - the app's symbol
     Kv_rpm_per_V: float | None  # noqa: N815 - the app's symbol
+    Km_Nm_per_sqrt_W: float | None  # noqa: N815 - the app's symbol
     line_to_line_resistance_ohm: float | None
     line_to_line_resistance_20C_ohm: float | None  # noqa: N815 - 20 °C
 
@@ -296,7 +298,7 @@ class Result:
 
     @property
     def terminals(self) -> Terminals:
-        """Line current, line-to-line back-EMF, Kt, Ke, Kv and lead-to-lead resistance (see :class:`Terminals`)."""
+        """Line current, line-to-line back-EMF, Kt, Ke, Kv, Km and lead-to-lead resistance (see :class:`Terminals`)."""
 
         return Terminals(**terminal_values(self.data))
 

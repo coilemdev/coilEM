@@ -20,10 +20,12 @@ from backend import __version__
 from backend.benchmark_suite import design, grid
 from backend.benchmark_suite.cli import DiskFloorError, native_runtime_root, verify_artifact
 from backend.benchmark_suite.contract import CHECKOUT, ROOT, SPEC, identity, now, read, run_lock, sha, write
+from backend.benchmark_suite.grid_times import FOLLOW_UP_SECONDS, SECONDS, SHAPE_SECONDS
 from backend.benchmark_suite.grid_times import PLATFORM as TIMED_PLATFORM
-from backend.benchmark_suite.grid_times import SECONDS
 from backend.benchmark_suite.record import load_records, platform_key, select_record
 from backend.benchmark_suite.references import load_suite
+from backend.mesh_generator import mesher_from_environment
+from backend.resources import source_checkout_root
 
 OPTIONS_FILE = "benchmark-options.json"
 MANIFEST = "grid_run.json"
@@ -45,15 +47,24 @@ def platform_scale(records, platform=None):
     return sum(record["case_runtime_s"][c] for c in shared) / sum(timed["case_runtime_s"][c] for c in shared) if shared else 1.0
 
 
-def plan(spec, records=None):
-    """The cells, their run order, the tiers and the seconds each cell is expected to take here."""
+def default_mesher(version):
+    """The mesher of a run that names none: ``COILEM_MESHER`` in a source checkout that sets it, else the version's own."""
 
-    cells_ = grid.cells(spec)
-    untimed = [c["id"] for c in cells_ if c["id"] not in SECONDS]
-    if untimed:
-        raise ValueError(f"No reference run time for {', '.join(untimed)}")
-    total = sum(SECONDS[c["id"]] for c in cells_)
-    cost = {c["id"]: SECONDS[c["id"]] / total for c in cells_}
+    if source_checkout_root() is not None and os.environ.get("COILEM_MESHER", "").strip():
+        return mesher_from_environment()
+    return grid.DEFAULT_MESHER[version]
+
+
+def plan(spec, records=None, version=grid.VERSION, mesher=None):
+    """The cells, their run order, the tiers and the seconds each cell is expected to take here.
+
+    The order and the times are the same for both meshers, so a tier is the same cells with either.
+    """
+
+    cells_ = grid.cells(spec, version=version, mesher=mesher)
+    seconds = reference_seconds(cells_)
+    total = sum(seconds.values())
+    cost = {cell_id: value / total for cell_id, value in seconds.items()}
     order = design.run_order(cells_, cost)
     scale = platform_scale(load_records() if records is None else records)
     return {
@@ -62,8 +73,18 @@ def plan(spec, records=None):
         "order": order,
         "tiers": {name: design.tier_cases(order, cost, share) for name, share in design.TIERS.items()},
         "progress": design.progress(cells_, order, cost),
-        "seconds": {c["id"]: SECONDS[c["id"]] * scale for c in cells_},
+        "seconds": {cell_id: value * scale for cell_id, value in seconds.items()},
     }
+
+
+def reference_seconds(cells_):
+    """Seconds each cell took on the platform that timed the cells."""
+
+    times = {**SECONDS, **SHAPE_SECONDS, **FOLLOW_UP_SECONDS}
+    untimed = [c["id"] for c in cells_ if c["id"] not in times]
+    if untimed:
+        raise ValueError(f"No reference run time for {', '.join(untimed)}")
+    return {c["id"]: times[c["id"]] for c in cells_}
 
 
 def select(plan_, tier=None, budget_min=None, motors=None):
@@ -89,7 +110,7 @@ def batches(selected, by_id):
     return [(motor, sorted(ids, key=lambda cell_id: points.index(by_id[cell_id]["point"]))) for motor, ids in groups.items()]
 
 
-def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runtime=False):
+def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runtime=False, version=grid.VERSION):
     """Solve the selected cells into ``output`` and return the run's manifest."""
 
     from backend.magneto2d_adapter import ensure_magneto2d_binary
@@ -100,7 +121,7 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
     spec = load_suite(SPEC)
     binary = ensure_magneto2d_binary()
     runtime = identity(binary, protocol_version=spec["protocol_version"])
-    selection = {"suite_version": grid.VERSION, "cells": {cell_id: by_id[cell_id]["config_sha256"] for cell_id in selected}}
+    selection = {"suite_version": version, "cells": {cell_id: by_id[cell_id]["config_sha256"] for cell_id in selected}}
     with run_lock(output):
         path = output / MANIFEST
         if path.exists():
@@ -163,6 +184,10 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
             print(f"[{done + 1}-{done + len(pending)}/{len(entry)}] {motor}: {', '.join(item['point'] for item in pending)}", flush=True)
             env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONUTF8="1", COILEM_USER_DATA_ROOT=native_runtime_root(directory))
             env.pop("PYTHONPATH", None)
+            env.pop("COILEM_MESHER", None)  # each request names its mesher, and this variable would override it
+            if version == grid.SHAPES_VERSION:
+                # The shape motors are what qualifies a shape, so their solves accept shapes that have no record yet.
+                env["COILEM_EXPERIMENTAL_SHAPES"] = "1"
             command = [sys.executable, "-m", "backend.benchmark_suite.grid_worker"]
             for item in pending:
                 command += ["--job", str(output / item["request"]), str(output / item["result"])]
@@ -175,9 +200,11 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
                     status, error = data["status"], data.get("error")
                     if status == "COMPLETE":
                         try:
-                            grid.values(by_id[item["id"]], data["result"])
-                            grid.curves(by_id[item["id"]], data["result"])
-                        except ValueError as exc:  # a solve without one of its cell's values or curves is not a result
+                            cell = by_id[item["id"]]
+                            check_mesher(cell, data["result"])
+                            grid.values(cell, data["result"])
+                            grid.curves(cell, data["result"])
+                        except ValueError as exc:  # a solve on another mesher, or without one of its cell's values or curves, is not a result
                             status, error = "ERROR", str(exc)
                     item.update(status=status, result_sha256=sha(output / item["result"]), error=error)
                 else:
@@ -193,10 +220,39 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
     return manifest
 
 
+def check_mesher(cell, result):
+    """Refuse a solve whose meshes were not made by the mesher its request names."""
+
+    named = cell["config"]["solve_params"]["mesher"]
+    metadata = result.get("solve_metadata")
+    used = metadata.get("mesher") if isinstance(metadata, dict) else None
+    if not isinstance(used, str) or used not in grid.MESHERS:
+        raise ValueError(f"{cell['id']}: missing or unknown solve_metadata.mesher {used!r}")
+    if used != named:
+        raise ValueError(f"{cell['id']}: meshed by {grid.MESHERS[used]}, but the run asked for {grid.MESHERS[named]}")
+
+    # The solver can omit the source detail. When supplied, both records must agree with the mesher.
+    detail = metadata.get("mesh_source_detail")
+    expected = {"gmsh": "geometry_ir", "magnetomesh": "geometry_ir_magnetomesh"}
+    if detail is not None and detail != expected[used]:
+        raise ValueError(f"{cell['id']}: mesh_source_detail {detail!r} is inconsistent with {grid.MESHERS[used]}")
+    shapes = metadata.get("geometry_shapes")
+    if shapes is not None and not isinstance(shapes, dict):
+        raise ValueError(f"{cell['id']}: invalid geometry_shapes")
+    if shapes and "mesh" in shapes:
+        mesh = shapes["mesh"]
+        if not isinstance(mesh, dict) or mesh.get("id") != used:
+            raise ValueError(f"{cell['id']}: geometry_shapes.mesh is inconsistent with {grid.MESHERS[used]}")
+
+
 def results(output, manifest, by_id):
     """Every value of every solved cell of a run."""
 
     rows, solvers = {}, set()
+    meshers = {by_id[item["id"]]["config"]["solve_params"]["mesher"] for item in manifest["cells"]}
+    if len(meshers) != 1:
+        raise ValueError("The cells of a run name more than one mesher")
+    version = manifest["selection"]["suite_version"]
     for item in manifest["cells"]:
         cell = by_id[item["id"]]
         row = {"motor": item["motor"], "point": item["point"], "status": item["status"],
@@ -207,21 +263,26 @@ def results(output, manifest, by_id):
             data = verify_artifact(output, item, manifest["identity"])
             if data["status"] != "COMPLETE":
                 raise ValueError(f"Expected a completed result for {item['id']}")
+            check_mesher(cell, data["result"])
             metadata = data["result"]["solve_metadata"]
             solvers.add(metadata.get("solver_name"))
             row.update(values=grid.values(cell, data["result"]), curves=grid.curves(cell, data["result"]),
                        mesh_elements=metadata.get("mesh_element_count"), runtime_s=round(data["runtime_s"], 1))
+            if version == grid.SHAPES_VERSION:
+                # What drew the motor: each shape with its qualification status, as the solve recorded it.
+                row["geometry_shapes"] = metadata.get("geometry_shapes")
         elif item.get("error"):
             row["error"] = item["error"]
         rows[item["id"]] = row
     return {
         "schema": "coilem.benchmark_grid_results/v1",
-        "suite_version": grid.VERSION,
+        "suite_version": version,
         "coilem_version": __version__,
         "platform": platform_key(),
         "identity": {key: manifest["identity"][key] for key in IDENTITY_KEYS},
         "status": manifest["status"],
         "solvers": sorted(name for name in solvers if name),
+        "mesher": meshers.pop(),
         "torque_method": "weighted_stress",
         "cells": rows,
     }
@@ -236,8 +297,10 @@ def _notes(found, selection_text):
     for row in found["cells"].values():
         counts[row["status"]] = counts.get(row["status"], 0) + 1
     return [f"{selection_text} Torque is the weighted stress tensor. These are coilEM's own values: "
-            "the run holds no reference value and gives no verdict.",
+            f"the run holds no reference value and gives no verdict. The meshes are made by {grid.MESHERS[found['mesher']]}.",
             *grid.distributed_note(found["cells"].values()),
+            *grid.small_cogging_note(found["cells"].values()),
+            *grid.experimental_note(found["cells"].values()),
             "Cells: " + ", ".join(f"{count} {status.lower()}" for status, count in sorted(counts.items())) + "."]
 
 
@@ -253,7 +316,8 @@ def pdf(found, selection_text):
 
     from backend.benchmark_suite import grid_pdf, grid_picture  # the PDF library is only needed to write the report
 
-    return grid_pdf.render(_title(found), _notes(found, selection_text), found["cells"].values(), pictures=grid_picture.registered(),
+    return grid_pdf.render(_title(found), _notes(found, selection_text), found["cells"].values(),
+                           pictures=grid_picture.registered(version=found["suite_version"]),
                            footer=f"coilEM {found['coilem_version']} benchmark {found['suite_version']} · {found['platform']}")
 
 
@@ -268,12 +332,21 @@ def run_command(args, parser):
         parser.error("--phase and --sector belong to the A-F suite; Benchmark 2.0 takes --motor")
     options_path = args.out / OPTIONS_FILE if args.out is not None else None
     if args.resume and options_path.is_file():
-        options = read(options_path)
+        options = {"mesher": "gmsh", **read(options_path)}  # a run from before the option was meshed by Gmsh
+        if args.mesher and args.mesher != options["mesher"]:
+            parser.error(f"The run in {args.out} is meshed by {grid.MESHERS[options['mesher']]}. "
+                         "Resume it without --mesher, or choose a new --out folder.")
     else:
-        options = {"suite": grid.VERSION, "tier": next((name for name in design.TIERS if getattr(args, name)), None),
+        options = {"suite": grid.SUITES[args.suite], "mesher": args.mesher or default_mesher(grid.SUITES[args.suite]),
+                   "tier": next((name for name in design.TIERS if getattr(args, name)), None),
                    "budget_min": args.budget, "motors": sorted(set(args.motor or []))}
+    version = options["suite"]
+    if version == grid.SHAPES_VERSION:
+        # The report draws the shape motors in this process, and the workers solve them.
+        os.environ["COILEM_EXPERIMENTAL_SHAPES"] = "1"
     spec = load_suite(SPEC)
-    plan_ = plan(spec)
+    mesher = options["mesher"]
+    plan_ = plan(spec, version=version, mesher=mesher)
     by_id = {c["id"]: c for c in plan_["cells"]}
     unknown = set(options["motors"]) - {c["motor"] for c in plan_["cells"]}
     if unknown:
@@ -283,7 +356,7 @@ def run_command(args, parser):
     scope = (f"{options['tier']} tier" if options["tier"] else f"the first {options['budget_min']:g} min of the run order"
              if options["budget_min"] is not None else "every cell") + (f" of {', '.join(options['motors'])}" if options["motors"] else "")
     if args.list:
-        print("Cells in run order. The percentage is the share of the suite's factor-level pairs covered so far.")
+        print(f"Cells in run order, meshed by {grid.MESHERS[mesher]}. The percentage is the share of the suite's factor-level pairs covered so far.")
         reached = design.progress(plan_["cells"], selected, plan_["cost"])
         for cell_id in selected:
             cell = by_id[cell_id]
@@ -292,13 +365,15 @@ def run_command(args, parser):
         print(f"{len(selected)} cells, about {_minutes(expected)}")
         return 0
     output = (args.out or Path.cwd() / f"coilem-benchmark-{datetime.now():%Y%m%d-%H%M%S}").resolve()
-    print(f"coilEM {__version__} benchmark {grid.VERSION} on {platform_key()}: {len(selected)} cells ({scope}).", flush=True)
+    print(f"coilEM {__version__} benchmark {version} on {platform_key()}: {len(selected)} cells ({scope}), "
+          f"meshed by {grid.MESHERS[mesher]}.", flush=True)
     print(f"Expect about {_minutes(expected)}.\nWriting to {output}", flush=True)
     if not args.resume and not (output / MANIFEST).exists():
         write(output / OPTIONS_FILE, options)
     resume_hint = f"coilem benchmark --resume --out \"{output}\""
     try:
-        manifest = execute(output, selected, by_id, resume=args.resume, min_free_gb=args.min_free_gb, keep_runtime=args.keep_runtime)
+        manifest = execute(output, selected, by_id, resume=args.resume, min_free_gb=args.min_free_gb, keep_runtime=args.keep_runtime,
+                           version=version)
         found = results(output, manifest, by_id)
     except DiskFloorError as exc:
         print(f"coilem benchmark stopped: {exc}\nContinue with: {resume_hint}")

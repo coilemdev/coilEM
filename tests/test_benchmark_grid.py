@@ -195,7 +195,7 @@ def _result(*, torque=2.5, method="weighted_stress"):
         "cogging_torque_waveform": {"electrical_angle_deg": ANGLES, "torque_Nm": [0.0, 0.13, 0.0, -0.13]},
         "torque_waveform": {"electrical_angle_deg": ANGLES, "torque_Nm": [torque - 0.1, torque + 0.1, torque - 0.1, torque + 0.1],
                             "torque_energy_fd_Nm": [9.0] * 4, "torque_coenergy_fd_Nm": [9.0] * 4},
-        "solve_metadata": {"torque_method": method, "mesh_element_count": 35434, "solver_name": "magneto2d-rust-0.6.1"},
+        "solve_metadata": {"mesher": "gmsh", "torque_method": method, "mesh_element_count": 35434, "solver_name": "magneto2d-rust-0.6.1"},
     }
 
 
@@ -272,7 +272,9 @@ def test_the_worker_solves_each_cell_once_and_keeps_no_solve_files(monkeypatch, 
     runtime = tmp_path / "native-runtime"
     solved = []
 
-    def measure(args):
+    def measure(args, *, visual_outputs, keep_meshes):
+        assert keep_meshes is False, "no later cell can share the meshes of a request that names none"
+        assert visual_outputs is False, "a cell's solve keeps no mesh or report of each rotor position"
         (runtime / "solve_cache").mkdir(parents=True)
         solved.append(args.request.name)
         args.output.write_text("{}", encoding="utf-8")
@@ -283,14 +285,50 @@ def test_the_worker_solves_each_cell_once_and_keeps_no_solve_files(monkeypatch, 
     (tmp_path / "done").mkdir()
     (tmp_path / "done" / "result.json").write_text("{}", encoding="utf-8")
     jobs = [("a.json", "a"), ("done.json", "done"), ("b.json", "b")]
-    for _, folder in jobs:
+    for request, folder in jobs:
         (tmp_path / folder).mkdir(exist_ok=True)
+        (tmp_path / request).write_text("{}", encoding="utf-8")
     argv = ["grid_worker"] + [part for request, folder in jobs for part in ("--job", str(tmp_path / request), str(tmp_path / folder / "result.json"))]
     monkeypatch.setattr("sys.argv", argv)
 
     assert grid_worker.main() == 2
     assert solved == ["a.json", "b.json"], "a finished cell is not solved again"
     assert not runtime.exists()
+
+
+def test_the_worker_keeps_only_meshes_that_a_later_cell_solves_on(cells, monkeypatch, tmp_path: Path) -> None:
+    motor = {c["point"]: c for c in cells if c["motor"] == "spm_8p48s_chorded"}
+    assert list(motor)[:3] == ["open_circuit", "rated", "angle_30"]
+    seen = []
+
+    def measure(args, *, visual_outputs, keep_meshes):
+        seen.append((args.request.parent.name, keep_meshes))
+        return 0
+
+    monkeypatch.setattr(grid_worker, "measure", measure)
+    monkeypatch.setattr("backend.solver.clear_per_angle_gmsh_mesh_cache", lambda: seen.append("clear"))
+    monkeypatch.delenv("COILEM_USER_DATA_ROOT", raising=False)
+
+    def run(*points: str, finished: str | None = None) -> list:
+        seen.clear()
+        argv = ["grid_worker"]
+        for point in points:
+            folder = tmp_path / "-".join(points) / point
+            folder.mkdir(parents=True)
+            (folder / "request.json").write_text(json.dumps({"config": motor[point]["config"]}), encoding="utf-8")
+            if point == finished:
+                (folder / "result.json").write_text("{}", encoding="utf-8")
+            argv += ["--job", str(folder / "request.json"), str(folder / "result.json")]
+        monkeypatch.setattr("sys.argv", argv)
+        assert grid_worker.main() == 0
+        return list(seen)
+
+    # The back-EMF and cogging positions are the open-circuit cell's own; the loaded cells share theirs.
+    assert run("open_circuit", "rated", "angle_30") == [
+        ("open_circuit", False), "clear", ("rated", True), ("angle_30", False), "clear"]
+    assert run("rated", "open_circuit", "angle_30") == [
+        ("rated", True), ("open_circuit", False), ("angle_30", False), "clear"]
+    assert run("rated", "angle_30", finished="angle_30") == [("rated", False), "clear"], "a finished cell needs no mesh"
 
 
 def _fake_run(monkeypatch, tmp_path: Path, plan, selected, *, fail=()):
@@ -468,7 +506,7 @@ def test_resume_checks_effective_geometry(monkeypatch, tmp_path, plan, shared, g
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("change", ["result", "request", "identity", "missing_hash", "wrong_request", "status"])
+@pytest.mark.parametrize("change", ["result", "request", "identity", "missing_hash", "wrong_request", "status", "mesher"])
 def test_report_rechecks_completed_cells(monkeypatch, tmp_path, plan, change):
     from backend.benchmark_suite.contract import read, sha, write
 
@@ -489,10 +527,12 @@ def test_report_rechecks_completed_cells(monkeypatch, tmp_path, plan, change):
             data["request_sha256"] = "different"
         elif change == "status":
             data["status"] = "ERROR"
+        elif change == "mesher":
+            data["result"]["solve_metadata"]["mesher"] = "magnetomesh"
         else:
             data["extra"] = "changed"
         write(path, data)
-        if change in ("identity", "wrong_request", "status"):
+        if change in ("identity", "wrong_request", "status", "mesher"):
             item["result_sha256"] = sha(path)
     with pytest.raises(ValueError):
         grid_run.results(out, manifest, by_id)
@@ -547,7 +587,7 @@ def test_the_command_lists_and_checks_the_options_of_suite_2(capsys) -> None:
     with pytest.raises(SystemExit):
         command.main(["--help"])
     help_text = capsys.readouterr().out
-    assert "--suite {2.0}" in help_text and "--phase" not in help_text and "--sector" not in help_text
+    assert "--suite {2.0,2.1}" in help_text and "--phase" not in help_text and "--sector" not in help_text
     with pytest.raises(SystemExit):
         command.main(["--motor", "nothing", "--list"])
     assert "unknown motor" in capsys.readouterr().err

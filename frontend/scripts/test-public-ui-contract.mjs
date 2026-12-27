@@ -394,6 +394,7 @@ assert.doesNotMatch(motorConstantsComponentSource, /rowSpan=\{2\}/);
 assert.match(motorConstantsComponentSource, /<td className="motor-constants-value" title=\{item\.siHint\}>/);
 assert.match(motorConstantsComponentSource, /<Value item=\{view\.kt\} \/>/);
 assert.match(motorConstantsComponentSource, /<Value item=\{view\.ke\} \/>/);
+assert.match(motorConstantsComponentSource, /<Value item=\{view\.km\} \/>/);
 assert.match(styleSource, /\.motor-constants-si-hint \{ border-bottom: 1px dashed/);
 assert.match(resultSummarySource, /saturationKneeRangeT\(materials, config\.materials\.stator_steel\)/);
 assert.match(workspaceSource, />Open project</);
@@ -726,6 +727,14 @@ assert.match(motorThreeSource, /const magnetSeatRadius = outerRotor \?/);
 assert.match(motorThreeSource, /function buildRotorBell\(/);
 assert.match(motorThreeSource, /rotorBellGroup\.add\(bell\.group\)/);
 assert.match(motorThreeSource, /label: 'Stator hub · bearing tube'/);
+// A robot-joint motor opens on its open face, as the landing page draws it; the
+// cover, housing, shaft and bearings are there to add.
+assert.match(motorThreeSource, /const JOINT_HIDDEN_PARTS: readonly HideablePartId\[\] = \['endcaps', 'rotorBell', 'shaft', 'bearings', 'airgap'\]/);
+// The landing motor sways on the side Design opens on, which is at 33 degrees.
+assert.match(landingThreeSource, /const IDLE_SWAY_MIN_RAD = THREE\.MathUtils\.degToRad\(12\);\nconst IDLE_SWAY_MAX_RAD = THREE\.MathUtils\.degToRad\(50\);/);
+// A narrow view draws the wide joint motor smaller, so its rim is not cut off.
+assert.match(motorThreeSource, /camera\.zoom = jointMotor \? Math\.min\(1, camera\.aspect\) : 1;/);
+assert.match(motorThreeSource, /\? \['endcaps', 'rotorBell', 'shaft', 'bearings', 'rotor', 'magnets', 'airgap', 'windings', 'stator'\]/);
 assert.doesNotMatch(motorThreeSource, /new THREE\.TorusGeometry/);
 assert.match(motorThreeSource, /statorGroup\.position\.z = -4\.25 \* station/);
 assert.match(motorThreeSource, /windingsGroup\.position\.z = -2\.75 \* station/);
@@ -953,7 +962,9 @@ assert.match(workspaceSource, /checked=\{config\.solve_params\.corner_refinement
 assert.match(workspaceSource, /onMeshSettingChange\('corner_refinement', event\.target\.checked\)/);
 assert.match(workspaceSource, /id="public-mesher-label">Mesher<\/span>/);
 assert.match(workspaceSource, /onMeshSettingChange\('mesher', choice\.value\)/);
-assert.match(workspaceSource, /MagnetoMesh \(Experimental\)/);
+assert.doesNotMatch(workspaceSource, /MagnetoMesh \(Experimental\)/i);
+assert.match(workspaceSource, /const magnetomeshChoiceLabel = 'MagnetoMesh';/);
+assert.match(workspaceSource, /const mesherChoices:[^\n]+\[\s*\{ value: 'magnetomesh',[^\n]+\s*\{ value: 'gmsh',/);
 assert.doesNotMatch(workspaceSource, /defaultChecked/);
 assert.match(workspaceSource, /onSolvePlanChange\(plan\.value\)/);
 assert.match(workspaceSource, /lossesFullCycle \? 'Full-cycle step' : 'Custom\.\.\.'/);
@@ -1850,6 +1861,9 @@ assert.match(workspaceSource, /<h3 id=\{resultsHeadingId\}>Key results<\/h3>/);
 assert.match(workspaceSource, /\{showKt && constants && resultRow\('Kt torque constant', constants\.kt\.text, constants\.kt\.unit\)\}/);
 assert.match(workspaceSource, /aria-expanded=\{showAllResults\}\s*aria-controls=\{allResultsId\}/);
 assert.match(workspaceSource, /\{showAllResults \? 'Show fewer' : `All \$\{allResultCount\} results`\}/);
+// The count includes every row of the motor constants table: six, and Torque–λdq when the run has it.
+assert.match(workspaceSource, /constants \? 6 \+ \(dqAgreement\(result\.summary\.dq_flux_linkage\)\.status !== 'unavailable' \? 1 : 0\) : 0/);
+assert.equal(motorConstantsComponentSource.match(/<Value item=\{view\.\w+\}/g).length, 6);
 // The Analysis setup panel resizes the same way from its right edge (#110).
 assert.match(workspaceSource, /Resize analysis setup panel/);
 assert.match(workspaceSource, /onKeyDown=\{handleSetupResizeKey\}/);
@@ -1963,7 +1977,7 @@ assert.match(landingThreeSource, /onDoubleClick=\{handleStageDoubleClick\}/);
 assert.match(landingThreeSource, /Open fullscreen motor view/);
 assert.match(landingThreeSource, /aria-label="Explode motor assembly"/);
 assert.match(landingThreeSource, /baseZ \+ phaseProgress \* targetOffsetZ/);
-assert.match(landingThreeSource, /stator: \[0, 0\.18\][\s\S]*?windings: \[0\.18, 0\.36\][\s\S]*?airgap: \[0\.36, 0\.54\][\s\S]*?magnets: \[0\.54, 0\.72\][\s\S]*?rotor: \[0\.72, 0\.80\]/);
+assert.match(landingThreeSource, /stator: \[0, 0\.2\],\s*windings: \[0\.2, 0\.38\],\s*hub: \[0\.38, 0\.54\],\s*bell: \[0\.54, 0\.7\],\s*rotor: \[0\.7, 0\.84\],\s*magnets: \[0\.84, 0\.94\],\s*airgap: \[0\.94, 1\]/);
 assert.match(landingThreeSource, /motorGroup\.scale\.setScalar\(assemblyScale\)/);
 assert.match(landingThreeSource, /setLoadError\(true\);[\s\S]*?setActiveStep\(0\)/);
 assert.doesNotMatch(landingThreeSource, /landing-3d-report/);
@@ -2228,14 +2242,14 @@ assert.match(landingMotorTypesSource, /name: 'V-shape IPM'[^\n]*status: 'experim
 assert.match(landingMotorTypesSource, /name: 'Outrunner'[^\n]*status: 'experimental'[^\n]*exampleId: 'spm-outrunner-14p12s'/);
 assert.match(landingMotorTypesSource, /name: 'Axial Flux'[^\n]*status: 'soon' \}/);
 assert.match(landingMotorTypesSource, /supported: 'Supported'[\s\S]*?experimental: 'Experimental'[\s\S]*?soon: 'Coming soon'/);
-// The hero motor is drawn as hardware: a sealed rear bearing whose outer race
-// stays with the stator, a closed rear end cap, and hand-wound coils.
+// The hero motor is drawn as hardware: a robot-joint outrunner with a rotor bell,
+// a stator hub and hand-wound coils.
+assert.match(landingThreeSource, /\{ id: 'bell', label: 'Bell' \}/);
+assert.match(landingThreeSource, /\{ id: 'hub', label: 'Hub' \}/);
+assert.match(landingThreeSource, /hero_mesh_36s40p\.compact\.json/);
+assert.match(landingThreeSource, /handWound: \{ strands: 13, endTurnRoundness: 0\.6, irregularity: 0\.06 \}/);
 // Nothing covers the face of the rotor: no shaft and no front bearing.
-assert.match(landingThreeSource, /rotorGroup\.add\(rearBearing\.inner\)/);
-assert.match(landingThreeSource, /motorGroup\.add\(rearBearing\.outer\)/);
 assert.doesNotMatch(landingThreeSource, /frontBearing|materials\.shaft|id: 'shaft'/);
-assert.match(landingThreeSource, /buildRearEndCap\(\)/);
-assert.match(landingThreeSource, /handWound: \{ strands: 42, endTurnRoundness: 0\.5, irregularity: 0\.14 \}/);
 // The Design tab's 3D view shares that look: sealed bearings whose seals stay
 // with the fixed outer race, soft studio shadows, and coils wound one loop per
 // drawn as tightly wound wire.
@@ -2325,7 +2339,7 @@ assert.match(appSource, /<PublicGuidedSetup/);
 assert.match(appSource, /setGuidedActive\(guided\)/);
 // Leaving a blank New Design for the example motor restores the starter's setup library, as Reset and launch do.
 assert.match(appSource, /if \(blankDesign\) \{\n\s+loadStarterMotor\(\);/);
-assert.match(appSource, /restoreActiveProfile\(starterDesignConfig\(\), loadProfileDocument\(STARTER_SETUP_SCOPE\), BUILTIN_SOLVE_PROFILES\)/);
+assert.match(appSource, /restoreActiveProfile\(starterDesign\(\)\.config, loadProfileDocument\(STARTER_SETUP_SCOPE\), BUILTIN_SOLVE_PROFILES\)/);
 assert.match(appSource, /topology=\{config\.topology\}/);
 assert.match(appSource, /guidedDesignSection=\{guidedDesignSection\}/);
 assert.match(appSource, /onDesignSectionChange=\{revealGuidedDesignSection\}/);
@@ -2429,7 +2443,7 @@ assert.match(motorThreeSource, /shaftFrontOverhang/);
 
 
 // #153: Compare runs shows Kt per rms ampere, from the same view as Results.
-assert.match(comparisonMetricsSource, /\{ label: 'Torque constant', unit: 'N·m\/A rms', value: \(run\) => motorConstantsView\(run\.summary, runConnection\(run\)\)\.kt\.value \}/);
+assert.match(comparisonMetricsSource, /\{ label: 'Torque constant', unit: 'N·m\/A rms', torque: true, value: \(run\) => motorConstantsView\(run\.summary, runConnection\(run\)\)\.kt\.value \}/);
 assert.doesNotMatch(comparisonMetricsSource, /run\.summary\.Kt_Nm_per_A/);
 // #154: Advanced Geometry rounds the stored widths for display only.
 assert.match(workspaceSource, /summary=\{advancedGeometrySummary\(config, statorWidths\)\}/);

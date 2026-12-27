@@ -24,7 +24,9 @@ import {
   torqueRange,
   torqueRippleView,
 } from './resultMetrics';
-import { formatTorqueNm, torqueDecimals } from './numberFormat';
+import { formatSignificant, formatTorqueNm, torqueDecimals } from './numberFormat';
+import { BENCHMARKS_URL } from './publishedBenchmarks';
+import { PublishedMeasurement } from './PublishedMeasurement';
 
 const TIMING_HELP = 'Solver time is the wall-clock time for meshing, solving and building the result. '
   + 'Total elapsed also covers playback images and saving, measured in the browser through receipt of the saved result.';
@@ -149,6 +151,11 @@ export function ResultSummary({
       {hasBackEmf && <p>{thd != null && Number.isFinite(thd) ? `${thdLabel} ${fixed(thd, 1)}%` : 'Back-EMF THD: not computed for this run'}</p>}
     </section>
   );
+  const sizing = summary.sizing;
+  const massParts = sizing ? [
+    ['stator steel', sizing.stator_steel_mass_kg], ['rotor steel', sizing.rotor_steel_mass_kg],
+    ['magnets', sizing.magnet_mass_kg], ['winding', sizing.winding_mass_kg],
+  ].map(([label, kg]) => `${label} ${formatSignificant(kg as number | null | undefined)} kg`).join(', ') : '';
   return (
     <div className="public-result-summary">
       {metadata.run_setup && <p className="public-result-setup">Run setup: {metadata.run_setup.name} · version {metadata.run_setup.version}</p>}
@@ -228,7 +235,25 @@ export function ResultSummary({
           <strong>{power ? power.text : '—'} <small>{power?.unit ?? ''}</small></strong>
           <p>Torque × speed, before losses</p>
         </article>}
+        {sizing && <>
+          {sizing.airgap_shear_stress_kPa != null && <article title={`Average torque / (2π · r² · stack), at the middle of the air gap, r = ${formatSignificant(sizing.airgap_radius_mm, 4)} mm`}>
+            <span>Air-gap shear stress{preview}</span>
+            <strong>{formatSignificant(sizing.airgap_shear_stress_kPa)} <small>kPa</small></strong>
+            <p>Torque for the rotor’s size, at this current</p>
+          </article>}
+          {sizing.active_mass_kg != null && <article title={`${massParts}. Steel counts as solid over the stack.${sizing.steel_density_assumed ? ' A custom steel gives no density, so 7650 kg/m³ is used.' : ''}`}>
+            <span>Active mass</span>
+            <strong>{formatSignificant(sizing.active_mass_kg)} <small>kg</small></strong>
+            <p>Steel, magnets and winding; no shaft, housing or bearings</p>
+          </article>}
+          {sizing.torque_per_active_mass_Nm_per_kg != null && <article>
+            <span>Torque per active mass{preview}</span>
+            <strong>{formatSignificant(sizing.torque_per_active_mass_Nm_per_kg)} <small>N·m/kg</small></strong>
+            <p>At this current, not a peak or thermal limit</p>
+          </article>}
+        </>}
       </div>
+      <PublishedMeasurement config={config} result={result} />
       <div className="public-result-detail">
         <MotorConstants summary={summary} connection={connection} variant="report" />
         {magneticLoading}
@@ -254,6 +279,7 @@ export function ResultSummary({
         />
       </div>
       <p className="public-result-timings" title={TIMING_HELP}>{timings.join(' · ')}</p>
+      <p className="public-result-benchmarks"><a href={BENCHMARKS_URL} target="_blank" rel="noreferrer">Benchmarks and published measurements</a></p>
     </div>
   );
 }

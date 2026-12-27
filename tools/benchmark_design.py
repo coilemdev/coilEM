@@ -3,10 +3,10 @@
     python -m tools.benchmark_design           # check that the pages are current
     python -m tools.benchmark_design --write   # regenerate them
 
-docs/BENCHMARK_DESIGN.md describes the A-F suite and docs/BENCHMARK_2.md describes
-Benchmark 2.0. Both are generated from the registered fixtures, the published
-platform records and the reference run times, so they hold no measured result
-other than run times.
+docs/BENCHMARK_DESIGN.md describes the A-F suite, docs/BENCHMARK_2.md describes
+Benchmark 2.0 and docs/BENCHMARK_2_1.md the shape motors that Benchmark 2.1 adds.
+All are generated from the registered fixtures, the published platform records
+and the reference run times, so they hold no measured result other than run times.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from backend.benchmark_suite.references import load_suite
 
 DOCUMENT = "docs/BENCHMARK_DESIGN.md"
 GRID_DOCUMENT = "docs/BENCHMARK_2.md"
+SHAPES_DOCUMENT = "docs/BENCHMARK_2_1.md"
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # Factor pairs whose every combination is a motor someone could build and run.
 GAP_PAIRS = (
@@ -207,6 +208,7 @@ POINT_REQUESTS = {
     "double_current": "Twice the rated current",
     "magnet_100C": "The rated current with the magnets at 100 °C",
     "six_step": "The motor's registered six-step (120°) request",
+    "cogging_very_fine": "No current. The cogging torque sweep of `open_circuit` alone, on the very fine mesh",
 }
 OUTPUT_TITLES = {key: title for key, title, _ in grid.OUTPUTS}
 CURVE_SAMPLES = {
@@ -281,6 +283,11 @@ def render_grid(spec, records):
         "coilem benchmark --suite 2.0 --out benchmark-2-full",
         "```",
         "",
+        f"Benchmark 2.0 is meshed by {grid.MESHERS[grid.DEFAULT_MESHER[grid.VERSION]]}, whichever mesher the app starts with. "
+        "`--mesher magnetomesh` meshes every",
+        "cell with MagnetoMesh instead. The request of a cell names its mesher, so the same cell has another request hash",
+        "with each mesher, and the report says which one the run used.",
+        "",
         "The full run uses Magneto2D for all 124 cases. Open `benchmark-2-full/report/grid_report.pdf`",
         "for one page per motor. Use `report/grid_results.json` in that folder to compare request hashes,",
         "solver identity, values and curves. Smoke, quick and budget runs cover only part of the suite.",
@@ -295,7 +302,7 @@ def render_grid(spec, records):
         "| --- | --- | ---: | --- |",
     ]
     counts = Counter(c["point"] for c in cells)
-    for point in grid.POINTS:
+    for point in counts:
         names = "; ".join(OUTPUT_TITLES[key] for key in grid.reports(point))
         if point not in grid.REPORTS and point != "rated":
             names = "as `rated`"
@@ -326,7 +333,7 @@ def render_grid(spec, records):
         "| Name in the results | Curve | Unit | Cells | Samples |",
         "| --- | --- | --- | --- | --- |",
         *(f"| `{key}` | {title} | {unit} | {'No current' if kind == 'open_circuit' else 'Under load'} | {CURVE_SAMPLES[key]} |"
-          for kind, shapes in grid.CURVES.items() for key, title, unit, _, _ in shapes),
+          for kind, shapes in grid.CURVES.items() if kind != grid.FOLLOW_UP for key, title, unit, _, _ in shapes),
         "",
         "A run writes them with the values to `report/grid_results.json` and draws them in `report/grid_report.pdf`:",
         "a page for each motor, with its values and, under them, its back-EMF, cogging torque and torque curves.",
@@ -416,7 +423,196 @@ def render_grid(spec, records):
     return "\n".join(lines) + "\n"
 
 
-RENDER = {DOCUMENT: render, GRID_DOCUMENT: render_grid}
+SHAPES = {
+    "bread_loaf": ("Bread-loaf magnet", "`rotor.magnet_shape`", "A flat back and a curved face, thinner at its edges than at its centre"),
+    "rectangular": ("Rectangular magnet", "`rotor.magnet_shape`", "A flat back and a flat face"),
+    "inset_arc": ("Inset arc magnet", "`rotor.magnet_mounting` = `inset`",
+                  "An arc magnet set into the rotor, with rotor steel between neighbouring magnets; inner rotors only"),
+    "arc+radial": ("Radial magnetization", "`rotor.magnetization` = `radial`",
+                   "An arc magnet magnetized along the radius at every point, not in one direction"),
+    "constant_width_tooth": ("Constant-width tooth", "`stator.slot_shape`", "Teeth with parallel sides: the slot widens towards the yoke"),
+    "parallel_slot": ("Parallel slot", "`stator.slot_shape`",
+                      "Slots with parallel sides, `stator.slot_width_mm` apart: the tooth widens towards the yoke"),
+    "round_bottom": ("Round-bottom slot", "`stator.slot_shape`",
+                     "A slot that ends in a round bottom. With `stator.slot_width_mm` its sides are parallel and "
+                     "`stator.slot_bottom_radius_mm` makes the bottom two fillets with a flat between them; without, its sides are tapered"),
+}
+
+
+def _shape_seconds(cells):
+    """The reference run time of each cell, on the platform that timed them."""
+
+    return grid_run.reference_seconds(cells)
+
+
+def _shape_times(records, seconds, cell_ids):
+    total = sum(seconds[cell_id] for cell_id in cell_ids)
+    platforms = sorted({grid_times.PLATFORM, *records})
+    return ", ".join(f"{_minutes(total * grid_run.platform_scale(records, platform))} ({platform})" for platform in platforms)
+
+
+def render_shapes(spec, records):
+    from backend.geometry_shapes import SHAPES as registry
+
+    version = grid.SHAPES_VERSION
+    plan = grid_run.plan(spec, records, version=version)
+    cells, order, progress = plan["cells"], plan["order"], plan["progress"]
+    by_id = {c["id"]: c for c in cells}
+    before = grid.cells(spec)
+    follow_ups = [c for c in cells if c["point"] == grid.FOLLOW_UP]
+    shape_cells = [c for c in cells if c["motor"] in {motor for motor, *_ in grid.SHAPE_MOTORS}]
+    points_of = {motor: points for motor, _, points, _ in grid.motors(version)}
+    mesher, other = grid.DEFAULT_MESHER[version], next(name for name in grid.MESHERS if name != grid.DEFAULT_MESHER[version])
+    seconds = _shape_seconds(cells)
+    uses = Counter()
+    for motor, _, change, _ in grid.SHAPE_MOTORS:
+        rotor, stator = change.get("rotor", {}), change.get("stator", {})
+        uses.update(name for name in (
+            rotor.get("magnet_shape"), "inset_arc" if rotor.get("magnet_mounting") == "inset" else None,
+            "arc+radial" if rotor.get("magnetization") == "radial" else None, stator.get("slot_shape")) if name)
+    missing = {name for name, shape in registry.items() if shape.status == "experimental"} | {"arc+radial"}
+    if set(uses) != missing or set(SHAPES) != missing:
+        raise ValueError(
+            f"The shape motors and this page must hold every shape with no record: {sorted(missing ^ set(uses) | missing ^ set(SHAPES))}"
+        )
+    lines = [
+        "# Benchmark 2.1: magnet and slot shapes",
+        "",
+        "<!-- Generated by `python -m tools.benchmark_design --write`. Do not edit by hand. -->",
+        "",
+        f"Benchmark {version} is [Benchmark 2.0](BENCHMARK_2.md) with {len(grid.SHAPE_MOTORS)} more motors, the shape motors:",
+        f"{len(cells)} cells in all, the {len(before)} cells of Benchmark {grid.VERSION}, "
+        f"{len([c for c in shape_cells if c not in follow_ups])} cells of the shape motors and {len(follow_ups)}",
+        "[second cogging solves on the very fine mesh](#small-cogging-torque). A shape motor is a motor of",
+        "Benchmark 2.0 with the shape of its magnets, of its slots or of both changed, and nothing else. Its cells are",
+        "solved and reported as the cells of Benchmark 2.0 are: the same operating points, sweeps, mesh settings, values",
+        "and curves, with no reference value and no verdict. Torque is the weighted stress tensor torque in every cell.",
+        "",
+        "## Mesher",
+        "",
+        f"Benchmark {version} is meshed by {grid.MESHERS[mesher]}, the mesher of new designs in the app. "
+        f"`--mesher {other}` meshes every cell with",
+        f"{grid.MESHERS[other]} instead, and the report says which one the run used. The request of a cell names its mesher. So a cell",
+        f"of Benchmark {grid.VERSION}, which is meshed by {grid.MESHERS[grid.DEFAULT_MESHER[grid.VERSION]]}, has the same request and the same "
+        f"values here in a run with `--mesher {grid.DEFAULT_MESHER[grid.VERSION]}`,",
+        "and its own values in the usual run.",
+        "",
+        "## Small cogging torque",
+        "",
+        "A cogging torque below 2 % of the rated torque is close to what the mesh itself adds. The cogging torque of these",
+        f"motors, and nothing else, is solved a second time on the very fine mesh, in a cell named `<motor>@{grid.FOLLOW_UP}`:",
+        "",
+        *(f"- `{motor}`" for motor in grid.SMALL_COGGING_MOTORS),
+        "",
+        "The report gives both values. Use the very fine one. The list was read once, from a run on the normal mesh with",
+        "MagnetoMesh, and is fixed: every platform and mesher solves the same cells. `spm_14p12s_high_pole` has no rated",
+        "cell to compare with, and the motors with a distributed winding are on the very fine mesh already.",
+        "",
+        "## Shapes",
+        "",
+        "These shapes have no qualification record yet. coilEM refuses a design that uses one unless",
+        "`COILEM_EXPERIMENTAL_SHAPES=1` is set, and the app does not offer them. A run of `--suite 2.1` sets it for",
+        "itself and for the processes that solve its cells, and its report names the shapes without a record that it solved.",
+        "",
+        "| Shape | Set by | What it is | Shape motors |",
+        "| --- | --- | --- | ---: |",
+    ]
+    for name, (title, setting, text) in SHAPES.items():
+        value = f"{setting} = `{name}`" if "=" not in setting else setting
+        lines.append(f"| {title} | {value} | {text} | {uses[name]} |")
+    lines += [
+        "",
+        "The arc magnet and the tapered tooth (`parallel_tooth`) of the motors of Benchmark 2.0 are the qualified shapes.",
+        "",
+        "## Run",
+        "",
+        "```sh",
+        "coilem benchmark --suite 2.1 --list",
+        "coilem benchmark --suite 2.1 --out benchmark-2.1-full",
+        "```",
+        "",
+        "`--motor NAME` (repeatable) keeps the cells of one motor, so the shape motors can be solved without the motors of",
+        "Benchmark 2.0. A folder holds the run of one suite: `--suite 2.0` refuses a folder written by `--suite 2.1`.",
+        "",
+        "## Shape motors",
+        "",
+        "A flat-backed magnet keeps the width and the centre thickness of the arc magnet it replaces, and so the same air gap.",
+        "A tooth of constant width keeps the tooth width of its base motor, and its slot opening follows from it. The width",
+        "of a slot of constant width is chosen motor by motor: it leaves the tooth about as wide at the bore as the base",
+        "motor's tooth, or keeps the base motor's slot opening where the motor has tooth tips or an outer rotor, and it",
+        "leaves at least 1 mm of slot mouth and 1.5 mm of tooth. `spm_outer_28p24s_multirotor_u_slot`, whose",
+        "teeth narrow towards the shaft, has a narrower slot mouth than its base motor (1.06 mm for 2 mm).",
+        "",
+        f"The last {len(grid.LIMIT_MOTORS)} motors sit at or near the limits of what a design may ask for: a magnet edge of 0.1 mm, slot mouths of",
+        "0.1 to 0.3 mm, 0.5 mm of steel between inset magnets, flat magnets as wide as the rotor allows, and a ring of",
+        "magnets that touch. They are there to find the first shape a mesh or a drawing fails on, not as motors to build.",
+        "",
+        "| Motor | Base motor | Changed | Rotor | Winding and teeth | Points |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for motor, base, change, points in grid.SHAPE_MOTORS:
+        levels = by_id[f"{motor}@{points[0]}"]["levels"]
+        changed = ", ".join(f"`{section}.{key}` = `{value}`" if isinstance(value, str) else f"`{section}.{key}` = {value:g}"
+                            for section, keys in change.items() for key, value in keys.items())
+        tips = "no tooth tips" if levels["tooth_tip"] == "none" else "tooth tips"
+        lines.append(f"| `{motor}` | `{base}` | {changed} | {levels['rotor']} | {levels['winding']}, {tips} | "
+                     f"{', '.join(f'`{point}`' for point in points_of[motor])} |")
+    lines += [
+        "",
+        "## Coverage",
+        "",
+        f"Benchmark {version} has the factors of [Benchmark 2.0](BENCHMARK_2.md#coverage) and two more:",
+        "",
+        "| Group | Factor | Levels (number of cells) |",
+        "| --- | --- | --- |",
+    ]
+    for key, group, title, _ in grid.SHAPE_FACTORS:
+        lines.append(f"| {group} | {title} | " + "; ".join(f"{level} ({count})" for level, count in _levels(cells, key)) + " |")
+    lines += [
+        "",
+        f"- The {len(cells)} cells cover {len(design.covered(cells))} pairs of factor levels; "
+        f"the {len(before)} cells of Benchmark {grid.VERSION} cover {len(design.covered(before))} pairs of its own factors.",
+        "- Every magnet shape is solved on an inner and on an outer rotor, except the inset magnet, which is for inner rotors.",
+        "- Every slot shape is solved on an inner and on an outer rotor; the tooth of constant width, the parallel slot and the",
+        "  round-bottom slot with parallel sides also with and without tooth tips, and under interior magnets.",
+        "- A bread-loaf magnet and a tooth of constant width are solved together on an inner and on an outer rotor.",
+        "",
+        "## Run order",
+        "",
+        "The cells are ordered by the rule of Benchmark 2.0, on all the factors, so the first cells of a run solve the new",
+        "shapes together with the motors of Benchmark 2.0.",
+        "",
+        "| Tier | Command | Cells | Shape cells | Motors | Share of the full run time | Pairs covered | Time |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+    ]
+    shape_ids = {c["id"] for c in shape_cells}
+    for name, share in design.TIERS.items():
+        chosen = plan["tiers"][name]
+        lines.append(f"| {name.capitalize()} | `coilem benchmark --suite 2.1 --{name}` | {len(chosen)} | {len(shape_ids & set(chosen))} | "
+                     f"{len({by_id[cell_id]['motor'] for cell_id in chosen})} | up to {_percent(share)} | "
+                     f"{_percent(progress[chosen[-1]]['pair_share'])} | {_shape_times(records, seconds, chosen)} |")
+    lines += [
+        f"| Full | `coilem benchmark --suite 2.1` | {len(order)} | {len(shape_ids)} | {len({c['motor'] for c in cells})} | 100% | 100% | "
+        f"{_shape_times(records, seconds, order)} |",
+        f"| Shape motors only | `coilem benchmark --suite 2.1 --motor …` | {len(shape_ids)} | {len(shape_ids)} | {len(grid.SHAPE_MOTORS)} | "
+        f"{_percent(sum(plan['cost'][cell_id] for cell_id in shape_ids))} | | {_shape_times(records, seconds, sorted(shape_ids))} |",
+        "",
+        f"The times of the shape cells were measured on {grid_times.PLATFORM} in one run of the shape motors alone, on a busier",
+        "computer than the cells of Benchmark 2.0 were timed on: they run high. The second cogging solves were",
+        "timed with MagnetoMesh. All are scaled to the other platforms as the times of Benchmark 2.0 are, and are the same",
+        "estimates with either mesher.",
+        "",
+        "| # | Cell | Tier | Run time so far | Pairs covered so far |",
+        "| ---: | --- | --- | ---: | ---: |",
+    ]
+    tier_of = {cell_id: name for name in reversed(design.TIERS) for cell_id in plan["tiers"][name]}
+    for index, cell_id in enumerate(order, 1):
+        row = progress[cell_id]
+        lines.append(f"| {index} | `{cell_id}` | {tier_of.get(cell_id, 'full')} | {_percent(row['time_share'])} | {_percent(row['pair_share'])} |")
+    return "\n".join(lines) + "\n"
+
+
+RENDER = {DOCUMENT: render, GRID_DOCUMENT: render_grid, SHAPES_DOCUMENT: render_shapes}
 
 
 def current(document=DOCUMENT):

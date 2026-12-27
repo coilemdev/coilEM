@@ -93,6 +93,9 @@ def product_configs() -> dict:
     for layout in ("inner", "outer"):
         for magnet in ("bread_loaf", "rectangular"):
             configs[f"{layout}_spm_{magnet}"] = config_for(layout, magnet, 10)
+    # The outline hash also covers each magnet's grade and Br. Keep the N35 this design was pinned with,
+    # so a change of the example's magnet does not read as a change of its outline.
+    configs["outer_spm_arc"].materials.magnet_grade = "N35"
     base = config_for("inner", "bread_loaf", 10).model_dump(mode="json")
     slots = {
         "constant_width_tooth": {"slot_opening_mm": None, "tooth_width_mm": 4.5},

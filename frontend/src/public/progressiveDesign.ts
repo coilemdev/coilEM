@@ -69,8 +69,12 @@ export function acceptDesignSection(parts: BuiltParts, section: string): BuiltPa
 }
 
 export function newBuildConfig(layout: RotorLayout): MotorConfig {
-  if (layout === 'outer') return createPublicExampleDesign('spm-outrunner-14p12s').config;
   const config = cloneDefaultConfig();
+  if (layout === 'outer') {
+    const outer = createPublicExampleDesign('spm-outrunner-14p12s').config;
+    outer.solve_params.mesher = config.solve_params.mesher;
+    return outer;
+  }
   config.rotor_layout = 'inner';
   config.stator = { OD_mm: 100, ID_mm: 60, slot_count: 12, stack_length_mm: 50,
     slot_opening_mm: 2, tooth_width_mm: 9, yoke_thickness_mm: 8,

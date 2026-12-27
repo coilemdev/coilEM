@@ -305,9 +305,15 @@ def _started_on_outer_arc(loop):
     return _started_like(loop, first, second)
 
 
-def _unturned_circle(loop):
-    """A plain circle as the product draws it: its four quarter arcs start on the x axis whatever the rotor angle."""
+def _unturned_circle(loop, corners=()):
+    """A plain circle as the product draws it: its four quarter arcs start on the x axis whatever the rotor angle.
+
+    A circle with one of the magnet ``corners`` on it is not plain, even when it has four quarters:
+    four magnets that touch divide the rotor surface so, and have to keep sharing its points.
+    """
     segments = loop.segments
+    if any(math.dist((point.x_mm, point.y_mm), corner) < 1.0e-6 for point in loop.points_mm for corner in corners):
+        return loop
     plain = len(segments) == 4 and all(
         seg.kind == "arc" and seg.center is not None and abs(seg.center.x_mm) + abs(seg.center.y_mm) < 1.0e-12
         and seg.sweep_deg is not None and abs(abs(seg.sweep_deg) - 90.0) < 1.0e-9 for seg in segments
@@ -439,6 +445,8 @@ def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry, *
     gaps: dict[int, GeometryIRRegion] = {}
     pockets: dict[int, GeometryIRRegion] = {}
     magnets: dict[int, GeometryIRRegion] = {}
+    corners = [(point.x_mm, point.y_mm) for region in drawn.regions if region.kind == "Magnet"
+               for loop in region.loops for point in loop.points_mm]
     for region in drawn.regions:
         kind = region.kind
         if kind == "StatorYoke":
@@ -456,7 +464,7 @@ def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry, *
             loops = tuple(_tagged(loop, loop.loop_id) for loop in region.loops)
             airgap.append(plain(region, boundary_tags=("airgap_inner", "airgap_outer"), loops=loops))
         elif kind == "RotorCore":
-            region = replace(region, loops=tuple(_started_at_lowest_angle(_unturned_circle(loop)) for loop in region.loops))
+            region = replace(region, loops=tuple(_started_at_lowest_angle(_unturned_circle(loop, corners)) for loop in region.loops))
             if outer:
                 core.append(plain(region, material_key=rotor_steel))
             else:

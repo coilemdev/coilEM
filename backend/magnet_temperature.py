@@ -48,12 +48,13 @@ class GradeTemperature:
     max_operating_C: float
 
 
-# Arnold grade table, read 2026-10-21: Br %/°C, HcJ %/°C, HcJ min kA/m, max °C.
+# Arnold grade table, read 2026-10-21 (N38SH: 2026-12-25): Br %/°C, HcJ %/°C, HcJ min kA/m, max °C.
 GRADE_TEMPERATURE: dict[str, GradeTemperature] = {
     "N35": GradeTemperature(-0.12, -0.618, 955.0, 80.0),
     "N42": GradeTemperature(-0.12, -0.75, 955.0, 80.0),
     "N48": GradeTemperature(-0.12, -0.75, 955.0, 80.0),
     "N52": GradeTemperature(-0.12, -0.75, 876.0, 60.0),
+    "N38SH": GradeTemperature(-0.12, -0.535, 1592.0, 150.0),
     "N48SH": GradeTemperature(-0.12, -0.535, 1512.0, 150.0),
 }
 

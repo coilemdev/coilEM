@@ -24,35 +24,43 @@ export function CustomSteelImport({ disabled, onImport }: {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const requestId = useRef(0);
-  const clearPreview = () => { requestId.current++; setChecking(false); setPreview(null); setError(null); };
+  // Each file counts its own reads: only a newer choice of the same file cancels one.
+  const curveRead = useRef(0);
+  const lossRead = useRef(0);
+  const dropPreview = () => { requestId.current++; setChecking(false); setPreview(null); };
+  const clearPreview = () => { dropPreview(); setError(null); };
 
   async function readFile(file: File | undefined) {
     clearPreview(); setCsv(''); setFilename('');
+    const read = ++curveRead.current;
     if (!file) return;
-    const id = requestId.current;
     if (file.size > 524288) { setError('Use a CSV smaller than 512 KiB, with no more than 4096 points.'); return; }
     try {
       const text = await file.text();
-      if (id !== requestId.current) return;
+      if (read !== curveRead.current) return;
       const metadata = (key: string) => text.match(new RegExp(`^#\\s*${key}:\\s*(.+)$`, 'mi'))?.[1]?.trim();
-      setCsv(text); setFilename(file.name);
-      setName(metadata('name') ?? file.name.replace(/\.csv$/i, ''));
-      setSource(metadata('source') ?? 'User-supplied CSV');
-      setThickness(metadata('lamination_thickness_mm') ?? '');
-    } catch { setError('Could not read this CSV. Choose a local UTF-8 file.'); }
+      // A field edited while the file loaded keeps what was typed.
+      const fill = (before: string, value: string) => (now: string) => now === before ? value : now;
+      dropPreview(); setCsv(text); setFilename(file.name);
+      setName(fill(name, metadata('name') ?? file.name.replace(/\.csv$/i, '')));
+      setSource(fill(source, metadata('source') ?? 'User-supplied CSV'));
+      setThickness(fill(thickness, metadata('lamination_thickness_mm') ?? ''));
+    } catch { if (read === curveRead.current) setError('Could not read this CSV. Choose a local UTF-8 file.'); }
   }
 
   async function readLossFile(file: File | undefined) {
     clearPreview(); setLossCsv(''); setLossFilename('');
+    const read = ++lossRead.current;
     if (!file) return;
     if (file.size > 524288) { setError('Use a loss table smaller than 512 KiB, with no more than 2048 points.'); return; }
     try {
       const text = await file.text();
+      if (read !== lossRead.current) return;
       const metadata = (key: string) => text.match(new RegExp(`^#\\s*${key}:\\s*(.+)$`, 'mi'))?.[1]?.trim();
-      setLossCsv(text); setLossFilename(file.name);
+      dropPreview(); setLossCsv(text); setLossFilename(file.name);
       const fileDensity = metadata('density_kg_m3');
-      if (fileDensity && !density.trim()) setDensity(fileDensity);
-    } catch { setError('Could not read this loss table. Choose a local UTF-8 CSV.'); }
+      if (fileDensity) setDensity((now) => now.trim() ? now : fileDensity);
+    } catch { if (read === lossRead.current) setError('Could not read this loss table. Choose a local UTF-8 CSV.'); }
   }
 
   async function validate() {

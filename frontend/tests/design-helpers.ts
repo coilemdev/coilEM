@@ -1,5 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 
+/** Open the 8-pole, 12-slot SPM example from the landing page's SPM tile. */
+export async function openSpmExample(page: Page) {
+  await page.getByTitle('Open the SPM example', { exact: true }).click();
+}
+
 export async function chooseSetup(page: Page, layout = 'Inrunner') {
   await page.getByRole('group', { name: 'Rotor arrangement', exact: true }).getByRole('button', { name: new RegExp(layout) }).click();
   await page.locator('[data-guide="topology-selector"]').getByRole('button', { name: /^SPM/ }).click();

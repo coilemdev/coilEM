@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { openSpmExample } from './design-helpers';
 
-async function start(page: Page) {
+async function start(page: Page, open: (page: Page) => Promise<void> = openSpmExample) {
   await page.addInitScript(() => Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await open(page);
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Run setup', exact: true })).toBeVisible();
 }
@@ -134,7 +135,7 @@ test('losses request a full cycle while mesh choices, saved setups and legacy fi
 
 test('rotor iron loss is offered for an outer-rotor motor on a sinusoidal drive', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+  await openSpmExample(page);
   await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
   await page.getByRole('menuitem', { name: /^SPM outrunner 14p\/12s/ }).click();
@@ -476,7 +477,7 @@ test('a second window picks up setups saved in the first before storing its own'
 
 test('setup libraries follow the design through Reset and the rotor-arrangement switch', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-  await start(page);
+  await start(page, (landing) => landing.getByRole('button', { name: 'Use Example Motor', exact: true }).click());
   const selector = page.getByRole('combobox', { name: 'Run setup', exact: true });
   const current = async () => (await operating(page)).getByRole('spinbutton', { name: 'Phase Current', exact: true });
   await (await current()).fill('22'); await (await current()).press('Tab');
@@ -489,7 +490,7 @@ test('setup libraries follow the design through Reset and the rotor-arrangement 
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await expect(selector).toHaveAttribute('data-value', starterId);
   await expect(await current()).toHaveValue('22');
-  // A design opened from a file keeps its own library through Outrunner and back.
+  // A design opened from a file keeps its own library through Inrunner and back.
   const original = await saveFile(page, info.outputPath('starter.coilem'));
   delete original.run_setups;
   await page.locator('input[type="file"][accept*=".coilem"]').setInputFiles({ name: 'other.coilem', mimeType: 'application/json',
@@ -500,9 +501,9 @@ test('setup libraries follow the design through Reset and the rotor-arrangement 
   const fileId = await selector.getAttribute('data-value');
   await page.getByRole('button', { name: '← Back to Design', exact: true }).click();
   const arrangement = page.getByRole('group', { name: 'Rotor arrangement', exact: true });
-  await arrangement.getByRole('button', { name: /Outrunner/ }).click();
-  await expect(arrangement.getByRole('button', { name: /Outrunner/ })).toHaveAttribute('aria-pressed', 'true');
   await arrangement.getByRole('button', { name: /Inrunner/ }).click();
+  await expect(arrangement.getByRole('button', { name: /Inrunner/ })).toHaveAttribute('aria-pressed', 'true');
+  await arrangement.getByRole('button', { name: /Outrunner/ }).click();
   await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
   await expect(selector).toHaveAttribute('data-value', fileId);
   await expectSetupOption(page, 'Starter point', 0);

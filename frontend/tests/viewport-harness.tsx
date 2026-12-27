@@ -104,7 +104,7 @@ function DockedMagnifier({ field, fieldResult = result }: { field: boolean; fiel
       {field ? <SolvedFieldViewer magnifierSlot={slot} probeSlot={probeSlot} viewControls="Field solution" config={smallConfig} materials={materialCatalog} geometry={null} result={fieldResult}
         armature={null} armatureBusy={false} armatureError={null} magnetoCompositionAvailable={false} onRequestArmature={() => {}} />
         : <><button type="button" aria-label="Toggle mesh magnifier" onClick={() => setEnabled(value => !value)}>Magnifier</button>
-          <div style={{ height: 600 }}><MotorCanvas geometry={null} mesh={mesh} mode="mesh" layer="none" magnifier={enabled} magnifierSlot={slot} /></div></>}
+          <div style={{ height: 600 }}><MotorCanvas config={smallConfig} geometry={null} mesh={mesh} mode="mesh" layer="none" magnifier={enabled} magnifierSlot={slot} /></div></>}
     </section>
     <aside className="public-run-plan" style={{ width: 360, minWidth: 360 }}>
       <div className="public-run-plan-scroll">

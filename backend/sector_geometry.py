@@ -970,12 +970,16 @@ def build_sector_ir(
     symmetry: SectorSymmetry,
     *,
     min_mid_gap_offset_mm: float = 0.05,
+    min_cut_arc_deg: float = 0.0,
 ) -> SectorIR:
     """Cut a full-circle IR, built at one rotor angle, down to one sector.
 
     ``min_mid_gap_offset_mm`` is the shortest stator-only arc worth meshing on
     the mid-gap circle; below it the stator cut moves to the rotor cut, which
     stays inside the same tooth.
+
+    ``min_cut_arc_deg`` is the shortest arc kept between a rotor cut and the next
+    join of a circle drawn in parts, such as a shaft.
     """
 
     if symmetry.repeats < 2:
@@ -1017,7 +1021,7 @@ def build_sector_ir(
         try:
             sector = _build_with_cuts(
                 ir, symmetry, airgap, stator_cut, rotor_cut, mid_r, outer_rotor, span, offset,
-                slot_pitch_units=abs(stator_cut - stator_start) < 1.0e-12,
+                slot_pitch_units=abs(stator_cut - stator_start) < 1.0e-12, min_cut_arc_deg=min_cut_arc_deg,
             )
             return replace(
                 sector, first_tooth_rad=first_tooth, min_mid_gap_offset_mm=min_mid_gap_offset_mm, snap_moves=snap_moves
@@ -1179,6 +1183,7 @@ def _build_with_cuts(
     offset: float,
     *,
     slot_pitch_units: bool = True,
+    min_cut_arc_deg: float = 0.0,
 ) -> SectorIR:
     stator_frame = _Frame(stator_cut, span)
     slot_pitch = _TWO_PI / ir.slot_count
@@ -1242,6 +1247,7 @@ def _build_with_cuts(
     rotor_pieces["airgap#rotor"] = _clip_region_loops(rotor_half, rotor_frame.start_rad, span)
     if not stator_pieces["airgap#stator"] or not rotor_pieces["airgap#rotor"]:
         raise SectorUnsupportedError("the air gap vanished in the sector cut")
+    _drop_joins_beside_cuts(rotor_pieces, rotor_frame.ray_angles(), min_cut_arc_deg)
     if iron_steps:
         # The slot-pitch cuts end on boundaries the iron shares (the tooth tips with
         # the air gap): break those boundaries there too, or the mesh would not join.
@@ -1405,21 +1411,26 @@ def _points_of_other_regions(ir: GeometryIR, region: GeometryIRRegion) -> set[tu
     }
 
 
+def _continues_arc(a: GeometryIRSegment, b: GeometryIRSegment) -> bool:
+    """Whether ``b`` carries on along the circle of ``a``, so that one arc can replace both."""
+
+    return (
+        a.kind == "arc" == b.kind
+        and a.center is not None and b.center is not None
+        and _point_key(_xy(a.center)) == _point_key(_xy(b.center))
+        and a.radius_mm is not None and b.radius_mm is not None
+        and abs(a.radius_mm - b.radius_mm) <= 1.0e-9
+        and a.boundary_tag == b.boundary_tag
+        and (a.sweep_deg or 0.0) * (b.sweep_deg or 0.0) > 0.0
+        and abs((a.sweep_deg or 0.0) + (b.sweep_deg or 0.0)) < 179.0
+    )
+
+
 def _join_unshared_arcs(loop: list[GeometryIRSegment], shared_points: set[tuple[int, int]]) -> list[GeometryIRSegment]:
     """Join consecutive arcs of one circle whose join no other region uses."""
 
     def joinable(a: GeometryIRSegment, b: GeometryIRSegment) -> bool:
-        return (
-            a.kind == "arc" == b.kind
-            and a.center is not None and b.center is not None
-            and _point_key(_xy(a.center)) == _point_key(_xy(b.center))
-            and a.radius_mm is not None and b.radius_mm is not None
-            and abs(a.radius_mm - b.radius_mm) <= 1.0e-9
-            and a.boundary_tag == b.boundary_tag
-            and (a.sweep_deg or 0.0) * (b.sweep_deg or 0.0) > 0.0
-            and abs((a.sweep_deg or 0.0) + (b.sweep_deg or 0.0)) < 179.0
-            and _point_key(_xy(a.end)) not in shared_points
-        )
+        return _continues_arc(a, b) and _point_key(_xy(a.end)) not in shared_points
 
     out = list(loop)
     changed = True
@@ -1436,6 +1447,44 @@ def _join_unshared_arcs(loop: list[GeometryIRSegment], shared_points: set[tuple[
                 changed = True
                 break
     return out
+
+
+def _drop_joins_beside_cuts(pieces_by_key: dict[str, _Pieces], rays: Iterable[float], min_arc_deg: float) -> None:
+    """Join up, in place, a circle whose drawn joins fall just beside a sector cut.
+
+    A shaft is drawn as four quarter circles that stay put while the cut turns with
+    the rotor. Where the cut passes close to a join, the arc between them is almost
+    nothing, and so are the triangles on it: within about 0.1 degrees the mesh fails
+    its quality check. A join that only ever connects two arcs of one circle carries
+    no geometry, so it can go. The mid-gap circle keeps its joins: the stator side has
+    them too. Joins farther from the cut stay, and so does the mesh.
+    """
+
+    cuts = list(rays)
+    loops = [loop for pieces in pieces_by_key.values() for outer, holes in pieces for loop in (outer, *holes)]
+    beside: set[tuple[int, int]] = set()
+    kept: set[tuple[int, int]] = set()
+    for loop in loops:
+        for index, a in enumerate(loop):
+            b = loop[(index + 1) % len(loop)]
+            key = _point_key(_xy(a.end))
+            short = min((a, b), key=lambda arc: abs(arc.sweep_deg or 0.0))
+            other_end = _xy(short.start if short is a else short.end)
+            if (
+                _continues_arc(a, b)
+                and a.boundary_tag != SECTOR_MID_GAP_TAG
+                and abs(short.sweep_deg or 0.0) < min_arc_deg
+                and any(_on_ray(other_end, ray) is not None for ray in cuts)
+            ):
+                beside.add(key)
+            else:
+                kept.add(key)
+    if beside - kept:
+        for key, pieces in pieces_by_key.items():
+            pieces_by_key[key] = [
+                (_join_unshared_arcs(outer, kept), [_join_unshared_arcs(hole, kept) for hole in holes])
+                for outer, holes in pieces
+            ]
 
 
 def _slot_pitch_cut_points(pieces_of_regions: Iterable[_Pieces]) -> list[tuple[float, float]]:

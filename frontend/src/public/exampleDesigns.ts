@@ -15,7 +15,7 @@ import lrkFixedCurrent from './examples/lrk-12s14p-fixed-current-v1.coilem?raw';
 import priusGen4 from './examples/prius-gen4-energies-2024.coilem?raw';
 
 import { parseDesignFile } from './designFile';
-import { cloneDefaultConfig, type MotorConfig } from './model';
+import { cloneDefaultConfig, DEFAULT_CONFIG, type MotorConfig } from './model';
 import { applyPublicSolvePreset, capturePublicPresetSweep } from './solvePlan';
 
 export type PublicExampleId =
@@ -34,6 +34,9 @@ export type PublicExampleId =
   | 'lrk-12s14p-six-step'
   | 'lrk-12s14p-fixed-current-v1'
   | 'prius-gen4-energies-2024';
+
+/** The example the app starts on and draws on its landing page. */
+export const STARTER_EXAMPLE_ID = 'joint-outrunner-36s40p' satisfies PublicExampleId;
 
 export interface PublicExampleOption {
   id: PublicExampleId;
@@ -66,7 +69,7 @@ export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
   { id: 'prius-2004-tutorial-bemf-v1', label: 'Pyleecan Prius 8p48s · BEMF', detail: '1000 rpm · 20°C · no load · software reference', benchmark: true, layout: 'inner' },
   { id: 'prius-2004-loaded-torque-v1', label: 'Pyleecan Prius 8p48s · Loaded torque', detail: '2000 rpm · 60°C · 250 A peak · software reference', benchmark: true, layout: 'inner' },
   { id: 'prius-gen4-energies-2024', label: 'Prius Gen 4 8p48s · Peak torque', detail: '550 rpm · 40°C · 250 A peak · published drawing and tests', benchmark: true, layout: 'inner' },
-  { id: 'spm-8p12s', label: 'SPM 8p/12s', detail: 'Starter motor', layout: 'inner' },
+  { id: 'spm-8p12s', label: 'SPM 8p/12s', detail: 'Surface magnets · 200 mm stator', layout: 'inner' },
   { id: 'rotating-field-6p36s', label: 'SPM 6p/36s', detail: 'Three pole pairs · distributed winding', layout: 'inner' },
   { id: 'spm-outrunner-14p12s', label: 'SPM outrunner 14p/12s', detail: 'Outer rotor · drone class · tooth coils', experimentalDesign: true, layout: 'outer' },
   { id: 'ipm-10p-v-shape-medium', label: 'IPM 10p V-shape', detail: 'Medium', experimentalDesign: true, layout: 'inner' },
@@ -158,13 +161,18 @@ const BUNDLED_EXAMPLE_FILES: Record<Exclude<PublicExampleId, 'spm-8p12s'>, strin
 
 export function createPublicExampleDesign(exampleId: PublicExampleId): { name: string; config: MotorConfig } {
   if (exampleId === 'spm-8p12s') {
-    return { name: 'Example SPM 8p/12s', config: starterDesignConfig() };
+    return { name: 'Example SPM 8p/12s', config: withExampleBus(cloneDefaultConfig(), 'spm-8p12s') };
   }
   const { name, config: fileConfig } = parseDesignFile(BUNDLED_EXAMPLE_FILES[exampleId]);
   let config = fileConfig;
   if (exampleId === 'ipm-10p-v-shape-medium') {
     config = applyPublicSolvePreset(fileConfig, 'fine', capturePublicPresetSweep(fileConfig));
     config.solve_params.nonlinear_solver = 'newton';
+  }
+  // The file spells out the Standard plan's sweep as a custom one.
+  if (exampleId === STARTER_EXAMPLE_ID) {
+    config = applyPublicSolvePreset(fileConfig, 'standard', capturePublicPresetSweep(fileConfig));
+    config.solve_params.mesher = DEFAULT_CONFIG.solve_params.mesher;
   }
   // These validation files were saved on the Preview plan with Picard. They open on the
   // app's defaults, so the recommended plan is selected and Newton-only options are offered.
@@ -200,7 +208,7 @@ function withExampleBus(config: MotorConfig, exampleId: PublicExampleId): MotorC
   return config;
 }
 
-/** The starter design: Example SPM 8p/12s, with its supply voltage. */
-export function starterDesignConfig(): MotorConfig {
-  return withExampleBus(cloneDefaultConfig(), 'spm-8p12s');
+/** The design a first visit opens, the one the landing page draws: the same as its gallery example. */
+export function starterDesign(): { name: string; config: MotorConfig } {
+  return createPublicExampleDesign(STARTER_EXAMPLE_ID);
 }

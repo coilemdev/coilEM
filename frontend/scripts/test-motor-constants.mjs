@@ -130,3 +130,60 @@ console.log('motor constants: conversions, formatting and the consistency check 
   assert.deepEqual(motorConstantsView({ Kt_Nm_per_A: kt, Ke_Vs_per_rad_mech: ke }), motorConstantsView({ Kt_Nm_per_A: kt, Ke_Vs_per_rad_mech: ke }, 'wye'), 'wye is the default');
 }
 console.log('motor constants delta checks passed');
+
+// Motor constant Km = T / √P_cu = Kt_pk / √(1.5·R_w) = Kt_rms_line / √(1.5·R_LL).
+// Connection-invariant across wye and delta, and uses winding resistance at the run's temperature.
+{
+  const phaseOhm = 0.045;
+  const phaseOhm20C = 0.036;
+  const summaryWithR = {
+    Kt_Nm_per_A: kt,
+    Ke_Vs_per_rad_mech: ke,
+    lambda_pm_Wb: 0.0501,
+    winding_resistance: {
+      phase_resistance_ohm: phaseOhm,
+      phase_resistance_20C_ohm: phaseOhm20C,
+      winding_temperature_C: 80,
+    },
+  };
+  const wyeKm = motorConstantsView(summaryWithR, 'wye');
+  const deltaKm = motorConstantsView(summaryWithR, 'delta');
+  const expectedKm = kt / Math.sqrt(1.5 * phaseOhm);
+  const expectedKm20C = kt / Math.sqrt(1.5 * phaseOhm20C);
+  close(wyeKm.km.value, expectedKm, 'wye Km');
+  close(deltaKm.km.value, expectedKm, 'delta Km matches wye');
+  // Check against the datasheet formula Kt_rms_line / √(1.5·R_LL) for both connections.
+  close(wyeKm.km.value, wyeKm.kt.value / Math.sqrt(1.5 * (2 * phaseOhm)), 'wye datasheet Km formula');
+  close(deltaKm.km.value, deltaKm.kt.value / Math.sqrt(1.5 * ((2 / 3) * phaseOhm)), 'delta datasheet Km formula');
+  assert.equal(wyeKm.km.unit, 'N·m/√W');
+  assert.equal(shown(wyeKm.km), '1.11');
+  assert.equal(wyeKm.km.siHint, `At 80 °C (${formatSignificant(expectedKm20C)} N·m/√W at 20 °C)`);
+  assert.equal(deltaKm.km.siHint, wyeKm.km.siHint);
+
+  // At 20 °C the hover hint states the temperature without repeating a separate 20 °C value.
+  const at20C = motorConstantsView({
+    Kt_Nm_per_A: kt,
+    winding_resistance: { phase_resistance_ohm: phaseOhm20C, phase_resistance_20C_ohm: phaseOhm20C, winding_temperature_C: 20 },
+  });
+  close(at20C.km.value, expectedKm20C, 'Km at 20 °C');
+  assert.equal(at20C.km.siHint, 'At 20 °C');
+
+  // Missing temperature omits the hover hint; missing/non-positive Kt or R omits Km.
+  const noTemp = motorConstantsView({ Kt_Nm_per_A: kt, winding_resistance: { phase_resistance_ohm: phaseOhm } });
+  close(noTemp.km.value, expectedKm, 'Km without temperature');
+  assert.equal(noTemp.km.siHint, undefined);
+
+  assert.equal(view.km.value, null, 'no winding_resistance -> no Km');
+  assert.equal(shown(view.km), '—');
+  for (const badR of [undefined, null, 0, -phaseOhm, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const { km } = motorConstantsView({ Kt_Nm_per_A: kt, winding_resistance: { phase_resistance_ohm: badR } });
+    assert.equal(km.value, null);
+    assert.equal(shown(km), '—');
+  }
+  for (const badKt of [undefined, null, 0, -kt, Number.NaN]) {
+    const { km } = motorConstantsView({ Kt_Nm_per_A: badKt, winding_resistance: { phase_resistance_ohm: phaseOhm } });
+    assert.equal(km.value, null);
+    assert.equal(shown(km), '—');
+  }
+}
+console.log('motor constant Km checks passed');

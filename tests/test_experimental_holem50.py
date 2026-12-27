@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from copy import deepcopy
 from pathlib import Path
 
@@ -79,6 +80,58 @@ def test_mapped_rotor_geometry_is_valid():
         x, y = pocket.label_mm
         assert not any(point_in_polygon(x, y, magnet.corners_mm) for magnet in geom.magnets)
         assert sum(point_in_polygon(x, y, other.corners_mm) for other in geom.rotor_air_pockets) == 1
+
+
+def refusals(**changes: float) -> list:
+    from backend.geometry import validate_geometry
+    from backend.models import MotorConfig
+
+    design = ornl_design()
+    design["rotor"].update({name if name in ("ID_mm", "pole_count") else f"holem50_{name}_mm": value for name, value in changes.items()})
+    return validate_geometry(MotorConfig.model_validate(design))
+
+
+@pytest.mark.parametrize(("changes", "field", "message"), [
+    ({"w3": 24.0}, "holem50_w3_mm", "do not fit in the pole"),
+    ({"w0": 61.3, "w4": 20.0}, "holem50_w0_mm", "do not fit in the pole"),
+    ({"w3": 5.0, "w4": 22.0}, "holem50_w4_mm", "too long for its pocket"),
+    ({"w3": 19.0}, "holem50_w4_mm", "cuts through the side wall of its pocket"),
+    ({"pole_count": 12, "w0": 31.2, "w3": 5.6, "w4": 15.8, "h0": 16.6, "h2": 6.2, "h3": 11.4},
+     "holem50_w4_mm", "runs into the magnet of the next pole"),
+    ({"h0": 3.0, "w4": 15.0}, "holem50_h0_mm", "run into each other"),
+    ({"w0": 15.0, "h0": 25.0, "w4": 10.0, "ID_mm": 60.0}, "holem50_h0_mm", "steeper than the edge of their pole"),
+    ({"h0": 6.0, "h3": 2.0}, "holem50_h3_mm", "has no side wall"),
+    ({"h2": 7.0}, "holem50_h2_mm", "has no depth"),
+    ({"h0": 17.0, "h3": 12.0, "h2": 7.0}, "ID_mm", "magnet overlaps the shaft"),
+    ({"w1": 2.0}, "holem50_w1_mm", "cannot be drawn yet"),
+    ({"h4": 1.0}, "holem50_h4_mm", "cannot be drawn yet"),
+])
+def test_pockets_and_magnets_that_cross_are_refused(changes, field, message):
+    """Both meshers failed on these: MagnetoMesh with a lost edge, Gmsh by never coming back."""
+
+    assert (f"rotor.{field}", True) in [(error.field, message in error.message) for error in refusals(**changes)]
+
+
+@pytest.mark.parametrize("changes", [{"w3": 24.0}, {"w3": 5.0, "w4": 22.0}, {"w3": 19.0}])
+def test_the_suggested_holem50_size_is_accepted_and_meshes(monkeypatch, changes):
+    from backend.magnetomesh_native import magnetomesh_cdylib_available
+    from tools.mesh_robustness import mesh_problem
+
+    changes = dict(changes)
+    for _ in range(3):
+        errors = refusals(**changes)
+        if not errors:
+            break
+        name, limit = re.search(r"Reduce (W\d) to at most ([\d.]+)mm", errors[0].suggestion).groups()
+        assert float(limit) < changes.get(name.lower(), 100.0)
+        changes[name.lower()] = float(limit)
+    assert refusals(**changes) == []
+    if magnetomesh_cdylib_available():
+        monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
+        design = ornl_design()
+        design["rotor"].update({f"holem50_{name}_mm": value for name, value in changes.items()})
+        design["solve_params"]["mesh_density"] = "coarse"
+        assert mesh_problem(design, "magnetomesh", 0.0)[0] is None
 
 
 @pytest.mark.parametrize("body", [json.loads(PRIUS_FIXTURE.read_text(encoding="utf-8")), ornl_design()], ids=["fixture", "ornl-mapped"])

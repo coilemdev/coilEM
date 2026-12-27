@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import shutil
+import struct
 from copy import deepcopy
 from pathlib import Path
 
@@ -23,6 +24,8 @@ from backend.field_artifacts import (
     solve_cache_root,
     write_field_line_frame_artifact,
 )
+from backend.field_frame_drawing import SCHEMA_VERSION as FIELD_DRAWING_SCHEMA
+from backend.field_frame_drawing import encode_field_drawing
 from backend.run_field_playback import run_playback_dir
 from backend.solve_workspace import (
     FIELD_PLAYBACK_REMOVED_REASON,
@@ -321,6 +324,78 @@ def test_the_field_frame_route_serves_a_saved_runs_compact_frame(data_root: Path
     assert frame["triangles"] == _frame()["triangles"]
     assert frame["noload_plot"]["regions"] == _frame()["regions"]
     _close(frame["element_bx_t"], _frame()["element_bx_t"])
+
+
+def test_the_field_drawing_route_serves_the_frames_arrays(data_root: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.public_main import app
+
+    location = _save(SolveWorkspace(data_root), _cached_run_result("a", {}))
+    ref = SolveWorkspace(data_root).load_run(location.project_slug, location.run_id)["result"]["field_line_frames"][0]["field_frame_artifact"]
+    client = TestClient(app, base_url="http://127.0.0.1")
+    url = f"/solve/field-frame/{ref['artifact_id']}"
+
+    for composition in ("frame", "pm"):
+        plot = client.get(url).json()["field_line_frame"]
+        plot = plot["noload_plot"] if composition == "pm" else plot
+        response = client.get(f"{url}/drawing", params={"composition": composition})
+        assert response.status_code == 200, response.text
+        header, arrays = _read_drawing(response.content)
+        assert (header["nodes"], header["triangles"]) == (len(plot["nodes_mm"]), len(plot["triangles"]))
+        assert arrays["triangles"].tolist() == plot["triangles"]
+        _close(arrays["nodes"].tolist(), plot["nodes_mm"])
+        _close(arrays["b"].tolist(), plot["element_b_mag_t"])
+
+    assert client.get(f"{url}/drawing", params={"composition": "other"}).status_code == 422
+    assert client.get("/solve/field-frame/not-an-id/drawing").status_code in {400, 404}
+
+
+def test_a_stored_frame_reads_the_same_as_arrays(data_root: Path) -> None:
+    sources: dict[str, Path] = {}
+    _save(SolveWorkspace(data_root), _cached_run_result("a", sources))
+    path = sources["frame-a"]
+    lists = read_field_line_frame_artifact(path)
+    kept = read_field_line_frame_artifact(path, arrays=True)
+
+    assert isinstance(kept["field_line_frame"]["triangles"], np.ndarray)
+    assert field_frame_codec.plain_lists(kept) == lists
+    assert encode_field_drawing(kept["field_line_frame"]) == encode_field_drawing(lists["field_line_frame"])
+
+
+def _read_drawing(content: bytes) -> tuple[dict[str, object], dict[str, np.ndarray]]:
+    (length,) = struct.unpack_from("<I", content)
+    header = json.loads(content[4 : 4 + length])
+    nodes, triangles, segments = header["nodes"], header["triangles"], sum(header["levels"])
+    parts = [("nodes", "<f4", (nodes, 2)), ("triangles", "<u4", (triangles, 3)), ("b", "<f4", (triangles,))]
+    if header["directions"]:
+        parts += [("bx", "<f4", (triangles,)), ("by", "<f4", (triangles,))]
+    parts += [("segments", "<f4", (segments, 4)), ("segment_b", "<f4", (segments,))]
+    arrays, offset = {}, 4 + length
+    assert offset % 4 == 0
+    for name, dtype, shape in parts:
+        count = int(np.prod(shape))
+        arrays[name] = np.frombuffer(content, dtype, count, offset).reshape(shape)
+        offset += 4 * count
+    assert offset == len(content)
+    return header, arrays
+
+
+def test_a_field_drawing_holds_the_field_lines_and_marks_missing_values() -> None:
+    plot = _drawable_plot(1.0)
+    plot["element_b_mag_t"] = [0.5, None]
+    plot["contour_levels"] = [*plot["contour_levels"], {"level": 0.5, "segments_mm": []}, {"level": 1.0, "segments_mm": [[0.0, 0.0, 1.0, 0.5]]}]
+    header, arrays = _read_drawing(encode_field_drawing(plot))
+
+    assert f"FIELD_DRAWING_SCHEMA = '{FIELD_DRAWING_SCHEMA}';" in Path("frontend/src/public/fieldDrawing.ts").read_text(encoding="utf-8")
+    first = plot["contour_levels"][0]["segments_mm"]
+    assert header["levels"] == [len(first), 0, 1]
+    assert arrays["segments"].tolist() == [*first, [0.0, 0.0, 1.0, 0.5]]
+    assert np.isnan(arrays["segment_b"][-1])
+    assert arrays["b"][0] == 0.5 and np.isnan(arrays["b"][1])
+    for broken in ({"triangles": []}, {"triangles": [[0, 1, 9], [0, 2, 3]]}, {"element_b_mag_t": [0.5]}, {"nodes_mm": [[0.0], [1.0], [2.0], [3.0]]}):
+        with pytest.raises(ValueError, match="field drawing"):
+            encode_field_drawing({**plot, **broken})
 
 
 def _drawable_plot(scale: float) -> dict[str, object]:

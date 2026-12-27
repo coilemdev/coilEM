@@ -18,6 +18,7 @@ Source: [Arnold Magnetic Technologies — Neodymium Iron Boron Magnets](https://
 | N35 | 1.230 | 1.05 |
 | N42 | 1.315 | 1.05 |
 | N48 | 1.400 | 1.05 |
+| N38SH | 1.260 | 1.05 |
 | N48SH | 1.390 | 1.05 |
 | N52 | 1.450 | 1.05 |
 
@@ -62,7 +63,8 @@ demagnetisation check; the solve's straight recoil line does not use it.
 At 20 °C, or with no temperature set, nothing changes.
 
 The coefficients are the reversible temperature coefficients in the same
-Arnold grade table as the room-temperature Br values, read 2026-10-21:
+Arnold grade table as the room-temperature Br values, read 2026-10-21
+(N38SH: 2026-12-25):
 [Arnold Magnetic Technologies — Neodymium Iron Boron Magnets](https://www.arnoldmagnetics.com/products/neodymium-iron-boron-magnets/).
 
 | Grade | Br %/°C | HcJ %/°C | HcJ min at 20 °C (kA/m) | Max operating temperature | Accepted range |
@@ -71,6 +73,7 @@ Arnold grade table as the room-temperature Br values, read 2026-10-21:
 | N42 | −0.12 | −0.75 | 955 | 80 °C | −40 to 120 °C |
 | N48 | −0.12 | −0.75 | 955 | 80 °C | −40 to 120 °C |
 | N52 | −0.12 | −0.75 | 876 | 60 °C | −40 to 120 °C |
+| N38SH | −0.12 | −0.535 | 1592 | 150 °C | −40 to 160 °C |
 | N48SH | −0.12 | −0.535 | 1512 | 150 °C | −40 to 160 °C |
 
 The accepted range ends where the linear model would take HcJ below a quarter
@@ -96,7 +99,7 @@ that table. These inputs differ from the public Magneto2D motor catalog above:
 | N48SH | 1.390 / 1.05 | 1.380 / 1.05 |
 | Ferrite_Y30 | 0.400 / 1.05 | 0.390 / 1.10 |
 
-N35, N48, Prius_2004_NdFeB and ORNL_Prius_2004_NdFeB have matching Br and
+N35, N38SH, N48, Prius_2004_NdFeB and ORNL_Prius_2004_NdFeB have matching Br and
 relative permeability in both tables. Halbach Br(T) and Hcj(T) temperature coefficients are independent
 records with explicit reference temperatures and provenance. Compare the
 resolved material inputs, not only grade names, when comparing workflows.

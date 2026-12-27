@@ -214,9 +214,11 @@ fastDesign.solve_params.mesh_build = 'fast';
 assert.equal(parseDesignFile(serializeDesignFile(fastDesign, 'Fast mesh')).config.solve_params.mesh_build, 'fast');
 console.log('mesh build defaults passed');
 
-// Mesher: new designs and files saved before MagnetoMesh existed use Gmsh; a design
-// saved with MagnetoMesh keeps it, and legacy/unknown meshers fall back to Gmsh.
-assert.equal(cloneDefaultConfig().solve_params.mesher, 'gmsh');
+// The new design default must not change saved or legacy designs.
+assert.equal(cloneDefaultConfig().solve_params.mesher, 'magnetomesh');
+const gmshDesign = cloneDefaultConfig();
+gmshDesign.solve_params.mesher = 'gmsh';
+assert.equal(parseDesignFile(serializeDesignFile(gmshDesign, 'Gmsh')).config.solve_params.mesher, 'gmsh');
 const beforeMesher = JSON.parse(serializeDesignFile(cloneDefaultConfig(), 'Before mesher'));
 delete beforeMesher.solve_params.mesher;
 assert.equal(parseDesignFile(JSON.stringify(beforeMesher)).config.solve_params.mesher, 'gmsh');

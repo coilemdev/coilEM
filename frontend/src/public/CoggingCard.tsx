@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { electricalAngleTicks, formatElectricalAngleTick } from './chartAxis';
-import { coggingView, type CoggingRow, type CoggingView } from './coggingView';
+import { coggingView, smallCoggingNote, type CoggingRow, type CoggingView } from './coggingView';
 import type { SolveResult } from './model';
 import { StatusSummary } from './OutputStatusBadge';
 
@@ -56,19 +56,21 @@ function CoggingPlot({ waveform, label }: { waveform: NonNullable<CoggingView['w
  * nothing for a run without one.
  */
 export function CoggingCard({ result, poleCount, variant = 'panel' }: {
-  result: Pick<SolveResult, 'summary' | 'cogging_torque_waveform'>;
+  result: Pick<SolveResult, 'summary' | 'cogging_torque_waveform' | 'solve_metadata'>;
   poleCount: number;
   variant?: 'panel' | 'report';
 }) {
   const headingId = useId();
   const view = coggingView(result, poleCount);
   if (!view) return null;
+  const smallNote = smallCoggingNote(result);
   return (
     <section className={`motor-constants cogging-card${variant === 'report' ? ' is-report' : ''}`} aria-labelledby={headingId}>
       <div className="results-card-heading">
         <h3 id={headingId}>Cogging torque</h3>
         <StatusSummary statuses={[{ key: 'cogging', label: 'Cogging torque', ...view.status }]} />
       </div>
+      {smallNote && <p className="public-plan-advisory" role="note">{smallNote}</p>}
       <div className="cogging-card-body">
         <table>
           <tbody>{view.rows.map((row) => <Row key={row.key} row={row} />)}</tbody>

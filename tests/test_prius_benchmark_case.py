@@ -141,7 +141,7 @@ def test_worker_opts_in_only_for_registered_experimental_requests(tmp_path, monk
     config = prius_config()
 
     class RecordedSolver:
-        def __init__(self, *, launch_surface):
+        def __init__(self, *, launch_surface, visual_outputs, keep_meshes, max_positions):
             pass
 
         def solve(self, parsed, **kwargs):

@@ -248,16 +248,20 @@ def charts(rows):
 
     found = []
     solved = [row for row in rows if row.get("curves")]
-    for row in solved:
-        if row["point"] == "open_circuit":
-            emf, cogging = row["curves"]["back_emf"], row["curves"]["cogging_torque"]
+    no_current = sorted((row for row in solved if row["point"] in grid.NO_CURRENT), key=lambda row: grid.NO_CURRENT.index(row["point"]))
+    if no_current:
+        if "back_emf" in no_current[0]["curves"]:
+            emf = no_current[0]["curves"]["back_emf"]
             found.append(("Phase back-EMF (V)", [(label, _points(emf, key), SERIES[index])
                                                 for index, (key, label) in enumerate(PHASES)]))
-            found.append(("Cogging torque (N·m)", [("Cogging torque", _points(cogging, "torque_Nm"), SERIES[0])]))
+        # A second cogging solve adds its curve to the chart of the first.
+        labels = ("Normal mesh", "Very fine mesh") if len(no_current) > 1 else ("Cogging torque",)
+        found.append(("Cogging torque (N·m)", [(label, _points(row["curves"]["cogging_torque"], "torque_Nm"), SERIES[index])
+                                               for index, (row, label) in enumerate(zip(no_current, labels))]))
     # Loaded cells share a chart when they sweep the same window; six-step sweeps the whole cycle.
     windows = {}
     for row in solved:
-        if row["point"] != "open_circuit":
+        if row["point"] not in grid.NO_CURRENT:
             curve = row["curves"]["torque"]
             windows.setdefault(_angle_end(curve[grid.ANGLE]), []).append(
                 (POINT_SERIES[row["point"]][0], _points(curve, "torque_Nm"), POINT_SERIES[row["point"]][1]))
@@ -295,7 +299,7 @@ def _table(rows, first):
         ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
     ]
     for row in rows:
-        name = Paragraph(_text(grid.point_text(row["operating_point"])), CELL)
+        name = Paragraph(_text(grid.row_text(row)), CELL)
         if row.get("status", "COMPLETE") != "COMPLETE":
             data.append([name, Paragraph(_text(f"{row['status']}: {row.get('error', '')}"), CELL)] + [""] * (len(used) + 1))
             style.append(("SPAN", (1, len(data) - 1), (-1, len(data) - 1)))
@@ -327,17 +331,20 @@ def _summary_table(rows, first=None, padding=2.5):
 
 
 def _overview(motors):
-    """One row per motor: what its no-current solve and its first loaded solve found."""
+    """Keep the original and Very fine cogging solves separate, even in a partial run."""
 
-    columns = (("back_emf_fundamental_V", "open_circuit"), ("cogging_peak_to_peak_Nm", "open_circuit"),
-               ("torque_mean_Nm", "loaded"), ("torque_ripple_pct", "loaded"))
+    columns = [("back_emf_fundamental_V", "open_circuit"), ("cogging_peak_to_peak_Nm", "open_circuit")]
+    if any(row["point"] == grid.FOLLOW_UP for cells in motors.values() for row in cells):
+        columns.append(("cogging_peak_to_peak_Nm", grid.FOLLOW_UP))
+    columns.extend([("torque_mean_Nm", "loaded"), ("torque_ripple_pct", "loaded")])
     titles = {key: f"{title} ({unit})" for key, title, unit in grid.OUTPUTS}
-    table = [["Motor", *(titles[key] for key, _ in columns), "First loaded operating point", "Cells"]]
+    headers = ["Very fine cogging, peak to peak (N·m)" if kind == grid.FOLLOW_UP else titles[key] for key, kind in columns]
+    table = [["Motor", *headers, "First loaded operating point", "Cells"]]
     for motor, cells in motors.items():
         solved = [row for row in cells if row.get("values")]
-        at = {"open_circuit": next((row for row in solved if row["point"] == "open_circuit"), None),
-              "loaded": next((row for row in solved if row["point"] != "open_circuit"), None)}
-        table.append([motor, *(grid.number(at[kind]["values"].get(key)) if at[kind] else "" for key, kind in columns),
+        at = {row["point"]: row for row in solved if row["point"] in grid.NO_CURRENT}
+        at["loaded"] = next((row for row in solved if row["point"] not in grid.NO_CURRENT), None)
+        table.append([motor, *(grid.number(at[kind]["values"].get(key)) if at.get(kind) else "" for key, kind in columns),
                       grid.point_text(at["loaded"]["operating_point"]) if at["loaded"] else "", str(len(cells))])
     return table
 
@@ -379,8 +386,8 @@ def render(title, notes, rows, *, sections=(), footer="", marker=None, pictures=
     for motor, cells in motors.items():
         fixtures = sorted({row["fixture"] for row in cells if row.get("fixture")})
         story += [PageBreak(), *motor_head(motor, fixtures, (pictures or {}).get(motor))]
-        for first, part in (("No current", [row for row in cells if row["point"] == "open_circuit"]),
-                            ("Operating point", [row for row in cells if row["point"] != "open_circuit"])):
+        for first, part in (("No current", [row for row in cells if row["point"] in grid.NO_CURRENT]),
+                            ("Operating point", [row for row in cells if row["point"] not in grid.NO_CURRENT])):
             if part:
                 story += [_table(part, first), Spacer(1, 5)]
         drawing = _chart_row(cells)

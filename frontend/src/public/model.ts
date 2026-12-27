@@ -17,7 +17,7 @@ export const HOLEM50_FIELDS = [
 export type HoleM50Field = typeof HOLEM50_FIELDS[number];
 export type SolveQuality = 'quick' | 'standard' | 'fine' | 'custom';
 export type MeshDensity = 'coarse' | 'normal' | 'fine' | 'very_fine';
-/** 2D mesh generator: Gmsh is the benchmark-qualified default; MagnetoMesh is the native Rust mesher. */
+/** 2D mesh generator: New designs use MagnetoMesh. Saved designs keep their chosen mesher. */
 export type Mesher = 'gmsh' | 'triangle' | 'magnetomesh';
 /** How exactly Gmsh places nodes along curves: Precise is what the benchmark measured. */
 export type MeshBuild = 'precise' | 'fast';
@@ -516,6 +516,19 @@ export interface PublicArmatureFieldComposition {
   field_playback?: PublicFieldPlaybackManifest | null;
 }
 
+/** Air-gap shear stress, active mass and torque per mass (backend/motor_sizing.py). */
+export interface MotorSizing {
+  airgap_shear_stress_kPa?: number | null;
+  airgap_radius_mm: number;
+  active_mass_kg?: number | null;
+  stator_steel_mass_kg: number;
+  rotor_steel_mass_kg: number;
+  magnet_mass_kg?: number | null;
+  winding_mass_kg?: number | null;
+  torque_per_active_mass_Nm_per_kg?: number | null;
+  steel_density_assumed?: boolean;
+}
+
 export interface SolveResult {
   warnings?: string[];
   input_notes?: string[];
@@ -545,6 +558,7 @@ export interface SolveResult {
     iron_loss?: IronLoss | null;
     rotor_iron_loss?: RotorIronLoss | null;
     winding_resistance?: WindingResistance | null;
+    sizing?: MotorSizing | null;
     solve_time_s: number;
   };
   torque_waveform: {
@@ -795,7 +809,7 @@ export const DEFAULT_CONFIG: MotorConfig = {
     rotor_step_deg: 15,
     mesh_density: 'normal',
     mesh_source: 'native',
-    mesher: 'gmsh',
+    mesher: 'magnetomesh',
     corner_refinement: true,
     mesh_build: 'precise',
     symmetry: 'full',

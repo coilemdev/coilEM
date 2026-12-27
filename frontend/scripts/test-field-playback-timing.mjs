@@ -9,6 +9,7 @@ const {
   advancePlaybackElectricalAngle,
   playbackFrameStride,
   playbackLookaheadFrameIndices,
+  playbackLoopFrameIndices,
   playbackStrideFrameIndex,
   publicFieldPlaybackCacheFrames,
 } = await importTypeScriptModule(new URL('../src/public/fieldPlaybackTiming.ts', import.meta.url));
@@ -199,5 +200,16 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
   loader.clear();
   assert.equal(await waiting, null, 'clear() drops the waiting request');
 }
+
+// A loop's own list holds every position playback shows, and no other.
+for (const stride of [1, 2, 6, 48]) {
+  const loop = playbackLoopFrameIndices(frames, 360, stride, false);
+  assert.equal(loop.length, frames.length / stride);
+  const shown = new Set();
+  for (let angle = 0; angle < 360; angle += 0.5) shown.add(playbackStrideFrameIndex(frames, angle, 360, stride));
+  assert.deepEqual(new Set(loop), shown, `stride ${stride}`);
+}
+assert.deepEqual(playbackLoopFrameIndices(frames.slice(0, 5), 37.5, 4, true), [0, 1, 2, 3, 4], 'a window shows every position');
+assert.deepEqual(playbackLoopFrameIndices([], 360, 1, false), []);
 
 console.log('field playback timing checks passed');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSpmExample } from './design-helpers';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -13,7 +14,7 @@ function table(frequencies: number[]): string {
 
 async function openImport(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Use Example Motor' }).click();
+  await openSpmExample(page);
   await page.locator('[data-guide="section-materials"] .param-group-header').click();
   await page.getByRole('button', { name: /Import steel material/ }).click();
   const curve = await readFile(fileURLToPath(new URL('../../materials/electrical-steel/M350-50A.csv', import.meta.url)));
@@ -61,4 +62,42 @@ test('a loss table without a density is not sent', async ({ page }) => {
   await page.getByLabel('Loss table CSV').setInputFiles({ name: 'loss.csv', mimeType: 'text/csv', buffer: Buffer.from(table([50, 100])) });
   await page.getByRole('button', { name: 'Validate curve and loss table' }).click();
   await expect(page.getByRole('alert')).toContainText('needs the steel’s mass density');
+});
+
+/** Keep one file from finishing its read until the returned function is called. */
+async function holdFile(page: Page, name: string): Promise<() => Promise<void>> {
+  await page.addInitScript((held) => {
+    const text = Blob.prototype.text;
+    const released = new Promise<void>((resolve) => { (window as any).releaseFile = resolve; });
+    Blob.prototype.text = async function () {
+      if ((this as File).name === held) await released;
+      return text.call(this);
+    };
+  }, name);
+  return () => page.evaluate(() => (window as any).releaseFile());
+}
+
+test('a curve still loading survives a loss table and a name entered meanwhile', async ({ page }) => {
+  const release = await holdFile(page, 'm350.csv');
+  await openImport(page);
+  await page.getByLabel('Loss table CSV').setInputFiles({ name: 'loss.csv', mimeType: 'text/csv', buffer: Buffer.from(table([50, 100])) });
+  await page.getByLabel('Mass density (kg/m³, required)').fill('7650');
+  await page.getByLabel('Material name').fill('Named while loading');
+  await release();
+  await expect(page.getByText('m350.csv', { exact: true })).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByLabel('Material name')).toHaveValue('Named while loading');
+  await page.getByRole('button', { name: 'Validate curve and loss table' }).click();
+  await expect(page.getByText(/Loss table fitted · 14 points/)).toBeVisible();
+});
+
+test('a loss table that arrives after validation asks for a new validation', async ({ page }) => {
+  const release = await holdFile(page, 'loss.csv');
+  await openImport(page);
+  await expect(page.getByText('m350.csv', { exact: true })).toBeVisible();
+  await page.getByLabel('Loss table CSV').setInputFiles({ name: 'loss.csv', mimeType: 'text/csv', buffer: Buffer.from(table([50, 100])) });
+  await page.getByRole('button', { name: 'Validate curve', exact: true }).click();
+  await expect(page.getByText(/^Curve valid/)).toBeVisible();
+  await release();
+  await expect(page.getByRole('button', { name: 'Validate curve and loss table' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Add and assign material' })).toHaveCount(0, { timeout: 5_000 });
 });

@@ -109,7 +109,7 @@ export function LandingWorkflowHero({
 
       <div
         className="selector-preview-card landing-workflow-preview"
-        aria-label={isMotor ? 'Surface PM inrunner preview' : 'Linear Halbach array preview'}
+        aria-label={isMotor ? 'Robot-joint outrunner preview' : 'Linear Halbach array preview'}
       >
         <div className="card-visual">
           {isMotor ? <Landing3DPreview /> : <LandingHalbachPreview />}

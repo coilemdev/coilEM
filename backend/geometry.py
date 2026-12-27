@@ -8,12 +8,14 @@ The module includes validation of geometric constraints and graceful degradation
 if Pyleecan is not available (e.g., in sandboxed environments).
 """
 
+import cmath
 import math
 from dataclasses import dataclass
 from typing import Optional
 
 from backend.geometry_drawer import (
     MIN_SLOT_BODY_WIDTH_MM,
+    _pyleecan_holem50_base_points,
     _slot_mouth_width_mm,
     compute_flat_buried_magnet_placements,
     compute_pyleecan_holem50_placements,
@@ -359,6 +361,71 @@ def _tooth_shoe_height_error(stator, slot_depth: float) -> ErrorResponse | None:
     )
 
 
+# The narrowest slot opening between two tooth shoes. The app's own controls stop there too.
+MIN_SHOE_SLOT_OPENING_MM = 0.1
+
+
+def _shoe_slot_opening_error(config: MotorConfig) -> ErrorResponse | None:
+    """Tooth shoes have to leave the slot open, on either rotor layout.
+
+    MotorConfig refuses shoes that meet. An opening of 0.0003 mm passed there and only the drawing refused it.
+    """
+
+    stator = config.stator
+    if not stator.tooth_shoe_enabled:
+        return None
+    opening = stator.slot_opening_mm
+    if stator.slot_shape == "constant_width_tooth":
+        # Teeth of constant width stand closer together at the smaller radius, which an outer rotor has at the shoulder.
+        outer = is_outer_rotor(config)
+        bore = (stator.OD_mm if outer else stator.ID_mm) / 2
+        opening = min(
+            2 * radius * (math.pi / stator.slot_count - math.asin(stator.tooth_width_mm / (2 * radius)))
+            for radius in (bore, bore + (-1 if outer else 1) * stator.tooth_shoe_height_mm)
+        )
+    left = opening - 2 * stator.tooth_shoe_overhang_mm
+    if left >= MIN_SHOE_SLOT_OPENING_MM - GEOMETRY_FIT_TOLERANCE_MM:
+        return None
+    # Floored so the printed value is one that actually validates.
+    widest = math.floor((opening - MIN_SHOE_SLOT_OPENING_MM) / 2 * 100.0 + 1e-6) / 100.0
+    return ErrorResponse(
+        error_code="INVALID_GEOMETRY",
+        message=(f"The {stator.tooth_shoe_overhang_mm:g}mm shoe overhang leaves {max(0.0, left):.3f}mm of slot opening. "
+                 f"At least {MIN_SHOE_SLOT_OPENING_MM:g}mm is needed."),
+        field="stator.tooth_shoe_overhang_mm",
+        suggestion=f"Use an overhang of at most {widest:.2f}mm or widen the slots." if widest > 0 else "Turn the tooth shoe off or widen the slots.",
+    )
+
+
+# Arc magnets either touch, as in a ring, or stand this far apart. A thinner sliver of air cannot be meshed.
+MIN_ARC_MAGNET_GAP_MM = 0.01
+
+
+def _arc_magnet_gap_error(config: MotorConfig) -> ErrorResponse | None:
+    """Neighbouring arc magnets that almost touch. Those that touch or overlap are checked where the width is."""
+
+    rotor = config.rotor
+    if config.topology != "SPM" or rotor.magnet_shape != "arc" or rotor.magnet_mounting == "inset":
+        return None
+    centre = magnet_radial_center_mm(config)
+    # Both sides of a gap run towards the shaft, so it is narrowest at the magnets' inner radius.
+    inner = centre - rotor.magnet_thickness_mm / 2
+    if inner <= 0:
+        return None
+    touching = 2 * math.pi * centre / rotor.pole_count
+    gap = inner * (touching - rotor.magnet_width_mm) / centre
+    if not GEOMETRY_FIT_TOLERANCE_MM < gap < MIN_ARC_MAGNET_GAP_MM - GEOMETRY_FIT_TOLERANCE_MM:
+        return None
+    # Floored so the printed value is one that actually validates.
+    widest = math.floor((touching - MIN_ARC_MAGNET_GAP_MM * centre / inner) * 100.0 + 1e-6) / 100.0
+    return ErrorResponse(
+        error_code="INVALID_GEOMETRY",
+        message=f"Neighbouring magnets are {gap:.4f}mm apart. At least {MIN_ARC_MAGNET_GAP_MM:g}mm is needed.",
+        field="rotor.magnet_width_mm",
+        suggestion=f"Reduce magnet width to <= {widest:.2f}mm",
+    )
+
+
 def _validate_outer_rotor_geometry(config: MotorConfig) -> list[ErrorResponse]:
     """The checks that hold for an outer rotor; MotorConfig already orders its radii."""
 
@@ -381,6 +448,8 @@ def _validate_outer_rotor_geometry(config: MotorConfig) -> list[ErrorResponse]:
              f"({slot_body_pitch_mm(config):.2f}mm pitch)", "stator.tooth_width_mm", "Reduce tooth_width_mm or the slot count")
     elif (shoe_error := _tooth_shoe_height_error(stator, slot_depth)) is not None:
         errors.append(shoe_error)
+    elif (opening_error := _shoe_slot_opening_error(config)) is not None:
+        errors.append(opening_error)
     # The slot opens at the air gap, the stator OD. A wider opening than the slot
     # pitch there would be clamped by the drawer, so the preview and the solve
     # would show a different motor from the saved input.
@@ -394,6 +463,8 @@ def _validate_outer_rotor_geometry(config: MotorConfig) -> list[ErrorResponse]:
         if rotor.magnet_width_mm >= pole_pitch_mm:
             fail(f"Magnet width {rotor.magnet_width_mm:g}mm exceeds the {pole_pitch_mm:.2f}mm pole pitch at the magnet centre",
                  "rotor.magnet_width_mm", f"Use magnets narrower than {pole_pitch_mm:.2f}mm")
+        elif (gap_error := _arc_magnet_gap_error(config)) is not None:
+            errors.append(gap_error)
     # Slot/pole balance, coil span and parallel paths do not depend on which side
     # the rotor is on.
     errors.extend(_winding_errors(config))
@@ -620,6 +691,98 @@ def _winding_errors(config: MotorConfig) -> list[ErrorResponse]:
     return errors
 
 
+# The least room a HoleM50 pole keeps between its magnets, its pockets and the next pole.
+MIN_HOLEM50_GAP_MM = 0.05
+
+
+def _holem50_errors(config: MotorConfig) -> list[ErrorResponse]:
+    """The two magnets and three pockets of a HoleM50 pole have to stay clear of each other and of the next pole.
+
+    Every pole is a mirror image about its axis, so one half only has to stay inside its own half pole.
+    Outlines that cross used to pass here. MagnetoMesh then refused them, and Gmsh never came back.
+    """
+
+    rotor = config.rotor
+    w0, w2, w3, w4 = rotor.holem50_w0_mm, rotor.holem50_w2_mm, rotor.holem50_w3_mm, rotor.holem50_w4_mm
+    gap = MIN_HOLEM50_GAP_MM
+    errors: list[ErrorResponse] = []
+
+    def fail(message: str, field: str, suggestion: str) -> None:
+        errors.append(ErrorResponse(error_code="INVALID_GEOMETRY", message=message, field=f"rotor.{field}", suggestion=suggestion))
+
+    # The drawer leaves out the steel post of W1 between the magnets, and puts the outer arc of H4 at the wrong radius.
+    for name in ("w1", "h4"):
+        if getattr(rotor, f"holem50_{name}_mm") > 0:
+            fail(f"HoleM50 pockets with {name.upper()} above 0 cannot be drawn yet.", f"holem50_{name}_mm", f"Set {name.upper()} to 0.")
+    if errors:
+        return errors
+    if rotor.holem50_h2_mm > rotor.holem50_h3_mm - gap:
+        fail(f"The HoleM50 pocket has no depth: H2 {rotor.holem50_h2_mm:g}mm has to be smaller than the magnet thickness "
+             f"H3 {rotor.holem50_h3_mm:g}mm.", "holem50_h2_mm", "Reduce H2 or increase H3.")
+        return errors
+    try:
+        magnets, pockets = compute_pyleecan_holem50_placements(config)
+        points = _pyleecan_holem50_base_points(rotor)
+    except (ValueError, ZeroDivisionError, OverflowError) as exc:
+        fail(f"Pyleecan HoleM50 dimensions are invalid: {exc}", "holem50_w0_mm",
+             "Reduce W0/W3 or adjust H0/H1 so pocket arcs and magnet faces stay inside the rotor.")
+        return errors
+
+    outer_radius = rotor.OD_mm / 2
+    max_pocket_r = max((math.hypot(x, y) for pocket in pockets for x, y in pocket.corners_mm), default=0.0)
+    if max_pocket_r > outer_radius + 1.0e-6:
+        fail(f"Pyleecan HoleM50 pocket extends outside the rotor OD: outer pocket radius {max_pocket_r:.2f}mm exceeds "
+             f"{outer_radius:.2f}mm", "holem50_h1_mm", "Increase H1 or reduce W0/W3 so the pocket stays inside the rotor.")
+    shaft_limit = (rotor.ID_mm or 0.0) / 2 + 0.5
+    for part, placements in (("pocket", pockets), ("magnet", magnets)):
+        # The magnets lie deeper than the pockets, and closest to the shaft along an edge, not only at a corner.
+        nearest = min(
+            (_point_segment_distance_mm((0.0, 0.0), placement.corners_mm[index - 1], corner)
+             for placement in placements for index, corner in enumerate(placement.corners_mm)),
+            default=outer_radius,
+        )
+        if nearest <= shaft_limit:
+            fail(f"Pyleecan HoleM50 {part} overlaps the shaft/inner-rotor margin: inner {part} radius {nearest:.2f}mm, "
+                 f"shaft margin needs > {shaft_limit:.2f}mm", "ID_mm", "Reduce rotor ID_mm or use a shallower HoleM50 pocket.")
+            break
+
+    # Turned by half a pole, the edge towards the next pole is the real axis.
+    half_pole = math.pi / rotor.pole_count
+    turn = cmath.exp(1j * half_pole)
+    arc_r = outer_radius - rotor.holem50_h1_mm
+    if arc_r * (half_pole - math.asin(w0 / (2 * arc_r)) - math.asin(w3 / (2 * arc_r))) < gap:
+        room = math.floor(2 * arc_r * math.sin(half_pole - math.asin(w0 / (2 * arc_r)) - gap / arc_r) * 100.0) / 100.0
+        fail(f"The HoleM50 pockets do not fit in the pole: W0 {w0:g}mm and W3 {w3:g}mm leave no room for the pocket's outer arc.",
+             "holem50_w3_mm" if room > 0 else "holem50_w0_mm",
+             f"Reduce W3 to at most {room:.2f}mm, or reduce W0." if room > 0 else "Reduce W0 or use fewer poles.")
+
+    face = points["Z9"] - points["Z8"]
+    towards_pole_edge = -(face / abs(face) * turn).imag
+    if towards_pole_edge <= GEOMETRY_FIT_TOLERANCE_MM:
+        fail("The HoleM50 magnets are steeper than the edge of their pole.", "holem50_h0_mm", "Reduce H0 or increase W0.")
+        return errors
+    if -2 * max(points["Z5"].imag, points["Z6"].imag) < gap:
+        fail("The two HoleM50 magnets of a pole run into each other.", "holem50_h0_mm",
+             "Increase H0 until the magnets form a V, or increase W2.")
+
+    # The longest magnet each limit allows. The outer end moves straight along the face as W4 grows.
+    limits = {
+        "is too long for its pocket": abs(face) - w2 - gap,
+        "cuts through the side wall of its pocket":
+            w4 + ((points["Z3"] * turn).imag - w3 / 2 - gap) / towards_pole_edge,
+        "runs into the magnet of the next pole": w4 + ((points["Z4"] * turn).imag - gap / 2) / towards_pole_edge,
+    }
+    problem, longest = min(limits.items(), key=lambda item: item[1])
+    if w4 > longest + GEOMETRY_FIT_TOLERANCE_MM:
+        shown = math.floor(longest * 100.0) / 100.0
+        fail(f"The {w4:g}mm HoleM50 magnet {problem}.", "holem50_w4_mm",
+             f"Reduce W4 to at most {shown:.2f}mm." if shown >= 0.1 else "Reduce H3 or W3, or increase W0.")
+    if ((points["Z1"] - points["Z2"]) * turn).real < gap:
+        fail("The HoleM50 pocket has no side wall: its floor meets the outer arc first.", "holem50_h3_mm",
+             "Increase H3 or W3, or reduce H2.")
+    return errors
+
+
 def validate_geometry(config: MotorConfig) -> list[ErrorResponse]:
     """Validate motor geometry against physical constraints.
 
@@ -697,6 +860,8 @@ def validate_geometry(config: MotorConfig) -> list[ErrorResponse]:
                         suggestion=f"Reduce magnet width to <= {max_magnet_width_mm:.2f}mm",
                     )
                 )
+            elif (gap_error := _arc_magnet_gap_error(config)) is not None:
+                errors.append(gap_error)
 
     # Match the shared stator builder's minimum and rounding tolerance. The
     # legacy analytic drawing has no such limit on inner-rotor slots.
@@ -716,6 +881,8 @@ def validate_geometry(config: MotorConfig) -> list[ErrorResponse]:
     # Both drawings fail to mesh a shoe that reaches the slot bottom.
     if not too_shallow and (shoe_error := _tooth_shoe_height_error(stator, slot_depth)) is not None:
         errors.append(shoe_error)
+    elif (opening_error := _shoe_slot_opening_error(config)) is not None:
+        errors.append(opening_error)
 
     # Slot opening should not exceed tooth pitch
     tooth_pitch_mm = (3.14159 * stator.ID_mm) / stator.slot_count
@@ -766,66 +933,7 @@ def validate_geometry(config: MotorConfig) -> list[ErrorResponse]:
         )
 
     if config.topology == "IPM" and getattr(rotor, "ipm_topology", "flat_buried") == "pyleecan_holem50":
-        rotor_outer_radius = rotor.OD_mm / 2
-        rotor_inner_radius = (rotor.ID_mm or 0.0) / 2
-        try:
-            magnets, pockets = compute_pyleecan_holem50_placements(config)
-        except (ValueError, ZeroDivisionError, OverflowError) as exc:
-            errors.append(
-                ErrorResponse(
-                    error_code="INVALID_GEOMETRY",
-                    message=f"Pyleecan HoleM50 dimensions are invalid: {exc}",
-                    field="rotor.holem50_w0_mm",
-                    suggestion=(
-                        "Reduce W0/W3 or adjust H0/H1 so pocket arcs and magnet faces "
-                        "stay inside the rotor."
-                    ),
-                )
-            )
-        else:
-            max_pocket_r = max(
-                (math.hypot(x, y) for pocket in pockets for x, y in pocket.corners_mm),
-                default=0.0,
-            )
-            min_pocket_r = min(
-                (math.hypot(x, y) for pocket in pockets for x, y in pocket.corners_mm),
-                default=rotor_outer_radius,
-            )
-            if max_pocket_r > rotor_outer_radius + 1.0e-6:
-                errors.append(
-                    ErrorResponse(
-                        error_code="INVALID_GEOMETRY",
-                        message=(
-                            "Pyleecan HoleM50 pocket extends outside the rotor OD: "
-                            f"outer pocket radius {max_pocket_r:.2f}mm exceeds "
-                            f"{rotor_outer_radius:.2f}mm"
-                        ),
-                        field="rotor.holem50_h1_mm",
-                        suggestion="Increase H1 or reduce W0/W3 so the pocket stays inside the rotor.",
-                    )
-                )
-            if min_pocket_r <= rotor_inner_radius + 0.5:
-                errors.append(
-                    ErrorResponse(
-                        error_code="INVALID_GEOMETRY",
-                        message=(
-                            "Pyleecan HoleM50 pocket overlaps the shaft/inner-rotor margin: "
-                            f"inner pocket radius {min_pocket_r:.2f}mm, "
-                            f"shaft margin needs > {rotor_inner_radius + 0.5:.2f}mm"
-                        ),
-                        field="rotor.ID_mm",
-                        suggestion="Reduce rotor ID_mm or use a shallower HoleM50 pocket.",
-                    )
-                )
-            if len(magnets) != rotor.pole_count * 2:
-                errors.append(
-                    ErrorResponse(
-                        error_code="INVALID_GEOMETRY",
-                        message="Pyleecan HoleM50 generator did not produce two magnets per pole",
-                        field="rotor.ipm_topology",
-                        suggestion="Check HoleM50 dimensions and pole count.",
-                    )
-                )
+        errors.extend(_holem50_errors(config))
 
     elif config.topology == "IPM" and getattr(rotor, "ipm_topology", "flat_buried") == "v_shape":
         rotor_outer_radius = rotor.OD_mm / 2

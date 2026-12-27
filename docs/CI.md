@@ -49,6 +49,24 @@ its lane and the tests assert the completed cancellation response, removing
 seven minutes of artificial waiting per environment. Production cancellation,
 release-wait timeout tests and launcher shutdown regressions are unchanged.
 
+## Random designs for the mesher
+
+After a change to a mesher, its sizing rules or the sector cut, mesh a large sample of
+random designs:
+
+```bash
+COILEM_EXPERIMENTAL_SHAPES=1 python -m tools.mesh_robustness --designs 10000 --out runs/mesh
+```
+
+Each design varies a benchmark or example motor and is accepted by Design. It depends
+only on `--seed` and its number, so `--only 1234` repeats one. The command exits with 1
+when the mesher crashes, hangs, or refuses a design that the other mesher can mesh.
+`summary.json` lists those apart from designs that neither can mesh. Each failure is
+saved with its design, and `--replay` meshes it again with both. 10,000 designs at three
+rotor positions take about 15 minutes with four workers, and meshing the failures again
+up to 10 more. The test suite runs 48 designs and those that failed once
+(`tests/test_mesh_robustness.py`).
+
 ## Caches and browser shards
 
 Pip caches are keyed by Python/runtime requirements and development dependency

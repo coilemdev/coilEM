@@ -79,7 +79,7 @@ impl MaterialProps {
             // N35 retains the validated source-catalog value for BLDC parity.
             // Other NdFeB values use Arnold typical values. See MATERIALS.md.
             "N35" => (1.230, 1.05),
-            "N38" => (1.260, 1.05),
+            "N38" | "N38SH" => (1.260, 1.05),
             "N42" => (1.315, 1.05),
             "Prius_2004_NdFeB" => (1.240, 1.05),
             // LRK reference "NdFeB 40 MGOe": Hc 979 kA/m, mu_r 1.049.
@@ -150,6 +150,7 @@ fn known_magnet_grade(grade: &str) -> bool {
         grade,
         "N35"
             | "N38"
+            | "N38SH"
             | "N42"
             | "Prius_2004_NdFeB"
             | "ORNL_Prius_2004_NdFeB"

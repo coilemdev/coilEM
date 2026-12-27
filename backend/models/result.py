@@ -29,6 +29,20 @@ from .waveforms import (
 )
 
 
+class MotorSizing(BaseModel):
+    """Air-gap shear stress, active mass and torque per mass (backend/motor_sizing.py)."""
+
+    airgap_shear_stress_kPa: float | None = Field(default=None, ge=0, description="Average torque over 2π · radius² · stack")
+    airgap_radius_mm: float = Field(gt=0, description="Middle of the air gap")
+    active_mass_kg: float | None = Field(default=None, gt=0, description="Stator steel, rotor steel, magnets and winding")
+    stator_steel_mass_kg: float = Field(gt=0)
+    rotor_steel_mass_kg: float = Field(gt=0)
+    magnet_mass_kg: float | None = Field(default=None, gt=0)
+    winding_mass_kg: float | None = Field(default=None, gt=0, description="Bare conductor, end turns included")
+    torque_per_active_mass_Nm_per_kg: float | None = Field(default=None, ge=0)
+    steel_density_assumed: bool = Field(default=False, description="A custom steel declares no density, so 7650 kg/m³ was used")
+
+
 class SolveSummary(BaseModel):
     avg_torque_Nm: float | None
     avg_torque_energy_fd_Nm: float | None = None
@@ -55,6 +69,7 @@ class SolveSummary(BaseModel):
     iron_loss: IronLoss | None = None
     rotor_iron_loss: RotorIronLoss | None = None
     winding_resistance: WindingResistance | None = None
+    sizing: MotorSizing | None = None
     slot_excitation_contributions: list[SlotExcitationContribution] | None = None
     solve_time_s: float = Field(ge=0)
 

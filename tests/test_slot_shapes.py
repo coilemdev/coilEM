@@ -1,11 +1,13 @@
 """Slot contracts, independent dimensions and conformance on the product path."""
 import math
+import re
 from collections import Counter
 from dataclasses import replace
 
 import pytest
 
 from backend.client import Motor
+from backend.geometry import validate_geometry
 from backend.geometry_ir_builders import (
     GenericStatorSpec,
     build_generic_stator_regions,
@@ -103,6 +105,28 @@ def test_slot_advice_uses_editable_dimensions(shape, shoes):
 def test_reject_unbuildable_or_irrelevant_dimensions(shape, updates, message):
     with pytest.raises(ValueError, match=message):
         MotorConfig.model_validate(design("inner", shape, **updates))
+
+
+@pytest.mark.parametrize("layout", ["inner", "outer"])
+@pytest.mark.parametrize("shape", ["parallel_tooth", "constant_width_tooth", "parallel_slot", "round_bottom"])
+def test_shoes_that_nearly_close_the_slot_are_refused(layout, shape):
+    """0.0003 mm of opening passed, and only the drawing refused it, without saying what to change."""
+    def errors(overhang):
+        return validate_geometry(MotorConfig.model_validate(design(layout, shape, **{
+            **({"slot_width_mm": 3} if shape == "round_bottom" else {}),
+            "tooth_shoe_enabled": True, "tooth_shoe_height_mm": 0.5, "tooth_shoe_overhang_mm": overhang})))
+
+    assert errors(0.4) == []
+    # Find where the shoes meet from the message itself, then come within 0.0003 mm of it.
+    first = next(e for o in range(41, 2000) for e in errors(o / 100))
+    left = float(re.search(r"leaves ([\d.]+)mm of slot opening", first.message).group(1))
+    assert left < 0.1
+    overhang = float(re.search(r"The ([\d.]+)mm shoe overhang", first.message).group(1))
+    closed = errors(overhang + (left - 0.001) / 2)
+    widest = float(re.search(r"at most ([\d.]+)mm", closed[0].suggestion).group(1))
+    assert [e.field for e in closed] == ["stator.tooth_shoe_overhang_mm"]
+    assert "winding" not in closed[0].message + closed[0].suggestion  # the app would head it "Winding needs attention"
+    assert overhang - 0.011 < widest < overhang and errors(widest) == []
 
 
 def spec_for(layout, shape, radius=None):

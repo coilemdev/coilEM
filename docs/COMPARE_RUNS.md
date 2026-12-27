@@ -56,7 +56,9 @@ row names remain visible, and the baseline value also stays visible on wide scre
 use percentage points (`pp`) for their absolute delta. Missing results remain
 unavailable; a zero baseline does not produce an infinite percentage.
 
-Ke uses the single-run Results convention: V/krpm, line-to-line rms.
+Ke uses the single-run Results convention: V/krpm, line-to-line rms. Km is at
+each run's winding temperature, as in Results. Give both runs the same winding
+temperature before comparing their Km: hotter copper lowers it.
 **Inductance & d/q** compares apparent Ld/Lq, current angle, id/iq,
 λd/λq/λpm and d/q torque. Currents consistently use peak amperes, and flux
 linkages use mWb. Recorded flux and inductance statuses retain their own

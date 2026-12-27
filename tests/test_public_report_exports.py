@@ -23,6 +23,7 @@ from backend.public_report import (
     build_public_run_pdf,
     write_replayable_run_package,
 )
+from backend.qualification import BENCHMARKS_URL, BUILD_NOT_PUBLICLY_QUALIFIED_REASON
 from backend.solve_workspace import SolveWorkspace, SolveWorkspaceError
 
 pypdf = pytest.importorskip("pypdf")
@@ -826,6 +827,8 @@ def test_a_delta_run_is_reported_at_its_leads() -> None:
     assert terminal["connection"][3] == "delta"
     assert terminal["Kt_Nm_per_A_rms_line"][2] == "N m/A rms line"
     assert float(terminal["Kt_Nm_per_A_rms_line"][3]) == pytest.approx(kt_rms_winding / 3**0.5)
+    assert terminal["Km_Nm_per_sqrt_W"][2] == "N m/sqrt(W)"
+    assert float(terminal["Km_Nm_per_sqrt_W"][3]) == pytest.approx(0.425 / (1.5 * 0.03) ** 0.5)
     assert float(terminal["line_current_rms_A"][3]) == pytest.approx(30.0 * 3**0.5)
     assert float(terminal["back_emf_line_to_line_rms_V"][3]) == pytest.approx(18.75)
     assert float(terminal["line_to_line_resistance_ohm"][3]) == pytest.approx(0.02)
@@ -846,7 +849,32 @@ def test_a_wye_run_keeps_its_first_page_and_gains_the_terminal_rows() -> None:
     assert float(terminal["back_emf_line_to_line_rms_V"][3]) == pytest.approx(18.75 * 3**0.5)
     assert float(terminal["Ke_V_per_krpm"][3]) == pytest.approx(0.2 * 1000 * 2 * 3.141592653589793 / 60 * 3**0.5 / 2**0.5)
     assert float(terminal["Kv_rpm_per_V"][3]) == pytest.approx(1000 / 2**0.5 / float(terminal["Ke_V_per_krpm"][3]))
+    assert float(terminal["Km_Nm_per_sqrt_W"][3]) == pytest.approx(0.425 / (1.5 * 0.03) ** 0.5)
     assert float(terminal["line_to_line_resistance_ohm"][3]) == pytest.approx(0.06)
+
+
+def test_pdf_winding_section_includes_motor_constant_km() -> None:
+    result = _result()
+    result["summary"]["winding_resistance"] = {
+        "strands_in_hand": 1,
+        "strand_diameter_mm": 0.8,
+        "wire_source": "specified",
+        "conductor": "copper",
+        "series_turns_per_phase": 120,
+        "parallel_paths": 1,
+        "mean_turn_length_mm": 110.0,
+        "end_turn_length_mm": 25.0,
+        "copper_fill": 0.45,
+        "slot_area_mm2": 80.0,
+        "copper_fill_limit": 0.65,
+        "winding_temperature_C": 80.0,
+        "phase_resistance_20C_ohm": 0.024,
+        "phase_resistance_ohm": 0.03,
+        "notes": [],
+    }
+    pdf = build_public_run_pdf(project=CONFIG, request={"resolved_config": CONFIG}, result=result, material={}, manifest={})
+    text = " ".join(" ".join(page.extract_text() or "" for page in pypdf.PdfReader(io.BytesIO(pdf)).pages).split())
+    assert "Motor constant (Km) 2.003 N m/sqrt(W)" in text
 
 
 @pytest.mark.parametrize(("current", "expected_label"), [(0.0, "Cogging torque p-p"), (10.0, "Torque p-p")])
@@ -904,3 +932,43 @@ def test_the_run_report_is_named_after_its_design_and_carries_its_thermal_estima
     assert "temperature prediction is not included" not in text
     page = next(page for page in reader.pages if "Part temperature (C)" in page.extract_text())
     assert len(page.images) >= 1
+
+
+def _report_with_qualification(reason: str) -> tuple[str, str]:
+    result = _result()
+    result["summary"]["sizing"] = {
+        "airgap_shear_stress_kPa": 3.12, "airgap_radius_mm": 38.45, "active_mass_kg": 0.105,
+        "stator_steel_mass_kg": 0.05, "rotor_steel_mass_kg": 0.02, "magnet_mass_kg": 0.02, "winding_mass_kg": 0.015,
+        "torque_per_active_mass_Nm_per_kg": 1.87, "steel_density_assumed": False,
+    }
+    arguments = {
+        "project": CONFIG, "request": {"resolved_config": CONFIG}, "result": result, "material": {},
+        "manifest": {"provenance": {"qualification": {"status": "experimental", "reason": reason, "caveats": [], "basis": "basis"}}},
+    }
+    pages = pypdf.PdfReader(io.BytesIO(build_public_run_pdf(**arguments))).pages
+    return "\n".join(page.extract_text() or "" for page in pages), build_public_run_csv(**arguments).decode()
+
+
+@pytest.mark.parametrize("reason", [
+    BUILD_NOT_PUBLICLY_QUALIFIED_REASON,
+    "This build's physics do not match the measured benchmark basis. Re-run the qualification.",
+])
+def test_reports_link_to_the_benchmarks_instead_of_labelling_the_build(reason):
+    pdf, csv_text = _report_with_qualification(reason)
+    assert BENCHMARKS_URL in "".join(pdf.split())  # The link may wrap in its table cell.
+    assert BENCHMARKS_URL in csv_text and "qualification.status" not in csv_text
+    for text in (pdf, csv_text):
+        assert "Experimental combination" not in text
+        assert reason not in text
+
+
+def test_reports_keep_a_designs_own_experimental_reason():
+    pdf, csv_text = _report_with_qualification("Fast mesh build.")
+    assert "Experimental combination: Fast mesh build." in pdf
+    assert "Experimental combination: Fast mesh build." in csv_text
+
+
+def test_reports_carry_the_sizing_numbers():
+    pdf, csv_text = _report_with_qualification("Fast mesh build.")
+    assert "Size and mass" in pdf and "3.12 kPa" in pdf and "1.87 N m/kg" in pdf
+    assert "airgap_shear_stress_kPa" in csv_text and "active_mass_kg" in csv_text
