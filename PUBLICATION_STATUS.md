@@ -1,32 +1,36 @@
 # Release status
 
+The latest release is **coilEM 0.7.0 Developer Preview** with **Magneto2D 0.7.0**.
+See the [release notes](RELEASE_NOTES.md) for changes and known limitations.
+
+## 0.7.0 publication
+
+Tag `v0.7.0` points to `4dc465dfded66e303a74d7c0e0f69c2ed16420ed`.
+The wheels were published on [PyPI](https://pypi.org/project/coilem/0.7.0/)
+on December 27, 2026 (UTC). The [release workflow](https://github.com/coilemdev/coilEM/actions/runs/52183508817)
+verified installs from PyPI on Windows, Linux, Apple Silicon and Intel Macs.
+The [GitHub release](https://github.com/coilemdev/coilEM/releases/tag/v0.7.0)
+followed on December 28 (UTC).
+
+New designs start with MagnetoMesh. Saved designs keep their mesher, and
+Gmsh remains available in the advanced Solve settings.
+
+## 0.6.2 publication
+
+Tag `v0.6.2` points to `d40c746bc70b8b0d76077c699e04a30ca5decb6a`.
+The wheels were published on [PyPI](https://pypi.org/project/coilem/0.6.2/)
+on December 24, 2026 (UTC). The
+[GitHub release](https://github.com/coilemdev/coilEM/releases/tag/v0.6.2)
+followed on December 25 (UTC).
+
+coilEM 0.6.2 bundled Magneto2D 0.6.2 and introduced the fourth-generation Prius
+reference motor and MagnetoMesh as an experimental option. Gmsh remained the default.
+
+## 0.6.1 publication
+
 Published December 20, 2026 (UTC): **coilEM 0.6.1 Developer Preview**, with
 **Magneto2D 0.6.0**, from `main` at `fc6ab3293ae0a4161c43da27f1d1c699e4756dad`
 (tag `v0.6.1`).
-
-## 0.7.0 release candidate
-
-coilEM 0.7.0 is a release candidate and is not published. It is prepared on a
-release branch that starts from the 0.6.2 release and bundles Magneto2D 0.7.0.
-New designs start with MagnetoMesh, and Gmsh stays selectable.
-Still pending: the installed-package checks, the benchmark run on the final
-build, the merge of the 0.7.0 release into `main`, the private release review of
-that exact commit, the TestPyPI rehearsal, platform wheel acceptance, the tag
-and the PyPI upload. See the [release notes](RELEASE_NOTES.md) and
-[releasing](docs/RELEASING.md).
-
-## 0.6.2 release candidate
-
-coilEM 0.6.2 is a release candidate and is not published. It is prepared on a
-release branch that starts from `main` after the 0.6.1 publication and bundles
-Magneto2D 0.6.2. So far it adds the fourth-generation Prius reference motor and
-MagnetoMesh, an experimental second mesher; Gmsh stays the default.
-Still pending: the merge of the 0.6.2 release into `main`, the private release
-review of that exact commit, the TestPyPI rehearsal, platform wheel
-acceptance, the tag and the PyPI upload. See the
-[release notes](RELEASE_NOTES.md) and [releasing](docs/RELEASING.md).
-
-## 0.6.1 publication
 
 The 0.6.1 release was merged into `main` by
 [PR #367](https://github.com/coilemdev/coilEM/pull/367). Two later pull

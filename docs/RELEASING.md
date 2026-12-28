@@ -116,7 +116,7 @@ One-time setup, done by the project owner:
 1. Create a TestPyPI account (separate from PyPI) and enable two-factor
    authentication.
 2. Under *Your account → Publishing*, add a pending trusted publisher for the
-   project `coilem`: owner `coilemdev`, repository `coilem`, workflow
+   project `coilem`: owner `coilemdev`, repository `coilEM`, workflow
    `release-wheels.yml`, environment `testpypi`. A pending publisher does not
    reserve the name; the first upload creates the project.
 3. In the GitHub repository settings, create the environment `testpypi`.
@@ -208,7 +208,7 @@ One-time setup, done by the project owner:
 
 1. Create a PyPI account and enable two-factor authentication.
 2. Under *Your account → Publishing*, add a pending trusted publisher for the
-   project `coilem`: owner `coilemdev`, repository `coilem`, workflow
+   project `coilem`: owner `coilemdev`, repository `coilEM`, workflow
    `release-wheels.yml`, environment `pypi`. Until the first upload, anyone
    can still register the name.
 3. In the GitHub repository settings, create the environment `pypi`. Add a
@@ -222,9 +222,11 @@ Each release:
    `frontend/package.json` (and its lock file) and `COILEM_APP_VERSION` in
    `frontend/src/public/designFile.ts`; `tests/test_public_candidate.py`
    checks that they agree. Update `CITATION.cff` and describe the release in
-   `RELEASE_NOTES.md`. Run [Benchmark 2.0](BENCHMARK_2.md) on each target platform
-   from a clean checkout of the pinned candidate. Use
-   `coilem benchmark --suite 2.0 --out <external-directory>`. Keep run
+   `RELEASE_NOTES.md`. Run the benchmark selected for the release on each
+   target platform using an installed wheel built from the pinned candidate.
+   For 0.7.0, use [Benchmark 2.1](BENCHMARK_2_1.md) with MagnetoMesh on
+   Windows and Apple Silicon. Run
+   `coilem benchmark --suite 2.1 --out <external-directory>`. Keep run
    directories, comparisons and review records in the private experiments
    repository or its private workflow artifacts. For 0.6.1 the approved
    public report is the [Windows Magneto2D run](benchmarks/0.6.1/README.md).
