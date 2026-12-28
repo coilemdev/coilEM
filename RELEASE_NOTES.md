@@ -1,9 +1,8 @@
-# coilEM 0.7.0 Developer Preview — release candidate
+# coilEM 0.7.0 Developer Preview
 
-This candidate is not published. It bundles Magneto2D 0.7.0. The benchmark run
-on the final build, platform wheel acceptance, the private release review and
-publication are pending; see [release status](PUBLICATION_STATUS.md). Its
-changes on top of 0.6.2:
+[coilEM 0.7.0](https://github.com/coilemdev/coilEM/releases/tag/v0.7.0)
+bundles Magneto2D 0.7.0. See the [release status](PUBLICATION_STATUS.md#070-publication)
+for publication details. The following changes build on 0.6.2.
 
 - **A robot-joint motor to start with.** **Use Example Motor** now opens a
   40-pole, 36-slot outer-rotor motor of a robot joint
@@ -103,11 +102,11 @@ changes on top of 0.6.2:
 
 The known limitations of 0.6.2, listed below, still apply.
 
-# coilEM 0.6.2 Developer Preview — release candidate
+# coilEM 0.6.2 Developer Preview
 
-This candidate is not published. It bundles Magneto2D 0.6.2. Benchmark
-qualification, platform wheel acceptance, the private release review and
-publication are pending; see [release status](PUBLICATION_STATUS.md).
+[coilEM 0.6.2](https://github.com/coilemdev/coilEM/releases/tag/v0.6.2)
+bundles Magneto2D 0.6.2. See the [release status](PUBLICATION_STATUS.md#062-publication)
+for publication details.
 
 - **Fourth-generation Prius traction motor as a reference.** Under
   **Examples → Benchmarks**, **Prius Gen 4 8p48s · Peak torque** opens the

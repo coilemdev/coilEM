@@ -60,8 +60,8 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 14040,
-      "sha256": "6f022f4f22284f44eeaac5ad987faad1520e271679bdedad6b6946fe93528807"
+      "bytes": 14082,
+      "sha256": "42be5fc5217a7f777bd2ff5eaea6a48090cabc90f88ff2ff55d42024e2309351"
     },
     {
       "path": "README.md",
@@ -70,8 +70,8 @@
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 76025,
-      "sha256": "208ad7a9997da97fdec1dde6409ba2f45d5254bd2456914fecd27e4373044781"
+      "bytes": 75921,
+      "sha256": "1465125f12ce6e0cc0c9b5adb85fced77f924eaeddd8b9969d08403131437d45"
     },
     {
       "path": "SECURITY.md",
@@ -6050,8 +6050,8 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 16550,
-      "sha256": "9895bf6956a0ff41c1379f89755dc9b3194e0b40a0a586fa64ec2b1d77a37e55"
+      "bytes": 16670,
+      "sha256": "25b686f0fe41212f2f186d32f4e3be64563a04f20d43b9ac4590c452d1580553"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
@@ -60956,6 +60956,24 @@
       "path": "frontend/tests/public-release.spec.ts",
       "source_sha256": "7c60f6a8a17f99024190b3782f60243b74b690d3b1a7ca4233bc2ef7487f0c41",
       "reason": "Allow time for the Standard solves and map in browser CI and check the replay mesh response separately from the controls."
+    },
+    {
+      "base_commit": "4dc465dfded66e303a74d7c0e0f69c2ed16420ed",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "6f022f4f22284f44eeaac5ad987faad1520e271679bdedad6b6946fe93528807",
+      "reason": "Record publication of coilEM 0.7.0 and 0.6.2 and document the 0.7.0 release procedure."
+    },
+    {
+      "base_commit": "4dc465dfded66e303a74d7c0e0f69c2ed16420ed",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "208ad7a9997da97fdec1dde6409ba2f45d5254bd2456914fecd27e4373044781",
+      "reason": "Record publication of coilEM 0.7.0 and 0.6.2 and document the 0.7.0 release procedure."
+    },
+    {
+      "base_commit": "4dc465dfded66e303a74d7c0e0f69c2ed16420ed",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "9895bf6956a0ff41c1379f89755dc9b3194e0b40a0a586fa64ec2b1d77a37e55",
+      "reason": "Record publication of coilEM 0.7.0 and 0.6.2 and document the 0.7.0 release procedure."
     }
   ]
 }
