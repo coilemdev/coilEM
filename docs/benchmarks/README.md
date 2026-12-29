@@ -30,10 +30,14 @@ and the [2004 Prius motor](../hardware-validation/ornl-prius-2004/first-comparis
 
 ## Run the suite yourself
 
-- [Benchmark 2.0](../BENCHMARK_2.md) covers 29 motors and 124 operating points.
-  It has no reference values: use it to compare machines and versions.
-- [Windows report for coilEM 0.6.1](0.6.1/README.md), with motor plots, values
-  and curves.
+Neither suite has reference values: use them to compare machines and versions.
+
+- [Benchmark 2.1](../BENCHMARK_2_1.md) covers 66 motors and 207 cells, meshed by
+  MagnetoMesh. The [report for coilEM 0.7.0](0.7.0/README.md) has motor plots,
+  values and curves from Windows and Apple Silicon.
+- [Benchmark 2.0](../BENCHMARK_2.md) covers 29 motors and 124 cells, meshed by
+  Gmsh. The [Windows report for coilEM 0.6.1](0.6.1/README.md) has motor plots,
+  values and curves.
 
 [Validation](../VALIDATION.md) records what earlier qualifications covered, by
 motor type and output.

@@ -228,11 +228,12 @@ Each release:
    Windows and Apple Silicon. Run
    `coilem benchmark --suite 2.1 --out <external-directory>`. Keep run
    directories, comparisons and review records in the private experiments
-   repository or its private workflow artifacts. For 0.6.1 the approved
-   public report is the [Windows Magneto2D run](benchmarks/0.6.1/README.md).
+   repository or its private workflow artifacts. The approved public reports
+   are the [Windows run of 0.6.1](benchmarks/0.6.1/README.md) and the
+   [Windows and Apple Silicon runs of 0.7.0](benchmarks/0.7.0/README.md).
    Verify the measured commit, all case hashes and the generated PDF before
-   submitting the report under `docs/benchmarks/0.6.1/`. Keep raw artifacts,
-   other platforms and qualification evidence private. Keep the report out
+   submitting a report under `docs/benchmarks/<version>/`. Keep raw artifacts,
+   other platforms and qualification evidence private. Keep the reports out
    of the wheels.
 2. Merge, identify the full commit SHA on `main`, and rehearse its wheels on
    TestPyPI. Run the registered release qualification against that exact commit

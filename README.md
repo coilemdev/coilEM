@@ -97,12 +97,16 @@ coding agent, with JSON output: see [Command line](docs/COMMAND_LINE.md).
 ## Run the benchmark yourself
 
 ```sh
-coilem benchmark --smoke
+coilem benchmark --suite 2.1 --smoke
 ```
 
-This solves a short selection from [Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md), which
-covers 29 motors and 124 cells (a motor at one operating point). Compare your
-values with the [0.6.1 report](https://github.com/coilemdev/coilEM/tree/main/docs/benchmarks/0.6.1).
+This solves a short selection from [Benchmark 2.1](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2_1.md), which
+covers 66 motors and 207 cells (a motor at one operating point). Compare your
+values with the [0.7.0 report](https://github.com/coilemdev/coilEM/tree/main/docs/benchmarks/0.7.0)
+from Windows and Apple Silicon.
+
+Without `--suite 2.1` the command runs [Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md),
+which covers 29 motors and 124 cells and uses Gmsh meshes.
 
 ## Get involved
 

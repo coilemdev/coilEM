@@ -94,7 +94,7 @@ def test_only_the_declared_evidence_roots_can_hold_private_files() -> None:
         "benchmarks/fixture-results", "benchmarks/private-runs",
         "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
         "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0",
-        "docs/benchmarks/0.6.1", "docs/benchmarks/README.md")
+        "docs/benchmarks/0.6.1", "docs/benchmarks/0.7.0", "docs/benchmarks/README.md")
     # The hardware comparisons already on public main stay public.
     for path in ("tests/test_loss_phase_g.py", "tests/_private_evidence.py", "tests/private_records_other/test_a.py",
                  "tests/fixtures/private_records/a.json", "tools/release/disclosure_fingerprints.json",
@@ -122,6 +122,24 @@ def test_only_the_reviewed_windows_report_is_public_for_061() -> None:
         assert private_evidence.is_public_definition(path)
         assert hashlib.sha256((REPO_ROOT / path).read_bytes()).hexdigest() == digest
     for name in ("macos-arm64.json", "comparison.md", "raw/windows-x86_64.json", "windows-x86_64.csv"):
+        assert private_evidence.unclassified([root + name]) == [root + name]
+
+
+def test_only_the_reviewed_reports_are_public_for_070() -> None:
+    root = "docs/benchmarks/0.7.0/"
+    assert private_evidence.is_public_definition(root + "README.md")
+    for name, digest in {
+        "macos-arm64.json": "c141e913e088ea571835660e9c6f7a3b359a2cf55ae24d4dcc0197768225224f",
+        "macos-arm64.md": "1611119e8b2219c10107f8512fa8364ebafc4294758ffe8443c2db6dd99e1e78",
+        "macos-arm64.pdf": "6a7fd0879d60f4cbf3e63ce3e46f0cfc0cf959471498036377de34a0b3458e49",
+        "windows-x86_64.json": "0b0bca47cea4e19ace670dbbc3e03022b55549d777b0ce93b51f7aed52047cb3",
+        "windows-x86_64.md": "46b693a5e56e9ad9227cfd04e99672152e2ec2df0772f1a0216693d4134f2df2",
+        "windows-x86_64.pdf": "5f0f639bebdb942c5c0cd732237a3f7c61b1d8c095d16f36af8faa6af7ba4ecc",
+    }.items():
+        path = root + name
+        assert private_evidence.is_public_definition(path)
+        assert hashlib.sha256((REPO_ROOT / path).read_bytes()).hexdigest() == digest
+    for name in ("linux-x86_64.json", "comparison.md", "raw/windows-x86_64.json", "windows-x86_64.csv", "grid_run.json"):
         assert private_evidence.unclassified([root + name]) == [root + name]
 
 
