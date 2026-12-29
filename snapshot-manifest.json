@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "c3b8e7a35253d09b4b3947e7c98a3c087fa6d862",
+  "source_commit": "61d12761ff5d4981496adcfebaa3abcc9f1feb05",
   "history_transferred": false,
   "files": [
     {
@@ -60,13 +60,13 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 14082,
-      "sha256": "42be5fc5217a7f777bd2ff5eaea6a48090cabc90f88ff2ff55d42024e2309351"
+      "bytes": 14274,
+      "sha256": "94a71ed5347d00a5a8fec50d3eb86d36f440cb173871f04936457f895090e6a9"
     },
     {
       "path": "README.md",
-      "bytes": 6829,
-      "sha256": "3167ebe6c63c6b66e14a525ae165fa79fd582fea41f6fff5a19532df30bfbac5"
+      "bytes": 7057,
+      "sha256": "398dfd7fd95c979d1193821adbbb7584a4557bc0931ea54d764199109b135223"
     },
     {
       "path": "RELEASE_NOTES.md",
@@ -6050,8 +6050,8 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 16670,
-      "sha256": "25b686f0fe41212f2f186d32f4e3be64563a04f20d43b9ac4590c452d1580553"
+      "bytes": 16745,
+      "sha256": "682ac65961b298da3cd260daa4a2304fe02b2ea4d5ffa8125a2a4a927065ff65"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
@@ -6065,8 +6065,8 @@
     },
     {
       "path": "docs/VALIDATION.md",
-      "bytes": 58112,
-      "sha256": "3fd8053bd4f79a7914fef2f78aa33bc2865cb0aeb89a44b34c8453bfe7f1c4b4"
+      "bytes": 58295,
+      "sha256": "b2be1eae7c347307c39656eeab86537bbad6b1a2c1694ffef384dbecb94a955b"
     },
     {
       "path": "docs/VERIFICATION.md",
@@ -8630,8 +8630,8 @@
     },
     {
       "path": "tools/verify_snapshot.py",
-      "bytes": 31634,
-      "sha256": "6d8dc70c3260b04f3ff78f8fd153715af6833e23e3a847123524510ca9af756a"
+      "bytes": 31747,
+      "sha256": "b4f747c7bf41c64ac9ee95fe7182c2b263e039d50ac5ea1d3047717b4a56710c"
     },
     {
       "path": "benchmarks/reference-adapters/windows-femm42-v3-20261102/README.md",
@@ -21090,8 +21090,8 @@
     },
     {
       "path": "tests/test_private_evidence.py",
-      "bytes": 12528,
-      "sha256": "9536cb07f52522ac2f77d7aaa3b4e3fbbfef5c9bae8bac47856dba3c439f5817"
+      "bytes": 13715,
+      "sha256": "827786aa1868c477a447a9a31d019e140af52998c6c523f554e2fe452794b5ec"
     },
     {
       "path": "tests/test_public_tree.py",
@@ -21100,8 +21100,8 @@
     },
     {
       "path": "tools/release/private_evidence.py",
-      "bytes": 7985,
-      "sha256": "30c09844543d6aa6eb4ef80917de73f7699251173cb97b78cc21b4162f23fb99"
+      "bytes": 8442,
+      "sha256": "f2f1032310cfcbff0959f93fe51195ee13f4dd999a90d2f6a9dccdaececdda16"
     },
     {
       "path": "tools/release/public_tree.py",
@@ -22405,8 +22405,8 @@
     },
     {
       "path": "docs/benchmarks/README.md",
-      "bytes": 1967,
-      "sha256": "b110f726888fa4b0b7d86512105b80b30be919f92e5ef00a4785cbd139dd0a52"
+      "bytes": 2195,
+      "sha256": "61069b5ce95ab2343156d453110f659db85ad6da3a3bbba7749fe35dfc57597f"
     },
     {
       "path": "frontend/scripts/test-published-benchmarks.mjs",
@@ -22512,6 +22512,41 @@
       "path": "tests/test_solve_memory.py",
       "bytes": 2331,
       "sha256": "f6fe8e4b6370af8bdbdbdeede8eb5d8c8fe7dc88dd28a4de7d0d6a7b0ba8073f"
+    },
+    {
+      "path": "docs/benchmarks/0.7.0/README.md",
+      "bytes": 4848,
+      "sha256": "473b6f13e0e02e12c7ee2a12342093b978c5caf355392da3530e4e25f7841c05"
+    },
+    {
+      "path": "docs/benchmarks/0.7.0/macos-arm64.json",
+      "bytes": 1063963,
+      "sha256": "c141e913e088ea571835660e9c6f7a3b359a2cf55ae24d4dcc0197768225224f"
+    },
+    {
+      "path": "docs/benchmarks/0.7.0/macos-arm64.md",
+      "bytes": 77063,
+      "sha256": "1611119e8b2219c10107f8512fa8364ebafc4294758ffe8443c2db6dd99e1e78"
+    },
+    {
+      "path": "docs/benchmarks/0.7.0/macos-arm64.pdf",
+      "bytes": 1800203,
+      "sha256": "6a7fd0879d60f4cbf3e63ce3e46f0cfc0cf959471498036377de34a0b3458e49"
+    },
+    {
+      "path": "docs/benchmarks/0.7.0/windows-x86_64.json",
+      "bytes": 1063891,
+      "sha256": "0b0bca47cea4e19ace670dbbc3e03022b55549d777b0ce93b51f7aed52047cb3"
+    },
+    {
+      "path": "docs/benchmarks/0.7.0/windows-x86_64.md",
+      "bytes": 77072,
+      "sha256": "46b693a5e56e9ad9227cfd04e99672152e2ec2df0772f1a0216693d4134f2df2"
+    },
+    {
+      "path": "docs/benchmarks/0.7.0/windows-x86_64.pdf",
+      "bytes": 1800653,
+      "sha256": "5f0f639bebdb942c5c0cd732237a3f7c61b1d8c095d16f36af8faa6af7ba4ecc"
     }
   ],
   "public_patches": [
@@ -60974,6 +61009,54 @@
       "path": "docs/RELEASING.md",
       "source_sha256": "9895bf6956a0ff41c1379f89755dc9b3194e0b40a0a586fa64ec2b1d77a37e55",
       "reason": "Record publication of coilEM 0.7.0 and 0.6.2 and document the 0.7.0 release procedure."
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "42be5fc5217a7f777bd2ff5eaea6a48090cabc90f88ff2ff55d42024e2309351",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "README.md",
+      "source_sha256": "3167ebe6c63c6b66e14a525ae165fa79fd582fea41f6fff5a19532df30bfbac5",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "25b686f0fe41212f2f186d32f4e3be64563a04f20d43b9ac4590c452d1580553",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "3fd8053bd4f79a7914fef2f78aa33bc2865cb0aeb89a44b34c8453bfe7f1c4b4",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "tools/verify_snapshot.py",
+      "source_sha256": "6d8dc70c3260b04f3ff78f8fd153715af6833e23e3a847123524510ca9af756a",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "tests/test_private_evidence.py",
+      "source_sha256": "9536cb07f52522ac2f77d7aaa3b4e3fbbfef5c9bae8bac47856dba3c439f5817",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "tools/release/private_evidence.py",
+      "source_sha256": "30c09844543d6aa6eb4ef80917de73f7699251173cb97b78cc21b4162f23fb99",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
+    },
+    {
+      "base_commit": "0a4098a01fbd66afc1536b5e38ae3f15b6cbe0da",
+      "path": "docs/benchmarks/README.md",
+      "source_sha256": "b110f726888fa4b0b7d86512105b80b30be919f92e5ef00a4785cbd139dd0a52",
+      "reason": "Publish the coilEM 0.7.0 Benchmark 2.1 report"
     }
   ]
 }

@@ -58,9 +58,12 @@ and mesh sources. See the [release notes](RELEASE_NOTES.md) and
 
 ## Benchmark publication
 
+The [report for 0.7.0](docs/benchmarks/0.7.0/README.md) records full Magneto2D
+runs on Windows and Apple Silicon with the
+[Benchmark 2.1 inputs](docs/BENCHMARK_2_1.md) and MagnetoMesh.
 The [Windows report for 0.6.1](docs/benchmarks/0.6.1/README.md) records a
 full Magneto2D run with the [Benchmark 2.0 inputs](docs/BENCHMARK_2.md).
-It identifies the measured commit and makes no accuracy or qualification claim.
+Both reports identify the measured commit and make no accuracy or qualification claim.
 The last qualifying public A–F
 record used protocol 1.10.0 at `5e6fab283d165dc9e2ccec7e1a477c7080a993c4`.
 Comparisons and internal review records stay private.

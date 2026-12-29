@@ -129,6 +129,8 @@ FORBIDDEN_RUST_RUNTIME_MARKERS = {
 }
 ALLOWED_BINARY_SIGNATURES = {
     "docs/benchmarks/0.6.1/windows-x86_64.pdf": b"%PDF-",
+    "docs/benchmarks/0.7.0/macos-arm64.pdf": b"%PDF-",
+    "docs/benchmarks/0.7.0/windows-x86_64.pdf": b"%PDF-",
     "docs/benchmarks/performance-acceptance-139-142/macos/spm-8p12s/performance.pdf": b"%PDF-",
     "docs/benchmarks/performance-acceptance-139-142/macos/spm-8p12s/torque-efficiency.png": b"\x89PNG\r\n\x1a\n",
     "docs/benchmarks/performance-acceptance-139-142/windows/spm-8p12s/torque-efficiency.png": b"\x89PNG\r\n\x1a\n",

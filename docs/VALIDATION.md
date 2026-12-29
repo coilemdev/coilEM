@@ -4,8 +4,10 @@ The last public full-motor A-F record used protocol 1.10.0 and measured commit `
 
 [Benchmark 2.0](BENCHMARK_2.md) provides pinned inputs for local runs. The
 [0.6.1 Windows report](benchmarks/0.6.1/README.md) gives the Magneto2D
-measurements and curves for comparison. It has no reference values or
-pass criteria. The A–F qualification record remains separate.
+measurements and curves for comparison. [Benchmark 2.1](BENCHMARK_2_1.md) adds
+shape motors and uses MagnetoMesh. The [0.7.0 report](benchmarks/0.7.0/README.md)
+gives its measurements on Windows and Apple Silicon. Neither report has
+reference values or pass criteria. The A–F qualification record remains separate.
 
 [Protocol 1.10.0](../benchmarks/af-v1.10/README.md) is the default A–F
 benchmark. The [qualification reports](../benchmarks/qualification-5e6fab283d16/publication-projection.json)

@@ -1,7 +1,9 @@
 """Benchmark evidence that stays in the private experiments repository.
 
-Release qualification and review stay private (docs/RELEASING.md). The
-0.6.1 Windows Benchmark 2.0 report is public in the four named files below.
+Release qualification and review stay private (docs/RELEASING.md). Two
+benchmark reports are public, file by file, in the names below: the Windows
+Benchmark 2.0 report of 0.6.1, and the Windows and Apple Silicon Benchmark 2.1
+report of 0.7.0.
 This module lists the private evidence, including the generated records
 of the other benchmarks added after the public A-F
 record, the measured statements taken out of public documents
@@ -43,11 +45,11 @@ from functools import lru_cache
 
 # Benchmarks registered after the public A-F record, the private tests of their records,
 # the N5065 hardware comparison, the geometry renewal proof records and the surface-magnet
-# development suite. Classify the 0.6.1 report directory file by file as well.
+# development suite. Classify the report directories of 0.6.1 and 0.7.0 file by file as well.
 EVIDENCE_ROOTS = ("benchmarks/fixture-results", "benchmarks/private-runs",
                   "benchmarks/g-v2.0", "benchmarks/h-v1.0", "benchmarks/thermal-v0.6", "tests/private_records",
                   "docs/hardware-validation/odrive-n5065", "benchmarks/geometry-renewal-proofs", "benchmarks/shapes-v1.0",
-                  "docs/benchmarks/0.6.1", "docs/benchmarks/README.md")
+                  "docs/benchmarks/0.6.1", "docs/benchmarks/0.7.0", "docs/benchmarks/README.md")
 
 # Generated measurements. ``*`` matches within one path segment, ``**`` any depth.
 PRIVATE = (
@@ -91,7 +93,7 @@ PRIVATE = (
     "benchmarks/fixture-results/**",
 )
 
-# The approved Windows report, the page of comparisons with published measurements,
+# The approved benchmark reports, the page of comparisons with published measurements,
 # and the public benchmark definitions and inputs.
 PUBLIC = (
     "docs/benchmarks/README.md",
@@ -99,6 +101,13 @@ PUBLIC = (
     "docs/benchmarks/0.6.1/windows-x86_64.json",
     "docs/benchmarks/0.6.1/windows-x86_64.md",
     "docs/benchmarks/0.6.1/windows-x86_64.pdf",
+    "docs/benchmarks/0.7.0/README.md",
+    "docs/benchmarks/0.7.0/macos-arm64.json",
+    "docs/benchmarks/0.7.0/macos-arm64.md",
+    "docs/benchmarks/0.7.0/macos-arm64.pdf",
+    "docs/benchmarks/0.7.0/windows-x86_64.json",
+    "docs/benchmarks/0.7.0/windows-x86_64.md",
+    "docs/benchmarks/0.7.0/windows-x86_64.pdf",
     "benchmarks/g-v2.0/README.md",
     "benchmarks/g-v2.0/benchmark_spec.json",
     "benchmarks/g-v2.0/fixtures/**",
