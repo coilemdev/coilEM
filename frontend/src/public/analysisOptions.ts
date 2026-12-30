@@ -60,8 +60,11 @@ export function analysisSummary(config: MotorConfig, solver: PublicSolverId = 'm
 function mapSolves(map: SolveValidation['torque_speed_map']): string {
   if (!map) return 'Map — solves';
   const remaining = map.solves_remaining ?? map.solves;
-  if (remaining === map.solves) return `Map ${map.solves} solves`;
-  return remaining === 0 ? 'Map stored' : `Map ${remaining} of ${map.solves} solves`;
+  if (remaining === 0) return 'Map stored';
+  const solves = remaining === map.solves ? `Map ${map.solves} solves` : `Map ${remaining} of ${map.solves} solves`;
+  const rotor = map.rotor_loss_points_remaining ?? map.rotor_loss_points ?? 0;
+  // Rotor iron and magnet loss add rotor positions at a few of the points; the others are estimated from those.
+  return rotor ? `${solves} + ${rotor} × ${map.rotor_loss_positions_per_point} rotor positions for rotor loss` : solves;
 }
 
 export function analysisPositions(config: MotorConfig, validation: SolveValidation, solver: PublicSolverId): string {

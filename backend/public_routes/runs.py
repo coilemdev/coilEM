@@ -136,13 +136,15 @@ def load_run_comparison_field(project_slug: str, run_id: str) -> dict[str, Any]:
         raise _invalid(exc) from exc
 
 
-def _run_export_with_thermal(project_slug: str, run_id: str, kind: str, thermal: str | None, thermal_curve: str | None) -> Response:
+def _run_export_with_thermal(project_slug: str, run_id: str, kind: str, thermal: str | None, thermal_curve: str | None,
+                             thermal_running: str | None) -> Response:
     """The run's report with its thermal results in it, built for this download.
 
     The stored report is written when the run completes and never changes. A
-    thermal estimate or torque curve is computed afterwards from that run, so a
-    report that includes them is built on request from the stored run and the
-    saved thermal records. Nothing is solved and nothing stored is changed.
+    thermal estimate, torque curve or efficiency at running temperature is
+    computed afterwards from that run, so a report that includes them is built
+    on request from the stored run and the saved thermal records. Nothing is
+    solved and nothing stored is changed.
     """
     from backend.public_report import build_public_run_csv, build_public_run_pdf
     from backend.public_routes.thermal import ThermalRunRef, _record, _saved_report
@@ -152,16 +154,19 @@ def _run_export_with_thermal(project_slug: str, run_id: str, kind: str, thermal:
     arguments = _saved_report(run)
     result = dict(arguments["result"])
     summary = dict(result.get("summary") or {})
-    for identity, kind_wanted, place in ((thermal, "point", "thermal"), (thermal_curve, "rating", "thermal_torque_curve")):
+    for identity, kind_wanted, place in ((thermal, "point", "thermal"), (thermal_curve, "rating", "thermal_torque_curve"),
+                                         (thermal_running, "running", "running_point")):
         if not identity:
             continue
         record = _record(identity)
-        # A thermal result belongs to the run it was computed from; one saved before runs were recorded
-        # with it is matched on its design.
+        # A thermal result belongs to the run it was computed from. An estimate or a torque curve saved before
+        # runs were recorded with it is matched on its design. Efficiency at running temperature is of one
+        # operating point and always records its run, so it is never matched.
         origin = record.get("saved_run")
-        same = (origin == run.model_dump() if origin
-                else _design_parts(record.get("config")) == _design_parts(arguments["request"].get("resolved_config")))
-        if record.get("kind") != kind_wanted or not same:
+        same = record.get("kind") == kind_wanted and (
+            origin == run.model_dump() if origin or kind_wanted == "running"
+            else _design_parts(record.get("config")) == _design_parts(arguments["request"].get("resolved_config")))
+        if not same:
             raise HTTPException(status.HTTP_409_CONFLICT, "That thermal result was not computed for this run.")
         if place == "thermal":
             summary["thermal"] = record["result"]
@@ -183,15 +188,16 @@ def _design_parts(config: Any) -> Any:
 
 
 @router.get("/runs/{project_slug}/{run_id}/report.pdf", tags=["runs"])
-async def download_run_pdf(project_slug: str, run_id: str, thermal: str | None = None, thermal_curve: str | None = None) -> Response:
+async def download_run_pdf(project_slug: str, run_id: str, thermal: str | None = None, thermal_curve: str | None = None,
+                           thermal_running: str | None = None) -> Response:
     """Download the single-run PDF without re-running analysis.
 
-    Without thermal results this is the stored report. ``thermal`` and
-    ``thermal_curve`` name saved thermal records to include.
+    Without thermal results this is the stored report. ``thermal``,
+    ``thermal_curve`` and ``thermal_running`` name saved thermal records to include.
     """
 
-    if thermal or thermal_curve:
-        return _run_export_with_thermal(project_slug, run_id, "pdf", thermal, thermal_curve)
+    if thermal or thermal_curve or thermal_running:
+        return _run_export_with_thermal(project_slug, run_id, "pdf", thermal, thermal_curve, thermal_running)
     return _run_export(
         project_slug,
         run_id,
@@ -202,11 +208,12 @@ async def download_run_pdf(project_slug: str, run_id: str, thermal: str | None =
 
 
 @router.get("/runs/{project_slug}/{run_id}/report.csv", tags=["runs"])
-async def download_run_csv(project_slug: str, run_id: str, thermal: str | None = None, thermal_curve: str | None = None) -> Response:
+async def download_run_csv(project_slug: str, run_id: str, thermal: str | None = None, thermal_curve: str | None = None,
+                           thermal_running: str | None = None) -> Response:
     """Download the long-form CSV without re-running analysis; ``thermal`` as for the PDF."""
 
-    if thermal or thermal_curve:
-        return _run_export_with_thermal(project_slug, run_id, "csv", thermal, thermal_curve)
+    if thermal or thermal_curve or thermal_running:
+        return _run_export_with_thermal(project_slug, run_id, "csv", thermal, thermal_curve, thermal_running)
     return _run_export(
         project_slug,
         run_id,

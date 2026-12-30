@@ -69,3 +69,23 @@ PYTHONPATH=. python -m tools.run_phase_g --check
 Commit `benchmarks/g-v2.0/references/femm-rotor/*.json`, `results/coilem.json` and `RESULTS.md` in the private
 repository. They are generated measurements (`tools/release/private_evidence.py`) and are left out of the public
 source export and the wheel.
+
+## C2 magnet, slot and rotor collection
+
+From a clean detached checkout in the pinned Windows FEMM 4.2 environment, use a fresh external
+directory. Repeat for `inner_spm`, `flat_ipm` and `outer_spm`, each with `_loaded` and `_no_load`.
+
+```powershell
+python -B -m tools.phase_g_femm.collect --c2 --history inner_spm_loaded --out D:/c2 --min-free-gb 12
+```
+
+The same command resumes a history. To share a history between workers, first run with
+`--limit 1`, then give each worker a different `--shard i/n` for i from 0 through n−1.
+Use a separate folder from Phase G and keep the raw files and compact receipts private.
+
+`rotor-geometry.npz` holds triangle corners in mm, coil group numbers and a magnet segment
+per triangle. Integer division by three gives the pole, and the remainder gives the width
+third. Both cuts are mesh edges. Use all three thirds of a pole together for a whole magnet.
+`fields.npz` holds magnet A in Wb/m at all three corners in that order, element B in T for
+rotor and slot, and the six signed B probes in protocol order. Stator and rotor coordinates
+stay fixed to the respective material. Pose 384 checks closure and stays out of the spectrum.

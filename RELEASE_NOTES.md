@@ -1,3 +1,93 @@
+# coilEM 0.7.1 Developer Preview — release candidate
+
+This candidate is not published. It bundles Magneto2D 0.7.0, the same solver as
+coilEM 0.7.0. The benchmarks on the final build, platform wheel acceptance and
+the release review are pending; see [release status](PUBLICATION_STATUS.md).
+
+coilEM 0.7.1 adds the losses that 0.7.0 left out, turns every calculated loss
+into heat, and gives the efficiency at the temperature the motor runs at. The
+following changes build on 0.7.0.
+
+**Solve two-pole surface-magnet motors again.** When their magnets, or the gaps
+between the magnets, are 117° or wider, earlier versions could leave small breaks
+in the mesh around them, with either mesher. The magnet flux and the back-EMF
+then came out too low. Saved results keep the old values until you solve the
+motor again.
+
+**Efficiencies can be lower than before.** A run with a wire and sinusoidal
+current now counts the AC loss of its winding, and a run with **Rotor iron
+loss** counts the loss in its magnets. The motor is the same. The loss was
+missing.
+
+**Solves use less memory when little is free.** coilEM works on up to eight
+rotor positions at once. It now looks at the free memory first and takes fewer
+when eight do not fit, and it keeps fewer meshes in memory between solves. The
+solve then takes longer and says so; the results are the same. A solve still
+needs room for one rotor position. On Windows, the helper processes of a solve
+also reserve far less memory. If memory still runs out, coilEM tries once more
+with one position at a time. If that fails too, it says what you can do instead
+of reporting an unknown error.
+
+- **Every loss, part by part.** Results lists copper in the stack and in the end
+  turns, winding AC loss, stator iron, rotor iron, magnets and mechanical loss.
+  A loss that the run did not calculate says why and is never shown as zero.
+  Compare, the PDF and CSV reports, the command line and the Python client
+  (`result.losses`) give the same list.
+- **Winding AC loss.** Skin and proximity loss in round wire, worked out from the
+  solved slot field at no extra solve. It is at the operating point, in the
+  efficiency map and in the thermal torque curve. It needs a wire and sinusoidal
+  current, and leaves out the end turns and currents that circulate between
+  parallel strands. Where the wire is too thick for the method, the run keeps its
+  efficiency and says that it reads too high without this loss. See
+  [AC winding loss](docs/VALIDATION.md#ac-winding-loss).
+- **Magnet loss.** **Rotor iron loss** now also gives the eddy-current loss in the
+  magnets, corrected for short magnets. Each magnet counts as one solid piece
+  unless you say how it is cut: under **Magnet loss** in the rotor section of
+  Design, in the design file or in the Python client. The magnets' resistivity
+  can be entered there too. The estimate leaves out the field of the eddy
+  currents themselves, so it reads high at high speed. See [Magnet loss](docs/ROTOR_IRON_LOSS.md#magnet-loss).
+- **Rotor iron and magnet loss take fewer solves.** coilEM solves only the part of
+  a turn that repeats, and checks that it closes. Torque-speed maps solve these
+  losses at nine points and check the estimate for the others. If a check
+  fails, everything is solved.
+- **Mechanical loss can follow the speed.** Enter the speed at which you know the
+  loss and the share that is air drag. The bearing part then grows with speed and
+  the air drag with speed cubed. Without these two values the loss stays the same
+  at every speed, as before.
+- **Each loss heats its own part.** In the thermal estimate, winding AC loss heats
+  the slots, rotor iron loss the rotor steel and magnet loss the magnets, at one
+  operating point and along the torque curve. The record names any heat it is
+  missing. Where the wire is too thick for the AC loss method, the torque curve
+  gives no continuous torque and says why.
+- **Efficiency at running temperature.** Results → Thermal can solve a run again
+  at the temperatures that its own losses give, and shows its efficiency beside
+  the run as solved. A motor that would overheat gets no efficiency, only the
+  reason.
+- **Efficiency map at running temperature.** The thermal torque curve comes with a
+  map over speed and torque and the continuous torque line on it. Stripes mark
+  points the motor can hold only for a short time, and grey cells have no
+  efficiency. Select a cell to see why. Where the motor can hold a torque, coilEM
+  checks that speed with a direct solve. A speed that fails the check gets no
+  efficiency at all, in the PDF and CSV reports too. The map is also in
+  `coilem thermal-curve` and in `coilem.thermal_curve`. Calculate a saved torque
+  curve again to get its map.
+- **Steel flux in the lessons no longer depends on the mesh.** The lessons show how
+  hard the steel works in its busiest tenth. That tenth is now counted by area
+  instead of by number of elements, so small elements at a tooth tip no longer
+  raise it. No torque, loss or temperature uses this figure.
+- **MagnetoMesh is no longer called experimental.** The Experimental label stays on
+  Triangle meshes, one-sector solves and the experimental shapes. Cogging torque
+  below about 2% of the loaded torque, and torque ripple, still need the Very
+  fine mesh.
+
+## Known limitations
+
+The new losses, the thermal estimate and the running-temperature efficiencies
+are experimental. They depend on the cooling values you enter and have not been
+validated against measured motor efficiency. The known limitations of 0.7.0,
+listed below, still apply, except that magnet loss and winding AC loss are now
+calculated.
+
 # coilEM 0.7.0 Developer Preview
 
 [coilEM 0.7.0](https://github.com/coilemdev/coilEM/releases/tag/v0.7.0)

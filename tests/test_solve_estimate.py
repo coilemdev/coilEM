@@ -64,6 +64,17 @@ def test_measured_maps_fall_inside_the_estimated_range(timed: dict) -> None:
     assert estimate.low_s <= timed["map_s"] <= estimate.high_s, (estimate, timed["map_s"])
 
 
+def test_a_map_estimate_adds_the_rotor_positions_of_nine_points_only() -> None:
+    settings = _map_settings("preview")
+    plain = estimate_map(settings, mesh_elements=14000)
+    rotor = estimate_map(settings, mesh_elements=14000, rotor_positions=65)
+    assert (rotor.solves, rotor.positions_per_point) == (plain.solves, plain.positions_per_point)
+    assert (rotor.rotor_loss_points, rotor.rotor_loss_points_remaining, rotor.rotor_loss_positions_per_point) == (9, 9, 65)
+    assert (plain.rotor_loss_points, plain.rotor_loss_points_remaining, plain.rotor_loss_positions_per_point) == (0, 0, 0)
+    twice = estimate_map(settings, mesh_elements=14000, rotor_positions=130)
+    assert plain.seconds < rotor.seconds < twice.seconds
+
+
 def test_a_map_estimate_counts_only_the_points_still_to_solve(tmp_path: Path) -> None:
     settings = _map_settings("preview")
     store = MapStore(tmp_path, "scope-key-for-this-test")

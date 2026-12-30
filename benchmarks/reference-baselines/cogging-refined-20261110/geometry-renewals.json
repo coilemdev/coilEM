@@ -600,6 +600,54 @@
           "old_graph_projection_differences": 0
         }
       }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "4de76153a56e9c9cb956c9c2e2218a6ed69c69dfdb4909dd37a1a5186ed40fef",
+      "renewed_sha256": "1720d0b586082efe8ae6a991deeb01f07578f76c2b6de8ff696e4e92db35c472",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-27",
+      "change": "Adds five optional inputs for the 0.7.1 loss models: magnet_segments_across_width and magnet_segments_along_stack (rotor), magnet_resistivity_uohm_m (materials), mechanical_reference_speed_rpm and mechanical_air_drag_share (solve_params). A design without them is dumped exactly as before. No existing field or default changes. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py before and after the change, with the settings file at the two checksums above, in the same environment. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-27 for magnet, AC winding and speed-dependent mechanical loss in 0.7.1, with these inputs in the agreed plan."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "1720d0b586082efe8ae6a991deeb01f07578f76c2b6de8ff696e4e92db35c472",
+      "renewed_sha256": "7715766ba54571ba9c3995787f2cadcb075f10cbbc2ccc7ebd2032fdbe92be45",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-27",
+      "change": "Only the description text of solve_params.mesher changes: MagnetoMesh is no longer called experimental. No field, default or accepted value changes. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py before and after the change, with the settings file at the two checksums above, in the same environment. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-27 to remove the experimental label from MagnetoMesh in 0.7.1."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
     }
   ]
 }

@@ -59,6 +59,15 @@ unavailable; a zero baseline does not produce an infinite percentage.
 Ke uses the single-run Results convention: V/krpm, line-to-line rms. Km is at
 each run's winding temperature, as in Results. Give both runs the same winding
 temperature before comparing their Km: hotter copper lowers it.
+
+**Efficiency at running temperature** appears when at least one selected run has
+that calculation. It lists each run's efficiency, temperatures, shaft output and
+losses at the temperatures its own losses give. A run without it says **Not
+calculated**. A run that gets too hot has no efficiency, and the reason is under
+the table. A note names the losses that every run leaves out, and another
+appears when the runs used different thermal inputs. See
+[Thermal rating](THERMAL_RATING.md#one-run-at-its-own-temperatures).
+
 **Inductance & d/q** compares apparent Ld/Lq, current angle, id/iq,
 λd/λq/λpm and d/q torque. Currents consistently use peak amperes, and flux
 linkages use mWb. Recorded flux and inductance statuses retain their own

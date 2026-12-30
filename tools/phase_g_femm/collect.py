@@ -233,6 +233,7 @@ def main(argv=None) -> None:
     parser.add_argument("--limit", type=int, help="Stop after this many new poses")
     parser.add_argument("--keep-answers", action="store_true", help="Keep every pose's FEMM answer (about 8-22 MB each)")
     parser.add_argument("--min-free-gb", type=float, default=6.0)
+    parser.add_argument("--c2", action="store_true", help="FEMM 4.2 segmented magnet, slot and rotor histories")
     args = parser.parse_args(argv)
     shard, shards = map(int, args.shard.split("/"))
     if not 0 <= shard < shards or (args.limit is not None and args.limit < 1):
@@ -247,6 +248,11 @@ def main(argv=None) -> None:
 
     e_producer.clear_solver_environment()
     directory = (args.out / args.history).resolve()
+    if args.c2:
+        from tools.phase_g_femm import c2
+
+        registration = c2.register(directory, row["motor"])
+        poles = request["requested_config"]["rotor"]["pole_count"]
     directory.mkdir(parents=True, exist_ok=True)
     requested = request["requested_config"]
     mesh = request["femm_mesh"]
@@ -265,6 +271,9 @@ def main(argv=None) -> None:
         "motion": ("FEMM periodic air-gap element turning the stator by minus the rotor angle; one fixed mesh; rotor fields in rotor axes"
                    if outer else "FEMM periodic air-gap element; one fixed mesh; rotor fields in rotor axes"),
     }
+    if args.c2:
+        expected.update(registration)
+        expected["collector_sha256"]["c2.py"] = sha(Path(c2.__file__))
     if outer:
         from tools.femm_reference import automation as automation_module
         from tools.femm_reference import phase_f
@@ -300,6 +309,8 @@ def main(argv=None) -> None:
                 coils, outer_settings = outer_model(femm, adapter_runtime, config, steel, mesh["airgap_arc_step_deg"])
             else:
                 coils = inner_model(femm, Solver, adapter, config, geom, mesh["airgap_arc_step_deg"])
+            if args.c2:
+                c2.split_magnets(femm, directory / "original.fem", row["motor"], poles)
             femm.mi_saveas(str(base))
             femm.mi_saveas(str(directory / "area-probe.fem"))
             femm.mi_createmesh()
@@ -335,7 +346,14 @@ def main(argv=None) -> None:
                 geometry = data["rotor_corners"]
         new = 0
         for index in range(POSITIONS + 1):
-            if index % shards != shard or checkpoint(directory, index):
+            if index % shards != shard:
+                continue
+            saved = checkpoint(directory, index)
+            if saved:
+                if args.c2 and (saved["protocol_sha256"] != sha(directory / "protocol.json")
+                                or saved["geometry_sha256"] != sha(geometry_path)
+                                or saved["mesh_signature"] != preparation["mesh_signature"]):
+                    raise ValueError("C2 checkpoint does not match its protocol or geometry")
                 continue
             if args.limit is not None and new >= args.limit:
                 break
@@ -379,12 +397,15 @@ def main(argv=None) -> None:
             signature = mesh_signature(answer)
             if signature != preparation["mesh_signature"]:
                 raise ValueError("The FEMM mesh changed during the history")
-            corners = export_rotor(femm, output, geometry)
-            if geometry is None:
-                if shards != 1 or index != 0:
-                    raise ValueError("Collect the first pose with --shard 0/1 before sharding")
-                write_npz(geometry_path, rotor_corners=corners)
-                geometry = corners
+            if geometry is None and (shards != 1 or index != 0):
+                raise ValueError("Collect the first pose with --shard 0/1 before sharding")
+            if args.c2:
+                geometry = c2.export(femm, answer, row["motor"], poles, preparation["coils"], geometry_path, geometry is None)
+            else:
+                corners = export_rotor(femm, output, geometry)
+                if geometry is None:
+                    write_npz(geometry_path, rotor_corners=corners)
+                    geometry = corners
             femm.mo_close()
             femm.mi_close()
             answer_sha = sha(answer)

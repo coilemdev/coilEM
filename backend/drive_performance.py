@@ -18,10 +18,12 @@ point on each ray is its largest feasible current, found to the voltage
 boundary by interpolation. The torques are electromagnetic, as the solve
 reports them; the losses follow backend/loss_breakdown.py:
 
-    P_in = T·ω + P_copper,    P_shaft = T·ω − P_iron − P_mech
+    P_in = T·ω + P_copper + P_ac,    P_shaft = T·ω − P_iron − P_magnet − P_mech
 
 with copper loss 1.5·R·I² for a peak current I, and iron loss scaled from the
-map's reference speed with hysteresis ∝ f and eddy current ∝ f².
+map's reference speed with hysteresis ∝ f and eddy current ∝ f². The AC loss of
+the winding P_ac comes from the slot field of the map's points, worked out at
+each speed (backend/winding_ac_loss.py).
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from backend.mechanical_loss import mechanical_loss_at_speed, mechanical_loss_note
 from backend.models.performance import (
     DriveControl,
     DriveLimits,
@@ -39,12 +42,18 @@ from backend.models.performance import (
     TorqueSpeedCurve,
     TorqueSpeedEnvelope,
 )
+from backend.models.slot_field import SlotFieldHarmonics, WindingStrands
+from backend.winding_ac_loss import MAX_STRAND_SKIN_DEPTHS, NO_FIELD_REASON, NO_WIRE_REASON, WindingAcGrid, winding_ac_grid
+from backend.winding_ac_loss import STATUS_REASON as WINDING_AC_STATUS_REASON
 
 _ANGLE_STEP_DEG = 0.1
 _CURRENT_SAMPLES = 401
 _MAP_ANGLE_STEP_DEG = 0.1
 _MAP_CURRENT_SAMPLES = 201
 _BOUNDARY = 1.0 - 1e-6
+# From here up the map says how much too high its magnet loss reads. The single solve uses the same limit.
+_OWN_FIELD_WORTH_SAYING_PCT = 5.0
+NO_SLOT_FIELD_REASON = "This map has no slot field, which the AC winding loss needs. Maps saved before 0.7.1 have none: solve the map again."
 
 
 @dataclass(frozen=True)
@@ -63,8 +72,23 @@ class MapModel:
     reference_frequency_Hz: float
     rotor_hysteresis_W: np.ndarray
     rotor_eddy_W: np.ndarray
+    # Stator iron on its own: iron_hysteresis_W and iron_eddy_W also hold the rotor's when it was requested.
+    stator_hysteresis_W: np.ndarray
+    stator_eddy_W: np.ndarray
     rotor_loss_requested: bool
     rotor_loss_available: bool
+    # Eddy-current loss of the magnets at the reference speed. It has a record on maps that also have the rotor's iron loss.
+    magnet_W: np.ndarray
+    magnet_loss_recorded: bool
+    magnet_loss_available: bool
+    # How much too high the magnet loss reads at the reference speed without the eddy currents' own field. An estimate,
+    # the largest of the solved points. None when no point carries one.
+    magnet_own_field_pct: float | None = None
+    # The field in the coil sides, squared, over (current, angle, order): None on a map without it at every point.
+    winding_strands: WindingStrands | None = None
+    slot_orders: np.ndarray | None = None
+    slot_field_squared_t2: np.ndarray | None = None
+    slot_positions: int = 0
 
     @classmethod
     def from_map(cls, flux_map: FluxLinkageMap) -> "MapModel":
@@ -73,7 +97,10 @@ class MapModel:
         if currents.size < 2 or gammas.size < 2:
             raise ValueError("the map needs at least two currents and two current angles")
         shape = (currents.size, gammas.size)
-        grids = {name: np.full(shape, np.nan) for name in ("torque", "ld", "lq", "fh", "fe", "rh", "re")}
+        grids = {name: np.full(shape, np.nan) for name in ("torque", "ld", "lq", "fh", "fe", "rh", "re", "magnet")}
+        magnets_recorded = False
+        own_field: list[float] = []
+        slot_fields: dict[tuple[int, int], SlotFieldHarmonics] = {}
         row = {value: index for index, value in enumerate(flux_map.current_peak_A)}
         column = {value: index for index, value in enumerate(flux_map.gamma_deg)}
         for point in flux_map.points:
@@ -92,6 +119,24 @@ class MapModel:
                     raise ValueError("Rotor-loss map record has a different reference speed")
                 grids["rh"][at] = rotor.rotor_hysteresis_loss_W
                 grids["re"][at] = rotor.rotor_lamination_eddy_loss_W
+            between = point.rotor_loss_interpolated
+            if between is not None:
+                if not math.isclose(between.speed_rpm, flux_map.reference_speed_rpm, rel_tol=1e-9):
+                    raise ValueError("Rotor-loss map record has a different reference speed")
+                grids["rh"][at] = between.rotor_hysteresis_loss_W
+                grids["re"][at] = between.rotor_lamination_eddy_loss_W
+                magnets_recorded = magnets_recorded or between.magnet_loss_status is not None
+                magnet = between.magnet_loss_W
+            else:
+                magnets = rotor.magnets if rotor is not None else None
+                magnets_recorded = magnets_recorded or magnets is not None
+                magnet = magnets.magnet_loss_W if magnets is not None else None
+            if rotor is not None and rotor.magnets is not None and rotor.magnets.ignored_field_error_pct is not None:
+                own_field.append(rotor.magnets.ignored_field_error_pct)
+            if magnet is not None:
+                grids["magnet"][at] = magnet
+            if point.slot_field is not None:
+                slot_fields[at] = point.slot_field
         missing = int(np.isnan(grids["torque"]).sum())
         if missing:
             raise ValueError(f"{missing} of {grids['torque'].size} map points have no solved result")
@@ -103,9 +148,21 @@ class MapModel:
         if not flux_map.rotor_iron_loss_requested or not rotor_available:
             grids["rh"][:] = 0.0
             grids["re"][:] = 0.0
+        magnets_recorded = magnets_recorded and flux_map.rotor_iron_loss_requested
+        magnets_available = magnets_recorded and not np.isnan(grids["magnet"]).any()
+        if not magnets_available:
+            grids["magnet"][:] = 0.0
+        stator_h, stator_e = grids["fh"].copy(), grids["fe"].copy()
         if flux_map.rotor_iron_loss_requested and rotor_available:
             grids["fh"] += grids["rh"]
             grids["fe"] += grids["re"]
+        slot_orders = slot_squared = None
+        # Every point of a map sweeps the same positions, so they share one set of orders.
+        if len(slot_fields) == grids["torque"].size and len({tuple(field.orders) for field in slot_fields.values()}) == 1:
+            slot_orders = np.asarray(slot_fields[(0, 0)].orders)
+            slot_squared = np.empty((*shape, slot_orders.size))
+            for at, field in slot_fields.items():
+                slot_squared[at] = field.mean_squared_peak_T2
         return cls(
             pole_pairs=flux_map.pole_pairs,
             currents_A=currents,
@@ -118,8 +175,47 @@ class MapModel:
             iron_loss_available=iron_available,
             reference_frequency_Hz=flux_map.reference_speed_rpm * flux_map.pole_pairs / 60.0,
             rotor_hysteresis_W=grids["rh"], rotor_eddy_W=grids["re"],
+            stator_hysteresis_W=stator_h, stator_eddy_W=stator_e,
             rotor_loss_requested=flux_map.rotor_iron_loss_requested, rotor_loss_available=rotor_available,
+            magnet_W=grids["magnet"], magnet_loss_recorded=magnets_recorded, magnet_loss_available=magnets_available,
+            magnet_own_field_pct=max(own_field, default=None),
+            winding_strands=flux_map.winding_strands, slot_orders=slot_orders, slot_field_squared_t2=slot_squared,
+            slot_positions=slot_fields[(0, 0)].positions if slot_orders is not None else 0,
         )
+
+    @property
+    def winding_ac_missing(self) -> str | None:
+        """Why the map has no AC winding loss, or None when it has one."""
+
+        if self.winding_strands is None:
+            return NO_SLOT_FIELD_REASON
+        if self.winding_strands.wire_source != "specified":
+            return NO_WIRE_REASON
+        return NO_FIELD_REASON if self.slot_field_squared_t2 is None else None
+
+    def slot_field_at(self, currents_A: np.ndarray, gammas_deg: np.ndarray) -> np.ndarray:
+        """The squared slot field at paired (current, angle) points, with the orders on a last axis of its own."""
+
+        currents, gammas = np.asarray(currents_A, dtype=float), np.asarray(gammas_deg, dtype=float)
+        # The curve through the points can dip below zero beside a point with almost no field.
+        return np.stack([
+            np.maximum(0.0, _interpolate(self.currents_A, self.gammas_deg, self.slot_field_squared_t2[..., index], currents, gammas, squares=True))
+            for index in range(self.slot_orders.size)], axis=-1)
+
+    def slot_field_record(self, current_peak_A: float, gamma_deg: float) -> SlotFieldHarmonics | None:
+        """The slot field at one operating point, as ``winding_ac_loss_record`` takes it. None on a map without it."""
+
+        if self.slot_field_squared_t2 is None:
+            return None
+        squared = self.slot_field_at(np.asarray(current_peak_A), np.asarray(gamma_deg))
+        return SlotFieldHarmonics(orders=self.slot_orders.tolist(), mean_squared_peak_T2=squared.tolist(), positions=self.slot_positions)
+
+    def winding_ac(self, currents_A: np.ndarray, slot_field_squared_t2: np.ndarray, *, speed_rpm: float,
+                   winding_temperature_C: float) -> WindingAcGrid:
+        """AC winding loss at points whose slot field ``slot_field_at`` gave."""
+
+        return winding_ac_grid(self.winding_strands, self.slot_orders, slot_field_squared_t2, currents_A,
+                               electrical_frequency_hz=speed_rpm * self.pole_pairs / 60, winding_temperature_C=winding_temperature_C)
 
     def sample(self, currents_A: np.ndarray, gammas_deg: np.ndarray) -> dict[str, np.ndarray]:
         """Interpolated values on the outer grid currents × angles, clamped to the map."""
@@ -140,9 +236,16 @@ class MapModel:
             ("iron_h", self.iron_hysteresis_W), ("iron_e", self.iron_eddy_W),
         ):
             out[name] = _interpolate(self.currents_A, self.gammas_deg, grid, currents, gammas)
+        # iron_h and iron_e include the rotor's loss when it was requested. A caller that adds the
+        # rotor itself takes stator_h and stator_e, so that the rotor is not counted twice.
+        out["stator_h"], out["stator_e"] = out["iron_h"], out["iron_e"]
         if self.rotor_loss_requested:
-            for name, grid in (("rotor_h", self.rotor_hysteresis_W), ("rotor_e", self.rotor_eddy_W)):
+            for name, grid in (("rotor_h", self.rotor_hysteresis_W), ("rotor_e", self.rotor_eddy_W),
+                               ("stator_h", self.stator_hysteresis_W), ("stator_e", self.stator_eddy_W)):
                 out[name] = _interpolate(self.currents_A, self.gammas_deg, grid, currents, gammas)
+        if self.magnet_loss_recorded:
+            # The curve through the points can dip below zero beside a point with almost no loss.
+            out["magnet"] = np.maximum(0.0, _interpolate(self.currents_A, self.gammas_deg, self.magnet_W, currents, gammas))
         return out
 
 
@@ -163,17 +266,24 @@ def _cubic_weights(axis: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, np
     return np.stack([base, base + 1, base + 2, base + 3]), weights
 
 
-def _padded(grid: np.ndarray) -> np.ndarray:
-    """The grid with a linearly extrapolated ghost node on each side, so straight lines stay exact at the edges."""
+def _padded(grid: np.ndarray, *, squares: bool = False) -> np.ndarray:
+    """The grid with an extrapolated ghost node on each side, so straight lines stay exact at the edges.
 
+    With ``squares`` parabolas do too. A squared field grows with the current squared, and a straight
+    ghost node would add to it below the map's lowest current, where the rest of the loss is small.
+    """
+
+    if squares and min(grid.shape) > 2:
+        rows = np.vstack([3 * grid[:1] - 3 * grid[1:2] + grid[2:3], grid, 3 * grid[-1:] - 3 * grid[-2:-1] + grid[-3:-2]])
+        return np.hstack([3 * rows[:, :1] - 3 * rows[:, 1:2] + rows[:, 2:3], rows, 3 * rows[:, -1:] - 3 * rows[:, -2:-1] + rows[:, -3:-2]])
     rows = np.vstack([2 * grid[:1] - grid[1:2], grid, 2 * grid[-1:] - grid[-2:-1]])
     return np.hstack([2 * rows[:, :1] - rows[:, 1:2], rows, 2 * rows[:, -1:] - rows[:, -2:-1]])
 
 
-def _interpolate(x_axis: np.ndarray, y_axis: np.ndarray, grid: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+def _interpolate(x_axis: np.ndarray, y_axis: np.ndarray, grid: np.ndarray, x: np.ndarray, y: np.ndarray, *, squares: bool = False) -> np.ndarray:
     xi, xw = _cubic_weights(x_axis, x)
     yi, yw = _cubic_weights(y_axis, y)
-    padded = _padded(grid)
+    padded = _padded(grid, squares=squares)
     out = np.zeros(np.broadcast_shapes(x.shape, y.shape))
     for a in range(4):
         for b in range(4):
@@ -401,6 +511,20 @@ def _first_crossing(currents: np.ndarray, torque: np.ndarray, targets: np.ndarra
     return out
 
 
+def _with_winding_ac(loss: np.ndarray, ac: WindingAcGrid) -> np.ndarray:
+    """The losses a least-loss drive compares at each torque (rows) over its candidates (columns), inf for one it cannot use.
+
+    A candidate whose strand is too thick for the method has no AC loss, and leaving a loss out must not make it look better.
+    So the AC loss counts only at a torque where the best candidate that has one still beats the others without theirs.
+    Elsewhere no candidate counts it.
+    """
+
+    known = np.where(ac.holds, loss + ac.total_w, np.inf)
+    unknown = np.where(ac.holds, np.inf, loss)
+    counts = known.min(axis=1, keepdims=True) <= unknown.min(axis=1, keepdims=True)
+    return np.where(counts, known, loss)
+
+
 def efficiency_map(
     flux_map: FluxLinkageMap,
     limits: DriveLimits,
@@ -408,6 +532,9 @@ def efficiency_map(
     phase_resistance_ohm: float,
     winding_temperature_C: float,
     mechanical_loss_W: float = 0.0,
+    mechanical_reference_speed_rpm: float | None = None,
+    mechanical_air_drag_share: float | None = None,
+    copper_active_fraction: float | None = None,
     speed_points: int = 41,
     torque_points: int = 41,
     envelope: TorqueSpeedEnvelope | None = None,
@@ -441,6 +568,14 @@ def efficiency_map(
     copper = np.full(shape, np.nan)
     iron = np.full(shape, np.nan)
     rotor_iron = np.full(shape, np.nan)
+    magnet = np.full(shape, np.nan)
+    winding_ac = np.full(shape, np.nan)
+    thick_from_rpm: float | None = None
+    stator_iron = np.full(shape, np.nan)
+    mechanical = np.array([
+        mechanical_loss_at_speed(float(mechanical_loss_W), float(speed), mechanical_reference_speed_rpm, mechanical_air_drag_share)
+        for speed in speeds
+    ])
     current_rms = np.full(shape, np.nan)
     current_angle = np.full(shape, np.nan)
     # Per-ray current at each target torque does not depend on speed.
@@ -467,28 +602,48 @@ def efficiency_map(
     lambda_d, lambda_q, iron_h, iron_e = (looked[name] for name in ("lambda_d", "lambda_q", "iron_h", "iron_e"))
     i_d, i_q = -amps * np.sin(radians), amps * np.cos(radians)
     copper_all = 1.5 * phase_resistance_ohm * amps * amps
+    ac_missing = model.winding_ac_missing
+    slot_field = model.slot_field_at(amps, gammas) if ac_missing is None else None
     for column, rpm in enumerate(speeds):
         omega_m = rpm * 2 * math.pi / 60
         omega_e = omega_m * model.pole_pairs
         volts = np.hypot(phase_resistance_ohm * i_d - omega_e * lambda_q, phase_resistance_ohm * i_q + omega_e * lambda_d)
         iron_all = _iron_loss(model, iron_h, iron_e, rpm * model.pole_pairs / 60)
+        # The currents in the magnets follow the changing field, so their loss grows with the speed squared.
+        magnet_all = looked["magnet"] * (rpm / flux_map.reference_speed_rpm) ** 2 if model.magnet_loss_available else np.zeros_like(iron_all)
         # Copper loss grows with the current squared, so the least copper loss is the smallest current.
-        objective = copper_all if control == "mtpa" else copper_all + iron_all
+        objective = copper_all if control == "mtpa" else copper_all + iron_all + magnet_all
         loss = np.where(valid & (volts <= v_max * _BOUNDARY), objective, np.inf)
+        if control != "mtpa" and slot_field is not None:
+            loss = _with_winding_ac(loss, model.winding_ac(amps, slot_field, speed_rpm=rpm, winding_temperature_C=winding_temperature_C))
         choice = np.argmin(loss, axis=1)
         rows = np.arange(torques.size)
         ok = np.isfinite(loss[rows, choice])
-        cu, fe = copper_all[rows, choice], iron_all[rows, choice]
+        cu, fe, pm = copper_all[rows, choice], iron_all[rows, choice], magnet_all[rows, choice]
+        ac = np.zeros(torques.size)
+        if slot_field is not None:
+            found = model.winding_ac(amps[rows, choice], slot_field[rows, choice], speed_rpm=rpm, winding_temperature_C=winding_temperature_C)
+            ac = np.where(found.holds, found.total_w, 0.0)
+            winding_ac[ok & found.holds, column] = found.total_w[ok & found.holds]
+            if thick_from_rpm is None and (ok & ~found.holds).any():
+                thick_from_rpm = float(rpm)
         electromagnetic = torques * omega_m
-        shaft = electromagnetic - fe - mechanical_loss_W
-        eta = np.clip(100.0 * shaft / (electromagnetic + cu), 0.0, 100.0)
+        shaft = electromagnetic - fe - pm - mechanical[column]
+        # Paid on the supply side, with the copper loss.
+        eta = np.clip(100.0 * shaft / (electromagnetic + cu + ac), 0.0, 100.0)
         efficiency[ok, column] = eta[ok]
         copper[ok, column] = cu[ok]
         iron[ok, column] = fe[ok]
+        if model.magnet_loss_available:
+            magnet[ok, column] = pm[ok]
         if model.rotor_loss_requested and model.rotor_loss_available:
             ratio = rpm / flux_map.reference_speed_rpm
             rotor_all = np.maximum(0, looked["rotor_h"] * ratio + looked["rotor_e"] * ratio**2)
             rotor_iron[ok, column] = rotor_all[rows, choice][ok]
+            stator_all = _iron_loss(model, looked["stator_h"], looked["stator_e"], rpm * model.pole_pairs / 60)
+            stator_iron[ok, column] = stator_all[rows, choice][ok]
+        else:
+            stator_iron[ok, column] = fe[ok]
         current_rms[ok, column] = amps[rows, choice][ok] / math.sqrt(2)
         current_angle[ok, column] = gammas[rows, choice][ok]
 
@@ -499,12 +654,31 @@ def efficiency_map(
         "Not yet compared with measured efficiency data.",
         (
             "MTPA control: the smallest current for each torque within the voltage limit"
-            if control == "mtpa" else "Least-loss control: the current with the least copper plus iron loss at each point"
+            if control == "mtpa" else "Least-loss control: the current with the least copper, AC winding, iron and magnet loss at each point"
+            if model.magnet_loss_available and ac_missing is None
+            else "Least-loss control: the current with the least copper, AC winding and iron loss at each point" if ac_missing is None
+            else "Least-loss control: the current with the least copper, iron and magnet loss at each point"
+            if model.magnet_loss_available else "Least-loss control: the current with the least copper plus iron loss at each point"
         ) + ", interpolated from the flux-linkage map; torque is electromagnetic.",
         "Copper loss at the winding temperature; iron loss scaled from the map's reference speed, "
         "hysteresis with frequency and eddy current with its square."
         if model.iron_loss_available else "Iron loss is not included: the map has no iron loss.",
     ]
+    ac_known = bool(np.isfinite(winding_ac).any())
+    ac_reason = ac_missing or WINDING_AC_STATUS_REASON
+    if thick_from_rpm is not None:
+        thick = (f"The {model.winding_strands.strand_diameter_mm:g} mm strand is thicker than {MAX_STRAND_SKIN_DEPTHS:g} skin depths "
+                 f"at the highest harmonic used, which the method does not cover: from about {thick_from_rpm:.0f} rpm up.")
+        ac_reason = f"{ac_reason} {thick}" if ac_known else f"{thick} Use thinner strands or a lower speed."
+    if ac_known:
+        notes.append("AC winding loss is included inside the stack, at the winding temperature.")
+        if thick_from_rpm is not None:
+            notes.append(f"It is left out at points from about {thick_from_rpm:.0f} rpm up, where the strand is too thick for the method, "
+                         "so the efficiency there reads too high.")
+    else:
+        notes.append(f"AC winding loss is not included. {ac_reason}")
+    if mechanical_loss_W:
+        notes.append(mechanical_loss_note(mechanical_reference_speed_rpm, mechanical_air_drag_share))
     missing_rotor = model.rotor_loss_requested and not model.rotor_loss_available
     missing_requested_loss = model.rotor_loss_requested and (missing_rotor or not model.iron_loss_available)
     if missing_requested_loss:
@@ -513,7 +687,21 @@ def efficiency_map(
         notes.append("Requested rotor iron loss is unavailable at one or more map points; efficiency is unavailable."
                      if missing_rotor else "Stator iron loss is unavailable; combined loss and efficiency are unavailable.")
     elif model.rotor_loss_requested:
-        notes.append("Iron loss includes stator and full-turn rotor iron loss, with each included once.")
+        notes.append("Iron loss includes stator and rotor iron loss, with each included once.")
+    how = flux_map.rotor_loss_sampling
+    if how is not None and how.estimated_points and not missing_rotor:
+        notes.append(f"The rotor's losses are solved at {len(how.solved_points)} map points and estimated at the others.")
+    if model.magnet_loss_available:
+        notes.append("Magnet loss is included, scaled with the speed squared. That leaves out the eddy currents' own field, so it "
+                     "reads high at high speed. No speed range has been checked yet.")
+        # The part that is left out also grows with the speed squared.
+        too_high = (model.magnet_own_field_pct or 0.0) * (top_speed / flux_map.reference_speed_rpm) ** 2
+        if too_high >= _OWN_FIELD_WORTH_SAYING_PCT:
+            notes.append(f"An estimate puts it about {too_high:.0f}% high at the map's top speed, {top_speed:.0f} rpm.")
+    elif model.magnet_loss_recorded:
+        efficiency[:] = np.nan
+        missing_requested_loss = True
+        notes.append("Magnet loss is unavailable at one or more map points; efficiency is unavailable.")
     return EfficiencyMap(
         map_scope_key=flux_map.scope_key,
         speed_rpm=speeds.tolist(),
@@ -521,12 +709,22 @@ def efficiency_map(
         efficiency_pct=matrix(efficiency),
         copper_loss_W=matrix(copper),
         iron_loss_W=matrix(iron),
+        stator_iron_loss_W=matrix(stator_iron) if model.iron_loss_available else None,
+        copper_active_fraction=copper_active_fraction,
         loss_scope="stator_and_rotor" if model.rotor_loss_requested else "stator_only",
         rotor_iron_loss_W=matrix(rotor_iron) if model.rotor_loss_requested else None,
         rotor_iron_loss_status=("unavailable" if missing_rotor else "experimental") if model.rotor_loss_requested else None,
+        magnet_loss_W=matrix(magnet) if model.magnet_loss_recorded else None,
+        magnet_loss_status=("experimental" if model.magnet_loss_available else "unavailable") if model.magnet_loss_recorded else None,
+        winding_ac_loss_W=matrix(winding_ac) if model.winding_strands is not None else None,
+        winding_ac_loss_status=("experimental" if ac_known else "unavailable") if model.winding_strands is not None else None,
+        winding_ac_loss_status_reason=ac_reason if model.winding_strands is not None else None,
         phase_current_rms_A=matrix(current_rms),
         current_angle_deg=matrix(current_angle),
         mechanical_loss_W=mechanical_loss_W,
+        mechanical_reference_speed_rpm=mechanical_reference_speed_rpm,
+        mechanical_air_drag_share=mechanical_air_drag_share,
+        mechanical_loss_by_speed_W=mechanical.tolist(),
         winding_temperature_C=winding_temperature_C,
         control=control,
         status="unavailable" if missing_requested_loss else "experimental",

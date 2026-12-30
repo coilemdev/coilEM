@@ -730,7 +730,7 @@ def derive_congruent_solve_report(
     """
     # Copy only what this synthesis changes: the top level, the results block
     # (whose changed entries are replaced, not edited), the field plot's node
-    # list and solve_info. The large per-element field arrays are shared with
+    # list, the sector's record and solve_info. The large per-element field arrays are shared with
     # the base report, as rotate_solve_mesh_artifact shares mesh arrays: a
     # report is a value once produced, and a full copy of each derived
     # position cost more than the synthesis itself.
@@ -743,6 +743,10 @@ def derive_congruent_solve_report(
         report["field_plot"] = dict(report["field_plot"])
     if isinstance(report.get("solve_info"), dict):
         report["solve_info"] = copy_json_like(report["solve_info"])
+    mesh_info = report.get("mesh_info")
+    if isinstance(mesh_info, dict) and isinstance(mesh_info.get("sector"), dict):
+        # The wedge's start angles change below; the base solve keeps its own.
+        report["mesh_info"] = {**mesh_info, "sector": dict(mesh_info["sector"])}
 
     shift = int(n_slot_pitches) % max(1, slot_count)
 

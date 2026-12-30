@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import { RunningEfficiencyChart } from './RunningEfficiencyChart';
 import { downloadThermalAnalysis } from './api';
 import { StatusBadge } from './OutputStatusBadge';
 import type { MotorConfig, PublicFieldLinePlot, SolveResult } from './model';
 import type { TorqueSpeedEnvelope } from './performance';
 import { isHeldSpeed, readRatingRow, recordedInputRows, thermalCurvePath, thermalSetupSummary, unavailableEstimateReason, type ThermalAnalysis, type ThermalEstimate, type ThermalNode, type ThermalRating } from './thermal';
+import { RUNNING_POINT_TITLE } from './RunningPointCard';
+import { noEfficiencyReason, runningPointHeadline } from './runningPoint';
 import { ThermalCrossSection } from './ThermalMotorView';
-import { thermalDriveSettings, useThermalRun } from './ThermalRun';
+import { jobStageText, thermalDriveSettings, useThermalRun } from './ThermalRun';
 import { useThermalSetup } from './ThermalSetup';
 import { unitSymbol } from './thermalUnits';
 import { useTemperatureUnit } from './useTemperatureUnit';
@@ -94,7 +97,7 @@ function PointResult({ result, plot }: { result: ThermalEstimate; plot?: PublicF
         ? <Kpi label="Winding against its limit" value={differenceNumber(Math.abs(winding.margin_K!), unit)} unit={`${symbol} ${winding.margin_K! < 0 ? 'over' : 'spare'}`} note={`Limit ${temperatureText(winding.limit_C!, unit)}, hotspot allowance included`} warn={winding.margin_K! < 0} />
         : <Kpi label="Winding against its limit" value="—" note="No limit recorded" />}
       <Kpi label="Magnets" value={nodeTemperature(magnets) === null ? '—' : temperatureNumber(nodeTemperature(magnets)!, unit)} unit={symbol}
-        note={magnets?.limit_C != null && nodeTemperature(magnets) !== null ? thermalMargin(magnets, unit) : 'Their own eddy heat is not included'} warn={isOver(magnets)} />
+        note={magnets?.limit_C != null && nodeTemperature(magnets) !== null ? thermalMargin(magnets, unit) : result.rotor_heating?.magnet_loss_W != null ? 'Includes magnet eddy heat' : 'Their own eddy heat is not included'} warn={isOver(magnets)} />
       <Kpi label="Heat to remove" value={thermalNumber(totalHeat)} unit="W" note={`Copper ${thermalNumber(heat('winding') + heat('end_winding'))} W · iron ${thermalNumber(heat('teeth') + heat('yoke'))} W`} />
     </div>
     <div className="thermal-result-body">
@@ -129,10 +132,11 @@ function PointResult({ result, plot }: { result: ThermalEstimate; plot?: PublicF
     <details className="thermal-notes"><summary>What this estimate includes and leaves out</summary><ul>
       <li>{result.status_reason}</li>
       <li>Each value is one average temperature for the part, not its hottest spot.{result.nodes.housing ? ' Housing means its outer surface.' : ''}</li>
-      {feedback && <li>Copper loss is recalculated at the estimated winding temperature: {shown(feedback.copper_loss_W)} W, against {shown(feedback.reference_copper_loss_W)} W at {temperatureText(feedback.reference_temperature_C, unit)}
+      {feedback && <li>DC copper loss is recalculated at the estimated winding temperature: {shown(feedback.copper_loss_W)} W, against {shown(feedback.reference_copper_loss_W)} W at {temperatureText(feedback.reference_temperature_C, unit)}
         ({shown(feedback.copper_active_loss_W)} W in the slots, {shown(feedback.copper_end_winding_loss_W)} W in the end windings, {shown(feedback.phase_current_rms_A)} A rms, {shown(feedback.phase_resistance_ohm * 1000)} mΩ per phase).
         Current and iron loss stay at their solved values. {feedback.wire_source === 'derived' ? 'Wire size is estimated to fill the slots.' : 'Uses the specified winding wire.'}</li>}
-      {result.rotor_heating && <li>{result.rotor_heating.basis === 'heat_transfer_only' ? 'Rotor and magnets are warmed only by heat from the stator.'
+      {result.rotor_heating && <li>{result.rotor_heating.basis === 'heat_transfer_plus_magnet_loss' ? ''
+        : result.rotor_heating.basis === 'heat_transfer_only' ? 'Rotor and magnets are warmed only by heat from the stator.'
         : result.rotor_heating.basis === 'heat_transfer_plus_rotor_iron_loss' ? `Rotor and magnets are warmed by heat from the stator, the rotor iron loss this run calculated (${shown(result.rotor_heating.rotor_iron_loss_W ?? 0)} W) and any heat you added.`
         : 'Rotor and magnets are warmed by heat from the stator and the heat you added.'} {result.rotor_heating.status_reason}
         {' '}Added heat: {shown(result.rotor_heating.additional_heat_W)} W. Mechanical heat in the rotor: {shown(result.rotor_heating.mechanical_heat_to_rotor_W)} W.</li>}
@@ -152,6 +156,7 @@ function missingSpeedLabel(reason: string): string {
   if (/outside the two solved maps/.test(first)) return 'Magnets outside the solved maps';
   if (/outside -50 to 250/.test(first)) return 'Too hot with this cooling';
   if (/No stable thermal equilibrium/.test(first)) return 'No stable temperature';
+  if (/^The AC loss of the winding is unknown/.test(first)) return 'AC loss of the winding unknown';
   if (/^missing temperature limit/.test(first)) return 'A part has no temperature limit';
   if (/^temperature: /.test(first)) return 'Past a temperature limit at any current';
   if (/^No positive feasible torque/.test(first)) return 'No torque within the limits';
@@ -179,6 +184,7 @@ function RatingResult({ rating, envelope }: { rating: ThermalRating; envelope?: 
       {firstMissing && /below the cold map/.test(firstMissing.status_reason) && ' Lower “Cold map magnets” under Solve → Thermal → Torque curve if the magnet grade allows it.'}
     </p>
     <ThermalCurve rating={rating} envelope={envelope} />
+    {rating.running_map?.columns.length ? <RunningEfficiencyChart rating={rating} map={rating.running_map} /> : null}
     <div className="thermal-table-scroll"><table className="thermal-rating-table">
       <thead><tr><th scope="col">Speed (rpm)</th><th scope="col">Torque (N·m)</th><th scope="col">Current (A peak)</th><th scope="col">Winding ({symbol})</th><th scope="col">Magnets ({symbol})</th><th scope="col">Limited by</th></tr></thead>
       <tbody>{points.map((row) => <tr key={row.speed_rpm}>
@@ -204,7 +210,7 @@ export function ThermalCard({ analysis, plot, envelope, origin, label = 'Thermal
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [unit] = useTemperatureUnit();
-  if (!analysis) return null;
+  if (!analysis || analysis.result.kind === 'running_point') return null;
   const result = analysis.result;
   const download = async (kind: 'pdf' | 'csv') => { try { await downloadThermalAnalysis(analysis.id, kind, origin); } catch (error) { setMessage(errorText(error)); } };
   return <section className="thermal-card" aria-label={label}>
@@ -252,6 +258,10 @@ export function ThermalPanel({ config, result, designName }: { config: MotorConf
   const { envelope } = thermalDriveSettings(config, result);
   // The header shows the setup as it is now; a result computed before an edit says so.
   const curveStale = !!run.rating && run.curveStale;
+  // While a new calculation runs, the outcome of the last one would read as its answer.
+  const workingOut = run.running && run.job?.kind === 'running';
+  const runningPoint = run.runningPoint?.result.kind === 'running_point' ? run.runningPoint.result : null;
+  const withoutEfficiency = runningPoint && noEfficiencyReason(runningPoint);
   const previousInputs = run.stale && curveStale ? 'The estimate and the torque curve are from the previous thermal inputs. Run them again under Solve → Thermal.'
     : run.stale ? 'This estimate is from the previous thermal inputs. Run it again under Solve → Thermal.'
       : curveStale ? 'The torque curve is from the previous thermal inputs. Run it again under Solve → Thermal → Torque curve.' : null;
@@ -266,10 +276,24 @@ export function ThermalPanel({ config, result, designName }: { config: MotorConf
     {run.validation && <p className="thermal-run-status needs-attention" role="status">{run.validation} Change it under Solve → Thermal.</p>}
     {previousInputs && <p className="thermal-run-status needs-attention" role="status">{previousInputs}</p>}
     {run.message && <p className="thermal-run-status needs-attention" role="alert">{run.message}</p>}
-    {run.job && <p className="thermal-run-status" role="status">{run.job.stage}{run.job.error ? `: ${run.job.error}` : ''}</p>}
+    {run.job?.kind === 'rating' && <p className="thermal-run-status" role="status">{run.job.stage}{run.job.error ? `: ${run.job.error}` : ''}</p>}
     {run.analysis
       ? <ThermalCard analysis={run.analysis} origin={result.saved_run} plot={result.field_line_plot} envelope={envelope} inRunReport={Boolean(result.saved_run)} />
       : <p className="thermal-empty">{run.loadingPoint ? 'Loading the saved thermal estimate…' : 'No thermal estimate for this run yet. It takes a moment and uses the setup from Solve → Thermal.'}</p>}
+    <section className="running-point-section" aria-label={`Calculate ${RUNNING_POINT_TITLE.toLowerCase()}`}>
+      <h4 className="thermal-group-title">{RUNNING_POINT_TITLE}</h4>
+      {/* The two columns stand under Losses & efficiency on this page; here is the outcome and the action. */}
+      {!workingOut && runningPoint && <p className={`running-point-headline${withoutEfficiency ? ' needs-attention' : ''}`}>
+        <strong>{runningPointHeadline(runningPoint, unit)}</strong> {withoutEfficiency ? `${withoutEfficiency} ` : ''}{run.runningPointStale ? 'This is from the previous thermal inputs.' : runningPoint.running ? 'The comparison with the run as solved is under Losses & efficiency above.' : ''}</p>}
+      <div className="running-point-actions">
+        {workingOut
+          ? <button type="button" className="thermal-starter-button" onClick={run.cancel}>Cancel</button>
+          : <button type="button" className="thermal-compute-button" disabled={!run.ready} onClick={run.runRunningPoint}>{run.runningPoint ? 'Work it out again' : 'Work out efficiency at running temperature'}</button>}
+        <p className="thermal-visual-note">{run.job?.kind === 'running' && run.job.phase !== 'done'
+          ? run.job.error ? `Stopped: ${run.job.error}` : `${jobStageText(run.job)}…`
+          : 'Holds the current and speed, and solves the motor again until the losses and temperatures agree. Usually one or two more solves.'}</p>
+      </div>
+    </section>
     {run.rating && <>
       <h4 className="thermal-group-title">Thermally limited torque curve</h4>
       <ThermalCard analysis={run.rating} envelope={envelope} label="Thermally limited torque curve" inRunReport={Boolean(result.saved_run)} />

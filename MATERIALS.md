@@ -261,7 +261,9 @@ cycle, or half of one, in equal steps. Half-wave symmetry, B(θ + 180°) = −B(
 completes a half cycle. It follows each stator element's flux-density waveform
 over the cycle, and results report the share of the loss that comes from harmonics
 above 1 kHz or flux densities above 1.5 T, outside the range the two grade
-limits cover. Rotor, magnet and stray losses are not included, and cutting and
+limits cover. This estimate is for the stator. [Rotor iron and magnet
+loss](docs/ROTOR_IRON_LOSS.md) are calculated separately when you turn on rotor
+iron loss. Stray loss is not included, and cutting and
 pressing usually raise a real core's loss above sheet data. A custom steel with
 its own [loss table](#a-core-loss-table-for-a-custom-steel) uses coefficients
 fitted to it; other steels show iron loss as unavailable. The native
@@ -490,7 +492,10 @@ magnet fraction can put this sensitivity heat in magnets rather than rotor
 steel. Area-weighted iron loss assumes uniform density; actual tooth loss
 density is commonly higher, so this split is an approximation.
 
-Magnet/rotor eddy-current heat, AC copper and inverter heat are not calculated.
+Rotor iron, magnet and AC winding losses heat the motor when the run has them;
+see [Heat at one operating point](docs/THERMAL_RATING.md#heat-at-one-operating-point).
+The record names each one that is missing. Inverter heat and eddy currents in a
+solid steel rotor are not calculated.
 All connected nodes now show experimental heat-transfer temperatures when an
 equilibrium exists. With no heat assigned to rotor/magnets, their values describe
 warming through other components. Additional heat and mechanical heat assigned
@@ -529,8 +534,8 @@ T-equivalent for arbitrary imposed gradients or multidimensional heat flow.
 The original tooth/yoke one-face chain has been replaced as described below;
 the square-bundle mean path and other reduced paths remain experimental until
 the conduction comparison and bench evidence exist. Do not use a fitted multiplier
-to conceal geometry-model discrepancies. Rotor/magnet losses remain a model gap;
-a declared frequency cannot resolve it.
+to conceal geometry-model discrepancies. A run without rotor and magnet loss
+misses that heat; a declared frequency cannot replace it.
 
 The separate [analytical protocol](benchmarks/thermal-v0.6/ANALYTICAL_PROTOCOL.md)
 now tests these source-mean primitives and explicit idealized extensions against

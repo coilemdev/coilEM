@@ -7,10 +7,15 @@
  * P_shaft = T·ω − P_iron − P_mech and the input is P_in = T·ω + P_copper.
  */
 
+import { lossPart, lossSumLabel, lossTableFromBreakdown, lossWatts, missingLosses, type LossPartKey, type LossTable } from './lossTable';
 import { formatSignificant } from './numberFormat';
 import { PHASE_RESISTANCE_UNRECORDED_STATUS_REASON, recordStatus, type NamedOutputStatus } from './outputStatus';
 import type { IronLoss, LossBreakdown, PerformanceOutputStatus, RotorIronLoss } from './performance';
 import type { WindingResistance } from './windingResistance';
+
+export function airDragPercent(share?: number | null): number {
+  return Number(((share ?? 0) * 100).toFixed(6));
+}
 
 export function unavailableEfficiencyMessage(loss: LossBreakdown): string {
   const efficiency = loss.efficiency_status_reason?.trim() ?? '';
@@ -25,10 +30,10 @@ export function unavailableEfficiencyMessage(loss: LossBreakdown): string {
 }
 
 /** The loss rows the bar's segments belong to: where the loss is. */
-export type LossGroup = 'copper' | 'iron' | 'rotor_iron' | 'mechanical';
+export type LossGroup = 'copper' | 'winding_ac' | 'iron' | 'rotor_iron' | 'magnets' | 'mechanical';
 
 export interface LossSegment {
-  key: 'copper_stack' | 'copper_end' | 'iron_hysteresis' | 'iron_eddy' | 'rotor_hysteresis' | 'rotor_eddy' | 'mechanical';
+  key: 'copper_stack' | 'copper_end' | 'winding_ac' | 'iron_hysteresis' | 'iron_eddy' | 'rotor_hysteresis' | 'rotor_eddy' | 'magnets' | 'mechanical';
   /** The loss row this segment is part of. */
   group: LossGroup;
   /** Full name, for the bar readout: "Stator iron, lamination eddy". */
@@ -69,6 +74,8 @@ export interface LossRow {
 export interface LossesView {
   /** `text` with its % sign, `value` without it for a table cell. */
   efficiency: { text: string; value: string; status: PerformanceOutputStatus; reason: string };
+  /** Shown with the card: a loss the run asked for is not in the efficiency. */
+  efficiencyWarning: string | null;
   /** Loss rows, each followed by its segment rows: the table is the bar's legend. */
   rows: LossRow[];
   /** Efficiency, iron loss and copper loss, each with its status and reason in words. */
@@ -78,16 +85,20 @@ export interface LossesView {
 }
 
 const HYSTERESIS = 'Energy spent re-magnetising the steel every cycle; it grows in proportion to frequency.';
-const LAMINATION_EDDY = 'Currents induced inside each steel sheet; they grow with frequency squared. Eddy loss in the magnets is a different loss and is not modelled.';
+const LAMINATION_EDDY = 'Currents induced inside each steel sheet; they grow with frequency squared. Eddy loss in the magnets is a different loss with its own row.';
 
-const SEGMENTS: Array<{ key: LossSegment['key']; group: LossGroup; label: string; shortLabel: string; about: string; field: keyof LossBreakdown }> = [
-  { key: 'copper_stack', group: 'copper', label: 'Copper, stack', shortLabel: 'Stack', about: 'Copper loss in the coil sides along the stack.', field: 'copper_active_loss_W' },
-  { key: 'copper_end', group: 'copper', label: 'Copper, end turns', shortLabel: 'End turns', about: 'Copper loss in the end turns, outside the 2D cross-section.', field: 'copper_end_winding_loss_W' },
-  { key: 'iron_hysteresis', group: 'iron', label: 'Stator iron, hysteresis', shortLabel: 'Hysteresis', about: HYSTERESIS, field: 'iron_hysteresis_loss_W' },
-  { key: 'iron_eddy', group: 'iron', label: 'Stator iron, lamination eddy', shortLabel: 'Lamination eddy', about: LAMINATION_EDDY, field: 'iron_eddy_loss_W' },
-  { key: 'rotor_hysteresis', group: 'rotor_iron', label: 'Rotor iron, hysteresis', shortLabel: 'Hysteresis', about: HYSTERESIS, field: 'rotor_hysteresis_loss_W' },
-  { key: 'rotor_eddy', group: 'rotor_iron', label: 'Rotor iron, lamination eddy', shortLabel: 'Lamination eddy', about: LAMINATION_EDDY, field: 'rotor_lamination_eddy_loss_W' },
-  { key: 'mechanical', group: 'mechanical', label: 'Mechanical', shortLabel: 'Mechanical', about: 'Friction and windage as entered under Operating point.', field: 'mechanical_loss_W' },
+// Every part of the loss table has its segments here, so a loss the table carries is always drawn.
+
+export const SEGMENTS: Array<{ key: LossSegment['key']; group: LossGroup; label: string; shortLabel: string; about: string; part: LossPartKey; component?: string }> = [
+  { key: 'copper_stack', group: 'copper', label: 'Copper, stack', shortLabel: 'Stack', about: 'Copper loss in the coil sides along the stack.', part: 'copper_stack' },
+  { key: 'copper_end', group: 'copper', label: 'Copper, end turns', shortLabel: 'End turns', about: 'Copper loss in the end turns, outside the 2D cross-section.', part: 'copper_end_turns' },
+  { key: 'winding_ac', group: 'winding_ac', label: 'Winding, AC loss', shortLabel: 'AC loss', about: 'Extra copper loss because the current and the slot field alternate: skin and proximity effect.', part: 'winding_ac' },
+  { key: 'iron_hysteresis', group: 'iron', label: 'Stator iron, hysteresis', shortLabel: 'Hysteresis', about: HYSTERESIS, part: 'stator_iron', component: 'hysteresis' },
+  { key: 'iron_eddy', group: 'iron', label: 'Stator iron, lamination eddy', shortLabel: 'Lamination eddy', about: LAMINATION_EDDY, part: 'stator_iron', component: 'lamination_eddy' },
+  { key: 'rotor_hysteresis', group: 'rotor_iron', label: 'Rotor iron, hysteresis', shortLabel: 'Hysteresis', about: HYSTERESIS, part: 'rotor_iron', component: 'hysteresis' },
+  { key: 'rotor_eddy', group: 'rotor_iron', label: 'Rotor iron, lamination eddy', shortLabel: 'Lamination eddy', about: LAMINATION_EDDY, part: 'rotor_iron', component: 'lamination_eddy' },
+  { key: 'magnets', group: 'magnets', label: 'Magnets, eddy current', shortLabel: 'Magnets', about: 'Currents induced in the magnets by the field that changes as they pass the teeth.', part: 'magnets' },
+  { key: 'mechanical', group: 'mechanical', label: 'Mechanical', shortLabel: 'Mechanical', about: 'Bearing friction and air drag at this operating speed.', part: 'mechanical' },
 ];
 
 
@@ -102,10 +113,12 @@ export function formatPower(watts: number): { value: string; unit: string } {
 }
 
 /** What the loss breakdown leaves out, in words. */
-export function notModelledText(loss: LossBreakdown): string {
-  return 'Not modelled: ' + (finite(loss.rotor_iron_loss_W) ? '' : 'rotor iron loss, ')
-    + 'magnet/component eddy-current loss, AC copper loss (skin and proximity effects), inverter loss'
-    + (loss.mechanical_loss_W > 0 ? '.' : ', and mechanical loss unless entered under Operating point.');
+export function notModelledText(loss: LossBreakdown, table: LossTable = lossTableFromBreakdown(loss)): string {
+  const missing = (key: LossPartKey) => lossWatts(table, key) === null;
+  return 'Not modelled: ' + (missing('rotor_iron') ? 'rotor iron loss, ' : '')
+    + (missing('magnets') ? 'magnet/component eddy-current loss, ' : '')
+    + (missing('winding_ac') ? 'AC copper loss (skin and proximity effects), ' : '') + 'inverter loss'
+    + (missing('mechanical') ? ', and mechanical loss unless entered under Operating point.' : '.');
 }
 
 /**
@@ -127,11 +140,11 @@ export function shareText(percent: number, share: number): string {
   return percent === 0 && share > 0 ? '<1%' : `${percent}%`;
 }
 
-const GROUPS: LossGroup[] = ['copper', 'iron', 'rotor_iron', 'mechanical'];
+const GROUPS: LossGroup[] = ['copper', 'winding_ac', 'iron', 'rotor_iron', 'magnets', 'mechanical'];
 
-export function lossSegments(loss: LossBreakdown): { segments: LossSegment[]; totalW: number; groupShares: Record<LossGroup, { share: number; percent: number }> } {
+export function lossSegments(loss: LossBreakdown, table: LossTable = lossTableFromBreakdown(loss)): { segments: LossSegment[]; totalW: number; groupShares: Record<LossGroup, { share: number; percent: number }> } {
   const parts = SEGMENTS
-    .map((part) => ({ ...part, watts: loss[part.field] as number | null | undefined }))
+    .map((part) => ({ ...part, watts: lossWatts(table, part.part, part.component) }))
     .filter((part): part is (typeof SEGMENTS)[number] & { watts: number } => finite(part.watts) && part.watts > 0);
   const totalW = parts.reduce((sum, part) => sum + part.watts, 0);
   // Round each loss row's share of 100, then split that among its segments.
@@ -148,7 +161,7 @@ export function lossSegments(loss: LossBreakdown): { segments: LossSegment[]; to
   return {
     totalW,
     groupShares,
-    segments: parts.map(({ field: _field, ...part }) => {
+    segments: parts.map(({ part: _part, component: _component, ...part }) => {
       const share = totalW > 0 ? part.watts / totalW : 0;
       return { ...part, share, shareText: shareText(percents.get(part.key) ?? 0, share), color: `var(--loss-${part.key.replace('_', '-')})` };
     }),
@@ -164,7 +177,11 @@ function powerRow(key: string, label: string, watts: number, hint?: string, stat
 export function rotorSamplingText(rotor: RotorIronLoss | null | undefined): string {
   if (!rotor || rotor.status === 'unavailable') return '';
   const outside = rotor.share_above_validated_frequency;
-  return `Rotor iron: ${rotor.steel}, ${rotor.samples_per_mechanical_turn} positions over a full mechanical turn.`
+  const parts = rotor.repeats_per_turn ?? 1;
+  const turn = parts > 1
+    ? `${(rotor.samples_per_mechanical_turn ?? 0) / parts} positions over 1/${parts} of a mechanical turn, which repeats.`
+    : `${rotor.samples_per_mechanical_turn} positions over a full mechanical turn.`;
+  return `Rotor iron: ${rotor.steel}, ${turn}`
     + (finite(outside) && outside > 0 ? ` ${(100 * outside).toFixed(1)}% of the estimate is above the material model’s ${rotor.validated_max_frequency_Hz} Hz range.` : '');
 }
 
@@ -174,8 +191,10 @@ export function lossesView(
   iron: IronLoss | null | undefined,
   winding: WindingResistance | null = null,
   rotor: RotorIronLoss | null = null,
+  recorded: LossTable | null = null,
 ): LossesView | null {
   if (!loss) return null;
+  const table = recorded ?? lossTableFromBreakdown(loss, iron, rotor, winding);
   const efficiencyAvailable = finite(loss.efficiency_pct);
   const efficiencyValue = efficiencyAvailable ? (loss.efficiency_pct as number).toFixed(1) : '—';
   const efficiency = {
@@ -202,7 +221,7 @@ export function lossesView(
   } else {
     ironParts.push(loss.iron_loss_status_reason || 'Iron loss is unavailable for this run.');
   }
-  const { segments, totalW, groupShares } = lossSegments(loss);
+  const { segments, totalW, groupShares } = lossSegments(loss, table);
   const resistance = loss.phase_resistance_ohm < 1
     ? `${significant(loss.phase_resistance_ohm * 1000)} mΩ`
     : `${significant(loss.phase_resistance_ohm)} Ω`;
@@ -230,16 +249,29 @@ export function lossesView(
       })),
     ];
   };
+  const splitText = (parts: Record<string, number> = {}) => (finite(parts.skin) && finite(parts.proximity)
+    ? `Skin effect ${formatPower(parts.skin).value} W, proximity effect ${formatPower(parts.proximity).value} W.` : '');
+  // The losses with no record of their own beside the breakdown: shown once a run has calculated them, or tried to.
+  const calculatedRow = (key: 'winding_ac' | 'magnets', label: string): LossRow[] => {
+    const found = lossPart(table, key);
+    if (!found || found.status === 'not_calculated') return [];
+    const status = found.status as PerformanceOutputStatus;
+    const watts = lossWatts(table, key);
+    return withSegments(watts === null ? { key, label, value: '—', unit: '', hint: found.status_reason ?? '', status }
+      : powerRow(key, label, watts, [splitText(found.components_W), found.status_reason].filter(Boolean).join(' ') || undefined, status), key);
+  };
+  const drag = lossWatts(table, 'magnets') === null ? 'iron and mechanical' : 'iron, magnet and mechanical';
   const rotorShown = rotorRequested || segments.some((segment) => segment.group === 'rotor_iron');
   const rows: LossRow[] = [
-    powerRow('input', 'Input power', loss.input_power_W, 'Electrical input: the solved torque times speed, plus copper loss.'),
-    powerRow('shaft', 'Shaft power', loss.shaft_power_W, 'Solved torque times speed, less iron and mechanical loss.'),
+    powerRow('input', 'Input power', loss.input_power_W, `Electrical input: the solved torque times speed, plus copper loss${lossWatts(table, 'winding_ac') === null ? '' : ' and winding AC loss'}.`),
+    powerRow('shaft', 'Shaft power', loss.shaft_power_W, `Solved torque times speed, less ${drag} loss.`),
     { key: 'torque', label: 'Shaft torque', value: formatSignificant(loss.shaft_torque_Nm).replace('-', '−'), unit: 'N·m',
-      hint: `The solved torque, ${significant(loss.electromagnetic_torque_Nm, 4)} N·m, less the iron and mechanical loss torque. The solved torque is unchanged.` },
+      hint: `The solved torque, ${significant(loss.electromagnetic_torque_Nm, 4)} N·m, less the ${drag} loss torque. The solved torque is unchanged.` },
     ...withSegments(powerRow('copper', 'Copper loss', loss.copper_loss_W,
       `3 × (${significant(loss.phase_current_rms_A)} A rms)² × ${resistance} at ${significant(loss.winding_temperature_C)} °C. `
       + `Stack ${formatPower(loss.copper_active_loss_W).value} W, end turns ${formatPower(loss.copper_end_winding_loss_W).value} W.`,
       copperStatus.status), 'copper'),
+    ...calculatedRow('winding_ac', 'Winding AC loss'),
     ...withSegments(ironAvailable
       ? powerRow('iron', 'Stator iron loss', loss.iron_loss_W as number, ironParts.join(' '), loss.iron_loss_status)
       : { key: 'iron', label: 'Stator iron loss', value: '—', unit: '', hint: ironParts.join(' '), status: 'unavailable' }, 'iron'),
@@ -249,10 +281,14 @@ export function lossesView(
           + (rotorNote ? `${rotorNote} ` : '') + (loss.rotor_iron_loss_status_reason ?? ''), loss.rotor_iron_loss_status ?? 'experimental')
       : { key: 'rotor_iron', label: 'Rotor iron loss', value: '—', unit: '',
         hint: loss.rotor_iron_loss_status_reason ?? 'Rotor iron loss is unavailable.', status: 'unavailable' as PerformanceOutputStatus }, 'rotor_iron') : []),
-    ...withSegments(powerRow('mechanical', 'Mechanical loss', loss.mechanical_loss_W, 'Friction and windage as entered under Operating point; 0 when not set.'), 'mechanical'),
-    powerRow('total', ironAvailable && (!rotorRequested || rotorAvailable) ? 'Total loss' : 'Known loss subtotal', loss.total_loss_W, notModelledText(loss)),
+    ...calculatedRow('magnets', 'Magnet loss'),
+    ...withSegments(powerRow('mechanical', 'Mechanical loss', loss.mechanical_loss_W, loss.mechanical_loss_status_reason
+      ?? (loss.mechanical_loss_W === 0 ? 'Mechanical loss is 0 W when not set.' : 'Mechanical loss stays constant at every speed.')), 'mechanical'),
+    powerRow('total', lossSumLabel([table]), loss.total_loss_W, notModelledText(loss, table)),
   ];
-  return { efficiency, rows, statuses, segments, totalW };
+  const efficiencyWarning = efficiencyAvailable && missingLosses(table).includes('winding_ac')
+    ? `This efficiency leaves out the winding’s AC loss, so it reads too high. ${lossPart(table, 'winding_ac')?.status_reason ?? ''}`.trim() : null;
+  return { efficiency, efficiencyWarning, rows, statuses, segments, totalW };
 }
 
 type Rgb = [number, number, number];
@@ -277,7 +313,7 @@ export const STEEL_RAMP = ['#415263', '#5d748b', '#7c99b2', '#a5c2d9', '#daebf7'
 export const COPPER_FILL = '#c88335';
 /** Stator parts drawn for context only, behind the loss being shown. */
 export const CONTEXT_FILL = '#2a2e36';
-/** Magnets on the map: a flat colour off the steel ramp, because no magnet loss is calculated. */
+/** Magnets on the map: a flat colour off the steel ramp, because this map has no magnet loss. */
 export const MAGNET_FILL = '#7a4b58';
 
 /** Steel colour for a value as a fraction of the map's scale: lighter is more loss. */

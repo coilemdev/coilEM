@@ -20,20 +20,20 @@ from pydantic import Field
 
 from backend.benchmark_suite.temperature_metrics import InterpolationAcceptance, thermal_processing_identity
 from backend.flux_linkage_map import map_computation_identity
-from backend.loss_breakdown import operating_point_losses
 from backend.models import DriveLimits, IronLoss
 from backend.models.thermal import ThermalInputs, ThermalModel
 from backend.public_policy import PublicConfigError
 from backend.public_routes import solve as solve_routes
 from backend.public_routes.performance import _map_store
 from backend.resources import data_file
+from backend.running_point import run_losses, settle_running_point
 from backend.solve_workspace import SolveWorkspace, SolveWorkspaceError, _atomic_write_json, user_data_root
 from backend.solver_contract import SolveCancelledError
 from backend.temperature_maps import solve_temperature_bracket
 from backend.thermal_guidance import explain_unavailable
 from backend.thermal_network import thermal_estimate
 from backend.thermal_rating import CouplingSettings, hot_map_default_C, thermal_rating
-from backend.thermal_reporting import rotor_loss_scope_note, run_rotor_iron_loss
+from backend.thermal_reporting import rotor_loss_scope_note, thermal_run_losses
 
 router = APIRouter(tags=["thermal"])
 
@@ -64,6 +64,7 @@ class ThermalRatingRequest(ThermalModel):
     control: Literal["mtpa", "least_loss"] = "mtpa"
     user_magnet_C: float | None = None
     speed_samples: int = Field(default=13, ge=2, le=61)
+    running_torque_points: Literal[0, 13] = 0
     design_name: str = Field(default="Motor", max_length=200)
 
 
@@ -102,9 +103,14 @@ def _freeze(kind, config, inputs, result, *, saved_run=None, **extra):
     # repins EM guards. Older frozen records retain their original identities.
     backend_root = Path(__file__).resolve().parents[1]
     sources = ("thermal_network.py", "thermal_guidance.py", "models/thermal.py", "winding_resistance.py", "loss_breakdown.py",
-               "public_routes/thermal.py")
+               "mechanical_loss.py", "thermal_reporting.py", "public_routes/thermal.py")
+    if kind in ("rating", "running"):
+        sources += ("thermal_rating.py", "thermal_curve_losses.py", "temperature_maps.py", "drive_performance.py",
+                    "winding_ac_loss.py", "models/losses.py")
     if kind == "rating":
-        sources += ("thermal_rating.py",)
+        sources += ("thermal_targets.py",)
+    if kind == "running":
+        sources += ("running_point.py",)
     record["computation_identity"][f"thermal_{kind}_processing"] = {
         name: hashlib.sha256((backend_root / name).read_bytes()).hexdigest() for name in sources
     }
@@ -155,39 +161,120 @@ def _acceptance(bracket):
     return None
 
 
+async def _solved_point(body: ThermalPointRequest) -> tuple[dict[str, Any] | None, Any, dict[str, Any]]:
+    """The saved run if there is one, the design it was solved with, and its summary with torque and iron loss."""
+
+    saved = await asyncio.to_thread(_saved_report, body.saved_run) if body.saved_run else None
+    config = _config({"config": saved["request"]["resolved_config"]} if saved else body.request)
+    # Preflight computation identity also gives a clear error before saving.
+    _map_store(config, "preview")
+    # Same local supplied-result trust boundary as run-report export. The
+    # frozen config/summary is reproducible, not server-attested solve evidence.
+    summary = (saved["result"] if saved else body.source).get("summary")
+    if not isinstance(summary, dict) or not summary.get("iron_loss"):
+        raise ValueError("Thermal estimates use this run's losses. Turn on Losses & efficiency under "
+                         "Solve > Analysis, then solve again.")
+    torque = summary.get("avg_torque_Nm")
+    if isinstance(torque, bool) or not isinstance(torque, (int, float)) or not math.isfinite(torque):
+        raise ValueError("Thermal estimates use this run's torque, and this run has none. Solve the operating "
+                         "point with torque and losses, then try again.")
+    return saved, config, summary
+
+
+def _run_origin_note(saved) -> str:
+    return ("Uses the original saved electromagnetic run." if saved else
+            "Uses the supplied run summary; its match to this design has not been independently verified.")
+
+
 @router.post("/performance/thermal/point")
 async def thermal_point(body: ThermalPointRequest):
     try:
-        saved = await asyncio.to_thread(_saved_report, body.saved_run) if body.saved_run else None
-        config = _config({"config": saved["request"]["resolved_config"]} if saved else body.request)
-        # Preflight computation identity also gives a clear error before saving.
-        _map_store(config, "preview")
-        # Same local supplied-result trust boundary as run-report export. The
-        # frozen config/summary is reproducible, not server-attested solve evidence.
-        source = saved["result"] if saved else body.source
-        summary = source.get("summary")
-        if not isinstance(summary, dict) or not summary.get("iron_loss"):
-            raise ValueError("Thermal estimates use this run's losses. Turn on Losses & efficiency under "
-                             "Solve > Analysis, then solve again.")
-        torque = summary.get("avg_torque_Nm")
-        if isinstance(torque, bool) or not isinstance(torque, (int, float)) or not math.isfinite(torque):
-            raise ValueError("Thermal estimates use this run's torque, and this run has none. Solve the operating "
-                             "point with torque and losses, then try again.")
+        saved, config, summary = await _solved_point(body)
         iron = IronLoss.model_validate(summary["iron_loss"])
-        winding, losses = operating_point_losses(config, float(torque), iron, rotor_iron_loss=run_rotor_iron_loss(summary))
+        winding, losses = thermal_run_losses(config, summary, iron)
         if winding is None or losses is None:
             raise ValueError("Solve this operating point with winding and iron-loss outputs first")
         result = await asyncio.to_thread(thermal_estimate, config, body.inputs, winding, losses, iron, with_copper_feedback=True)
         result = await asyncio.to_thread(explain_unavailable, result, config, body.inputs, winding, losses, iron)
-        result.notes.append("Uses the original saved electromagnetic run." if saved else
-                            "Uses the supplied run summary; its match to this design has not been independently verified.")
+        result.notes.append(_run_origin_note(saved))
         if note := rotor_loss_scope_note(summary):
             result.notes.append(note)
         # Store only the numerical source and provenance, never large field media.
+        source = saved["result"] if saved else body.source
         source = {key: source[key] for key in ("summary", "solve_metadata") if key in source}
         return _freeze("point", config, body.inputs, result, source=source, design_name=body.design_name, saved_run=body.saved_run)
     except (ValueError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+def _job_stream(solver, work):
+    """Run ``work(progress, should_stop, closed)`` in the solve lane this request holds, and stream what it reports.
+
+    ``closed()``: the client has gone, so nobody receives a result.
+    """
+
+    async def events():
+        queue = asyncio.Queue()
+        loop = asyncio.get_running_loop()
+        future = None
+        # Set when the stream ends; a worker still running then has no listener.
+        stream_closed = threading.Event()
+
+        def progress(stage, done=0, total=0):
+            if not stream_closed.is_set():
+                loop.call_soon_threadsafe(queue.put_nowait, dict(stage=stage, done=done, total=total))
+
+        def should_stop():
+            # The work runs partly between native solves, where cancelling the
+            # solver alone does not reach it.
+            return stream_closed.is_set() or bool(solve_routes._ACTIVE_SOLVE["cancelled"])
+
+        try:
+            yield solve_routes._sse_event("progress", dict(stage="Starting", done=0, total=0))
+            future = solve_routes._run_solver_thread(lambda: work(progress, should_stop, stream_closed.is_set))
+            while not future.done():
+                try:
+                    yield solve_routes._sse_event("progress", await asyncio.wait_for(queue.get(), timeout=0.5))
+                except asyncio.TimeoutError:
+                    solve_routes._raise_if_server_stopping()
+            yield solve_routes._sse_event("complete", await future)
+        except Exception as exc:
+            yield solve_routes._sse_event("error", dict(error_code="THERMAL_JOB_FAILED", message=str(exc)))
+        finally:
+            # Client disconnect, task cancellation (CancelledError) and closing
+            # the iterator (GeneratorExit at a yield) all end here. A worker
+            # still running is told to stop, both the work between native
+            # solves and the native solve itself, and the lane is freed only
+            # once that worker has returned.
+            stream_closed.set()
+            try:
+                if future is not None and not future.done():
+                    solve_routes._stop_solve_worker(solver)
+            finally:
+                solve_routes._release_after_worker(solver, future)
+    return solve_routes._SolveLaneStream(events(), abandon=lambda: solve_routes._release_solve(solver))
+
+
+@router.post("/performance/thermal/running/stream")
+async def running_point_stream(body: ThermalPointRequest):
+    """The solved operating point at the temperatures its own losses give, from one to a few more field solves."""
+
+    try:
+        saved, config, summary = await _solved_point(body)
+        run_losses(config, summary)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    solver = solve_routes._create_public_solver("magneto2d")
+    solve_routes._claim_solve(solver)
+
+    def work(progress, should_stop, closed):
+        result = settle_running_point(config, summary, body.inputs, solve=solver.solve, should_stop=should_stop, progress=progress)
+        if closed():
+            raise SolveCancelledError("The stream closed before the calculation finished.")
+        result.notes.append(_run_origin_note(saved))
+        return _freeze("running", config, body.inputs, result, design_name=body.design_name, saved_run=body.saved_run)
+
+    return _job_stream(solver, work)
 
 
 @router.post("/performance/thermal/stream")
@@ -206,76 +293,37 @@ async def thermal_stream(body: ThermalRatingRequest):
             if reason:
                 raise ValueError(reason)
         _map_store(config, body.preset)
+        # The drive limits its line current and voltage; the design's connection says what each winding sees.
+        limits = body.limits.for_connection(config.winding.connection)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     solver = solve_routes._create_public_solver("magneto2d")
     solve_routes._claim_solve(solver)
 
-    async def events():
-        queue = asyncio.Queue()
-        loop = asyncio.get_running_loop()
-        future = None
-        # Set when the stream ends; a worker still running then has no listener.
-        stream_closed = threading.Event()
+    def work(progress, should_stop, closed):
+        progress("Solving the cold and hot torque-speed maps")
+        # Both maps have the same grid, so the two counts run on as one.
+        bracket = solve_temperature_bracket(config, body.low_C, body.high_C, peak_current_A=limits.peak_winding_current_A,
+            solve=solver.solve, store_root=user_data_root() / "performance_maps", preset=body.preset,
+            should_stop=should_stop,
+            progress=lambda index, done, total: progress(f"Solving the {'hot' if index else 'cold'} map", done + index * total, 2 * total))
+        progress("Finding the torque each speed can hold")
+        rating = thermal_rating(bracket, body.inputs, limits, coupling=body.coupling, control=body.control,
+            speed_samples=body.speed_samples, running_torque_points=body.running_torque_points,
+            user_magnet_C=body.user_magnet_C, acceptance=_acceptance(bracket),
+            direct_solve=solver.solve, should_stop=should_stop,
+            progress=lambda done, total: progress("Checking each speed's limiting point with a direct solve", done, total))
+        if closed():
+            # Nobody receives a record for a job the client walked away from.
+            raise SolveCancelledError("The thermal stream closed before the rating finished.")
+        return _freeze("rating", config, body.inputs, rating, bracket=bracket.model_dump(mode="json"), design_name=body.design_name,
+                       saved_run=body.saved_run, curve_options=dict(lowC=body.low_C, highC=body.high_C, userMagnetC=body.user_magnet_C))
 
-        def progress(stage, done=0, total=0):
-            if not stream_closed.is_set():
-                loop.call_soon_threadsafe(queue.put_nowait, dict(stage=stage, done=done, total=total))
-
-        def should_stop():
-            # The rating search runs mostly between native solves, where
-            # cancelling the solver alone does not reach it.
-            return stream_closed.is_set() or bool(solve_routes._ACTIVE_SOLVE["cancelled"])
-
-        # The drive limits its line current and voltage; the design's connection says what each winding sees.
-        limits = body.limits.for_connection(config.winding.connection)
-
-        def work():
-            progress("Solving the cold and hot torque-speed maps")
-            # Both maps have the same grid, so the two counts run on as one.
-            bracket = solve_temperature_bracket(config, body.low_C, body.high_C, peak_current_A=limits.peak_winding_current_A,
-                solve=solver.solve, store_root=user_data_root() / "performance_maps", preset=body.preset,
-                should_stop=should_stop,
-                progress=lambda index, done, total: progress(f"Solving the {'hot' if index else 'cold'} map", done + index * total, 2 * total))
-            progress("Finding the torque each speed can hold")
-            rating = thermal_rating(bracket, body.inputs, limits, coupling=body.coupling, control=body.control,
-                speed_samples=body.speed_samples, user_magnet_C=body.user_magnet_C, acceptance=_acceptance(bracket),
-                direct_solve=solver.solve, should_stop=should_stop,
-                progress=lambda done, total: progress("Checking each speed's limiting point with a direct solve", done, total))
-            if stream_closed.is_set():
-                # Nobody receives a record for a job the client walked away from.
-                raise SolveCancelledError("The thermal stream closed before the rating finished.")
-            return _freeze("rating", config, body.inputs, rating, bracket=bracket.model_dump(mode="json"), design_name=body.design_name,
-                           saved_run=body.saved_run, curve_options=dict(lowC=body.low_C, highC=body.high_C, userMagnetC=body.user_magnet_C))
-
-        try:
-            yield solve_routes._sse_event("progress", dict(stage="Starting", done=0, total=0))
-            future = solve_routes._run_solver_thread(work)
-            while not future.done():
-                try:
-                    yield solve_routes._sse_event("progress", await asyncio.wait_for(queue.get(), timeout=0.5))
-                except asyncio.TimeoutError:
-                    solve_routes._raise_if_server_stopping()
-            yield solve_routes._sse_event("complete", await future)
-        except Exception as exc:
-            yield solve_routes._sse_event("error", dict(error_code="THERMAL_JOB_FAILED", message=str(exc)))
-        finally:
-            # Client disconnect, task cancellation (CancelledError) and closing
-            # the iterator (GeneratorExit at a yield) all end here. A worker
-            # still running is told to stop, both the search between native
-            # solves and the native solve itself, and the lane is freed only
-            # once that worker has returned.
-            stream_closed.set()
-            try:
-                if future is not None and not future.done():
-                    solve_routes._stop_solve_worker(solver)
-            finally:
-                solve_routes._release_after_worker(solver, future)
-    return solve_routes._SolveLaneStream(events(), abandon=lambda: solve_routes._release_solve(solver))
+    return _job_stream(solver, work)
 
 
 @router.get("/performance/thermal/latest/{project_slug}/{run_id}/{kind}")
-def latest_thermal(project_slug: str, run_id: str, kind: Literal["point", "rating"]):
+def latest_thermal(project_slug: str, run_id: str, kind: Literal["point", "rating", "running"]):
     ref = ThermalRunRef(project_slug=project_slug, run_id=run_id)
     try:
         identity = json.loads(_latest_path(ref, kind).read_text(encoding="utf-8"))
@@ -291,7 +339,7 @@ async def thermal_record(identity: str):
 
 @router.get("/performance/thermal/report/{identity}/{kind}")
 async def thermal_report(identity: str, kind: Literal["pdf", "csv"], project_slug: str | None = None, run_id: str | None = None):
-    from backend.thermal_reporting import thermal_csv_rows, thermal_story
+    from backend.thermal_reporting import running_point_csv_rows, running_point_story, thermal_csv_rows, thermal_story
 
     record = _record(identity)
     result = record["result"]
@@ -320,7 +368,7 @@ async def thermal_report(identity: str, kind: Literal["pdf", "csv"], project_slu
         output = io.StringIO(newline="")
         writer = csv.writer(output)
         writer.writerow(["section", "field", "unit", "value", "sample_index"])
-        writer.writerows(thermal_csv_rows(record))
+        writer.writerows(running_point_csv_rows(result) if record["kind"] == "running" else thermal_csv_rows(record))
         content, media = output.getvalue().encode(), "text/csv"
     else:
         from reportlab.lib.pagesizes import A4
@@ -328,6 +376,6 @@ async def thermal_report(identity: str, kind: Literal["pdf", "csv"], project_slu
         output = io.BytesIO()
         doc = SimpleDocTemplate(output, pagesize=A4, leftMargin=42.52, rightMargin=42.52,
                                 title="coilEM thermal analysis", author="coilEM")
-        doc.build(thermal_story(result, rating=record["kind"] == "rating"))
+        doc.build(running_point_story(result) if record["kind"] == "running" else thermal_story(result, rating=record["kind"] == "rating"))
         content, media = output.getvalue(), "application/pdf"
     return Response(content, media_type=media, headers={"Content-Disposition": f'attachment; filename="thermal-{identity}.{kind}"'})

@@ -258,6 +258,14 @@ def test_map_validation_and_stream_save_replayable_results(monkeypatch):
     checked = client.post("/solve/validate", json=raw)
     assert checked.status_code == 200, checked.text
     assert checked.json()["torque_speed_map"] == {"solves": 29, "solves_remaining": 29, "positions_per_point": 12}
+    rotor = deepcopy(raw)
+    rotor["solve_options"].update(rotor_iron_loss=True, losses_efficiency=True)
+    # Picard has no rotor loss, so nothing is added for it.
+    assert client.post("/solve/validate", json=rotor).json()["torque_speed_map"] == checked.json()["torque_speed_map"]
+    rotor["solve_params"]["nonlinear_solver"] = "newton"
+    counted = client.post("/solve/validate", json=rotor).json()["torque_speed_map"]
+    assert (counted["solves"], counted["positions_per_point"], counted["rotor_loss_points"], counted["rotor_loss_points_remaining"]) == (29, 12, 9, 9)
+    assert 9 <= counted["rotor_loss_positions_per_point"] <= 385
     invalid = deepcopy(raw)
     invalid.pop("torque_speed_analysis")
     assert client.post("/solve/validate", json=invalid).status_code == 400

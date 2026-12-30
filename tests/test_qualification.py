@@ -324,6 +324,33 @@ def test_changed_or_unverifiable_physics_cannot_keep_a_qualified_label(monkeypat
     assert result["reason"].startswith("The public benchmark record does not cover this build's physics.")
 
 
+def _meshed_by(mesher: str, **solve_params) -> MotorConfig:
+    return _with(MotorConfig.model_validate(SPM_CONCENTRATED), "solve_params", mesher=mesher, **solve_params)
+
+
+@pytest.mark.parametrize(("measured", "other"), [("gmsh", "magnetomesh"), ("magnetomesh", "gmsh")])
+def test_a_record_covers_only_the_mesher_it_measured(monkeypatch, measured_build, measured, other) -> None:
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    monkeypatch.setitem(qualification_module._QUALIFICATION_RECORD, "mesher", measured)
+    assert classify_qualification(_meshed_by(measured))["status"] == "qualified"
+    # The other mesher is no reason to call a design experimental: the app and the reports show no label.
+    assert qualification_module.is_about_the_build(classify_qualification(_meshed_by(other))["reason"])
+
+
+def test_a_record_that_names_no_mesher_measured_gmsh() -> None:
+    assert "mesher" not in qualification_module._QUALIFICATION_RECORD
+    assert qualification_module.record_mesher() == "gmsh"
+
+
+@pytest.mark.parametrize("measured", [True, False])
+@pytest.mark.parametrize("mesher", ["gmsh", "magnetomesh"])
+def test_a_sector_solve_keeps_its_own_label_with_either_mesher(monkeypatch, mesher, measured) -> None:
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    monkeypatch.setattr(qualification_module, "evidence_matches_runtime", lambda: measured)
+    result = classify_qualification(_meshed_by(mesher, symmetry="auto"))
+    assert result["status"] == "experimental" and result["reason"].startswith("Sector solve")
+
+
 def test_installed_evidence_requires_matching_record_identity(monkeypatch):
     from backend import resources
     from backend.benchmark_suite import record

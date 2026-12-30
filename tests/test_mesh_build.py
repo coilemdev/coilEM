@@ -11,7 +11,7 @@ from backend import gmsh_solver
 from backend.magneto2d_adapter import build_magneto2d_mesh_signature
 from backend.models import MotorConfig
 from backend.public_report import _design_setting_groups
-from backend.qualification import classify_qualification
+from backend.qualification import BUILD_NOT_PUBLICLY_QUALIFIED_REASON, classify_qualification
 from backend.solve_estimate import estimate_solve
 from backend.topology_provenance import build_topology_provenance
 
@@ -79,7 +79,7 @@ def test_magnetomesh_does_not_use_the_mesh_build(monkeypatch) -> None:
     configs = {build: _config(build) for build in ("precise", "fast")}
     for config in configs.values():
         config.solve_params.mesher = "magnetomesh"
-        assert classify_qualification(config)["reason"].startswith("MagnetoMesh native mesher")
+        assert classify_qualification(config)["reason"] == BUILD_NOT_PUBLICLY_QUALIFIED_REASON
         settings = dict(dict(_design_setting_groups(config.model_dump(mode="json")))["Solve plan"])
         assert "Mesh build" not in settings
     assert build_magneto2d_mesh_signature(configs["fast"]) == build_magneto2d_mesh_signature(configs["precise"])

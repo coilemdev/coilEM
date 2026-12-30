@@ -5,6 +5,7 @@ import { comparisonEnvelope, ENVELOPE_METRICS } from './envelopeComparison';
 import { compareMultipleLosses, compareMultipleTiming } from './multiRunComparison';
 import type { ComparisonFields, ComparisonResult } from './runComparison';
 import { multipleInputChanges, type ComparisonInputs } from './runInputChanges';
+import { compareRunningPoints, type RunRunningPoint } from './runningComparison';
 
 type Value = string | number | null;
 interface Cell { value: Value; missing?: string; status?: string; reason?: string; partial?: boolean }
@@ -15,12 +16,15 @@ export interface ComparisonCsvRun {
   result: ComparisonResult;
   inputs?: ComparisonInputs | null;
   fields?: ComparisonFields | null;
+  running?: RunRunningPoint;
 }
 interface RowOptions {
   group?: string; unit?: string; deltaUnit?: string; noDelta?: boolean; comparable?: boolean[];
   notes?: Array<string | null>; coordinate?: number; coordinateUnit?: string; occurrence?: number;
   /** Baselines at or below this magnitude give no percentage change (see compareRunDq). */
   percentFloor?: number;
+  /** A difference without a percentage, as for a temperature in °C. */
+  noPercent?: boolean;
 }
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const numeric = (value: unknown, missing = 'Not recorded'): Cell => ({ value: finite(value) ? value : null, missing });
@@ -50,7 +54,7 @@ export function comparisonCsv(runs: ComparisonCsvRun[]): string {
     const comparable = cells.map((cell, index) => !options.noDelta && finite(cells[0].value) && finite(cell.value) && (options.comparable?.[index] ?? true));
     const absolute = cells.slice(1).map((cell, index) => comparable[index + 1] ? (cell.value as number) - (cells[0].value as number) : null);
     const percent = cells.slice(1).map((cell, index) => {
-      if (!comparable[index + 1]) return null;
+      if (options.noPercent || !comparable[index + 1]) return null;
       const baseline = cells[0].value as number, difference = (cell.value as number) - baseline;
       return Math.abs(baseline) <= Math.max(options.percentFloor ?? 0, 1e-12) ? Math.abs(difference) <= 1e-12 ? 0 : null : difference / Math.abs(baseline) * 100;
     });
@@ -61,7 +65,7 @@ export function comparisonCsv(runs: ComparisonCsvRun[]): string {
     if (cells.some(cell => cell.reason)) secondary('reason', cells.map(cell => cell.reason || ''));
     if (cells.some(cell => cell.partial)) secondary('basis', cells.map(cell => cell.value === null ? cell.missing || 'Not recorded' : cell.partial ? 'Partial: excludes unavailable iron loss' : 'Complete'));
     const notes = cells.map((cell, index) => options.notes?.[index]
-      || (index > 0 && comparable[index] && percent[index - 1] === null ? 'Percentage change is undefined for a zero or near-zero baseline.' : ''));
+      || (index > 0 && comparable[index] && !options.noPercent && percent[index - 1] === null ? 'Percentage change is undefined for a zero or near-zero baseline.' : ''));
     if (notes.some(Boolean)) secondary('comparison note', notes);
   };
   const meta = (metric: string, values: Array<string | number | null | undefined>, group = '') => add('Run details', metric, values.map(text), { noDelta: true, group });
@@ -103,6 +107,12 @@ export function comparisonCsv(runs: ComparisonCsvRun[]): string {
   if (!losses.length) add('Losses & efficiency', 'Analysis', runs.map(() => ({ value: null, missing: 'Not recorded' })), { noDelta: true });
   for (const row of losses) add('Losses & efficiency', row.label, row.cells, { unit: row.unit, deltaUnit: row.unit === '%' ? 'pp' : row.unit, comparable: row.comparable,
     notes: row.cells.map((cell, index) => index > 0 && cell.value !== null && row.cells[0].value !== null && !row.comparable[index] ? row.basisNotes[index] ?? 'Deltas require the same loss basis as the pinned baseline.' : null) });
+  const running = compareRunningPoints(runs.map(run => run.running ?? null));
+  for (const row of running.rows) {
+    const unit = row.unit === 'C' ? '°C' : row.unit;
+    add('Efficiency at running temperature', row.label, row.cells, { unit, deltaUnit: row.unit === '%' ? 'pp' : unit, comparable: row.comparable, notes: row.basisNotes, noPercent: row.unit === 'C' });
+  }
+  for (const note of running.notes) meta('Note', runs.map(() => note), 'Efficiency at running temperature');
   for (const row of compareMultipleTiming(results).rows) add('Solve time breakdown', row.label, row.values.map(value => numeric(value)), { group: row.group, unit: row.unit });
   const envelopes = results.map(comparisonEnvelope);
   for (const limit of ['peak', 'continuous'] as const) {

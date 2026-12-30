@@ -57,6 +57,8 @@ def test_field_readings_average_the_gap_under_the_magnet_and_rank_the_back_iron(
     frame = {
         "regions": ["stator_yoke"] * 10 + ["stator_tooth"],
         "element_b_mag_t": [0.1 * n for n in range(1, 11)] + [1.5],
+        "nodes_mm": [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]],
+        "triangles": [[0, 1, 2]] * 11,
         "mesh_info": None,
     }
     readings = tutorials._magnet_circuit_field_readings(frame)
@@ -64,6 +66,22 @@ def test_field_readings_average_the_gap_under_the_magnet_and_rank_the_back_iron(
     # The busiest tenth of ten elements starts at the last one; teeth are read apart.
     assert readings["back_iron_field_T"] == pytest.approx(1.0)
     assert readings["tooth_field_T"] == pytest.approx(1.5)
+
+
+def test_steel_readings_do_not_depend_on_how_finely_the_steel_is_meshed() -> None:
+    # Ten strips of a tooth, 1 mm² each, and a small corner at its tip where the field crowds.
+    def frame(corner_pieces: int) -> dict:
+        nodes, triangles, field = [], [], []
+        for area, value in [(1.0, 0.1 * n) for n in range(1, 11)] + [(0.2 / corner_pieces, 1.9)] * corner_pieces:
+            first = len(nodes)
+            nodes += [[0.0, 0.0], [2.0 * area, 0.0], [0.0, 1.0]]
+            triangles.append([first, first + 1, first + 2])
+            field.append(value)
+        return {"regions": ["stator_tooth"] * len(field), "element_b_mag_t": field,
+                "nodes_mm": nodes, "triangles": triangles, "mesh_info": None}
+
+    coarse, fine = (tutorials._magnet_circuit_field_readings(frame(pieces))["tooth_field_T"] for pieces in (1, 40))
+    assert coarse == fine == pytest.approx(1.0)
 
 
 def test_payload_reports_torque_per_amp_and_the_circuit() -> None:

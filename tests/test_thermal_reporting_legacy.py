@@ -202,6 +202,8 @@ def test_every_missing_speed_reason_reads_as_a_reason():
 
     assert missing_speed_label("missing temperature limit: magnets; temperature: winding") == "A part has no temperature limit"
     assert missing_speed_label("No positive feasible torque in the sampled domain.") == "No torque within the limits"
+    assert missing_speed_label("The AC loss of the winding is unknown here, so its heat is missing too. The 2 mm strand is too thick.; "
+                               "temperature: winding") == "AC loss of the winding unknown"
     assert missing_speed_label("temperature: winding") == "Past a temperature limit at any current"
     # A reason this version has no short label for is printed in its own words.
     assert missing_speed_label("The map has no point at this speed.") == "The map has no point at this speed"

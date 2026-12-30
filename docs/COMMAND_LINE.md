@@ -46,6 +46,7 @@ either one with the mesher you name.
 | `coilem check DESIGN` | Chooses the run setup, builds the request and reports the effective settings and warnings about experimental geometry, winding feasibility and unavailable rotor iron loss | No mesh or solve |
 | `coilem solve DESIGN` | Solves the design and writes compact results | Yes |
 | `coilem thermal DESIGN` | Estimates the steady-state temperature of each part (experimental). A design file is solved first; a result file from `coilem solve` is used as it is | Only for a design file |
+| `coilem thermal-efficiency DESIGN` | Works out the efficiency at the temperatures the losses give, beside the efficiency as solved (experimental). Starts like `coilem thermal` | Yes: usually one or two more solves |
 | `coilem thermal-curve DESIGN` | Finds the torque the design can hold at each speed within its current, voltage and temperature limits (experimental) | Yes: two torque–speed maps and one direct solve per speed; minutes |
 | `coilem setups DESIGN` | Lists the design's saved run setups, which one is active, and whether each can be used | None |
 | `coilem schema` | Describes every design input with its unit, limits and allowed values, the run-setup format, the output documents, exit codes and error codes | None |
@@ -54,8 +55,8 @@ either one with the mesher you name.
 `DESIGN` is a `.coilem` file saved by the app (schema 4) or a request JSON
 that the Python client reads.
 
-`check`, `solve` and `thermal` (for a design file) take the same settings.
-`thermal` also takes `--analyses` and `--timeout`; `thermal-curve` takes
+`check`, `solve`, `thermal` and `thermal-efficiency` (for a design file) take the same settings.
+`thermal` and `thermal-efficiency` also take `--analyses` and `--timeout`; `thermal-curve` takes
 `--setup` and `--set` only, because it chooses its own solves:
 
 | Option | Meaning |
@@ -127,6 +128,9 @@ illustrative, not measured, and the output records every input in
   `mount_to_ambient_K_W` (default 10) is the resistance from the stator hub
   through the mount to the surroundings, and `housing_h_W_m2K` acts on the
   rotor shell.
+- For speed-dependent mechanical loss, pass all three settings, for example
+  `--set mechanical_loss_W=8 --set mechanical_reference_speed_rpm=3000 --set mechanical_air_drag_share=0.25`.
+  With only watts specified, the same loss applies at every speed.
 - **A design with mechanical loss** needs `mechanical_split`, the share of
   that heat in each part, for example
   `--thermal 'mechanical_split={"bearings": 1, "housing": 0, "rotor": 0}'`.
@@ -146,6 +150,29 @@ it is left out of the recorded inputs.
 When the solved result includes a rotor iron loss (`--analyses rotor_loss`),
 that loss heats the rotor in the estimate. See
 [thermal coupling](THERMAL_RATING.md#rotor-heat).
+
+## Efficiency at running temperature
+
+`coilem thermal-efficiency` gives the efficiency of a run at the temperatures
+its own losses give. The current, its angle and the speed stay the same. The
+field is solved again with the magnets at their estimated temperature until
+the losses and the temperatures agree.
+
+```bash
+coilem thermal-efficiency result.json --ambient 40 --out efficiency.json
+```
+
+It takes a design file or a solved result, and the same options as
+`coilem thermal` except `--no-copper-feedback`. The extra solves run on this
+computer, also with `--server`.
+
+The document has `metrics` (state, efficiency at the running temperatures and
+as solved, winding and magnet temperature, shaft torque and power, input
+power, total loss), `efficiency` (`entered` and `running` hold both points,
+each with every loss in its `loss_table`) and `thermal_inputs`. Only the state
+`settled` has an efficiency. For any other state the command still exits 0
+and `efficiency.status_reason` says why. See
+[one run at its own temperatures](THERMAL_RATING.md#one-run-at-its-own-temperatures).
 
 ## Thermal torque curve
 
@@ -175,12 +202,16 @@ solves in its own process; it has no `--server`.
 | `--control mtpa` or `least_loss` | How the current angle is chosen |
 | `--speeds N` | Number of speeds from zero to the highest (default 13) |
 | `--preset preview` or `standard` | Map grid |
+| `--no-efficiency-map` | Leave out the efficiency at running temperature |
 
 The document has `rows`, one per speed: `held` says whether the speed holds a
 torque. A held speed has `torque_Nm`, the current, the winding and magnet
 temperatures, `limited_by` and the `direct_solve` check; a speed without a
-torque has `reason`. `metrics` counts the held speeds, `limits` and `options`
-record what was used, and `curve` is the full record as the app saves it.
+torque has `reason`. `efficiency_rows` has one row per speed and torque with
+the efficiency at running temperature, or the `reason` there is none.
+`metrics` counts the held speeds and gives the best efficiency, `limits` and
+`options` record what was used, and `curve` is the full record as the app
+saves it.
 
 ## Which settings are solved
 
@@ -222,6 +253,8 @@ A `solve` document holds:
   `torque_speed_analysis`;
 - `warnings`: the pre-solve warnings `check` reports;
 - `metrics`: the headline numbers;
+- `losses`: every loss by part, with its status and the reason when it has no
+  value, or null without the losses analysis;
 - `terminals`: the same run at the motor's leads (see below);
 - `request`: the exact request solved;
 - `result`: the app's result without the field pictures.
@@ -285,8 +318,8 @@ It also prints the message on standard error.
   `SETUP_SOLVER_UNAVAILABLE`;
 - `DESIGN_FILE_UNREADABLE`, `DESIGN_SCHEMA_UNSUPPORTED`;
 - `INVALID_INPUT`, `OUTSIDE_SOLVE_BOUNDARY`;
-- `NONLINEAR_CONVERGENCE_FAILED`, `SOLVER_FAILED`, `SOLVER_CANCELLED`,
-  `SERVER_UNREACHABLE`.
+- `NONLINEAR_CONVERGENCE_FAILED`, `OUT_OF_MEMORY`, `SOLVER_FAILED`,
+  `SOLVER_CANCELLED`, `SERVER_UNREACHABLE`.
 
 ## For coding agents
 

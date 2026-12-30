@@ -36,6 +36,14 @@ def point_body():
                 inputs=inputs(cooling="forced_air", housing_h_W_m2K=50).model_dump(mode="json"), design_name="Registered test")
 
 
+def test_mechanical_loss_is_part_of_both_processing_identities():
+    from backend.benchmark_suite.temperature_metrics import thermal_processing_identity
+    from backend.sample_stamp import LOSS_CODE_FILES
+
+    assert thermal_processing_identity()["mechanical_loss.py"]
+    assert "mechanical_loss.py" in LOSS_CODE_FILES
+
+
 @pytest.mark.parametrize("calibrated", [False, True])
 def test_point_freezes_all_statuses_and_exports_same_numbers(client, calibrated):
     body = point_body()
@@ -57,6 +65,7 @@ def test_point_freezes_all_statuses_and_exports_same_numbers(client, calibrated)
     assert feedback["copper_end_winding_loss_W"] == analysis["result"]["nodes"]["end_winding"]["heat_W"]
     assert feedback["temperature_residual_K"] < 1e-6
     assert analysis["computation_identity"]["thermal_point_processing"]["thermal_network.py"]
+    assert analysis["computation_identity"]["thermal_point_processing"]["mechanical_loss.py"]
     assert any("supplied run summary" in note for note in analysis["result"]["notes"])
     text = client.get(f"/performance/thermal/report/{analysis['id']}/csv").text
     rows = list(csv.reader(io.StringIO(text)))
@@ -608,3 +617,27 @@ def test_the_torque_curve_report_writes_high_speeds_in_full():
     table = next(item for item in story if isinstance(item, Table))
     cells = [cell.getPlainText() for cell in table._cellvalues[1]]
     assert cells[:2] == ["12000", "1.25"]  # not 1.2e+04
+
+
+def test_rating_stream_records_optional_running_map(client, monkeypatch):
+    from backend.public_routes.thermal import ThermalRatingRequest
+    from tests.test_thermal_rating import cooling
+
+    class Solver:
+        solve = TemperatureSolver()
+
+        def cancel_active_solve(self):
+            pass
+
+    monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: Solver())
+    body = _rating_body()
+    assert ThermalRatingRequest.model_validate(body).running_torque_points == 0
+    body.update(inputs=cooling().model_dump(mode="json"), running_torque_points=13)
+    events = _events(client.post("/performance/thermal/stream", json=body).text)
+    assert events[-1][0] == "complete", events[-1]
+    analysis = events[-1][1]
+    assert analysis["computation_identity"]["thermal_rating_processing"]["thermal_targets.py"]
+    running = analysis["result"]["running_map"]
+    assert len(running["columns"]) == 1
+    assert len(running["torque_Nm"]) == len(running["columns"][0]["cells"]) == 13
+    assert not solve_routes._ACTIVE_SOLVE["running"]

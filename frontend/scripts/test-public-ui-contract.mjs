@@ -2505,7 +2505,7 @@ assert.match(appSource, /refreshSolveValidation\(config, mesh\?\.solve_mesh_key\
 assert.match(appSource.slice(appSource.indexOf('const refreshSolveValidation'), appSource.indexOf('const refreshSolveValidation') + 1200), /solve_mesh_key: solveMeshKey/);
 // A sector's quality counts are the solved sector's, as its Mesh row is; Results list the rotor-loss positions.
 assert.match(workspaceSource, /Counts are for the solved sector; the Mesh tab draws its \{qualityRepeats\} copies around the motor\./);
-assert.match(resultSummarySource, /`Rotor iron loss \$\{summary\.rotor_iron_loss\.samples_per_mechanical_turn \+ 1\}`/);
+assert.match(resultSummarySource, /rotorHistoryPositions\(summary\.rotor_iron_loss\)[\s\S]{0,900}`Rotor iron loss \$\{rotorPositions\}`/);
 console.log('public UI contract audit passed');
 
 // 0.5.11: the Winding section offers the conductor metal, and a running torque curve holds Run again.

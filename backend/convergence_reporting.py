@@ -211,6 +211,7 @@ def _rotor_history_note(result: Mapping[str, Any]) -> list[str]:
     samples = rotor.get("samples_per_mechanical_turn")
     if rotor.get("status") in (None, "unavailable") or isinstance(samples, bool) or not isinstance(samples, int) or samples <= 0:
         return []
-    # The history is the turn's positions and one more solve that closes it.
-    return [f"This record covers the loaded and no-load sweeps. The {samples + 1:,} rotor iron loss positions "
+    # The history is the positions of the turn's repeating part and one more solve that closes it.
+    solved = samples // (rotor.get("repeats_per_turn") or 1) + 1
+    return [f"This record covers the loaded and no-load sweeps. The {solved:,} rotor iron loss positions "
             "are solved separately and are not included."]

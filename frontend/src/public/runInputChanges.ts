@@ -28,8 +28,9 @@ const NAMED_MAPS = new Set(['config.materials.custom_steels']);
 /** Fields a saved config leaves out at their default (backend/models/config.py), so a run that
  * lacks one solved with that default, including runs saved before the field existed. A request
  * leaves rotor_iron_loss out whenever it is off (publicRequest.ts), so absent reads as Off (#333). */
-const OMITTED_DEFAULTS: Record<string, string | boolean> = {
+const OMITTED_DEFAULTS: Record<string, string | boolean | number> = {
   'config.solve_params.symmetry': 'full', 'config.solve_params.mesher': 'gmsh', 'config.rotor_layout': 'inner', 'config.solve_options.rotor_iron_loss': false,
+  'config.rotor.magnet_segments_across_width': 1, 'config.rotor.magnet_segments_along_stack': 1, 'config.materials.magnet_resistivity_uohm_m': 'The grade\'s own value',
 };
 const LABELS: Record<string, string> = {
   'config.topology': 'Motor topology', 'config.rotor_layout': 'Rotor arrangement',
@@ -37,6 +38,8 @@ const LABELS: Record<string, string> = {
   'config.stator.OD_mm': 'Stator outer diameter', 'config.stator.ID_mm': 'Stator bore diameter',
   'config.rotor.OD_mm': 'Rotor outer diameter', 'config.rotor.ID_mm': 'Shaft diameter',
   'config.rotor.magnet_thickness_mm': 'Magnet thickness',
+  'config.rotor.magnet_segments_across_width': 'Magnet pieces across the width', 'config.rotor.magnet_segments_along_stack': 'Magnet pieces along the stack',
+  'config.materials.magnet_resistivity_uohm_m': 'Magnet resistivity',
   'config.solve_params.rated_speed_rpm': 'Speed', 'config.solve_params.current_amplitude_A': 'Phase current',
   'config.solve_params.current_amplitude_convention': 'Current convention',
   'config.solve_params.current_angle_deg': 'Current angle', 'config.solve_params.magnet_temperature_C': 'Magnet temperature',
@@ -75,7 +78,7 @@ function describe(path: string): { label: string; unit: string } {
   const parts = path.split('.');
   const field = parts[parts.length - 1];
   const suffix = field.slice(field.lastIndexOf('_') + 1);
-  const unit = UNITS[suffix] ?? '';
+  const unit = field.endsWith('_uohm_m') ? 'µΩ·m' : UNITS[suffix] ?? '';
   const skip = parts[0] === 'config' ? ['solve_params', 'solve_options'].includes(parts[1]) ? 2 : 1 : 0;
   const label = LABELS[path] ?? parts.slice(skip)
     .map((part, index, all) => words(index === all.length - 1 && unit ? part.slice(0, -suffix.length - 1) : part))

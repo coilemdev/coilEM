@@ -1,5 +1,5 @@
 /** Real local release rehearsal. Requires the documented Python and Rust setup. */
-import { mkdir, open, readFile, stat } from 'node:fs/promises';
+import { mkdir, open, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -1933,6 +1933,121 @@ test('shows the cogging swing and exports a report for a real zero-current solve
   await report.saveAs(info.outputPath('zero-current.pdf'));
 });
 
+test('cut magnets reach the solve request and survive a saved design', async ({ page }, info) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined }); });
+  await page.goto('/');
+  await openSpmExample(page);
+  const openRotor = async () => {
+    const header = page.locator('button[aria-controls="param-group-content-rotor"]');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  };
+  const field = (name: string) => page.getByRole('spinbutton', { name, exact: true });
+  const source = page.getByRole('combobox', { name: 'Magnet Resistivity', exact: true });
+  const enter = async (name: string, value: string) => { await field(name).fill(value); await field(name).blur(); };
+  const saved = async (name: string) => {
+    await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
+    const pending = page.waitForEvent('download');
+    await page.getByRole('menuitem', { name: 'Save design file (.coilem)', exact: true }).click();
+    const path = info.outputPath(name);
+    await (await pending).saveAs(path);
+    return { path, design: JSON.parse(await readFile(path, 'utf8')) };
+  };
+  await openRotor();
+  await expect(field('Pieces Across Width')).toHaveValue('1');
+  await expect(source).toHaveValue('grade');
+  await expect(field('Entered Resistivity')).toHaveCount(0);
+  const plain = await saved('whole-magnets.coilem');
+  expect(JSON.stringify(plain.design)).not.toMatch(/magnet_segments|magnet_resistivity/);
+
+  // An entry outside the limits comes back inside them, and an empty one keeps the value.
+  for (const [typed, kept] of [['101', '100'], ['250', '100'], ['2.6', '3'], ['0', '1'], ['', '1']]) {
+    await enter('Pieces Across Width', typed);
+    await expect(field('Pieces Across Width')).toHaveValue(kept);
+  }
+  await enter('Pieces Across Width', '4');
+  await enter('Pieces Along Stack', '10');
+  await source.selectOption('entered');
+  for (const [typed, kept] of [['0', '1.3'], ['', '1.3'], ['-2', '1.3'], ['2e12', '1.3'], ['1.5', '1.5']]) {
+    await enter('Entered Resistivity', typed);
+    await expect(field('Entered Resistivity')).toHaveValue(kept);
+  }
+  await expect(page.locator('.design-health-panel .design-health-score-label')).toHaveText('Ready to solve');
+  await source.scrollIntoViewIfNeeded();
+  await page.locator('.public-parameter-panel').screenshot({ path: info.outputPath('magnet-loss-inputs.png') });
+  const cut = await saved('cut-magnets.coilem');
+  expect(cut.design.rotor).toMatchObject({ magnet_segments_across_width: 4, magnet_segments_along_stack: 10 });
+  expect(cut.design.materials.magnet_resistivity_uohm_m).toBe(1.5);
+
+  // Another design in between, so that the values can only come from the file.
+  const designInput = page.locator('input[type="file"][accept*=".coilem"]');
+  await designInput.setInputFiles(plain.path);
+  await openRotor();
+  await expect(field('Pieces Across Width')).toHaveValue('1');
+  await designInput.setInputFiles(cut.path);
+  await openRotor();
+  await expect(field('Pieces Across Width')).toHaveValue('4');
+  await expect(field('Pieces Along Stack')).toHaveValue('10');
+  await expect(field('Entered Resistivity')).toHaveValue('1.5');
+
+  await source.selectOption('grade');
+  await enter('Pieces Along Stack', '1');
+  await expect(field('Entered Resistivity')).toHaveCount(0);
+  await page.route('**/solve/stream', route => route.abort());
+  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+  const submitted = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/solve/stream');
+  await page.getByRole('button', { name: '▶ Run analysis', exact: true }).click();
+  const { config } = (await submitted).postDataJSON();
+  expect(config.rotor.magnet_segments_across_width).toBe(4);
+  expect(config.rotor).not.toHaveProperty('magnet_segments_along_stack');
+  expect(config.materials).not.toHaveProperty('magnet_resistivity_uohm_m');
+});
+
+test('a very small magnet resistivity stays as the design file has it', async ({ page }, info) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined }); });
+  await page.goto('/');
+  await openSpmExample(page);
+  const save = async (name: string) => {
+    await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
+    const pending = page.waitForEvent('download');
+    await page.getByRole('menuitem', { name: 'Save design file (.coilem)', exact: true }).click();
+    const path = info.outputPath(name);
+    await (await pending).saveAs(path);
+    return { path, design: JSON.parse(await readFile(path, 'utf8')) };
+  };
+  const open = async (path: string) => {
+    await page.locator('input[type="file"][accept*=".coilem"]').setInputFiles(path);
+    const header = page.locator('button[aria-controls="param-group-content-rotor"]');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  };
+  const field = page.getByRole('spinbutton', { name: 'Entered Resistivity', exact: true });
+
+  const { design } = await save('from-the-grade.coilem');
+  design.materials.magnet_resistivity_uohm_m = 0.005;
+  const small = info.outputPath('small.coilem');
+  await writeFile(small, JSON.stringify(design));
+  await open(small);
+  await expect(field).toHaveValue('0.005');
+  await field.focus();
+  await page.keyboard.press('Tab');
+  await expect(field).not.toBeFocused();
+  await expect(field).toHaveValue('0.005');
+  for (const refused of ['0', '-1', '']) {
+    await field.fill(refused);
+    await field.blur();
+    await expect(field).toHaveValue('0.005');
+  }
+  const again = await save('small-again.coilem');
+  expect(again.design.materials.magnet_resistivity_uohm_m).toBe(0.005);
+  await open(again.path);
+  await expect(field).toHaveValue('0.005');
+
+  await page.route('**/solve/stream', route => route.abort());
+  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+  const submitted = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/solve/stream');
+  await page.getByRole('button', { name: '▶ Run analysis', exact: true }).click();
+  expect((await submitted).postDataJSON().config.materials.magnet_resistivity_uohm_m).toBe(0.005);
+});
+
 for (const analysis of ['Back EMF', 'Cogging torque'] as const) {
   test(`runs standalone ${analysis} from the Analysis section`, async ({ page }, info) => {
     test.setTimeout(180_000);
@@ -2638,7 +2753,7 @@ test('the Losses card keeps its numbers and the loss map is a panel of its own',
   await expect(panel.getByRole('group', { name: 'Map zoom', exact: true })).toBeVisible();
   await expect(panel.locator('canvas')).toBeVisible();
   // Magnets are drawn as their own part and named as having no calculated loss.
-  await expect(panel.locator('.losses-map-parts')).toContainText('Magnets, loss not calculated');
+  await expect(panel.locator('.losses-map-parts')).toContainText('Magnets, not on this map');
   await expect(panel.locator('.losses-map-parts')).toContainText('Rotor core, not on this map');
   // The panel has the field map's frame: 1080 px at most, with the map drawn up to 620 px.
   expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(1080);
@@ -2861,7 +2976,7 @@ test('Compare CSV: downloads two to six selected runs, follows the pinned baseli
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
-    if (/\/(solve|solve\/stream|performance\/.*)$/.test(path) || path.includes('/solve/field-frame/') || path.endsWith('/comparison/field')) forbidden.push(path);
+    if (/\/(solve|solve\/stream|performance\/(?!thermal\/latest\/).*)$/.test(path) || path.includes('/solve/field-frame/') || path.endsWith('/comparison/field')) forbidden.push(path);
     if (path.endsWith('/comparison')) reads.push(path);
   });
   const { dialog } = await multiRunPage(page);
@@ -2928,11 +3043,63 @@ test('Compare CSV: downloads two to six selected runs, follows the pinned baseli
   expect(errors).toEqual([]); expect(forbidden).toEqual([]);
 });
 
+test('Compare reads a running point again when a calculation finishes while it is open', async ({ page }, info) => {
+  const point = (efficiency: number) => ({ id: 'a'.repeat(32), kind: 'running', result: { kind: 'running_point', status: 'experimental', state: 'settled', status_reason: 'Estimate.',
+    inputs: { ambient_C: 25 }, running: { efficiency_pct: efficiency, winding_temperature_C: 90, magnet_temperature_C: 60, shaft_torque_Nm: 9, shaft_power_W: 900, loss_table: { total_loss_W: 100, parts: [] } } } });
+  const saved: Record<string, number | null> = { r0: 90, r1: null, r2: 80 };
+  let release: () => void = () => {};
+  let held: Promise<void> | null = null;
+  await page.route('**/performance/thermal/latest/multi/*/running', async route => {
+    const efficiency = saved[new URL(route.request().url()).pathname.split('/').at(-2)!];
+    if (held) await held;
+    await route.fulfill({ json: efficiency == null ? null : point(efficiency) }).catch(() => undefined);
+  });
+  const { dialog } = await multiRunPage(page);
+  const values = dialog.getByRole('region', { name: 'Efficiency at running temperature comparison', exact: true })
+    .getByRole('rowheader', { name: 'Efficiency', exact: true }).locator('..').locator('.public-run-compare-loss-value');
+  const finished = () => page.evaluate(() => window.dispatchEvent(new Event('coilem-thermal-updated')));
+  const exported = async (name: string) => {
+    const pending = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Export CSV', exact: true }).click();
+    const path = info.outputPath(name);
+    await (await pending).saveAs(path);
+    return (parseCsv(await readFile(path, 'utf8')) as string[][]).find(row => row[0] === 'Efficiency at running temperature' && row[2] === 'Efficiency' && row[3] === 'value')!.slice(9, 11);
+  };
+  await expect(values).toHaveText(['90.0 %', 'Not calculated']);
+
+  saved.r1 = 85;
+  await finished();
+  await expect(values).toHaveText(['90.0 %', '85.0 %']);
+  expect(await exported('comparison-after-calculation.csv')).toEqual(['90', '85']);
+
+  // An answer that was on its way when the next calculation finished does not replace the newer one.
+  held = new Promise<void>(resolve => { release = resolve; });
+  saved.r1 = 70;
+  const overtaken = page.waitForRequest('**/performance/thermal/latest/multi/r1/running');
+  await finished();
+  await overtaken;
+  held = null; saved.r1 = 88;
+  await finished();
+  await expect(values).toHaveText(['90.0 %', '88.0 %']);
+  release();
+  await page.waitForTimeout(300);
+  await expect(values).toHaveText(['90.0 %', '88.0 %']);
+
+  // A run that was off the screen while its calculation finished is read again when it comes back.
+  await dialog.getByRole('combobox', { name: 'Run B · candidate', exact: true }).selectOption('multi/r2');
+  await expect(values).toHaveText(['90.0 %', '80.0 %']);
+  saved.r1 = 86;
+  await finished();
+  await dialog.getByRole('combobox', { name: 'Run B · candidate', exact: true }).selectOption('multi/r1');
+  await expect(values).toHaveText(['90.0 %', '86.0 %']);
+  expect(await exported('comparison-after-return.csv')).toEqual(['90', '86']);
+});
+
 test('Compare views: envelopes use rpm, independent toggles and a pinned baseline for six runs', async ({ page }, info) => {
   const forbidden: string[] = [], fieldRequests: string[] = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
-    if (/\/(solve|solve\/stream|performance\/.*)$/.test(path)) forbidden.push(path);
+    if (/\/(solve|solve\/stream|performance\/(?!thermal\/latest\/).*)$/.test(path)) forbidden.push(path);
     if (path.endsWith('/comparison/field') || path.includes('/solve/field-frame/')) fieldRequests.push(path);
   });
   const { dialog } = await multiRunPage(page);
@@ -2988,7 +3155,7 @@ test('Compare views: fields load lazily, retry, match exact angles and ignore st
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
-    if (/\/(solve|solve\/stream|performance\/.*)$/.test(path)) forbidden.push(path);
+    if (/\/(solve|solve\/stream|performance\/(?!thermal\/latest\/).*)$/.test(path)) forbidden.push(path);
     if (path.endsWith('/comparison/field') || path.includes('/solve/field-frame/')) requests.push(path);
   });
   await page.route('**/runs/multi/*/comparison/field', route => {

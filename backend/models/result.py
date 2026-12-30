@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .config import TorqueSpeedAnalysisConfig
 from .field import FieldLineFrame, FieldLinePlot, FieldMovieManifest, SlotExcitationContribution, SlotExcitationFrame
+from .losses import LossTable
 from .mesh import FluxDensityMap
 from .performance import (
     CoggingTorque,
@@ -27,6 +28,7 @@ from .waveforms import (
     PhaseCurrentWaveform,
     TorqueWaveform,
 )
+from .winding_ac import WindingAcLoss
 
 
 class MotorSizing(BaseModel):
@@ -68,10 +70,19 @@ class SolveSummary(BaseModel):
     loss_breakdown: LossBreakdown | None = None
     iron_loss: IronLoss | None = None
     rotor_iron_loss: RotorIronLoss | None = None
+    winding_ac_loss: WindingAcLoss | None = None
+    loss_table: LossTable | None = Field(default=None, description="Every loss by part; made from the records above when a saved run has none")
     winding_resistance: WindingResistance | None = None
     sizing: MotorSizing | None = None
     slot_excitation_contributions: list[SlotExcitationContribution] | None = None
     solve_time_s: float = Field(ge=0)
+
+    @model_validator(mode="after")
+    def losses_are_listed_by_part(self):
+        if self.loss_table is None and self.loss_breakdown is not None:
+            self.loss_table = LossTable.from_breakdown(
+                self.loss_breakdown, self.iron_loss, self.rotor_iron_loss, self.winding_resistance)
+        return self
 
 
 class NonlinearConvergence(BaseModel):

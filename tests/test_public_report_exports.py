@@ -906,6 +906,61 @@ def test_pdf_loss_shares_add_up_like_the_losses_card() -> None:
     assert sum(numbers) == 100
 
 
+def test_the_run_report_names_the_winding_ac_loss_or_why_there_is_none():
+    from backend.loss_breakdown import AC_LEFT_OUT_REASON
+    from tests.test_winding_ac_loss import FIELD, NO_WIRE_REASON, design, operating_point_losses, record, spectrum, stator
+
+    def report(motor, field=FIELD) -> tuple[str, str]:
+        result = _result()
+        ac = record(motor, field)
+        winding, losses = operating_point_losses(motor, 2.0, stator(), winding_ac=ac)
+        result["summary"].update(loss_breakdown=losses.model_dump(mode="json"), winding_ac_loss=ac.model_dump(mode="json"),
+                                 winding_resistance=winding.model_dump(mode="json"))
+        arguments = dict(project=CONFIG, request={"resolved_config": CONFIG}, material={}, manifest={}, result=result)
+        pages = pypdf.PdfReader(io.BytesIO(build_public_run_pdf(**arguments))).pages
+        text = " ".join("\n".join(page.extract_text() for page in pages).split())
+        return text, build_public_run_csv(**arguments).decode()
+
+    text, csv_text = report(design())
+    assert "Winding, AC loss: " in text and "Winding AC loss: Skin and proximity loss of round wire" in text
+    assert "circulates between parallel strands" in text and "AC copper loss (skin and proximity effects)" not in text
+    assert "losses,winding_ac_loss_status,,experimental," in csv_text and "winding_ac_loss,winding_proximity_loss_W,W," in csv_text
+    assert "summary,winding_ac_loss," not in csv_text, "one value per row, not one record in a cell"
+    text, _ = report(design(wire=False))
+    assert f"Winding AC loss: {NO_WIRE_REASON}" in text and "AC copper loss (skin and proximity effects)" in text
+    assert "Winding, AC loss: " not in text, "no bar segment without a value"
+    assert "Total loss" in text and "Known loss subtotal" not in text and AC_LEFT_OUT_REASON not in text, "without a wire nobody asked for it"
+    # A wire is set, and it is too thick for the method: the sum is a subtotal and the efficiency says that it reads too high.
+    text, csv_text = report(design(winding_temperature_C=20.0, rated_speed_rpm=25000), spectrum(n11=1e-6))
+    assert "Known loss subtotal" in text and "Total loss" not in text and AC_LEFT_OUT_REASON in text and AC_LEFT_OUT_REASON in csv_text
+
+
+def test_the_run_report_names_the_magnet_loss_or_why_there_is_none():
+    from tests.test_magnet_loss import PLAN, MagnetHistory, config, flat_motor, history, operating_point_losses, rotor, stator
+
+    def report(turn) -> tuple[str, str]:
+        result = _result()
+        iron = rotor() if turn is None else rotor().model_copy(update={"magnets": turn.record(flat_motor(), PLAN)})
+        _, losses = operating_point_losses(config(), 2.0, stator(), rotor_iron_loss=iron)
+        result["summary"].update(loss_breakdown=losses.model_dump(mode="json"), rotor_iron_loss=iron.model_dump(mode="json"))
+        arguments = dict(project=CONFIG, request={"resolved_config": CONFIG}, material={}, manifest={}, result=result)
+        pages = pypdf.PdfReader(io.BytesIO(build_public_run_pdf(**arguments))).pages
+        return " ".join("\n".join(page.extract_text() for page in pages).split()), build_public_run_csv(**arguments).decode()
+
+    left_out = "magnet/component eddy-current loss"
+    text, csv_text = report(history())
+    assert "Magnet loss" in text and "less the iron, magnet and mechanical loss torque" in text and left_out not in text
+    assert "losses,magnet_loss_W,W," in csv_text and "losses,magnet_loss_status,,experimental," in csv_text
+    assert "Total loss" in text and "Known loss subtotal" not in text
+    text, csv_text = report(MagnetHistory(97))
+    assert "Magnet loss Unavailable" in text and "Magnet loss: The field in the magnets could not be read." in text and left_out in text
+    assert "losses,magnet_loss_status,,unavailable," in csv_text
+    assert "Known loss subtotal" in text and "Total loss" not in text, "the magnets belong to this run and have no number"
+    text, _ = report(None)
+    assert "Total loss" in text and "Known loss subtotal" not in text
+    assert "Magnet loss" not in text and left_out in text, "a rotor iron loss from before the magnet loss reads as it did"
+
+
 def test_the_run_report_is_named_after_its_design_and_carries_its_thermal_estimate():
     """The Results PDF holds the thermal estimate and its part heat map when the run has one."""
     from backend.public_report import _thermal_heatmap_figure

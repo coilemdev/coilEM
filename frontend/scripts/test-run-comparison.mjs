@@ -4,6 +4,7 @@ import { parseCsv } from './csv-test-helpers.mjs';
 
 const { normalizeComparisonResult, previousCompletedRun, compareRunTiming, compareRunLosses } = await importTypeScriptModule(new URL('../src/public/runComparison.ts', import.meta.url));
 const { inputChanges } = await importTypeScriptModule(new URL('../src/public/runInputChanges.ts', import.meta.url));
+const { NO_WIRE_REASON } = await importTypeScriptModule(new URL('../src/public/lossTable.ts', import.meta.url));
 const emptyTorque = { electrical_angle_deg: [], torque_Nm: [] };
 const emptyEmf = { electrical_angle_deg: [], phase_a_V: [], phase_b_V: [], phase_c_V: [] };
 
@@ -167,6 +168,8 @@ const incomplete = { ...timedA, summary: { ...timedA.summary, rotor_iron_loss: {
 const history = (before, after) => compareRunTiming(before, after).rows.find(row => row.key === 'rotor_history_positions');
 assert.equal(timing.rows.find(row => row.key === 'rotor_positions').label, 'Loaded sweep positions');
 assert.deepEqual([history(rotorOff, rotorOn).before, history(rotorOff, rotorOn).after], [0, 385]);
+const repeating = { ...timedB, summary: { ...timedB.summary, rotor_iron_loss: { ...completedRotor, repeats_per_turn: 6 } } };
+assert.equal(history(rotorOff, repeating).after, 65);
 assert.equal(history(incomplete, rotorOn).before, null);
 assert.equal(history(torqueOnly, rotorOn).before, null);
 assert.equal(history(normalizeComparisonResult(timedA, { config: { solve_options: { rotor_iron_loss: true } } }), rotorOn).before, null);
@@ -211,6 +214,22 @@ for (const key of ['efficiency', 'shaft', 'shaft_torque', 'total']) {
 }
 for (const key of ['copper', 'iron', 'input']) assert.equal(scopeRows.find(item => item.key === key).comparable, true, `${key} is unaffected by rotor loss`);
 assert.equal(compareRunLosses(withRotor, withRotor).find(row => row.key === 'total').comparable, true, 'same basis keeps its delta');
+// The parts of the loss table: a loss only one run has calculated is a row, says so for the other run, and blocks the totals' delta.
+{
+  const part = (key, loss_W, status, status_reason) => ({ key, loss_W, status, status_reason });
+  const tableOf = (magnets) => ({ kind: 'loss_table', schema_version: 1, speed_rpm: 3000, winding_temperature_C: 20, total_loss_W: 100, efficiency_status: 'experimental',
+    parts: [part('copper_stack', 30, 'qualified'), part('copper_end_turns', 20, 'qualified'), part('winding_ac', null, 'not_calculated', 'Not in this version.'),
+      part('stator_iron', 40, 'experimental'), part('rotor_iron', null, 'not_calculated', 'Not requested.'), magnets, part('mechanical', 10, 'entered')] });
+  const withMagnets = { ...lossA, summary: { ...lossA.summary, loss_table: tableOf(part('magnets', 7, 'experimental', 'Estimate.')) } };
+  const rows = compareRunLosses(lossA, withMagnets);
+  const magnets = rows.find(row => row.key === 'magnets');
+  assert.deepEqual([magnets.before.value, magnets.before.missing, magnets.after.value, magnets.comparable], [null, 'Not calculated', 7, false]);
+  assert.match(rows.find(row => row.key === 'total').basisNote, /Only one of these runs includes magnet loss/);
+  assert.equal(rows.some(row => row.key === 'winding_ac'), false, 'a loss neither run has calculated has no row');
+  const failed = { ...lossA, summary: { ...lossA.summary, loss_table: tableOf(part('magnets', null, 'unavailable', 'V-shape magnets.')) } };
+  assert.equal(compareRunLosses(lossA, failed).find(row => row.key === 'magnets').after.missing, 'Unavailable');
+  assert.deepEqual(compareRunLosses(lossA, lossB).map(row => row.key).filter(key => ['magnets', 'winding_ac'].includes(key)), []);
+}
 const unavailableRotor = withLoss({ ...fullLoss, rotor_iron_loss_W: null, rotor_iron_loss_status: 'unavailable' });
 assert.equal(compareRunLosses(lossA, unavailableRotor).find(row => row.key === 'shaft').basisNote, undefined, 'an unavailable term is the partial rule, not this one');
 assert.equal(compareRunLosses(torqueOnly, torqueOnly), null);
@@ -240,6 +259,22 @@ assert.equal(partialRows.find(row => row.key === 'shaft').comparable, false, 'pa
 const bothPartial = compareRunLosses(withLoss(partialLoss), withLoss({ ...partialLoss, total_loss_W: 70 }));
 assert.equal(bothPartial.some(row => row.key === 'total'), false);
 assert.equal(bothPartial.find(row => row.key === 'subtotal').comparable, true);
+// An entered wire without its AC loss: a subtotal, while the shaft output is whole. Without a wire nothing changes.
+for (const [wire_source, missing, reason] of [['specified', 'Unavailable', 'Strands too thick.'], ['derived', undefined, NO_WIRE_REASON]]) {
+  const run = withLoss({ ...fullLoss, winding_ac_loss_W: null, winding_ac_loss_status: 'unavailable', winding_ac_loss_status_reason: reason });
+  const rows = compareRunLosses({ ...run, summary: { ...run.summary, loss_table: null, winding_resistance: { ...run.summary.winding_resistance, wire_source } } }, lossB);
+  assert.equal(rows.find(row => row.key === 'total').before.missing, missing, wire_source);
+  assert.equal(rows.find(row => row.key === 'subtotal')?.before.value ?? null, missing ? fullLoss.total_loss_W : null, wire_source);
+  assert.equal(rows.find(row => row.key === 'shaft').before.partial, false, wire_source);
+}
+// Magnets without a number: a subtotal too, and the shaft output is not whole, because their loss brakes the rotor.
+{
+  const run = withLoss({ ...fullLoss, magnet_loss_W: null, magnet_loss_status: 'unavailable', magnet_loss_status_reason: 'The field could not be read.' });
+  const rows = compareRunLosses({ ...run, summary: { ...run.summary, loss_table: null } }, lossB);
+  const before = key => rows.find(row => row.key === key).before;
+  assert.deepEqual([before('total').missing, before('subtotal').value, before('shaft').partial], ['Unavailable', fullLoss.total_loss_W, true]);
+  assert.equal(rows.find(row => row.key === 'shaft').comparable, false);
+}
 assert.equal(compareRunLosses(withLoss({ ...fullLoss, copper_end_winding_loss_W: NaN }), lossB).find(row => row.key === 'copper_end').before.value, null);
 console.log('Loss comparisons preserve archived statuses and zeros, distinguish full totals from known subtotals, and suppress mixed-basis shaft deltas.');
 
@@ -304,6 +339,11 @@ assert.deepEqual(inputChanges({ config: { solve_params: {} } }, { config: { solv
 // #333: a request leaves rotor iron loss out whenever it is off, so absent reads as Off, not Not recorded.
 assert.deepEqual(inputChanges({ config: { solve_options: { losses_efficiency: true } } }, { config: { solve_options: { losses_efficiency: true, rotor_iron_loss: true } } })
   .map(row => [row.label, row.before, row.after, row.missing]), [['Rotor iron loss', 'Off', 'On', false]]);
+{
+  const motor = (rotor, materials) => ({ config: { rotor: { magnet_width_mm: 9, ...rotor }, materials: { magnet_grade: 'N42', ...materials } } });
+  assert.deepEqual(inputChanges(motor(), motor({ magnet_segments_across_width: 4 }, { magnet_resistivity_uohm_m: 1.5 })).map(({ label, before, after, missing }) => [label, before, after, missing]),
+    [['Magnet resistivity', "The grade's own value", '1.5 µΩ·m', false], ['Magnet pieces across the width', '1', '4', false]], 'a run that names no pieces was solved with whole magnets');
+}
 const outerRun = inputChanges({ config: { topology: 'SPM' } }, { config: { topology: 'SPM', rotor_layout: 'outer' } });
 assert.deepEqual(outerRun.map(row => [row.label, row.before, row.after, row.missing]), [['Rotor arrangement', 'inner', 'outer', false]]);
 
@@ -436,6 +476,58 @@ console.log('Multi-run comparison preserves pinned identities, the six-run limit
   assert.match(dqValue('id · d-axis current', 'comparison note')[10], /near-zero baseline/);
   assert.notEqual(dqValue('iq · q-axis current')[12], '', 'the q-axis current keeps its percentage');
   assert.equal(comparisonCsvFilename(runs), 'coilem-comparison-r2.csv');
+
+  // Runs at their own temperatures, from the calculation saved with each run.
+  const { compareRunningPoints } = await importTypeScriptModule(new URL('../src/public/runningComparison.ts', import.meta.url));
+  const atTemperature = (winding, magnets, efficiency, magnetLoss = null) => {
+    const watts = { copper_stack: 30, copper_end_turns: 20, winding_ac: null, stator_iron: 10, rotor_iron: null, magnets: magnetLoss, mechanical: 5 };
+    return { winding_temperature_C: winding, magnet_temperature_C: magnets, torque_Nm: 2, shaft_torque_Nm: 2, input_power_W: 365, shaft_power_W: 300, efficiency_pct: efficiency,
+      loss_table: { kind: 'loss_table', schema_version: 1, speed_rpm: 1500, winding_temperature_C: winding, total_loss_W: 65 + (magnetLoss ?? 0),
+        parts: Object.entries(watts).map(([key, loss_W]) => ({ key, loss_W, status: loss_W === null ? 'not_calculated' : 'experimental' })) } };
+  };
+  const settledPoint = (winding, efficiency, more = {}, magnetLoss = null) => ({ kind: 'running_point', status: 'experimental', state: 'settled', status_reason: 'Estimate.', inputs: { ambient_C: 25 },
+    speed_rpm: 1500, phase_current_rms_A: 5, entered: atTemperature(20, 20, 85, magnetLoss), running: atTemperature(winding, 60, efficiency, magnetLoss), thermal: null, field_solves: 2, magnet_steps_C: [], notes: [], ...more });
+  assert.deepEqual(compareRunningPoints([null, null, 'unreadable']).rows, [], 'Runs without the calculation get no table of dashes');
+  const hot = { ...settledPoint(90, null), state: 'overheats', status_reason: 'The magnets pass their limit.', running: null };
+  const side = compareRunningPoints([settledPoint(80, 82), settledPoint(100, 80), null, hot, 'unreadable']);
+  const line = (result, key) => result.rows.find(item => item.key === key);
+  assert.deepEqual(line(side, 'efficiency').cells.map(item => item.value ?? item.missing), [82, 80, 'Not calculated', 'Unavailable', 'Unavailable']);
+  assert.equal(line(side, 'efficiency').cells[3].reason, 'The magnets pass their limit.', 'A run that overheats says why it has no efficiency');
+  assert.deepEqual(line(side, 'efficiency').comparable, [false, true, false, false, false]);
+  assert.deepEqual([line(side, 'winding_T').unit, line(side, 'winding_T').cells[1].value], ['C', 100]);
+  assert.ok(!line(side, 'magnets') && !line(side, 'winding_ac'), 'A loss no run counts is not a row');
+  const omitted = 'Left out of these losses: AC loss of the winding, rotor iron loss and magnet loss.';
+  assert.deepEqual(side.notes, [omitted], 'A loss no run counts is named under the table');
+  assert.deepEqual(compareRunningPoints([settledPoint(80, 82), hot, null], ['Run A', 'Run C', 'Run B']).notes, [omitted, 'Run C: The magnets pass their limit.'], 'The reason is under the table once, with the run it belongs to');
+  const otherBasis = compareRunningPoints([settledPoint(80, 82), settledPoint(80, 81, { inputs: { ambient_C: 40 } }, 3)]);
+  assert.deepEqual(line(otherBasis, 'magnets').cells.map(item => item.value ?? item.missing), ['Not calculated', 3]);
+  assert.equal(line(otherBasis, 'efficiency').comparable[1], false, 'Different loss bases give no delta');
+  assert.match(line(otherBasis, 'efficiency').basisNotes[1], /magnet loss/);
+  assert.equal(line(otherBasis, 'copper_stack').comparable[1], true);
+  assert.match(otherBasis.notes[0], /AC loss of the winding and rotor iron loss\.$/, 'the magnet loss has a row, because one run counts it');
+  assert.match(otherBasis.notes[1], /different thermal inputs/);
+  const zeroLoss = settledPoint(80, 82); zeroLoss.running.loss_table.parts.forEach(part => { part.loss_W ??= 0; });
+  assert.deepEqual(compareRunningPoints([zeroLoss, zeroLoss]).notes, [], 'A loss of zero is counted, not left out');
+  assert.deepEqual(compareRunningPoints([hot, hot]).notes, [], 'Without any result there are no losses to complete');
+  // One run with a loss it lacks is enough: the row says what is known. The reason for a blank efficiency is the one recorded with its losses.
+  const change = (at, key, more) => ({ ...at, loss_table: { ...at.loss_table, ...more, parts: at.loss_table.parts.map(part => part.key === key ? { ...part, loss_W: null, status: 'unavailable', status_reason: 'No number.' } : part) } });
+  const sums = [compareRunningPoints([settledPoint(80, 82), settledPoint(80, 81)]), ...['winding_ac', 'magnets'].map(key => {
+    const good = settledPoint(80, 81); return compareRunningPoints([settledPoint(80, 82), { ...good, running: change(good.running, key) }]);
+  })].map(result => line(result, 'total').label);
+  assert.deepEqual(sums, ['Total losses', 'Known loss subtotal', 'Known loss subtotal']);
+  const drained = settledPoint(80, null); drained.running.loss_table.efficiency_status_reason = 'The losses exceed the power.';
+  const blank = compareRunningPoints([settledPoint(80, 82), drained], ['Run A', 'Run B']);
+  assert.equal(line(blank, 'efficiency').cells[1].reason, 'The losses exceed the power.');
+  assert.ok(blank.notes.includes('Run B: The losses exceed the power.') && !blank.notes.some(note => note.includes('Estimate.')));
+  const withRunning = parseCsv(comparisonCsv([{ ...makeRun(2), running: settledPoint(80, 82) }, { ...makeRun(1), running: settledPoint(100, 80) }]));
+  const runningRow = metric => withRunning.find(item => item[0] === 'Efficiency at running temperature' && item[2] === metric && item[3] === 'value');
+  assert.deepEqual(runningRow('Efficiency').slice(9, 12), ['82', '80', '-2']);
+  assert.deepEqual([runningRow('Winding temperature')[4], runningRow('Winding temperature')[11]], ['°C', '20']);
+  assert.deepEqual([runningRow('Winding temperature')[12], runningRow('Magnet temperature')[12]], ['', ''], 'A change of temperature has no percentage');
+  assert.notEqual(runningRow('Efficiency')[12], '');
+  assert.ok(!withRunning.some(item => item[2] === 'Winding temperature' && item[3] === 'comparison note'), 'and no note about a missing percentage');
+  assert.ok(withRunning.some(item => item.includes(omitted)), 'The export names the losses left out');
+  assert.ok(!table.some(item => item[0] === 'Efficiency at running temperature'), 'Runs without the calculation add no rows');
   const withLineVoltage = makeRun(0); withLineVoltage.result.back_emf_waveform.line_ab_V = [10, 20];
   const sparse = parseCsv(comparisonCsv([makeRun(2), withLineVoltage]));
   const lineVoltage = sparse.find(item => item[0] === 'Back EMF samples' && item[2] === 'Line A–B' && item[3] === 'value' && item[6] === '0');

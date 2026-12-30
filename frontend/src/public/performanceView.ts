@@ -8,7 +8,9 @@
  */
 
 import { lineCurrentPerWinding, lineVoltagePerWinding, type WindingConnection } from './windingConnection';
-import type { DqFluxLinkage, DriveLimits, EfficiencyMap, FluxLinkageMap, TorqueSpeedCurve, TorqueSpeedEnvelope } from './performance';
+import type {
+  DqFluxLinkage, DriveLimits, EfficiencyMap, FluxLinkageMap, FluxLinkageMapPoint, RotorIronLoss, RotorLossSampling, TorqueSpeedCurve, TorqueSpeedEnvelope,
+} from './performance';
 import { rotorHistoryPositions } from './performance';
 import { rampColor } from './lossesView';
 import { formatSignificant } from './numberFormat';
@@ -107,7 +109,7 @@ export function axisTop(max: number, count = 5): number {
  * The floor stays within 16 points of the peak, so the region a drive runs in
  * gets its own bands; anything lower shares the darkest one.
  */
-export function efficiencyBands(map: EfficiencyMap): { floor: number; top: number; step: number } {
+export function efficiencyBands(map: Pick<EfficiencyMap, 'efficiency_pct'>): { floor: number; top: number; step: number } {
   const values = map.efficiency_pct.flat().filter(finite).sort((a, b) => a - b);
   if (!values.length) return { floor: 0, top: 100, step: 2 };
   const low = values[Math.floor(0.05 * (values.length - 1))];
@@ -295,6 +297,26 @@ function csvCell(value: unknown): string {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+/** The columns that an estimated point has of a solved rotor record. */
+function estimatedRotor(point: FluxLinkageMapPoint): Partial<Omit<RotorIronLoss, 'method'>> & { method?: string } | null {
+  const between = point.rotor_loss_interpolated;
+  return between ? {
+    status: between.status, method: between.method, speed_rpm: between.speed_rpm,
+    rotor_iron_loss_W: between.rotor_hysteresis_loss_W + between.rotor_lamination_eddy_loss_W,
+    rotor_hysteresis_loss_W: between.rotor_hysteresis_loss_W, rotor_lamination_eddy_loss_W: between.rotor_lamination_eddy_loss_W,
+  } : null;
+}
+
+/** How the losses of the points whose rotor was not solved were found (backend/performance_report.py says the same). */
+export function rotorEstimateText(how: RotorLossSampling): string {
+  const missed = ([['rotor iron loss', how.rotor_iron_difference_pct], ['magnet loss', how.magnet_difference_pct]] as const)
+    .filter(([, value]) => value != null).map(([label, value]) => `${label} by up to ${Number(value!.toPrecision(2))}%`).join(' and ');
+  const checked = `An estimate from ${how.solved_points.length - how.check_points.length} points missed ${missed} at ${how.check_points.length} others.`;
+  return how.accepted
+    ? `${checked} The losses of ${how.estimated_points} grid rows are estimated from the solved ones.`
+    : `${checked} That is over the ${how.check_limit_pct}% limit, so every point was solved.`;
+}
+
 /** The map as CSV for drive-control work: a commented header with its conventions, then one row per point. */
 export function mapCsv(map: FluxLinkageMap): string {
   const header = [
@@ -305,16 +327,24 @@ export function mapCsv(map: FluxLinkageMap): string {
   ];
   const columns = [...CSV_COLUMNS];
   if (map.rotor_iron_loss_requested || map.points.some(point => point.rotor_iron_loss)) {
-    const completed = map.points.map(point => rotorHistoryPositions(point.rotor_iron_loss)).filter(finite);
-    const sizes = [...new Set(completed.map(positions => positions - 1))].sort((a, b) => a - b);
-    const sampling = sizes.length ? `${sizes.join(' or ')} samples per mechanical turn + 1 closure position per completed history.` : 'No complete rotor history recorded.';
+    const completed = map.points.map(point => point.rotor_iron_loss).filter(rotor => rotorHistoryPositions(rotor) !== null);
+    const distinct = (values: (number | null | undefined)[]) => [...new Set(values.map(value => value ?? 1))].sort((a, b) => a - b);
+    const sizes = distinct(completed.map(rotor => rotor?.samples_per_mechanical_turn));
+    const parts = distinct(completed.map(rotor => rotor?.repeats_per_turn));
+    const solved = parts.some(count => count > 1) ? `, solved over 1/${parts.join(' or 1/')} of it, which repeats,` : '';
+    const sampling = sizes.length ? `${sizes.join(' or ')} samples per mechanical turn${solved} + 1 closure position per completed history.` : 'No complete rotor history recorded.';
     header.push(`# Rotor iron loss requested (experimental). ${sampling} Complete histories in ${completed.length} of ${map.points.length} grid rows.`);
+    if (map.rotor_loss_sampling) header.push(`# ${rotorEstimateText(map.rotor_loss_sampling)}`);
     for (const field of ['rotor_iron_loss_W', 'rotor_hysteresis_loss_W', 'rotor_lamination_eddy_loss_W', 'status', 'status_reason',
-      'method', 'reference_frame', 'solved_region', 'steel', 'coefficient_source', 'speed_rpm', 'samples_per_mechanical_turn',
+      'method', 'reference_frame', 'solved_region', 'steel', 'coefficient_source', 'speed_rpm', 'samples_per_mechanical_turn', 'repeats_per_turn',
       'share_above_validated_frequency', 'share_above_validated_flux_density', 'history_sha256'] as const) {
-      columns.push([field.startsWith('rotor_') ? field : `rotor_${field}`, (point) => point.rotor_iron_loss?.[field]]);
+      columns.push([field.startsWith('rotor_') ? field : `rotor_${field}`, (point) => (point.rotor_iron_loss ?? estimatedRotor(point))?.[field]]);
     }
     columns.push(['rotor_coefficients', point => point.rotor_iron_loss?.coefficients ? JSON.stringify(point.rotor_iron_loss.coefficients) : null]);
+    if (map.points.some(point => point.rotor_iron_loss?.magnets || point.rotor_loss_interpolated?.magnet_loss_status)) {
+      columns.push(['magnet_loss_W', point => point.rotor_iron_loss?.magnets?.magnet_loss_W ?? point.rotor_loss_interpolated?.magnet_loss_W],
+        ['magnet_loss_status', point => point.rotor_iron_loss?.magnets?.status ?? point.rotor_loss_interpolated?.magnet_loss_status]);
+    }
     columns.push(['rotor_history_positions_including_closure', point => rotorHistoryPositions(point.rotor_iron_loss)]);
   }
   const rows = map.points.map((point) => columns.map(([, read]) => csvCell(read(point))).join(','));

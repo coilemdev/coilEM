@@ -71,6 +71,7 @@ PUBLIC_API_PATHS = frozenset(
         "/materials/import",
         "/openapi.json",
         "/performance/thermal/point",
+        "/performance/thermal/running/stream",
         "/performance/thermal/stream",
         "/performance/thermal/latest/{project_slug}/{run_id}/{kind}",
         "/performance/thermal/record/{identity}",

@@ -80,7 +80,7 @@ def test_disabling_reuse_remeshes_cached_rotated_endpoints_before_claiming_indep
     monkeypatch.setattr(solver, 'gmsh_mesh_reuse_enabled', lambda: enabled)
     first = run()
     assert first['cogging_endpoints_independent'] is False
-    artifacts = list(solver._PER_ANGLE_GMSH_MESH_CACHE.values())
+    artifacts = [mesh.unpack() for mesh in solver._PER_ANGLE_GMSH_MESH_CACHE.values()]
     endpoints = [artifact for artifact in artifacts if artifact['angle'] in (0, -30)]
     assert len(endpoints) == 2
     assert len({artifact['mesh_origin'] for artifact in endpoints}) == 1
@@ -93,7 +93,7 @@ def test_disabling_reuse_remeshes_cached_rotated_endpoints_before_claiming_indep
     assert independent['cogging_endpoints_independent'] is True
     scope = solver._angle_mesh_cache_scope_key(config, clockwise_positive=True)
     endpoint_keys = [solver._per_angle_grid_key(angle) for angle in (0, 60)]
-    actual = solver._angle_mesh_cache_take_all(scope, endpoint_keys)
+    actual = {key: mesh.unpack() for key, mesh in solver._angle_mesh_cache_take_all(scope, endpoint_keys).items()}
     assert len({artifact['mesh_origin'] for artifact in actual.values()}) == 2
     assert not any(artifact.get('derived') for artifact in actual.values())
     independent_builds = len(built)

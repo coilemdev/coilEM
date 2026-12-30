@@ -1,5 +1,6 @@
 import type { AirgapBrBtProfile } from '../components/tutorials/lessonSolveTypes';
 import type { CustomSteel } from './customSteel';
+import type { LossTable } from './lossTable';
 import type { DqFluxLinkage, IronLoss, IronLossDensity, LossBreakdown, PerformanceOutputStatus, RotorIronLoss, TorqueSpeedAnalysisResult, TorqueSpeedAnalysisSettings, WireSpec } from './performance';
 import type { SolveTimeBreakdown } from './solveTime';
 import type { WindingResistance } from './windingResistance';
@@ -115,6 +116,9 @@ export interface MotorConfig {
     magnetization?: 'parallel' | 'radial';
     magnet_edge_thickness_mm?: number;
     magnet_seat?: 'flat' | 'round';
+    /** Insulated pieces of each magnet, for the magnet loss only. Left out for one piece. */
+    magnet_segments_across_width?: number;
+    magnet_segments_along_stack?: number;
     pole_count: number;
     magnet_embrace: number;
     bridge_thickness_mm: number;
@@ -143,6 +147,8 @@ export interface MotorConfig {
     stator_steel: string;
     rotor_steel: string;
     magnet_grade: string;
+    /** In µΩ·m, for the magnet loss only. Left out for the grade's own value. */
+    magnet_resistivity_uohm_m?: number;
     conductor: string;
     custom_steels?: Record<string, CustomSteel>;
   };
@@ -171,6 +177,8 @@ export interface MotorConfig {
     /** Winding temperature and mechanical loss (#136, #138); refused by the backend until those ship. */
     winding_temperature_C?: number | null;
     mechanical_loss_W?: number | null;
+    mechanical_reference_speed_rpm?: number | null;
+    mechanical_air_drag_share?: number | null;
     max_nonlinear_iterations?: number;
     magneto2d_workers?: number;
     motor_input_dc_bus_V?: number;
@@ -273,7 +281,11 @@ export interface PublicQualification {
 }
 
 export interface SolveValidation {
-  torque_speed_map?: { solves: number; solves_remaining?: number; positions_per_point: number } | null;
+  torque_speed_map?: {
+    solves: number; solves_remaining?: number; positions_per_point: number;
+    /** Points that also solve rotor iron and magnet loss, and the extra rotor positions of each (when the design asks for them). */
+    rotor_loss_points?: number; rotor_loss_points_remaining?: number; rotor_loss_positions_per_point?: number;
+  } | null;
   valid: boolean;
   errors: Array<{ code?: string; message: string; suggestion?: string }>;
   warnings: Array<{ code?: string; message: string; suggestion?: string }>;
@@ -555,6 +567,8 @@ export interface SolveResult {
     cogging?: CoggingTorqueRecord | null;
     dq_flux_linkage?: DqFluxLinkage | null;
     loss_breakdown?: LossBreakdown | null;
+    /** Every loss by part; absent on runs saved before 0.7.1 (see lossTable). */
+    loss_table?: LossTable | null;
     iron_loss?: IronLoss | null;
     rotor_iron_loss?: RotorIronLoss | null;
     winding_resistance?: WindingResistance | null;

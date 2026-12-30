@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import time
 import traceback
@@ -34,21 +33,6 @@ def compact(result):
 VERY_FINE_GB_PER_POSITION = 5.0
 
 
-def installed_memory_gb():
-    """This computer's memory, or None when the system does not say."""
-
-    try:
-        if sys.platform == "win32":
-            import ctypes
-
-            kilobytes = ctypes.c_ulonglong()
-            known = ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(ctypes.byref(kilobytes))
-            return kilobytes.value / 1024**2 if known else None
-        return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1024**3
-    except (AttributeError, OSError, ValueError):
-        return None
-
-
 def positions_at_once(config, memory_gb):
     """How many rotor positions to solve at once, or None for the solver's own number.
 
@@ -74,6 +58,7 @@ def measure(args, *, visual_outputs=True, keep_meshes=False):
     data = {"schema": "coilem.native_measurement/v1", "started_at": now(), "request_sha256": sha(args.request)}
     try:
         from backend.public_policy import parse_public_solve_request
+        from backend.solve_memory import installed_memory_gb
         from backend.solver import Magneto2DSolver
         from backend.solver_environment import ISOLATED_RUNTIME
 

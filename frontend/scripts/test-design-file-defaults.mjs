@@ -11,6 +11,35 @@ const { LOADED_STATOR_FALLBACKS, parseDesignFile, serializeDesignFile } = await 
 const { cloneDefaultConfig } = await importTypeScriptModule(new URL('../src/public/model.ts', import.meta.url));
 const { PYLEECAN_REFERENCE_NOTICE } = await importTypeScriptModule(new URL('../src/public/pyleecanReferenceNotice.ts', import.meta.url));
 const { changeSlotShape, deriveParallelSlot, slotControls } = await importTypeScriptModule(new URL('../src/public/slotShapes.ts', import.meta.url));
+const { changeMagnetLossInput } = await importTypeScriptModule(new URL('../src/public/magnetLossInputs.ts', import.meta.url));
+const { asPublicConfig } = await importTypeScriptModule(new URL('../src/public/publicRequest.ts', import.meta.url));
+{
+  // How the magnets are cut reaches the solve and survives a save; a design without it says nothing about it.
+  const plain = cloneDefaultConfig();
+  const edits = [['magnet_segments_across_width', 4], ['magnet_segments_along_stack', 10], ['magnet_resistivity_uohm_m', 1.5]];
+  const cut = edits.reduce((design, [field, value]) => changeMagnetLossInput(design, field, value), plain);
+  const entered = (design) => [design.rotor.magnet_segments_across_width, design.rotor.magnet_segments_along_stack, design.materials.magnet_resistivity_uohm_m];
+  assert.deepEqual(entered(cut), [4, 10, 1.5]);
+  assert.deepEqual(entered(parseDesignFile(serializeDesignFile(cut, 'cut magnets')).config), [4, 10, 1.5], 'a saved design reopens with its cut magnets');
+  assert.deepEqual(entered(asPublicConfig(cut)), [4, 10, 1.5], 'the solve gets them');
+  assert.deepEqual(changeMagnetLossInput(changeMagnetLossInput(changeMagnetLossInput(cut, 'magnet_segments_across_width', 1),
+    'magnet_segments_along_stack', 1), 'magnet_resistivity_uohm_m', undefined), plain, 'one piece and the grade leave no trace');
+  assert.equal(changeMagnetLossInput(plain, 'magnet_width_mm', 9), null);
+  assert.equal(changeMagnetLossInput(plain, 'magnet_resistivity_uohm_m', 0.005).materials.magnet_resistivity_uohm_m, 0.005);
+  // What the backend and the design file refuse is never stored.
+  for (const [field, typed, kept] of [['magnet_segments_across_width', 101, 100], ['magnet_segments_across_width', 2.6, 3], ['magnet_segments_along_stack', 900, 500],
+    ['magnet_segments_along_stack', -3, undefined], ['magnet_segments_along_stack', NaN, undefined]]) {
+    assert.equal(changeMagnetLossInput(plain, field, typed).rotor[field], kept, `${field} ${typed}`);
+  }
+  for (const text of [serializeDesignFile(plain, 'plain'), JSON.stringify(asPublicConfig(parseDesignFile(serializeDesignFile(plain, 'plain')).config))]) {
+    assert.doesNotMatch(text, /magnet_segments|magnet_resistivity/, 'an ordinary design does not name them');
+  }
+  const design = JSON.parse(serializeDesignFile(cut, 'cut magnets'));
+  for (const [section, field, value] of [['rotor', 'magnet_segments_across_width', 101], ['rotor', 'magnet_segments_across_width', 2.5], ['rotor', 'magnet_segments_along_stack', 501],
+    ['rotor', 'magnet_segments_along_stack', 0], ['materials', 'magnet_resistivity_uohm_m', 0], ['materials', 'magnet_resistivity_uohm_m', '1.5']]) {
+    assert.throws(() => parseDesignFile(JSON.stringify({ ...design, [section]: { ...design[section], [field]: value } })), /Magnet (pieces|resistivity)/, `${field} ${value}`);
+  }
+}
 for (const layout of ['inner', 'outer']) {
   const file = new URL(`../src/public/surfaceExamples/${layout}-bread_loaf.coilem`, import.meta.url);
   const { config } = parseDesignFile(await readFile(file, 'utf8'));

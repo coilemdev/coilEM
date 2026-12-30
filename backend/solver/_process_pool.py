@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import signal
+import sys
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import FIRST_COMPLETED, Executor, Future, ProcessPoolExecutor, ThreadPoolExecutor, wait
@@ -124,6 +125,25 @@ def _stop_pool_workers(pool: ProcessPoolExecutor) -> None:
             pass
 
 
+# A setting that keeps a worker process small, by platform. It is read once, as the process starts or first imports
+# NumPy, so an initializer comes too late for it.
+_SMALL_WORKER_SETTINGS = {
+    # macOS otherwise keeps the large blocks a process has freed, so every mesh a worker sent still counts against
+    # the computer's memory.
+    "darwin": ("MallocLargeCache", "0"),
+    # NumPy's OpenBLAS otherwise takes memory for every processor thread in each worker, before it has any work.
+    # Workers run side by side, and meshing and drawing have no use for more than one.
+    "win32": ("OPENBLAS_NUM_THREADS", "1"),
+}
+
+
+def keep_new_workers_small() -> None:
+    """Call before a process pool starts its workers. A value the user has set stays."""
+    setting = _SMALL_WORKER_SETTINGS.get(sys.platform)
+    if setting is not None:
+        os.environ.setdefault(*setting)
+
+
 def coilem_settings() -> dict[str, str]:
     """This process's ``COILEM_*`` environment, for ``initialize_pool_worker``."""
     return {name: value for name, value in os.environ.items() if name.startswith("COILEM_")}
@@ -162,6 +182,7 @@ def cancellable_process_pool(workers: int, *, start_method: str | None = None) -
     # Overlapped field work explicitly uses spawn: it starts while native
     # launch threads are active, so POSIX workers must not inherit their locks.
     context = get_context(start_method if start_method is not None else ("spawn" if os.name == "nt" else None))
+    keep_new_workers_small()
     # A fresh private directory isolates overlapping pools and later solves.
     # Keep it through shutdown, including when cancellation or submission fails:
     # workers starting late must still see the same cancellation state.

@@ -429,16 +429,24 @@ def _short(exc: BaseException, limit: int = 600) -> str:
 
 
 def _solve_error(exc: Exception) -> CoilemError:
+    from backend import solve_memory
     from backend.gmsh_solver import GmshUnavailableError
     from backend.magneto2d_adapter import Magneto2DExecutionError, Magneto2DUnsupportedError
     from backend.solver_contract import SolveCancelledError
 
+    # First: Python keeps the error a cancelled solve was dealing with as its context, such as a failed allocation.
+    if isinstance(exc, SolveCancelledError):
+        return SolveError("The solve was cancelled.", error_code="SOLVER_CANCELLED")
+    if solve_memory.ran_out_of_memory(exc):
+        return SolveError(
+            solve_memory.OUT_OF_MEMORY_MESSAGE,
+            error_code=solve_memory.OUT_OF_MEMORY_CODE,
+            suggestion=solve_memory.OUT_OF_MEMORY_SUGGESTION,
+        )
     if isinstance(exc, Magneto2DUnsupportedError):
         return InputError(f"This design is outside the Magneto2D solve boundary: {_short(exc)}", error_code="OUTSIDE_SOLVE_BOUNDARY")
     if isinstance(exc, GmshUnavailableError):
         return SolveError("Gmsh is required for coilEM solves and could not be loaded.", error_code="GMSH_UNAVAILABLE")
-    if isinstance(exc, SolveCancelledError):
-        return SolveError("The solve was cancelled.", error_code="SOLVER_CANCELLED")
     if isinstance(exc, Magneto2DExecutionError):
         if "failed to converge" in str(exc).lower():
             return SolveError(

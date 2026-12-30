@@ -38,6 +38,7 @@ from backend.performance_report import (
 )
 from backend.public_policy import PublicConfigError
 from backend.public_routes import solve as solve_routes
+from backend.rotor_loss_samples import sample_keys
 from backend.rotor_loss_solver import planned_positions as rotor_loss_positions
 from backend.solve_estimate import stored_map_points
 from backend.solve_workspace import user_data_root
@@ -56,6 +57,9 @@ class DriveRequest(BaseModel):
     phase_resistance_ohm: float = Field(ge=0)
     winding_temperature_C: float = Field(ge=-50.0, le=250.0)
     mechanical_loss_W: float = Field(default=0.0, ge=0)
+    mechanical_reference_speed_rpm: float | None = Field(default=None, gt=0, le=1e5)
+    mechanical_air_drag_share: float | None = Field(default=None, ge=0, le=1)
+    copper_active_fraction: float | None = Field(default=None, ge=0, le=1, description="active_fraction of the winding record; null: no split")
     control: DriveControl = "mtpa"
 
 
@@ -122,12 +126,18 @@ async def map_status(body: dict[str, Any]) -> dict[str, Any]:
     scope_key = store.scope_key
     currents, gammas = map_grid(settings.peak_current_A, settings.preset)
     covering = store.covering_map(settings.peak_current_A)
-    finished = stored_map_points(store, currents, gammas, require_rotor_loss=bool(config.solve_options and config.solve_options.rotor_iron_loss))
+    rotor_positions = rotor_loss_positions(point_config(config, 0, 0, settings.preset))
+    finished, finished_rotor = stored_map_points(store, currents, gammas, require_rotor_loss=rotor_positions > 0)
     return {
         "scope_key": scope_key,
         "solves_total": map_solve_count(currents, gammas),
         "solves_finished": finished,
-        "positions_per_point": map_positions_per_point(settings.preset) + rotor_loss_positions(point_config(config, 0, 0, settings.preset)),
+        "positions_per_point": map_positions_per_point(settings.preset),
+        **({
+            "rotor_loss_points": sum(map(len, sample_keys(currents, gammas))),
+            "rotor_loss_points_finished": finished_rotor,
+            "rotor_loss_positions_per_point": rotor_positions,
+        } if rotor_positions else {}),
         **(_map_payload(covering) if covering is not None else {"map": None}),
     }
 
@@ -224,6 +234,9 @@ async def drive_performance(body: dict[str, Any]) -> dict[str, Any]:
             phase_resistance_ohm=request.phase_resistance_ohm,
             winding_temperature_C=request.winding_temperature_C,
             mechanical_loss_W=request.mechanical_loss_W,
+            mechanical_reference_speed_rpm=request.mechanical_reference_speed_rpm,
+            mechanical_air_drag_share=request.mechanical_air_drag_share,
+            copper_active_fraction=request.copper_active_fraction,
             envelope=envelope,
             control=request.control,
         )
@@ -259,6 +272,8 @@ async def performance_report(kind: ReportKind, body: dict[str, Any]) -> Response
             phase_resistance_ohm=request.phase_resistance_ohm,
             winding_temperature_C=request.winding_temperature_C,
             mechanical_loss_W=request.mechanical_loss_W,
+            mechanical_reference_speed_rpm=request.mechanical_reference_speed_rpm,
+            mechanical_air_drag_share=request.mechanical_air_drag_share,
             control=request.control,
         )
     except ValueError as exc:

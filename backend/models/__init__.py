@@ -28,6 +28,7 @@ from .field import (
     SlotExcitationFrame,
 )
 from .geometry import GeometryPreview, GeometryRegion, WindingCoil, WindingSlot
+from .losses import LOSS_PART_KEYS, LossPart, LossTable
 from .mesh import FluxDensityMap, MeshConfigSummary, MeshPlotInfo, Node
 from .performance import (
     CoggingHarmonic,
@@ -86,7 +87,10 @@ __all__ = [
     "GeometryRegion",
     "IronLoss",
     "IronLossDensity",
+    "LOSS_PART_KEYS",
     "LossBreakdown",
+    "LossPart",
+    "LossTable",
     "RotorIronLoss",
     "MaterialsConfig",
     "MeshConfigSummary",

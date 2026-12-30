@@ -69,7 +69,8 @@ def test_mesh_generator_selection_and_provenance(monkeypatch: pytest.MonkeyPatch
         assert effective_mesh_generator(cfg) == "magnetomesh"
         assert is_magnetomesh_enabled(cfg)
         assert build_mesh_policy_provenance(cfg)["mesh_generator"] == "magnetomesh"
-        assert classify_qualification(cfg)["status"] == "experimental"
+        # The public record measured Gmsh: a fact about the record, which the app shows no label for.
+        assert classify_qualification(cfg)["reason"] == BUILD_NOT_PUBLICLY_QUALIFIED_REASON
 
     monkeypatch.setenv("COILEM_MESHER", "invalid_mesher_name")
     with pytest.raises(ValueError, match="Unknown COILEM_MESHER"):
@@ -100,15 +101,18 @@ def test_results_name_the_mesher_that_ran_and_its_version(monkeypatch: pytest.Mo
     import tomllib
 
     crate = tomllib.loads((REPO_ROOT / "solvers/magnetomesh/Cargo.toml").read_text(encoding="utf-8"))["package"]
-    expected = {"id": "magnetomesh", "status": "experimental", "version": f"magnetomesh/{crate['version']}"}
+    expected = {"id": "magnetomesh", "status": "qualified", "version": f"magnetomesh/{crate['version']}"}
     cfg = _load_config(SPM_8P12S_FIXTURE)
     monkeypatch.delenv("COILEM_MESHER", raising=False)
     assert shape_metadata(cfg)["mesh"]["id"] == "gmsh"
+    assert shape_metadata(cfg)["mesh"]["status"] == "qualified"
     monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     assert shape_metadata(cfg)["mesh"] == expected
     monkeypatch.delenv("COILEM_MESHER")
     cfg.solve_params.mesher = "magnetomesh"
     assert shape_metadata(cfg)["mesh"] == expected
+    cfg.solve_params.mesher = "triangle"
+    assert shape_metadata(cfg)["mesh"]["status"] == "experimental"
 
 
 def test_elmer_meshes_with_gmsh_whatever_the_variable_says(monkeypatch: pytest.MonkeyPatch) -> None:

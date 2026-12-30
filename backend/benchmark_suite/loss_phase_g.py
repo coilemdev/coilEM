@@ -289,7 +289,7 @@ def solve_rotor(history_row: dict, *, workers: int = 4, on_progress=None) -> dic
     # The app solves a clockwise rotor in the solver's own counter-clockwise frame. Do as it does.
     native = _clockwise_excitation_config(config)
     started = time.perf_counter()
-    native, plan, samples = rotor_field_samples(native, direction=-1, workers=workers, on_progress=on_progress)
+    native, plan, samples = rotor_field_samples(native, direction=-1, workers=workers, on_progress=on_progress, whole_turn=True)
     product = record_from_samples(native, plan, samples)
     history = rotor_history(samples, speed_rpm=plan.speed_rpm, direction=plan.direction)
     speeds = {str(speed): {str(count): rotor_losses(native, history, speed_rpm=speed, positions=count)

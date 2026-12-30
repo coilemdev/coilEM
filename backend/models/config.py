@@ -212,11 +212,19 @@ class RotorConfig(BaseModel):
             data.pop("magnet_mounting", None)
         if self.magnetization == "parallel":
             data.pop("magnetization", None)
-        for key in ("magnet_edge_thickness_mm", "magnet_seat"):
+        for key in ("magnet_edge_thickness_mm", "magnet_seat", "magnet_segments_across_width", "magnet_segments_along_stack"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data
 
+    magnet_segments_across_width: int | None = Field(
+        default=None, ge=1, le=100,
+        description="Insulated pieces each magnet is cut into across its width, for its eddy-current loss. Omit for one piece",
+    )
+    magnet_segments_along_stack: int | None = Field(
+        default=None, ge=1, le=500,
+        description="Insulated pieces each magnet is cut into along the stack, for its eddy-current loss. Omit for one piece",
+    )
     magnet_thickness_mm: float = Field(..., ge=0.5, le=50, description="Magnet thickness in mm")
     magnet_width_mm: float = Field(
         ...,
@@ -461,6 +469,18 @@ class MaterialsConfig(BaseModel):
         default="copper", description="Conductor material"
     )
     custom_steels: dict[str, CustomSteel] = Field(default_factory=dict, max_length=16)
+    magnet_resistivity_uohm_m: Optional[float] = Field(
+        default=None, gt=0, le=1.0e12,
+        description="Electrical resistivity of the magnets [µΩ·m], for their eddy-current loss. Omit for the grade's own value",
+    )
+
+    @model_serializer(mode="wrap")
+    def omit_unset_resistivity(self, handler):
+        # Designs without it keep their dump, cache keys and run records byte-identical.
+        data = handler(self)
+        if data.get("magnet_resistivity_uohm_m") is None:
+            data.pop("magnet_resistivity_uohm_m", None)
+        return data
 
     @model_validator(mode="after")
     def validate_steel_selections(self):
@@ -506,9 +526,9 @@ class SolveParams(BaseModel):
     mesher: Literal["gmsh", "triangle", "magnetomesh"] = Field(
         default="gmsh",
         description=(
-            "2D mesh generator. 'gmsh' is the benchmark-qualified default; "
-            "'triangle' is an experimental Triangle stator with a Gmsh rotor; "
-            "'magnetomesh' uses the native Rust mesher (experimental, faster meshing)."
+            "2D mesh generator. 'gmsh' is used when none is named; "
+            "'magnetomesh' is the native Rust mesher new designs in the app start with; "
+            "'triangle' is an experimental Triangle stator with a Gmsh rotor."
         ),
     )
     corner_refinement: bool = Field(
@@ -631,6 +651,20 @@ class SolveParams(BaseModel):
         le=1.0e6,
         description="Friction and windage loss [W] included in efficiency. Omit for 0.",
     )
+    mechanical_reference_speed_rpm: Optional[float] = Field(
+        default=None, gt=0.0, le=1.0e5,
+        description=(
+            "Speed [rpm] at which mechanical_loss_W was entered, so the loss can follow speed. "
+            "Set together with mechanical_air_drag_share. Omit both for the same loss at every speed."
+        ),
+    )
+    mechanical_air_drag_share: Optional[float] = Field(
+        default=None, ge=0.0, le=1.0,
+        description=(
+            "Share of mechanical_loss_W that is air drag at the reference speed, from 0 to 1. Air drag grows with "
+            "speed cubed, and the rest, the bearings, with speed."
+        ),
+    )
     motor_input_dc_bus_V: Optional[float] = Field(
         default=None,
         ge=1.0,
@@ -749,7 +783,16 @@ class SolveParams(BaseModel):
         data = handler(self)
         if data.get("symmetry") == "full":
             del data["symmetry"]
+        for key in ("mechanical_reference_speed_rpm", "mechanical_air_drag_share"):
+            if data.get(key) is None:
+                data.pop(key, None)
         return data
+
+    @model_validator(mode="after")
+    def mechanical_speed_law_is_complete(self):
+        if (self.mechanical_reference_speed_rpm is None) != (self.mechanical_air_drag_share is None):
+            raise ValueError("Set mechanical_reference_speed_rpm and mechanical_air_drag_share together, or leave both out.")
+        return self
 
     def effective_step_deg(self) -> float:
         """Return the rotor step in electrical degrees based on solve_quality preset.

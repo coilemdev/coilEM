@@ -180,6 +180,11 @@ def _seg_arc_origin(p0: GeometryIRPoint, p1: GeometryIRPoint, radius_mm: float) 
     )
 
 
+# A circle's arcs are divided above this (117 degrees). A part that shares the circle then needs the
+# same corners: see geometry_ir_from_config._with_shared_corners.
+LONGEST_CIRCLE_ARC_RAD = 0.65 * math.pi
+
+
 def _circle_loop_at_angles(loop_id: str, radius_mm: float, angles_rad: Sequence[float]) -> GeometryIRLoop:
     """Create an origin-centered full circle split exactly at the given sorted vertex angles."""
     uniq: list[float] = []
@@ -191,7 +196,7 @@ def _circle_loop_at_angles(loop_id: str, radius_mm: float, angles_rad: Sequence[
     if len(uniq) < 3:
         return _circle_loop(loop_id, radius_mm)
 
-    # Subdivide any arc > 120 deg so Gmsh stays well-conditioned (< 180 deg per arc)
+    # Subdivide any longer arc so Gmsh stays well-conditioned (< 180 deg per arc)
     refined: list[float] = []
     n = len(uniq)
     for i in range(n):
@@ -200,7 +205,7 @@ def _circle_loop_at_angles(loop_id: str, radius_mm: float, angles_rad: Sequence[
         if a1 <= a0:
             a1 += _TWO_PI
         span = a1 - a0
-        steps = max(1, int(math.ceil(span / (math.pi * 0.65))))
+        steps = max(1, int(math.ceil(span / LONGEST_CIRCLE_ARC_RAD)))
         for k in range(steps):
             refined.append((a0 + span * (k / steps)) % _TWO_PI)
 
@@ -1903,10 +1908,22 @@ def build_generic_rotor_regions(
 
                 p_in0, p_in1 = _point(r_mag_in, a0), _point(r_mag_in, a1)
                 p_out0, p_out1 = _point(r_mag_out, a0), _point(r_mag_out, a1)
+                if seg_span == math.pi:
+                    # A two-pole magnet covering the full pitch has antipodal
+                    # ends. The shortest arc is ambiguous. Route both sides
+                    # through this pole's centre line, also on the two circles.
+                    ag_angles.append(a_mid)
+                    yoke_angles.append(a_mid)
+                    mid_in, mid_out = _point(r_mag_in, a_mid), _point(r_mag_out, a_mid)
+                    inner = [_seg_arc_origin(p_in0, mid_in, r_mag_in), _seg_arc_origin(mid_in, p_in1, r_mag_in)]
+                    outer = [_seg_arc_origin(p_out1, mid_out, r_mag_out), _seg_arc_origin(mid_out, p_out0, r_mag_out)]
+                else:
+                    inner = [_seg_arc_origin(p_in0, p_in1, r_mag_in)]
+                    outer = [_seg_arc_origin(p_out1, p_out0, r_mag_out)]
                 segs = [
-                    _seg_arc_origin(p_in0, p_in1, r_mag_in),
+                    *inner,
                     GeometryIRSegment("line", p_in1, p_out1),
-                    _seg_arc_origin(p_out1, p_out0, r_mag_out),
+                    *outer,
                     GeometryIRSegment("line", p_out0, p_in0),
                 ]
                 lp = _loop_from_segments(f"magnet_{mag_idx}_outer", "arc_band", segs)

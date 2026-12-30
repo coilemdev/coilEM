@@ -7,9 +7,12 @@ import math
 import pytest
 
 from backend.benchmark_suite.temperature_metrics import BANDS, TemperatureReference, _metric, check_temperature_interpolation
+from backend.drive_performance import MapModel
 from backend.flux_linkage_map import map_scope_key, point_config, point_from_result, run_flux_linkage_map
 from backend.magnet_temperature import br_scale
-from backend.models import DriveLimits
+from backend.models import DriveLimits, RotorIronLoss
+from backend.models.config import SolveOptionsConfig
+from backend.models.magnet_eddy import MagnetEddyLoss
 from backend.temperature_maps import (
     TemperatureMapBracket,
     at_temperature,
@@ -17,6 +20,7 @@ from backend.temperature_maps import (
     solve_temperature_bracket,
 )
 from tests.test_flux_linkage_map import FakeSolver, _config
+from tests.test_rotor_loss_accounting import rotor
 from tests.test_thermal_network import inputs
 
 
@@ -73,13 +77,16 @@ def test_every_point_field_has_an_explicit_temperature_interpolation_policy(brac
     interpolated = {"avg_torque_Nm", "lambda_d_Wb", "lambda_q_Wb", "iron_loss_W",
                     "iron_hysteresis_loss_W", "iron_eddy_loss_W"}
     nulled = {"torque_ripple_pct", "nonlinear_iterations_max", "nonlinear_residual_max", "rotor_iron_loss"}
+    # Made from the rotor iron loss and the slot field of both maps; none here, because these maps have neither.
+    derived_record = {"rotor_loss_interpolated", "slot_field"}
     inherited = {"current_peak_A", "gamma_deg", "i_d_A", "i_q_A", "status", "error"}
-    assert set(FluxLinkageMapPoint.model_fields) == interpolated | nulled | inherited, "Classify new map-point fields before interpolation"
+    known = interpolated | nulled | derived_record | inherited
+    assert set(FluxLinkageMapPoint.model_fields) == known, "Classify new map-point fields before interpolation"
     derived = interpolate_temperature_map(bracket, 35).map
     for low, high, result in zip(bracket.low.points, bracket.high.points, derived.points, strict=True):
         for name in interpolated:
             assert getattr(result, name) == pytest.approx(0.75 * getattr(low, name) + 0.25 * getattr(high, name))
-        for name in nulled:
+        for name in nulled | derived_record:
             assert getattr(result, name) is None
         for name in inherited:
             assert getattr(result, name) == getattr(low, name) == getattr(high, name)
@@ -112,41 +119,94 @@ def test_brackets_reject_other_design_missing_points_and_unknown_temperature_gra
     assert not solver.calls
 
 
-def test_thermal_only_solves_skip_rotor_iron_loss_and_keep_plain_identities(tmp_path):
-    """Rotor iron loss on the source design must not cost a rotor turn per thermal map pose."""
-    from backend.models import DriveLimits
-    from backend.models.config import SolveOptionsConfig
+class RotorLossSolver(TemperatureSolver):
+    """Also gives rotor iron and magnet loss, when the point asks for them. ``broken`` points give none."""
+
+    def __init__(self, broken=(), without_magnets=()):
+        super().__init__()
+        self.broken, self.without_magnets, self.requested = broken, without_magnets, []
+
+    def __call__(self, config):
+        result = super().__call__(config)
+        params = config.solve_params
+        self.requested.append(bool(config.solve_options and config.solve_options.rotor_iron_loss))
+        if self.requested[-1]:
+            at = (params.magnet_temperature_C, params.current_amplitude_A, params.current_angle_deg)
+            scale = br_scale(config.materials.magnet_grade, params.magnet_temperature_C)
+            speed = params.rated_speed_rpm
+            magnets = MagnetEddyLoss(status="unavailable", status_reason="No field") if at in self.without_magnets else MagnetEddyLoss(
+                status="experimental", status_reason="Test", magnet_loss_W=4 * scale, magnet_loss_2d_W=4 * scale, length_factor=1)
+            result.summary.rotor_iron_loss = (
+                RotorIronLoss(status="unavailable", status_reason="No field", steel="M350-50A") if at in self.broken else
+                rotor(2 * scale, 3 * scale, speed_rpm=speed, mechanical_frequency_Hz=speed / 60, magnets=magnets))
+        return result
+
+
+def with_rotor_loss():
+    plain = _config()
+    return plain.model_copy(update={"solve_options": SolveOptionsConfig(rotor_iron_loss=True)})
+
+
+def test_a_design_with_rotor_loss_gets_it_and_the_magnet_loss_at_both_temperatures(tmp_path):
+    solver = RotorLossSolver()
+    bracket = solve_temperature_bracket(with_rotor_loss(), 20, 80, peak_current_A=20, solve=solver, store_root=tmp_path)
+    assert len(solver.requested) == 58 and sum(solver.requested) == 18  # nine points of each map
+    derived = interpolate_temperature_map(bracket, 35).map
+    assert bracket.low.rotor_loss_sampling.accepted and derived.rotor_loss_sampling is None
+    for low, high, point in zip(bracket.low.points, bracket.high.points, derived.points, strict=True):
+        found = point.rotor_loss_interpolated
+        assert point.rotor_iron_loss is None and found.br_weight == pytest.approx(0.25) and (found.low_C, found.high_C) == (20, 80)
+        # The same whether each map solved this point's rotor or estimated it from others.
+        assert (low.rotor_iron_loss is None) == (high.rotor_iron_loss is None) == (low.rotor_loss_interpolated is not None)
+        weight = 0.75 + 0.25 * br_scale(bracket.design.materials.magnet_grade, 80)
+        assert found.rotor_hysteresis_loss_W == pytest.approx(2 * weight) and found.rotor_lamination_eddy_loss_W == pytest.approx(3 * weight)
+        assert found.magnet_loss_W == pytest.approx(4 * weight)
+    model = MapModel.from_map(derived)
+    assert model.rotor_loss_available and model.magnet_loss_available and (model.magnet_W > 0).all()
+    # The cold end is the cold map.
+    cold = interpolate_temperature_map(bracket, 20).map.points[10].rotor_loss_interpolated
+    assert cold.magnet_loss_W == pytest.approx(4) and cold.rotor_hysteresis_loss_W == pytest.approx(2)
+
+
+def test_one_solved_point_without_a_rotor_or_magnet_loss_makes_it_unavailable_and_never_zero(tmp_path):
+    broken = solve_temperature_bracket(with_rotor_loss(), 20, 80, peak_current_A=20, store_root=tmp_path / "a",
+                                       solve=RotorLossSolver(broken=[(80, 10.0, 45.0)]))
+    derived = interpolate_temperature_map(broken, 35).map
+    # The hot map has no estimate without that point, so only the points that both maps solved are left.
+    assert broken.low.rotor_loss_sampling.accepted and broken.high.rotor_loss_sampling is None
+    assert {(point.current_peak_A, point.gamma_deg) for point in derived.points if point.rotor_loss_interpolated and point.current_peak_A} == {
+        (10, 0), (10, 90), (20, 0), (20, 45), (20, 90), (15, 30), (15, 75)}
+    model = MapModel.from_map(derived)
+    assert model.rotor_loss_requested and not model.rotor_loss_available
+    assert model.magnet_loss_recorded and not model.magnet_loss_available
+    partly = solve_temperature_bracket(with_rotor_loss(), 20, 80, peak_current_A=20, store_root=tmp_path / "b",
+                                       solve=RotorLossSolver(without_magnets=[(20, 10.0, 45.0)]))
+    derived = interpolate_temperature_map(partly, 35).map
+    assert all(point.rotor_loss_interpolated.rotor_hysteresis_loss_W > 0 for point in derived.points)
+    assert {point.rotor_loss_interpolated.magnet_loss_status for point in derived.points} == {"experimental", "unavailable"}
+    missing = next(point for point in derived.points if (point.current_peak_A, point.gamma_deg) == (10, 45))
+    assert missing.rotor_loss_interpolated.magnet_loss_W is None
+    model = MapModel.from_map(derived)
+    assert model.rotor_loss_available and model.magnet_loss_recorded and not model.magnet_loss_available
+
+
+def test_a_design_without_rotor_loss_keeps_its_plain_thermal_solves(tmp_path):
     from backend.thermal_rating import coupled_point, verify_limiting_point
 
-    plain = _config()
-    rotor = plain.model_copy(update={"solve_options": SolveOptionsConfig(rotor_iron_loss=True)})
-    assert at_temperature(plain, 20).solve_options is None
-    assert at_temperature(rotor, 20).solve_options == SolveOptionsConfig()
-    requested = []
-
-    class Recording(TemperatureSolver):
-        def __call__(self, config):
-            requested.append(bool(config.solve_options and config.solve_options.rotor_iron_loss))
-            return super().__call__(config)
-
-    solver = Recording()
-    bracket = solve_temperature_bracket(rotor, 20, 80, peak_current_A=20, solve=solver, store_root=tmp_path)
-    assert len(requested) == 58 and not any(requested)
-    assert bracket.design.solve_options.rotor_iron_loss, "The source design keeps its own selection"
+    solver = RotorLossSolver()
+    assert at_temperature(_config(), 20).solve_options is None
+    bracket = solve_temperature_bracket(_config(), 20, 80, peak_current_A=20, solve=solver, store_root=tmp_path)
+    assert len(solver.requested) == 58 and not any(solver.requested)
+    assert all(point.rotor_loss_interpolated is None for point in interpolate_temperature_map(bracket, 35).map.points)
+    # A map with rotor loss has its own identity, so neither is ever taken for the other.
     for temperature, flux_map in ((20, bracket.low), (80, bracket.high)):
         assert not flux_map.rotor_iron_loss_requested
-        assert flux_map.scope_key == map_scope_key(at_temperature(plain, temperature))
-        ordinary = rotor.model_copy(update={"solve_params": rotor.solve_params.model_copy(update={"magnet_temperature_C": temperature})})
-        assert flux_map.scope_key != map_scope_key(ordinary), "An ordinary rotor-loss map stays a separate namespace"
-    # The design without rotor loss resolves the same identities and reuses the solved maps.
-    solve_temperature_bracket(plain, 20, 80, peak_current_A=20, solve=solver, store_root=tmp_path)
-    assert len(requested) == 58
-    # Rating verification solves the same thermal-only configuration; it never reads a rotor record.
+        assert flux_map.scope_key != map_scope_key(at_temperature(with_rotor_loss(), temperature))
     cooling = inputs(housing_h_W_m2K=1000, end_space_h_W_m2K=1000, airgap_h_W_m2K=500)
     point = coupled_point(bracket, cooling, speed_rpm=1000, current_peak_A=2, gamma_deg=20)
     assert point.status == "experimental", point.status_reason
     verify_limiting_point(bracket, cooling, DriveLimits(dc_bus_V=24, peak_current_A=20, max_speed_rpm=1000), point, solver)
-    assert requested[58:] == [False] and point.verification_metrics
+    assert solver.requested[58:] == [False] and point.verification_metrics
 
 
 def reference(bracket, temperature):
@@ -173,6 +233,13 @@ def test_broader_acceptance_includes_off_grid_loss_temperature_and_fw(bracket):
     assert result.output_status == "experimental"
     names = {metric["name"] for metric in result.metrics}
     assert {"lambda_d", "lambda_q", "torque", "iron_loss", "temperature", "voltage", "voltage_feasibility", "base_speed", "max_speed"} <= names
+
+
+def test_the_iron_loss_check_is_of_the_stator_when_the_maps_also_have_the_rotors(tmp_path):
+    bracket = solve_temperature_bracket(with_rotor_loss(), 20, 80, peak_current_A=20, solve=RotorLossSolver(), store_root=tmp_path)
+    result = check(bracket, [reference(bracket, temperature) for temperature in (35, 50, 65)])
+    iron = [metric for metric in result.metrics if metric["name"] == "iron_loss"]
+    assert iron and all(metric["status"] == "PASS" for metric in iron) and result.status == "PASS", iron[:2]
 
 
 def test_missing_acceptance_is_not_compared_and_bad_reference_is_rejected(bracket):

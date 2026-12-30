@@ -3,6 +3,7 @@ import type { PublicFieldLinePlot } from './model';
 import { StatusDot, StatusSummary } from './OutputStatusBadge';
 import type { NamedOutputStatus } from './outputStatus';
 import { PHASE_RESISTANCE_UNRECORDED_STATUS_REASON, recordStatus } from './outputStatus';
+import type { LossTable } from './lossTable';
 import type { IronLoss, IronLossDensity, LossBreakdown, RotorIronLoss } from './performance';
 import { InfoTip } from './Popover';
 import type { WindingResistance } from './windingResistance';
@@ -111,7 +112,7 @@ const MODE_LABEL: Record<LossMapMode, string> = {
 };
 const MODE_SHORT: Record<LossMapMode, string> = { iron: 'Iron', hysteresis: 'Hyst.', eddy: 'Eddy', copper: 'Copper' };
 /** What the pointer reads over a part that carries no value on this map. */
-const NO_VALUE_TEXT: Record<'magnet' | 'rotor', string> = { magnet: 'Magnet: loss not calculated', rotor: 'Rotor core: not on this map' };
+const NO_VALUE_TEXT: Record<'magnet' | 'rotor', string> = { magnet: 'Magnet: not on this map', rotor: 'Rotor core: not on this map' };
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 16;
 const MAP_SIZE = 360;
@@ -313,7 +314,7 @@ function LossMap({ plot, density, copperWPerKg, copperStackW, copperEndW, status
             </p>
           )}
           <p>
-            <span className="losses-map-swatch" style={{ background: MAGNET_FILL }} aria-hidden="true" /> Magnets: coilEM does not calculate a magnet loss yet.
+            <span className="losses-map-swatch" style={{ background: MAGNET_FILL }} aria-hidden="true" /> Magnets: not on this map. Their loss, when calculated, is in the table.
             {' '}<span className="losses-map-swatch is-hatched" aria-hidden="true" /> Rotor core: not on this density map.
             {shownMode !== 'copper' && <> <span className="losses-map-swatch" style={{ background: CONTEXT_FILL }} aria-hidden="true" /> Coil sides: choose Copper.</>}
           </p>
@@ -360,7 +361,7 @@ function LossMap({ plot, density, copperWPerKg, copperStackW, copperEndW, status
           </span>
         )}
         <span className="losses-map-parts">
-          <span><span className="losses-map-swatch" style={{ background: MAGNET_FILL }} aria-hidden="true" />Magnets, loss not calculated</span>
+          <span><span className="losses-map-swatch" style={{ background: MAGNET_FILL }} aria-hidden="true" />Magnets, not on this map</span>
           <span><span className="losses-map-swatch is-hatched" aria-hidden="true" />Rotor core, not on this map</span>
         </span>
         <span className="losses-map-readout" aria-live="polite">
@@ -408,6 +409,7 @@ export function LossMapPanel({ loss, iron, rotor, density, plot, winding, slotCo
 
 export function LossesCard({
   loss,
+  table,
   iron,
   rotor,
   density,
@@ -418,6 +420,8 @@ export function LossesCard({
   map = true,
 }: {
   loss?: LossBreakdown | null;
+  /** The run's losses by part; made from `loss` for a run saved without one. */
+  table?: LossTable | null;
   iron?: IronLoss | null;
   rotor?: RotorIronLoss | null;
   density?: IronLossDensity | null;
@@ -432,7 +436,7 @@ export function LossesCard({
   const [hover, setHover] = useState<LossHover>(null);
   // Loss rows the user opened or closed; the rest follow the view's default.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const view = lossesView(loss, iron, winding ?? null, rotor ?? null);
+  const view = lossesView(loss, iron, winding ?? null, rotor ?? null, table ?? null);
   if (!view || !loss) {
     if (!winding) return null;
     const status = recordStatus(winding, PHASE_RESISTANCE_UNRECORDED_STATUS_REASON);
@@ -479,10 +483,11 @@ export function LossesCard({
       <div className="results-card-heading">
         <h3 id={headingId}>Losses &amp; efficiency</h3>
         <StatusSummary statuses={view.statuses}>
-          <p className="popover-note">{notModelledText(loss)}</p>
+          <p className="popover-note">{notModelledText(loss, table ?? undefined)}</p>
         </StatusSummary>
       </div>
       {view.efficiency.status === 'unavailable' && <p className="performance-message" role="status">{view.efficiency.reason || 'Efficiency is unavailable for this run.'} {loss.iron_loss_status_reason} {loss.iron_loss_W == null && 'The loss subtotal excludes unavailable iron loss.'}</p>}
+      {view.efficiencyWarning && <p className="performance-message" role="status">{view.efficiencyWarning}</p>}
       <div className="losses-card-body">
         <div className="losses-card-numbers">
           {/* The table is the bar's legend: every bar segment has a row here with the same swatch and share. */}
@@ -539,7 +544,7 @@ export function LossesCard({
           {view.segments.length > 0 && <LossBar
             segments={view.segments}
             totalW={view.totalW}
-            partial={loss.iron_loss_W == null || loss.rotor_iron_loss_status === 'unavailable'}
+            partial={view.rows.some((row) => row.key === 'total' && row.label !== 'Total loss')}
             lit={lit}
             readout={readout}
             onHover={(key) => setHover(key ? { kind: 'segment', key } : null)}

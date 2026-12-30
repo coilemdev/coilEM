@@ -4,6 +4,7 @@ import { migrateProjectFile, COILEM_SCHEMA_VERSION } from '../api/projectSchema'
 import { parseTorqueSpeedSettings, torqueSpeedSettings } from './torqueSpeedAnalysis';
 import { applyPublicSolverSettings, cloneDefaultConfig, HOLEM50_FIELDS, PUBLIC_MAGNETO2D_SETTINGS } from './model';
 import type { MotorConfig, PublicSolverId } from './model';
+import { readMagnetLossInputs } from './magnetLossInputs';
 import { effectiveRotorLossOptions } from './analysisOptions';
 import { parseCustomSteels } from './customSteel';
 import type { WireSpec } from './performance';
@@ -32,7 +33,7 @@ export const DESIGN_FILE_EXTENSION = '.coilem';
 export const DESIGN_FILE_ACCEPT = `${DESIGN_FILE_EXTENSION},.openem,.json,application/json`;
 export const DESIGN_FILE_SCHEMA_VERSION = COILEM_SCHEMA_VERSION;
 /** Application version stamped into saved designs; tests/test_public_candidate.py keeps it in sync. */
-export const COILEM_APP_VERSION = '0.7.0';
+export const COILEM_APP_VERSION = '0.7.1';
 
 export interface ParsedDesignFile {
   name: string | null;
@@ -188,10 +189,13 @@ export function parseDesignFile(text: string): ParsedDesignFile {
       config.rotor.magnetization = 'radial';
     }
   }
+  readMagnetLossInputs(config, isRecord(source.rotor) ? source.rotor : {}, isRecord(source.materials) ? source.materials : {});
   // Settings without a starter default, which the section merge does not carry. Saved setups
   // and their run labels depend on them, so they reopen as saved.
   if (isRecord(source.solve_params)) {
-    for (const key of ['magnet_temperature_C', 'mechanical_loss_W'] as const) {
+    for (const key of [
+      'magnet_temperature_C', 'mechanical_loss_W', 'mechanical_reference_speed_rpm', 'mechanical_air_drag_share',
+    ] as const) {
       const value = source.solve_params[key];
       if (value === null || (typeof value === 'number' && Number.isFinite(value))) config.solve_params[key] = value;
     }

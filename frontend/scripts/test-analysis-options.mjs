@@ -71,6 +71,11 @@ assert.equal(analysisSummary(config), 'Cogging · Losses & efficiency');
   assert.equal(positions({ solves: 29, solves_remaining: 29, positions_per_point: 12 }), 'Torque 17 · Map 29 solves');
   assert.equal(positions({ solves: 29, solves_remaining: 11, positions_per_point: 12 }), 'Torque 17 · Map 11 of 29 solves');
   assert.equal(positions({ solves: 29, solves_remaining: 0, positions_per_point: 12 }), 'Torque 17 · Map stored');
+  // Rotor iron and magnet loss add positions at a few points of the map only.
+  const rotor = { positions_per_point: 12, rotor_loss_points: 9, rotor_loss_positions_per_point: 65 };
+  assert.equal(positions({ solves: 29, solves_remaining: 29, rotor_loss_points_remaining: 9, ...rotor }), 'Torque 17 · Map 29 solves + 9 × 65 rotor positions for rotor loss');
+  assert.equal(positions({ solves: 29, solves_remaining: 20, rotor_loss_points_remaining: 0, ...rotor }), 'Torque 17 · Map 20 of 29 solves');
+  assert.equal(positions({ solves: 29, solves_remaining: 0, rotor_loss_points_remaining: 0, ...rotor }), 'Torque 17 · Map stored');
 }
 // Losses keep the chosen plan; only the request is widened to a full cycle at the plan's step.
 const lossPlan = c => [c.solve_params.solve_quality, c.solve_params.rotor_sweep_range_deg, c.solve_params.rotor_step_deg, c.solve_params.mesh_density];

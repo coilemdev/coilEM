@@ -3,6 +3,7 @@ import { isSolveTimeBreakdown } from './solveTime';
 import { rotorHistoryPositions } from './performance';
 import type { ComparisonInputs } from './runInputChanges';
 import { record } from './solveProfiles';
+import { lossPart, lossTable, lossWatts, missingLosses, type LossPartKey } from './lossTable';
 import type { LossBreakdown, PerformanceOutputStatus, TorqueSpeedAnalysisResult } from './performance';
 
 /** Envelope curves are stored outputs; map grids, efficiency matrices and field meshes are omitted. */
@@ -118,7 +119,7 @@ export function compareRunTiming(before: ComparisonResult, after: ComparisonResu
 
 export interface ComparisonLossCell {
   value: number | null;
-  missing?: 'Not recorded' | 'Unavailable' | 'Not applicable' | 'Off';
+  missing?: 'Not recorded' | 'Unavailable' | 'Not applicable' | 'Off' | 'Not calculated';
   status?: PerformanceOutputStatus;
   reason?: string;
   partial?: boolean;
@@ -142,7 +143,7 @@ const outputStatus = (value: unknown): PerformanceOutputStatus | undefined => va
 /** Read recorded losses only; incomplete shaft outputs and full outputs have different bases. */
 export function compareRunLosses(before: ComparisonResult, after: ComparisonResult, includeAllTotals = false): ComparisonLossRow[] | null {
   if (!before.summary.loss_breakdown && !after.summary.loss_breakdown) return null;
-  type Descriptor = { key: string; label: string; field: keyof LossBreakdown; unit: ComparisonLossRow['unit']; indent?: boolean; status?: 'efficiency' | 'iron' | 'rotor' | 'copper'; };
+  type Descriptor = { key: string; label: string; field?: keyof LossBreakdown; part?: LossPartKey; unit: ComparisonLossRow['unit']; indent?: boolean; status?: 'efficiency' | 'iron' | 'rotor' | 'copper'; };
   const descriptors: Descriptor[] = [
     { key: 'efficiency', label: 'Efficiency', field: 'efficiency_pct', unit: '%', status: 'efficiency' },
     { key: 'input', label: 'Input power', field: 'input_power_W', unit: 'W' },
@@ -157,6 +158,8 @@ export function compareRunLosses(before: ComparisonResult, after: ComparisonResu
     { key: 'rotor_iron', label: 'Rotor iron loss', field: 'rotor_iron_loss_W', unit: 'W', status: 'rotor' },
     { key: 'rotor_hysteresis', label: 'Rotor iron, hysteresis', field: 'rotor_hysteresis_loss_W', unit: 'W', indent: true, status: 'rotor' },
     { key: 'rotor_eddy', label: 'Rotor iron, lamination eddy', field: 'rotor_lamination_eddy_loss_W', unit: 'W', indent: true, status: 'rotor' },
+    { key: 'winding_ac', label: 'Winding AC loss', part: 'winding_ac', unit: 'W' },
+    { key: 'magnets', label: 'Magnet loss', part: 'magnets', unit: 'W' },
     { key: 'mechanical', label: 'Mechanical loss', field: 'mechanical_loss_W', unit: 'W' },
     { key: 'total', label: 'Total loss', field: 'total_loss_W', unit: 'W' },
     { key: 'subtotal', label: 'Known loss subtotal', field: 'total_loss_W', unit: 'W' },
@@ -164,35 +167,44 @@ export function compareRunLosses(before: ComparisonResult, after: ComparisonResu
   const cell = (run: ComparisonResult, row: Descriptor): ComparisonLossCell => {
     const loss = run.summary.loss_breakdown;
     if (!loss) return { value: null, missing: 'Not recorded' };
-    const partial = finiteNumber(loss.iron_loss_W) === null || loss.iron_loss_status === 'unavailable' || loss.rotor_iron_loss_status === 'unavailable';
-    if (row.key === 'total' && partial) return { value: null, missing: 'Unavailable' };
-    if (row.key === 'subtotal' && !partial) return { value: null, missing: 'Not applicable' };
+    if (row.part) {
+      const found = lossPart(lossTable(run.summary)!, row.part);
+      const value = finiteNumber(found?.loss_W);
+      return { value, ...(value === null ? { missing: found?.status === 'unavailable' ? 'Unavailable' as const : 'Not calculated' as const } : {}),
+        status: outputStatus(found?.status), reason: found?.status_reason || undefined };
+    }
+    const recorded = finiteNumber(row.field && loss[row.field]);
+    const without = missingLosses(lossTable(run.summary)!), subtotal = without.length > 0;
+    // The AC loss of the winding is on the supply side: without it the sum is a subtotal, and the shaft output is whole.
+    const partial = without.some(key => key !== 'winding_ac');
+    if (row.key === 'total' && subtotal) return { value: null, missing: 'Unavailable' };
+    if (row.key === 'subtotal' && !subtotal) return { value: null, missing: 'Not applicable' };
     // A run solved without the rotor option has no rotor loss to record: it was off, as What changed? says (#348).
-    if (row.status === 'rotor' && loss.rotor_iron_loss_status == null && finiteNumber(loss[row.field]) === null) return { value: null, missing: 'Off' };
+    if (row.status === 'rotor' && loss.rotor_iron_loss_status == null && recorded === null) return { value: null, missing: 'Off' };
     const status = outputStatus(row.status === 'efficiency' ? loss.efficiency_status
       : row.status === 'iron' ? loss.iron_loss_status : row.status === 'rotor' ? loss.rotor_iron_loss_status
         : row.status === 'copper' ? run.summary.winding_resistance?.status : undefined);
     const reason = row.status === 'efficiency' ? loss.efficiency_status_reason
       : row.status === 'iron' ? loss.iron_loss_status_reason : row.status === 'rotor' ? loss.rotor_iron_loss_status_reason
         : row.status === 'copper' ? run.summary.winding_resistance?.status_reason : undefined;
-    const value = status === 'unavailable' ? null : finiteNumber(loss[row.field]);
+    const value = status === 'unavailable' ? null : recorded;
     return { value, ...(value === null ? { missing: status === 'unavailable' ? 'Unavailable' as const : 'Not recorded' as const } : {}),
       status, reason: reason || undefined, partial: value !== null && partial && (row.key === 'shaft' || row.key === 'shaft_torque') };
   };
   const hasRotorRecord = before.summary.loss_breakdown?.rotor_iron_loss_status != null || after.summary.loss_breakdown?.rotor_iron_loss_status != null;
-  // Rotor iron loss enters the total, the shaft output and so the efficiency: with it in one
+  // These losses enter the total, the shaft output and so the efficiency: with one of them in one
   // run only, those rows are on different loss bases and get no delta (#333).
-  const rotorIncluded = (run: ComparisonResult) => {
-    const loss = run.summary.loss_breakdown;
-    return Boolean(loss) && loss!.rotor_iron_loss_status !== 'unavailable' && finiteNumber(loss!.rotor_iron_loss_W) !== null;
-  };
-  const scopeDiffers = Boolean(before.summary.loss_breakdown && after.summary.loss_breakdown) && rotorIncluded(before) !== rotorIncluded(after);
+  const optional: Array<[LossPartKey, string]> = [['rotor_iron', 'rotor iron loss'], ['magnets', 'magnet loss'], ['winding_ac', 'winding AC loss']];
+  const tables = [lossTable(before.summary), lossTable(after.summary)];
+  const known = (index: number, key: LossPartKey) => tables[index] !== null && lossWatts(tables[index]!, key) !== null;
+  const onlyInOne = tables[0] && tables[1] ? optional.filter(([key]) => known(0, key) !== known(1, key)).map(([, name]) => name) : [];
   const scopeRows = new Set(['efficiency', 'shaft', 'shaft_torque', 'total', 'subtotal']);
-  return descriptors.filter(row => row.status !== 'rotor' || hasRotorRecord).map(row => {
+  const calculated = (key: LossPartKey) => tables.some(table => table && lossPart(table, key)?.status !== 'not_calculated');
+  return descriptors.filter(row => (row.status !== 'rotor' || hasRotorRecord) && (!row.part || calculated(row.part))).map(row => {
     const a = cell(before, row), b = cell(after, row);
-    const sameBasis = !(scopeDiffers && scopeRows.has(row.key));
+    const sameBasis = !(onlyInOne.length && scopeRows.has(row.key));
     return { key: row.key, label: row.label, unit: row.unit, indent: row.indent, before: a, after: b,
       comparable: a.value !== null && b.value !== null && Boolean(a.partial) === Boolean(b.partial) && sameBasis,
-      ...(sameBasis ? {} : { basisNote: 'Only one of these runs includes rotor iron loss, so this value is on a different loss basis.' }) };
+      ...(sameBasis ? {} : { basisNote: `Only one of these runs includes ${onlyInOne.join(' and ')}, so this value is on a different loss basis.` }) };
   }).filter(row => includeAllTotals || !['total', 'subtotal'].includes(row.key) || row.before.value !== null || row.after.value !== null);
 }

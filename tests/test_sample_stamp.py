@@ -196,3 +196,11 @@ def test_a_new_shape_is_drawn_by_the_builders_without_the_switch(monkeypatch):
     assert stamp["geometry"]["shared_builders_refused"] is None
     assert stamp["geometry"]["shapes"]["magnet"] == {
         "id": "bread_loaf", "status": "experimental", "version": "1", "drawing": "builders"}
+
+
+def test_the_loss_stamp_names_every_file_that_works_out_a_loss():
+    from backend.sample_stamp import BACKEND_ROOT, LOSS_CODE_FILES
+
+    found = {path.name for path in BACKEND_ROOT.glob("*loss*.py")} | {
+        "rotor_motion_mesh.py", "rotor_symmetry.py", "steel_loss_table.py", "winding_resistance.py"}
+    assert set(LOSS_CODE_FILES) == found

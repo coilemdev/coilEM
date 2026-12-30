@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 
+from backend.models import LossTable
 from backend.winding_connection import terminal_values
 
 RESULT_FILE_SCHEMA = "coilem.client_result/v1"
@@ -225,6 +226,9 @@ class Result:
         "L_d_H",
         "L_q_H",
         "cogging_peak_to_peak_Nm",
+        "shaft_torque_Nm",
+        "total_loss_W",
+        "efficiency_pct",
         "solve_time_s",
     )
 
@@ -333,6 +337,16 @@ class Result:
         record = self.summary.get("cogging")
         return Cogging.from_record(record) if isinstance(record, Mapping) else None
 
+    @property
+    def losses(self) -> LossTable | None:
+        """Every loss by part, when the run had the losses analysis.
+
+        ``losses.part("stator_iron").loss_W`` is the number, or None with
+        ``status`` and ``status_reason`` saying why there is none.
+        """
+
+        return LossTable.from_summary(self.summary)
+
     # -- Waveforms ----------------------------------------------------------------
 
     def _torque(self, key: str, name: str) -> Waveform | None:
@@ -394,6 +408,7 @@ class Result:
 
         dq = self.dq
         cogging = self.cogging
+        losses = self.losses
         values: dict[str, float | None] = {
             "average_torque_Nm": self.average_torque_Nm,
             "torque_ripple_pct": self.torque_ripple_pct,
@@ -406,6 +421,9 @@ class Result:
             "L_d_H": dq.L_d_H if dq else None,
             "L_q_H": dq.L_q_H if dq else None,
             "cogging_peak_to_peak_Nm": cogging.peak_to_peak_Nm if cogging else None,
+            "shaft_torque_Nm": (self.summary.get("loss_breakdown") or {}).get("shaft_torque_Nm"),
+            "total_loss_W": losses.total_loss_W if losses else None,
+            "efficiency_pct": losses.efficiency_pct if losses else None,
             "solve_time_s": self.solve_time_s,
         }
         return {name: values[name] for name in self.METRIC_NAMES}

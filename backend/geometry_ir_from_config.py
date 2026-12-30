@@ -22,6 +22,7 @@ from dataclasses import dataclass, replace
 from backend.geometry_drawer import MotorGeometry, compute_geometry
 from backend.geometry_ir import GEOMETRY_IR_VERSION, _circle_loop, shaft_material_key, slot_layer_assignments, slot_layer_split
 from backend.geometry_ir_builders import (
+    LONGEST_CIRCLE_ARC_RAD,
     CoilSideAssignment,
     FlatIpmRotorSpec,
     GenericRotorSpec,
@@ -324,6 +325,55 @@ def _unturned_circle(loop, corners=()):
     return _circle_loop(loop.loop_id, float(segments[0].radius_mm), tag)
 
 
+def _with_shared_corners(ir: GeometryIR) -> GeometryIR:
+    """Give long arcs the corners that other outlines have on them.
+
+    The builders divide a circle's arcs above ``LONGEST_CIRCLE_ARC_RAD`` but draw a magnet's
+    side as one arc. A magnet wider than that (a two-pole rotor's) then had one curve where the
+    rotor core and the air gap had two, the parts shared no nodes along it, and the mesh was
+    open there. Outlines without such an arc are returned as they are.
+    """
+
+    def about_origin(seg) -> bool:
+        return seg.kind == "arc" and seg.center is not None and math.hypot(seg.center.x_mm, seg.center.y_mm) < 1.0e-9
+
+    def is_long(seg) -> bool:
+        # At exactly 117 degrees the circle's angle difference can round up
+        # while the part's sweep rounds down. Look for actual corners on either
+        # side of that boundary. A part with no interior corner stays intact.
+        return about_origin(seg) and abs(math.radians(seg.sweep_deg or 0.0)) >= LONGEST_CIRCLE_ARC_RAD - 1.0e-9
+
+    loops = [loop for region in ir.regions for loop in region.loops]
+    if not any(is_long(seg) for loop in loops for seg in loop.segments):
+        return ir
+    corners = [seg.start for loop in loops for seg in loop.segments]
+
+    def divided(seg) -> list:
+        if not is_long(seg):
+            return [seg]
+        sweep = math.radians(seg.sweep_deg)
+        turn = 1.0 if sweep > 0.0 else -1.0
+        first = math.atan2(seg.start.y_mm, seg.start.x_mm)
+        inside: dict[float, object] = {}
+        for point in corners:
+            if abs(math.hypot(point.x_mm, point.y_mm) - seg.radius_mm) > 1.0e-6:
+                continue
+            along = (turn * (math.atan2(point.y_mm, point.x_mm) - first)) % (2.0 * math.pi)
+            if 1.0e-7 < along < abs(sweep) - 1.0e-7 and all(abs(along - other) > 1.0e-7 for other in inside):
+                inside[along] = point
+        stops = [(0.0, seg.start), *sorted(inside.items(), key=lambda stop: stop[0]), (abs(sweep), seg.end)]
+        return [replace(seg, start=p0, end=p1, sweep_deg=turn * math.degrees(a1 - a0))
+                for (a0, p0), (a1, p1) in zip(stops, stops[1:])]
+
+    def shared(loop):
+        if not any(is_long(seg) for seg in loop.segments):
+            return loop
+        segments = tuple(piece for seg in loop.segments for piece in divided(seg))
+        return replace(loop, segments=segments, points_mm=tuple(seg.start for seg in segments))
+
+    return replace(ir, regions=tuple(replace(region, loops=tuple(shared(loop) for loop in region.loops)) for region in ir.regions))
+
+
 def _region_centre(region: GeometryIRRegion) -> tuple[float, float]:
     points = [(seg.start.x_mm, seg.start.y_mm) for seg in region.loops[0].segments]
     arcs = [seg for seg in region.loops[0].segments if seg.kind == "arc" and seg.center is not None]
@@ -550,6 +600,7 @@ def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry, *
         metadata=_product_metadata(config, geom, drawn),
         rotor_layout=drawn.rotor_layout,
     )
+    product = _with_shared_corners(product)
     return enrich_geometry_ir_physics(snap_geometry_ir(product) if on_grid else product, config=config)
 
 

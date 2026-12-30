@@ -56,7 +56,16 @@ REPO_ROOT = BACKEND_ROOT.parent
 LOSS_CODE_FILES = (
     "iron_loss.py",
     "loss_breakdown.py",
+    "magnet_loss.py",
+    "mechanical_loss.py",
+    "rotor_iron_loss.py",
+    "rotor_loss_samples.py",
+    "rotor_loss_solver.py",
+    "rotor_motion_mesh.py",
+    "rotor_symmetry.py",
     "steel_loss_table.py",
+    "thermal_curve_losses.py",
+    "winding_ac_loss.py",
     "winding_resistance.py",
 )
 

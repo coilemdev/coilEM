@@ -23,8 +23,10 @@ export interface ThermalEstimate {
   kind: 'steady_state_thermal'; status: 'experimental' | 'unavailable'; status_reason: string;
   nodes: Record<string, ThermalNode>; hottest_node: string | null; inputs: Record<string, unknown>;
   copper_feedback?: CopperFeedback | null;
-  rotor_heating?: {basis: 'heat_transfer_only' | 'heat_transfer_plus_supplied_heat' | 'heat_transfer_plus_rotor_iron_loss'; additional_heat_W: number;
-    mechanical_heat_to_rotor_W: number; rotor_iron_loss_W?: number; internal_loss_status: 'not_modelled' | 'rotor_iron_only'; status_reason: string} | null;
+  winding_ac_loss_W?: number | null;
+  omitted_losses?: string[];
+  rotor_heating?: {basis: 'heat_transfer_only' | 'heat_transfer_plus_supplied_heat' | 'heat_transfer_plus_rotor_iron_loss' | 'heat_transfer_plus_magnet_loss'; additional_heat_W: number;
+    mechanical_heat_to_rotor_W: number; rotor_iron_loss_W?: number; magnet_loss_W?: number | null; internal_loss_status: 'not_modelled' | 'rotor_iron_only' | 'magnet_only' | 'rotor_iron_and_magnet'; status_reason: string} | null;
   calibrated: boolean; notes: string[]; baseline_without_extra_rotor_C: Record<string, number> | null;
 }
 export interface CoupledThermalPoint {
@@ -33,14 +35,31 @@ export interface CoupledThermalPoint {
   magnet_temperature_C: number | null; thermal: ThermalEstimate | null; iterations: number;
   temperature_residual_K: number | null; verification_status: string; verification_reason: string;
 }
+export interface RunningCell {
+  state: 'settled' | 'overheats' | 'not_converged' | 'outside_maps' | 'unavailable' | 'above_continuous_current';
+  reason: string;
+  torque_Nm: number | null;
+  current_peak_A: number | null;
+  gamma_deg: number | null;
+  winding_temperature_C: number | null;
+  magnet_temperature_C: number | null;
+  efficiency_pct: number | null;
+}
+export interface RunningMap {
+  torque_Nm: number[];
+  columns: { speed_rpm: number; continuous_torque_Nm: number | null; direct_check: 'PASS' | 'FAIL' | 'NOT_COMPARED'; cells: RunningCell[] }[];
+  status: 'experimental';
+  notes: string[];
+}
 export interface ThermalRating {
+  running_map?: RunningMap | null;
   kind: 'thermally_limited_rating'; status: 'experimental'; status_reason: string; inputs: Record<string, unknown>;
   limits: import('./performance').DriveLimits; control: string; acceptance_status: string; cancelled: boolean; notes: string[];
   points: Array<{speed_rpm: number; status: string; status_reason: string; limiting_constraint: string;
     point: CoupledThermalPoint | null; user_magnet_case: CoupledThermalPoint | null}>;
 }
 export interface ThermalAnalysis {
-  id: string; kind: 'point' | 'rating'; result: ThermalEstimate | ThermalRating; design_name: string;
+  id: string; kind: 'point' | 'rating' | 'running'; result: ThermalEstimate | ThermalRating | import('./runningPoint').RunningPoint; design_name: string;
   /** The inputs as the API recorded them, its defaults filled in. */
   inputs?: Record<string, unknown>;
   curve_options?: {lowC: number; highC: number; userMagnetC: number | null};
@@ -340,7 +359,7 @@ export const THERMAL_FIELD_META: Record<string, ThermalFieldMeta> = {
   hotspot_allowance_K: { label: 'Hotspot allowance', unit: 'K',
     help: 'The estimate gives one average temperature for the winding, and the hottest spot inside a coil runs hotter. This allowance is taken off the insulation limit to cover the difference.' },
   extra_rotor_heat_W: { label: 'Added rotor and magnet heat', unit: 'W',
-    help: 'coilEM does not calculate eddy-current heat in the magnets and rotor. Enter an estimate to see its effect, or leave it at 0 to see the case without it.' },
+    help: 'Enter only heat beyond the calculated rotor iron and magnet losses. Leave this at 0 to use the losses from the run.' },
   extra_rotor_heat_to_magnets_fraction: { label: 'Share of that heat in the magnets', unit: '0–1',
     help: 'How the added heat is split: 1 puts all of it in the magnets, 0 puts all of it in the rotor iron.' },
   slot_k_W_mK: { label: 'Slot conductivity', unit: 'W/mK',
@@ -411,7 +430,7 @@ export function thermalSectionSummary(section: ThermalSetupSection, values: Reco
   }
   if (section === 'rotor') {
     const heat = Number(values.extra_rotor_heat_W);
-    return filled(values.extra_rotor_heat_W) && heat > 0 ? `${values.extra_rotor_heat_W} W added` : 'Heat from the stator only';
+    return filled(values.extra_rotor_heat_W) && heat > 0 ? `${values.extra_rotor_heat_W} W added` : 'No additional rotor heat';
   }
   // A box showing its default, or emptied so the default applies, is not an edit.
   const changed = (name: string) => filled(values[name]) && Number(values[name]) !== Number(THERMAL_MODEL_DEFAULTS[name]);

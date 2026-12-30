@@ -272,6 +272,65 @@ test('an outer-rotor motor is cooled through its mount and its rotor shell', asy
   await expect(parts.getByRole('button', { name: 'Housing', exact: true })).toHaveCount(0);
 });
 
+test('without an efficiency at running temperature, the Thermal tab says why', async ({ page }) => {
+  await openSolve(page);
+  await runMockedAnalysis(page, 12);
+  await page.getByRole('button', { name: 'Full results →', exact: true }).click();
+  await page.getByRole('tab', { name: 'Thermal', exact: true }).click();
+  const reason = 'The strength of these magnets at other temperatures is not known here.';
+  const table = { total_loss_W: 20, efficiency_pct: 90, parts: [{ key: 'stator_iron', loss_W: 12, status: 'experimental' }] };
+  const entered = { winding_temperature_C: 20, magnet_temperature_C: 20, torque_Nm: 3.2, shaft_torque_Nm: 3.1, input_power_W: 200, shaft_power_W: 180, efficiency_pct: 90, loss_table: table };
+  let ready: Promise<void> = Promise.resolve();
+  const answer = (state: string, running: object | null) => page.route('**/performance/thermal/running/stream', async (route) => {
+    await ready;
+    const record = { id: 'e'.repeat(32), kind: 'running', design_name: 'Motor', inputs: route.request().postDataJSON().inputs,
+      result: { kind: 'running_point', status: running ? 'experimental' : 'unavailable', state, status_reason: running ? 'Estimate.' : reason, inputs: {}, speed_rpm: 600,
+        phase_current_rms_A: 1, entered, running, thermal: null, field_solves: 1, magnet_steps_C: [], notes: [] } };
+    await route.fulfill({ contentType: 'text/event-stream', body: `event: complete\ndata: ${JSON.stringify(record)}\n\n` });
+  }, { times: 1 });
+  const section = page.getByRole('region', { name: 'Calculate efficiency at running temperature', exact: true });
+
+  await answer('unavailable', null);
+  await section.getByRole('button', { name: 'Work out efficiency at running temperature', exact: true }).click();
+  await expect(section.locator('.running-point-headline')).toHaveText(`No efficiency at running temperature. ${reason}`);
+
+  await answer('settled', { ...entered, winding_temperature_C: 42, magnet_temperature_C: 36, efficiency_pct: 89 });
+  let finish: () => void = () => {};
+  ready = new Promise<void>((resolve) => { finish = resolve; });
+  await section.getByRole('button', { name: 'Work it out again', exact: true }).click();
+  // The last outcome is not shown as the answer of the calculation that is running now.
+  await expect(section.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+  await expect(section.locator('.running-point-headline')).toHaveCount(0);
+  finish();
+  await expect(section.locator('.running-point-headline')).toHaveText('89.0% with the winding at 42 °C and the magnets at 36 °C. The comparison with the run as solved is under Losses & efficiency above.');
+
+  // Thermal, Losses and the efficiency at running temperature share one row in a wide window. A narrower one keeps the last two together.
+  await page.getByRole('region', { name: 'Thermal estimate', exact: true }).getByRole('button', { name: 'Compute thermal estimate', exact: true }).click();
+  const cards = ['.thermal-summary-card', '.losses-card', '.running-point-card'].map((name) => page.locator(`.public-result-detail > ${name}`));
+  for (const card of cards) await expect(card).toBeVisible();
+  await expect(cards[2].getByRole('columnheader')).toHaveText(['Same current and speed', 'As solved (cold)', 'Running (warmed up)', 'Change']);
+  const boxes = () => Promise.all(cards.map(async (card) => (await card.boundingBox())!));
+  await page.setViewportSize({ width: 1500, height: 950 });
+  const [thermal, losses, running] = await boxes();
+  expect([losses.y, running.y]).toEqual([thermal.y, thermal.y]);
+  expect(thermal.x + thermal.width).toBeLessThan(losses.x);
+  expect(losses.x + losses.width).toBeLessThan(running.x);
+  await page.setViewportSize({ width: 1100, height: 950 });
+  const [above, left, right] = await boxes();
+  expect(above.y + above.height).toBeLessThan(left.y);
+  expect(right.y).toBe(left.y);
+
+  // The temperatures settle, but the losses leave no shaft output, and one loss has no number.
+  const drained = 'The losses exceed the electromagnetic power at this operating point.';
+  const parts = [...table.parts, { key: 'magnets', loss_W: null, status: 'unavailable', status_reason: 'The field could not be read.' }];
+  await answer('settled', { ...entered, winding_temperature_C: 42, magnet_temperature_C: 36, shaft_power_W: -3, efficiency_pct: null,
+    loss_table: { ...table, parts, efficiency_pct: null, efficiency_status: 'unavailable', efficiency_status_reason: drained } });
+  await section.getByRole('button', { name: 'Work it out again', exact: true }).click();
+  await expect(cards[2].locator('.running-point-headline')).toHaveText(`No efficiency at running temperature. ${drained}`);
+  await expect(section.locator('.running-point-headline')).toHaveText(`No efficiency at running temperature. ${drained} The comparison with the run as solved is under Losses & efficiency above.`);
+  await expect(cards[2].getByRole('rowheader', { name: /^Known loss subtotal/ })).toBeVisible();
+});
+
 test('a torque curve stays beside the estimate and says why speeds are missing', async ({ page }) => {
   await openSolve(page);
   await runMockedAnalysis(page, 12);

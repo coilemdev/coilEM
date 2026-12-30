@@ -11,6 +11,7 @@ import time
 from contextlib import ExitStack
 from multiprocessing import get_all_start_methods, get_context
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -212,6 +213,38 @@ def test_workers_use_the_settings_in_force_when_their_pool_opens(monkeypatch, po
     monkeypatch.delenv("COILEM_TEST_REMOVED")
     monkeypatch.setenv("COILEM_TEST_ADDED", "after")
     assert settings_in_worker() == ["after", None, "after"]
+
+
+@pytest.mark.skipif(sys.platform not in _process_pool._SMALL_WORKER_SETTINGS, reason="no setting on this platform")
+@pytest.mark.parametrize("pool_kind", ["solver", "playback"])
+def test_workers_start_with_the_setting_that_keeps_them_small(monkeypatch, pool_kind):
+    """NumPy and the system read it as a worker starts, so the pool's initializer would be too late."""
+    name, value = _process_pool._SMALL_WORKER_SETTINGS[sys.platform]
+    monkeypatch.setattr(solver, "_playback_process_pool_enabled", lambda: True)
+
+    def setting_at_start() -> str:
+        pool = (
+            _process_pool.cancellable_process_pool(1) if pool_kind == "solver"
+            else playback._playback_executor(playback._PLAYBACK_PROCESS_MIN_FRAMES)
+        )
+        with pool as executor:
+            return executor.submit(os.getenv, name).result(timeout=60)
+
+    monkeypatch.setenv(name, "2")
+    assert setting_at_start() == "2"
+    monkeypatch.delenv(name)
+    assert setting_at_start() == value
+
+
+@pytest.mark.parametrize(("platform", "changed"), [
+    ("win32", {"OPENBLAS_NUM_THREADS": "1"}), ("darwin", {"MallocLargeCache": "0"}), ("linux", {}),
+])
+def test_only_the_setting_a_platform_needs_is_made(monkeypatch, platform, changed):
+    environment: dict[str, str] = {}
+    monkeypatch.setattr(_process_pool, "sys", SimpleNamespace(platform=platform))
+    monkeypatch.setattr(_process_pool, "os", SimpleNamespace(environ=environment))
+    _process_pool.keep_new_workers_small()
+    assert environment == changed
 
 
 def test_marker_write_failure_still_joins_and_unregisters_workers(monkeypatch):
