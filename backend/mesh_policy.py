@@ -2,7 +2,7 @@
 
 A design solved twice under the same version gets the same mesh. Bump the
 version whenever a change to the sizing rules gives an existing design a
-different mesh: gmsh_solver.py, rotor_motion_mesh.py or triangle_stator.py.
+different mesh: gmsh_solver.py or rotor_motion_mesh.py.
 tests/test_geometry_reference.py fails until the bump and its refreshed
 reference agree, so results made under different rules never share a version.
 
@@ -38,14 +38,7 @@ def gmsh_mesh_policy_version() -> str:
     return GMSH_MESH_POLICY_VERSION if geometry_grid_enabled() else GMSH_OFF_GRID_MESH_POLICY_VERSION
 
 
-def triangle_mesh_method(density: str | None) -> str:
-    """Triangle stator with a Gmsh rotor; Fine and Very Fine have their own sizing (v5)."""
-    return f"triangle_stator_gmsh_rotor_v{5 if density in ('fine', 'very_fine') else 4}"
-
-
-def mesh_policy_version(mesher: str | None, density: str | None) -> str:
-    if mesher == "triangle":
-        return triangle_mesh_method(density)
+def mesh_policy_version(mesher: str | None) -> str:
     if mesher == "magnetomesh":
         return MAGNETOMESH_MESH_POLICY_VERSION
     return gmsh_mesh_policy_version()

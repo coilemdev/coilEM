@@ -243,8 +243,8 @@ interface CoilEmWorkspaceProps {
   onConvertProjectSteelToM350: () => void;
   onImportSteel: (material: CustomSteel, target: SteelTarget) => void;
   onMeshSettingChange: (
-    field: 'mesher' | 'mesh_density' | 'corner_refinement' | 'mesh_build' | 'symmetry',
-    value: MotorConfig['solve_params']['mesher'] | MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['mesh_build'] | MotorConfig['solve_params']['symmetry'] | boolean,
+    field: 'mesher' | 'mesh_density' | 'corner_refinement' | 'symmetry',
+    value: MotorConfig['solve_params']['mesher'] | MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['symmetry'] | boolean,
   ) => void;
   onSolvePlanChange: (solvePlan: PublicSolvePlanChoice) => void;
   onCustomSweepChange: (stepDeg: number) => void;
@@ -4194,31 +4194,15 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   const sixStepSelected = config.solve_params.excitation_mode === 'ideal_six_step_120';
   const deltaWinding = windingConnection(config) === 'delta';
   const sixStepSupported = config.topology === 'SPM';
-  const triangleStator = config.solve_params.mesher === 'triangle';
-  // The mesher that runs: MagnetoMesh, also for a design made for Gmsh.
-  // A design saved with Triangle keeps showing it, so it can be switched back.
-  const activeMesher = triangleStator ? 'triangle' : 'magnetomesh';
-  const madeForGmsh = activeMesher === 'magnetomesh' && config.solve_params.mesher === 'gmsh';
-  const veryFineHint = activeMesher === 'magnetomesh'
-    ? 'Very fine typically uses about 3× as many elements as Medium.'
-    : 'Very fine uses more elements than Medium.';
+  // Every design is meshed by MagnetoMesh, also one made for a mesher of an earlier version.
+  const earlierMesher = config.solve_params.mesher === 'magnetomesh' ? null
+    : config.solve_params.mesher === 'triangle' ? 'experimental Triangle' : 'Gmsh';
+  const veryFineHint = 'Very fine typically uses about 3× as many elements as Medium.';
   const densityChoices: Array<{ value: MotorConfig['solve_params']['mesh_density']; label: string; title?: string }> = [
     { value: 'coarse', label: MESH_DENSITY_LABELS.coarse },
     { value: 'normal', label: MESH_DENSITY_LABELS.normal },
     { value: 'fine', label: MESH_DENSITY_LABELS.fine },
     { value: 'very_fine', label: MESH_DENSITY_LABELS.very_fine, title: `${veryFineHint} Use it to check cogging and mesh convergence.` },
-  ];
-  // Triangle is offered only where the backend has the Triangle package.
-  const triangleOffered = Boolean((config.topology === 'SPM' && !config.geometry_reference && experimentalRotors?.triangleMesher) || triangleStator);
-  const magnetomeshChoiceLabel = 'MagnetoMesh';
-  const mesherChoices: Array<{ value: MotorConfig['solve_params']['mesher']; label: string; title: string }> = [
-    { value: 'magnetomesh', label: magnetomeshChoiceLabel, title: 'The native Rust mesher for Magneto2D.' },
-    ...(triangleOffered ? [{ value: 'triangle' as const, label: 'Triangle (experimental)', title: 'Triangle meshes the stator and Gmsh the rotor, joined by a sliding air gap. Full-circle SPM designs only. Requires the optional Triangle package.' }] : []),
-  ];
-  const meshBuild = config.solve_params.mesh_build ?? 'precise';
-  const meshBuildChoices: Array<{ value: MotorConfig['solve_params']['mesh_build']; label: string; title: string }> = [
-    { value: 'precise', label: 'Precise', title: 'Places mesh nodes as the benchmark report measured.' },
-    { value: 'fast', label: 'Fast', title: 'About 4x faster meshing. Results move at mesh-noise level and are experimental.' },
   ];
   const symmetry = config.solve_params.symmetry ?? 'full';
   const sectorChoiceLabel = 'One sector (Experimental)';
@@ -4293,7 +4277,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   const selectedPreset = selectedSolvePlan(config);
   // Advanced options can override the preset density without changing the sweep.
   const planSummary = [planLabel, `${meshDensityLabel} mesh`, estimatedTimeText].filter(Boolean).join(' · ');
-  const advancedSummary = `${torqueMethodLabel} · ${nonlinearSolverLabel} · ${linearSolverLabel} · ${meshDensityLabel}${activeMesher === 'magnetomesh' ? ' · MagnetoMesh' : meshBuild === 'fast' ? ' · Fast mesh' : ''} · ${symmetry === 'auto' ? sectorChoiceLabel : 'Full motor'}`;
+  const advancedSummary = `${torqueMethodLabel} · ${nonlinearSolverLabel} · ${linearSolverLabel} · ${meshDensityLabel} · MagnetoMesh · ${symmetry === 'auto' ? sectorChoiceLabel : 'Full motor'}`;
   const runReady = Boolean(mesh)
     && Boolean(validation?.valid)
     && !validationChecking
@@ -4842,19 +4826,12 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               <label className="public-check-row"><input type="checkbox" checked={config.solve_params.corner_refinement} disabled={busy !== null} onChange={(event) => onMeshSettingChange('corner_refinement', event.target.checked)} /> Corner refinement</label>
               <div className="public-mesh-build" role="group" aria-labelledby="public-mesher-label">
                 <span id="public-mesher-label">Mesher</span>
-                <div className="mesh-segmented-control">{mesherChoices.map((choice) => <button type="button" className={activeMesher === choice.value ? 'active' : ''} aria-pressed={activeMesher === choice.value} title={choice.title} disabled={busy !== null} onClick={() => onMeshSettingChange('mesher', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
+                <div className="mesh-segmented-control"><button type="button" className="active" aria-pressed title="The native Rust mesher for Magneto2D." disabled={busy !== null} onClick={() => onMeshSettingChange('mesher', 'magnetomesh')}>MagnetoMesh</button></div>
               </div>
-              {triangleStator && <p className="public-mesh-build-note">Triangle meshes the stator. Gmsh meshes the rotor. A sliding air gap connects them across the full motor. Requires the optional Triangle package.</p>}
-              {madeForGmsh && <p className="public-mesh-build-note" role="note">This design was made for the Gmsh mesher. coilEM meshes it with MagnetoMesh instead, so its values can differ slightly from an earlier Gmsh run.</p>}
-              {activeMesher !== 'magnetomesh' && <>
-                <div className="public-mesh-build" role="group" aria-labelledby="public-mesh-build-label">
-                  <span id="public-mesh-build-label">Mesh build</span>
-                  <div className="mesh-segmented-control">{meshBuildChoices.map((choice) => <button type="button" className={meshBuild === choice.value ? 'active' : ''} aria-pressed={meshBuild === choice.value} title={choice.title} disabled={busy !== null} onClick={() => onMeshSettingChange('mesh_build', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
-                </div>
-              </>}
+              {earlierMesher && <p className="public-mesh-build-note" role="note">This design was made for the {earlierMesher} mesher. coilEM meshes it with MagnetoMesh instead, so its values can differ slightly from an earlier run.</p>}
               <div className="public-mesh-build" role="group" aria-labelledby="public-solve-symmetry-label">
                 <span id="public-solve-symmetry-label">Solved region</span>
-                <div className="mesh-segmented-control">{symmetryChoices.map((choice) => <button type="button" className={symmetry === choice.value ? 'active' : ''} aria-pressed={symmetry === choice.value} title={choice.title} disabled={busy !== null || triangleStator} onClick={() => onMeshSettingChange('symmetry', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
+                <div className="mesh-segmented-control">{symmetryChoices.map((choice) => <button type="button" className={symmetry === choice.value ? 'active' : ''} aria-pressed={symmetry === choice.value} title={choice.title} disabled={busy !== null} onClick={() => onMeshSettingChange('symmetry', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               </div>
               {meshSector && <p className="public-mesh-build-note">This motor repeats {meshSector.repeats} times: one sector of {Number(mesh?.mesh_info.num_triangles ?? 0).toLocaleString()} triangles is solved. In the Mesh view the solved sector is bright and its copies around the motor are dimmed. While the rotor turns the whole motor is drawn; stop it to see the sector solved at that angle.</p>}
               {symmetry === 'auto' && !meshSector && mesh && <p className="public-mesh-build-note">This motor is solved in full{typeof mesh.mesh_info.sector_fallback_reason === 'string' ? `: ${mesh.mesh_info.sector_fallback_reason}` : ''}.</p>}
@@ -5062,7 +5039,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               <div><dt>Solver</dt><dd>Magneto2D</dd></div>
               <div><dt>Accuracy plan</dt><dd>{planLabel}</dd></div>
               <div><dt>Mesh</dt><dd title={mesh ? 'The mesh prepared for the starting rotor position. Each position is meshed again when the run solves it, so its count can differ a little.' : undefined}>{mesh ? `${meshElements.toLocaleString()} elements` : busy === 'mesh' ? 'Meshing…' : 'Not prepared'}</dd></div>
-              <div><dt>Mesher</dt><dd>{activeMesher === 'magnetomesh' ? magnetomeshChoiceLabel : 'Triangle stator, Gmsh rotor'}</dd></div>
+              <div><dt>Mesher</dt><dd>MagnetoMesh</dd></div>
               <div><dt>Solved region</dt><dd>{solvedRegionLabel}</dd></div>
               <div className="public-minimum-quality-row">
                 <dt>Minimum quality</dt>
@@ -5676,7 +5653,8 @@ export function CoilEmWorkspace(props: CoilEmWorkspaceProps) {
       </main>
     </div>
     <NewDesignEntryContext.Provider value={entry}>
-    <GuidedDesignProgressContext.Provider value={{ blocked: Boolean(designError || props.designInputInvalid), complete: buildComplete }}>
+    {/* The page keeps Solve closed while the drawing is refreshed, so the guide must not move there either. */}
+    <GuidedDesignProgressContext.Provider value={{ blocked: Boolean(designError || props.designInputInvalid), complete: buildComplete && !props.geometryBlocksSolve }}>
       {props.guidedSetup}
     </GuidedDesignProgressContext.Provider>
     </NewDesignEntryContext.Provider>

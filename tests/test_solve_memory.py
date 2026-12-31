@@ -418,9 +418,12 @@ def test_a_solve_with_its_own_limit_keeps_it(monkeypatch, sweeps) -> None:
     assert sweeps.plans == [(2, True)] and not any("memory" in warning for warning in result.warnings)
 
 
-@pytest.mark.parametrize("failure", [MemoryError(), BrokenProcessPool("terminated abruptly"), OUT_OF_MEMORY[5]],
-                         ids=["python", "worker", "native"])
-def test_a_solve_that_runs_out_of_memory_is_solved_again_with_less(sweeps, failure, reference_numbers) -> None:
+@pytest.mark.parametrize(("failure", "note"), [
+    (MemoryError(), solve_memory.REPEATED_NOTE),
+    (BrokenProcessPool("terminated abruptly"), solve_memory.WORKER_RETRY_NOTE),
+    (OUT_OF_MEMORY[5], solve_memory.REPEATED_NOTE),
+], ids=["python", "worker", "native"])
+def test_retry_reports_only_the_known_cause(sweeps, failure, note, reference_numbers, capsys) -> None:
     usual = reference_numbers()
     solver.clear_per_angle_gmsh_mesh_cache()
     sweeps.plans.clear()
@@ -428,7 +431,13 @@ def test_a_solve_that_runs_out_of_memory_is_solved_again_with_less(sweeps, failu
     again = solver.Magneto2DSolver(visual_outputs=False).solve(_small_solve())
     assert sweeps.plans == [(None, True), (1, False)]
     assert _numbers(again) == usual
-    assert again.warnings[-1] == solve_memory.REPEATED_NOTE
+    assert again.warnings[-1] == note
+    assert f"magneto2d: {note}" in capsys.readouterr().err
+    if isinstance(failure, BrokenProcessPool):
+        assert "memory" not in note.lower()
+        assert "stopped" in note and "repeated" in note
+    else:
+        assert "ran out of memory" in note
 
 
 def _limited_solve(step_deg: float):
@@ -514,7 +523,8 @@ def test_memory_that_runs_out_during_a_sweep_leaves_nothing_behind(
     assert sweeps.plans == [(None, True), (1, False)]
     assert place == "worker" or {1, 2} == set(solved)
     assert _numbers(again) == usual
-    assert again.warnings[-1] == solve_memory.REPEATED_NOTE
+    expected = solve_memory.WORKER_RETRY_NOTE if place == "worker" else solve_memory.REPEATED_NOTE
+    assert again.warnings[-1] == expected
 
 
 @pytest.mark.parametrize(("first", "second", "raised", "code"), [

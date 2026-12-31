@@ -98,9 +98,7 @@ def shape_metadata(config):
         found["magnet"] |= {"magnetization": "radial", "status": "experimental"}
     # The mesher that runs, which COILEM_MESHER can choose for a design that names Gmsh.
     mesher = effective_mesh_generator(config)
-    density = getattr(config.solve_params, "mesh_density", None)
-    found["mesh"] = {"id": mesher, "status": "experimental" if mesher == "triangle" else "qualified",
-                     "version": mesh_policy_version(mesher, density)}
+    found["mesh"] = {"id": mesher, "status": "qualified", "version": mesh_policy_version(mesher)}
     return found
 
 

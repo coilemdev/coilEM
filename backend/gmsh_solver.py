@@ -245,7 +245,6 @@ class _GmshGeometryBuilder:
     lines: dict[tuple[int, int], int] = field(default_factory=dict)
     arcs: dict[tuple[int, int, int], int] = field(default_factory=dict)
     curves_by_feature: dict[str, set[int]] = field(default_factory=dict)
-    magnet_edge_mm: float | None = None
     surfaces_by_region: dict[str, list[int]] = field(default_factory=dict)
     # Curves an IR segment tags A=0. Only outer-rotor IR tags them; inner
     # rotors keep the stator-OD radius rule.
@@ -490,10 +489,6 @@ def _sliding_preview(config, geom, density, angle, start):
         # stay: uniform strips reaching the bore are far coarser there.
         stator_r, rotor_r = ir.airgap_spec.r_stator_mm, ir.airgap_spec.r_rotor_mm
         split = stator_r + SLIDING_STATOR_AIR_FRACTION * (rotor_r - stator_r) if SLIDING_STATOR_AIR_FRACTION else None
-        if config.solve_params.mesher == "triangle":
-            from backend.triangle_stator import split_radius
-
-            split = split_radius(ir.airgap_spec)
         base = _run_gmsh_ir_mesh_preview(
             config, geom=compute_geometry(config), density=density, rotor_angle_deg=0.0, start_time=start,
             airgap_split_radius_mm=split,
@@ -1137,15 +1132,8 @@ def _run_gmsh_ir_mesh_preview(
             # On the coordinate grid a corner can sit a billionth of a millimetre from the
             # point an arc recomputes from its radius and angle; merge the two as sectors do.
             near_point_tolerance_mm=1.0e-7 if mesh_sector is not None or config.rotor.magnet_shape != "arc"
-            or config.stator.slot_shape != "parallel_tooth" or config.solve_params.mesher == "triangle" or _geometry_on_grid() else 0.0,
+            or config.stator.slot_shape != "parallel_tooth" or _geometry_on_grid() else 0.0,
         )
-        bulk_size = None
-        if config.solve_params.mesher == "triangle":
-            from backend.triangle_stator import mesh_sizes_mm
-
-            bulk_size, builder.magnet_edge_mm = mesh_sizes_mm(
-                ir, density, refine=config.solve_params.corner_refinement, tooth_shoes=config.stator.tooth_shoe_enabled
-            )
         if mesh_sector is not None:
             region_by_surface = _build_sector_gmsh_surfaces(builder, mesh_sector)
         else:
@@ -1165,10 +1153,6 @@ def _run_gmsh_ir_mesh_preview(
             ),
             feature_size_scale=feature_size_scale,
         )
-        if bulk_size is not None and not _gmsh_corner_refinement_enabled(config):
-            # Let the explicit air-gap and magnet fields control the rotor.
-            # The refined profile already disables boundary size propagation.
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
         for region in ir.regions:
             surfaces = builder.surfaces_by_region.get(region.region_id, [])
             if surfaces:
@@ -1193,20 +1177,6 @@ def _run_gmsh_ir_mesh_preview(
     if sector is not None:
         nodes_mm = _sector_nodes_in_place(nodes_mm, sector, turn_back_rad)
 
-    if config.solve_params.mesher == "triangle":
-        if not uses_sliding_airgap(config):
-            raise ValueError("Triangle requires a generated full-circle SPM design with remesh_per_step.")
-        from backend.triangle_stator import replace_stator
-
-        with solve_profile.span("mesh: Triangle stator"):
-            try:
-                nodes_mm, triangles, element_region_ids, dirichlet_nodes = replace_stator(
-                    nodes_mm, triangles, element_region_ids, ir, density, config.solve_params.corner_refinement,
-                    bulk_size=bulk_size,
-                )
-            except ValueError as exc:
-                raise GmshMeshQAError(str(exc)) from exc
-
     artifact_started = time.perf_counter()
     solve_mesh_artifact = _build_ir_solve_mesh_artifact(
         config,
@@ -1226,12 +1196,6 @@ def _run_gmsh_ir_mesh_preview(
     solve_profile.record(
         "mesh: build the solve mesh record", time.perf_counter() - artifact_started, triangles=len(triangles)
     )
-    if config.solve_params.mesher == "triangle":
-        # A rotor-loss turn also rebuilds the moving part of the gap.
-        # Record where its air band meets the graded stationary cells.
-        from backend.triangle_stator import split_radius
-
-        solve_mesh_artifact["mesh"]["info"]["stator_air_radius_mm"] = split_radius(ir.airgap_spec)
     try:
         with solve_profile.span("mesh: mesh checks"):
             mesh_qa = _validate_gmsh_ir_solve_mesh_artifact(solve_mesh_artifact, ir)
@@ -1750,8 +1714,6 @@ def _curve_loop_from_ir_loop(
     point_feature = _ir_point_feature(region)
     point_lc = _feature_lc_mm(builder.base_lc_mm, point_feature) if point_feature else None
     curve_feature = _ir_curve_feature(region)
-    if region.kind == "Magnet" and builder.magnet_edge_mm is not None:
-        curve_feature = "magnet_boundary"
 
     def loop_point(point: Any) -> int:
         if plain_points and (round(point.x_mm * 1.0e6), round(point.y_mm * 1.0e6)) in plain_points:
@@ -1951,7 +1913,6 @@ def _build_ir_solve_mesh_artifact(
     sector_edge_pairs: list[list[int]] | None = None,
     sector_fallback: str | None = None,
 ) -> dict[str, Any]:
-    triangle_stator = config.solve_params.mesher == "triangle"
     region_by_id = {region.region_id: region for region in ir.regions}
     solve_regions = [
         _ir_solve_region_kind(region_by_id[region_id])
@@ -2056,7 +2017,7 @@ def _build_ir_solve_mesh_artifact(
         "airgap_inner_radius_mm": airgap_inner_radius_mm,
         "airgap_outer_radius_mm": airgap_outer_radius_mm,
         "mesh_source": "gmsh",
-        "mesh_source_detail": "triangle_stator_gmsh_rotor" if triangle_stator else "geometry_ir",
+        "mesh_source_detail": "geometry_ir",
         "magnet_outer_radius_mm": magnet_outer_radius_mm,
         "magnet_embrace": config.rotor.magnet_embrace,
         "stator_inner_radius_mm": stator_inner_radius_mm,
@@ -2092,7 +2053,7 @@ def _build_ir_solve_mesh_artifact(
             "triangles": triangles,
             "regions": solve_regions,
             "boundary_nodes": (
-                dirichlet_nodes if triangle_stator or outer_rotor_info is not None
+                dirichlet_nodes if outer_rotor_info is not None
                 else _outer_boundary_nodes(nodes_mm, stator_outer_radius_mm)
             ),
             "sector_edge_pairs": sector_edge_pairs or [],
@@ -2135,10 +2096,7 @@ def _build_ir_solve_mesh_artifact(
                 "current_density_source": "geometry_ir_winding_table",
                 "magnetization_source": "geometry_ir",
                 "material_assignment_source": "geometry_ir",
-                "element_region_sources": [
-                    "gmsh_physical_surface" if region_by_id[r].motion_group == "rotor" else "triangle_region"
-                    for r in element_region_ids
-                ] if triangle_stator else ["gmsh_physical_surface"] * len(triangles),
+                "element_region_sources": ["gmsh_physical_surface"] * len(triangles),
                 "element_current_density_sources": [
                     "geometry_ir_winding_table"
                     if region_by_id[region_id].kind == "SlotWinding"
@@ -2519,7 +2477,7 @@ def _gmsh_corner_refinement_enabled(config: MotorConfig) -> bool:
     if solve_params is None:
         return False
     return (
-        str(getattr(solve_params, "mesher", "") or "").lower() in {"gmsh", "triangle", "magnetomesh"}
+        str(getattr(solve_params, "mesher", "") or "").lower() in {"gmsh", "magnetomesh"}
         and bool(getattr(solve_params, "corner_refinement", False))
     )
 
@@ -3046,21 +3004,6 @@ def _apply_gmsh_physics_mesh_fields(
                 dist_min_mm=shaft_dist_min,
                 dist_max_mm=shaft_dist_max,
                 sampling=shaft_sampling,
-            )
-        )
-
-    # Cogging depends on the magnet sides and back-iron contact as well as
-    # the pole face. Keep the finer corner and gap fields wherever they win.
-    if builder.magnet_edge_mm is not None and builder.curves_by_feature.get("magnet_boundary"):
-        width = min(airgap_width, config.rotor.magnet_thickness_mm / 4)
-        fields.append(
-            _add_threshold_field(
-                curves=sorted(builder.curves_by_feature["magnet_boundary"]),
-                size_min_mm=builder.magnet_edge_mm,
-                size_max_mm=far_lc,
-                dist_min_mm=width,
-                dist_max_mm=4 * width,
-                sampling=200,
             )
         )
 

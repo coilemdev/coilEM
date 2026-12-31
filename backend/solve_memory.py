@@ -221,6 +221,12 @@ REPEATED_NOTE = (
 )
 
 
+WORKER_RETRY_NOTE = (
+    "Part of the solve stopped unexpectedly, so coilEM repeated the solve with 1 rotor position at a time. "
+    "The solve took longer. The results are the same."
+)
+
+
 def limited_note(at_once: int, workers: int, free_gb: float) -> str:
     positions = "1 rotor position" if at_once == 1 else f"{at_once} rotor positions"
     reason = f"Only {free_gb:.1f} GB of memory was free" if _allowed_gb() is None else f"{SOLVE_MEMORY_SETTING} is {free_gb:g}"

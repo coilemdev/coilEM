@@ -314,9 +314,6 @@ export function parseDesignFile(text: string): ParsedDesignFile {
   solve.phase_connection = 'wye';
   solve.mesh_source = 'native';
   if (!MESHERS.has(solve.mesher)) solve.mesher = 'gmsh';
-  if (solve.mesher === 'triangle' && (config.topology !== 'SPM' || config.geometry_reference || solve.symmetry === 'auto')) {
-    throw new Error('Triangle requires a generated full-circle SPM design.');
-  }
   solve.rotor_rotation_model = 'remesh_per_step';
   config.solve_options.torque_speed_envelope = config.solve_options.torque_speed_envelope === true;
   if (source.torque_speed_analysis != null) config.torque_speed_analysis = parseTorqueSpeedSettings(source.torque_speed_analysis);

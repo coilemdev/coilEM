@@ -58,9 +58,8 @@ positions on both sides of it are solved.
 
 **On Linux, coilEM starts without extra system libraries.** It used to stop at the
 start when a library that Gmsh needs was missing. Motors, Halbach arrays and lessons
-are meshed by MagnetoMesh and need none of them. A run that does need Gmsh, such as
-the experimental Triangle stator, now names the missing library and the command that
-installs it.
+are meshed by MagnetoMesh and need none of them. A benchmark on Gmsh meshes does need
+Gmsh. It now names the missing library and the command that installs it.
 
 **Halbach arrays solve about four times as fast.** A solve spent most of its time checking its own result file number
 by number. It now looks at long lists of numbers in one pass, and still checks every value. A **Fine** round array
@@ -134,8 +133,13 @@ magnifier.
   solves: Magneto2D solves it, and the run or the app says so. Its values can differ
   slightly from an earlier Elmer run. Saved Elmer runs keep their results. The
   `COILEM_ELMER_` settings no longer do anything.
+- **The experimental Triangle mesher is gone.** Only installs with the optional
+  Triangle package offered it. A design that names Triangle still opens and solves:
+  MagnetoMesh meshes it, and the run says so. Its values can differ slightly from an
+  earlier Triangle run. Saved Triangle runs keep their results and the name of their
+  mesher. The `coilem[triangle]` extra no longer exists.
 - **MagnetoMesh is no longer called experimental.** The Experimental label stays on
-  Triangle meshes, one-sector solves and the experimental shapes. Cogging torque
+  one-sector solves and the experimental shapes. Cogging torque
   below about 2% of the loaded torque, and torque ripple, still need the Very
   fine mesh.
 - **Halbach arrays use MagnetoMesh.** Round and linear arrays are meshed with
@@ -150,6 +154,9 @@ magnifier.
 - **The mesh on screen always belongs to the open design.** If another design was
   loaded while the last one was still being meshed, the old mesh could appear under
   the new name. Results were not affected: a run never used that mesh.
+- **The guided setup keeps its place.** A click on **Next** right after the last
+  material, while the motor was still being redrawn, sent the guide back to its
+  first step. **Next** now waits for the drawing.
 
 ## Known limitations
 

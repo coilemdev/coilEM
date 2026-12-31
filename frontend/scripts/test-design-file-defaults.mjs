@@ -232,8 +232,9 @@ assert.equal(parseDesignFile(JSON.stringify(oldMeshDesign)).config.solve_params.
 const triangleDesign = cloneDefaultConfig();
 triangleDesign.solve_params.mesher = 'triangle';
 assert.equal(parseDesignFile(serializeDesignFile(triangleDesign, 'Triangle')).config.solve_params.mesher, 'triangle');
+// The Triangle mesher is gone. Its designs open with any other setting, and MagnetoMesh meshes them.
 triangleDesign.solve_params.symmetry = 'auto';
-assert.throws(() => parseDesignFile(JSON.stringify(triangleDesign)), /full-circle/);
+assert.equal(parseDesignFile(JSON.stringify(triangleDesign)).config.solve_params.symmetry, 'auto');
 assert.equal(cloneDefaultConfig().solve_params.mesh_build, 'precise');
 const beforeMeshBuild = JSON.parse(serializeDesignFile(cloneDefaultConfig(), 'Before mesh build'));
 delete beforeMeshBuild.solve_params.mesh_build;

@@ -128,7 +128,6 @@ function experimentalRotorsFromHealth(health: PublicJson): PublicExperimentalRot
     enabled,
     slotShapes: (capabilities as PublicJson).experimental_slot_shapes === true,
     surfaceMagnets: (capabilities as PublicJson).experimental_surface_magnets === true,
-    triangleMesher: (capabilities as PublicJson).triangle_mesher === true,
     families: enabled && Array.isArray(data.families)
       ? data.families.filter((family): family is 'pyleecan_holem50' => family === 'pyleecan_holem50')
       : [],
@@ -761,8 +760,6 @@ export function App({ initialNewDesign = false, initialExample }: {
   const updateTopology = useCallback((topology: MotorConfig['topology'], entrySnapshot?: NewDesignEntrySnapshot) => {
     if (topology === config.topology) return;
     let nextConfig = changeTopologyPreservingAirgap(config, topology);
-    const resetMesher = topology !== 'SPM' && nextConfig.solve_params.mesher === 'triangle';
-    if (resetMesher) nextConfig = { ...nextConfig, solve_params: { ...nextConfig.solve_params, mesher: 'magnetomesh' } };
     if (topology !== 'SPM' && nextConfig.solve_params.excitation_mode === 'ideal_six_step_120') {
       // Six-step is offered for SPM only. The drive becomes sinusoidal as if it were switched by hand:
       // the current carries over at the same peak.
@@ -784,7 +781,7 @@ export function App({ initialNewDesign = false, initialExample }: {
       previousNewDesignParts: newDesignParts,
       previousEntry: entrySnapshot,
       message: 'Motor topology updated',
-      consequence: `${config.topology} → ${topology} · ${airgapConsequence}${resetMesher ? ' · switched to MagnetoMesh' : ''}`,
+      consequence: `${config.topology} → ${topology} · ${airgapConsequence}`,
       affectedKind: 'rotor',
     });
     setBlankDesign(false);
@@ -807,12 +804,11 @@ export function App({ initialNewDesign = false, initialExample }: {
   }, [editFeedback, invalidateGeometryPreview, resetComputedState]);
 
   const updateMeshSetting = useCallback((
-    field: 'mesher' | 'mesh_density' | 'corner_refinement' | 'mesh_build' | 'symmetry',
-    value: MotorConfig['solve_params']['mesher'] | MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['mesh_build'] | MotorConfig['solve_params']['symmetry'] | boolean,
+    field: 'mesher' | 'mesh_density' | 'corner_refinement' | 'symmetry',
+    value: MotorConfig['solve_params']['mesher'] | MotorConfig['solve_params']['mesh_density'] | MotorConfig['solve_params']['symmetry'] | boolean,
   ) => {
     validationRequestId.current += 1;
     const next: MotorConfig = { ...config, solve_params: { ...config.solve_params, [field]: value } };
-    if (field === 'mesher' && value === 'triangle') next.solve_params.symmetry = 'full';
     setConfig(next);
     setMesh(null);
     setValidation(null);
@@ -841,8 +837,6 @@ export function App({ initialNewDesign = false, initialExample }: {
       return;
     }
     validationRequestId.current += 1;
-    if (field === 'excitation_mode' && value === 'ideal_six_step_120') {
-    }
     setConfig((current) => {
       if (field === 'excitation_mode') {
         const switched = switchExcitationMode(
@@ -1059,7 +1053,6 @@ export function App({ initialNewDesign = false, initialExample }: {
         setExperimentalRotors((current) => (
           current.enabled === nextExperimentalRotors.enabled && current.slotShapes === nextExperimentalRotors.slotShapes
           && current.surfaceMagnets === nextExperimentalRotors.surfaceMagnets
-          && current.triangleMesher === nextExperimentalRotors.triangleMesher
           && current.switch === nextExperimentalRotors.switch
             ? current
             : nextExperimentalRotors

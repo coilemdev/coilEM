@@ -43,9 +43,8 @@ solve still runs out of memory, close other apps and try again. For a
 first look, you can also choose a coarser mesh, which can change the
 results.
 
-On Linux, a few runs need Gmsh and its system libraries: the experimental
-Triangle stator and a benchmark on Gmsh meshes. For those, install on Debian and
-Ubuntu:
+On Linux, only a benchmark on Gmsh meshes needs Gmsh and its system libraries.
+For that, install on Debian and Ubuntu:
 
 ```sh
 sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1

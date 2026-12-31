@@ -240,7 +240,7 @@ def geometry_stamp(config: MotorConfig) -> dict[str, Any]:
     from backend.geometry_ir_motor import GEOMETRY_GRID_DECIMALS, build_geometry_ir  # noqa: PLC0415
     from backend.geometry_shapes import shape_metadata  # noqa: PLC0415
 
-    # New shapes and Triangle stators use the builders with or without the switch.
+    # New shapes use the builders with or without the switch.
     drawn_by = "shared" if draws_with_shared_builders(config) else "product"
     refused = None
     if drawn_by == "product" and shared_geometry_enabled():

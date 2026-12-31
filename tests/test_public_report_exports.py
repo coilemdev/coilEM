@@ -97,6 +97,21 @@ def test_csv_exports_untrusted_text_as_literals_without_changing_numeric_data(
     assert arguments == original
 
 
+def test_an_old_triangle_run_keeps_its_mesher_in_both_reports() -> None:
+    """coilEM no longer includes that mesher. A run it made can still be exported, and says what made its mesh."""
+
+    config = deepcopy(CONFIG)
+    config["solve_params"] = {**config["solve_params"], "mesher": "triangle", "mesh_density": "normal"}
+    result = _result()
+    result["solve_metadata"].update(mesher="triangle", mesh_source_detail="triangle_stator_gmsh_rotor")
+    arguments = {"project": {}, "request": {"resolved_config": config}, "result": result, "material": {"records": []},
+                 "manifest": {"project_name": "Triangle run", "run_id": "old", "completed_at": "2026-12-01T12:00:00Z"}}
+    rows = list(csv.reader(io.StringIO(build_public_run_csv(**arguments).decode("utf-8"))))
+    assert ["setting", "solve_params.mesher", "", "triangle", ""] in rows
+    text = " ".join(" ".join((page.extract_text() or "").split()) for page in pypdf.PdfReader(io.BytesIO(build_public_run_pdf(**arguments))).pages)
+    assert "Mesher triangle" in text
+
+
 @pytest.mark.parametrize("linked_directory", [False, True])
 def test_replay_package_rejects_symlinks_without_reading_outside_files(
     tmp_path: Path,

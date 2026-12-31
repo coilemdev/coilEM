@@ -69,16 +69,9 @@ def test_release_nightly_manual_and_push_run_everything_everywhere(event, payloa
     assert result['native_systems'] == [ci_plan.LINUX, ci_plan.WINDOWS, ci_plan.MACOS]
 
 
-@pytest.mark.parametrize('path', sorted(ci_plan.PACKAGING_FILES))
-def test_packaging_changes_keep_every_environment_on_a_pull_request(path):
-    result = ci_plan.select([path])
-    assert result['runtime'] and result['macos']
-    assert environments(result) == set(ci_plan.FULL_ENVIRONMENTS)
-
-
 @pytest.mark.parametrize('path', [
     'backend/public_policy.py', 'tools/release/policy.py', '.github/workflows/ci.yml', 'solvers/magneto2d/src/main.rs',
-    'frontend/src/public/App.tsx', 'new-code-directory/a.py',
+    'frontend/src/public/App.tsx', 'new-code-directory/a.py', 'pyproject.toml', 'setup.py', 'requirements.lock', 'MANIFEST.in',
 ])
 def test_an_ordinary_pull_request_never_waits_for_a_mac(path):
     result = ci_plan.select([path])

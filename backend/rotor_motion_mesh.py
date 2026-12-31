@@ -327,10 +327,7 @@ class SlidingAirgapMesh(FixedMaterialRotorMesh):
             ri, ro = (stator_air_radius_mm, ro) if info.get("rotor_layout", "inner") == "outer" else (ri, stator_air_radius_mm)
         width = ro - ri
         pitch = math.tau * ro / ns
-        # A coarse Triangle preview needs one fixed strip per side plus the
-        # moving seam. Keep both ring pitches and add rows for wider gaps.
-        coarse_triangle = info.get("mesh_source_detail") == "triangle_stator_gmsh_rotor" and info["mesh_density"] == "gmsh_coarse"
-        layers = max(3 if coarse_triangle else 5, min(11, 2 * round(width / (3 * pitch)) + 1))
+        layers = max(5, min(11, 2 * round(width / (3 * pitch)) + 1))
         super().__init__(artifact, angular_divisions=ns, radial_layers=layers, stator_air_radius_mm=stator_air_radius_mm)
         mid = layers // 2
         chunks, rings = [self.nodes], [self.inner]

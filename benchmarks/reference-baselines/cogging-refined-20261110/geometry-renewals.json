@@ -696,6 +696,30 @@
           "old_graph_projection_differences": 0
         }
       }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "d5da9d297989fd84e7183526b9c40606774b6ba92622a4dd70146b32983b3b9d",
+      "renewed_sha256": "6556c73c92729423296a83cb2a31eec4cc16d0fc5337a03fc5cd670b309ba091",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-31",
+      "change": "solve_params.mesher no longer has the value 'triangle'. A design that names it is read as 'magnetomesh', and the check that limited Triangle to full-circle surface-magnet motors is removed. The description of the field says so. The registered defaults name Gmsh, so nothing here reaches them. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py before and after the change, with the settings file at the two checksums above, in the same environment. The run after the change also had the Triangle mesher removed from the rest of the code. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-31 to remove the Triangle mesher from coilEM."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
     }
   ]
 }

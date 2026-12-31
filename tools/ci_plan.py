@@ -24,8 +24,8 @@ GIT = shutil.which('git') or 'git'
 CHECKS = ('runtime', 'cancellation', 'frontend', 'browser', 'native', 'audit')
 LINUX, WINDOWS, MACOS = 'ubuntu-24.04', 'windows-latest', 'macos-latest'
 QUICK_ENVIRONMENTS = [(LINUX, '3.11'), (WINDOWS, '3.11')]
+# GitHub often has no free Mac, so no pull request but a release waits for one (docs/CI.md).
 FULL_ENVIRONMENTS = [*QUICK_ENVIRONMENTS, (MACOS, '3.11'), (LINUX, '3.15')]
-PACKAGING_FILES = {'pyproject.toml', 'setup.py', 'requirements.lock', 'MANIFEST.in'}
 DOC_FILES = {'LICENSE', 'CITATION.cff', '.gitattributes', '.gitignore', 'snapshot-manifest.json'}
 
 # All Python tests took 23 and 34 minutes on Linux and Windows in the public run of 30 December 2026, and 17 on
@@ -193,7 +193,7 @@ def select(paths: list[str] | None, *, full: bool = False, root: Path = ROOT) ->
         selected.discard('runtime')
     if 'runtime' in selected and set(files) & set(CANCELLATION_TESTS):
         selected.add('cancellation')
-    environments = FULL_ENVIRONMENTS if full or PACKAGING_FILES & set(paths or []) else QUICK_ENVIRONMENTS
+    environments = FULL_ENVIRONMENTS if full else QUICK_ENVIRONMENTS
     matrix: dict = {'include': []}
     if 'runtime' in selected:
         long = ci_test_groups.long_tests(files, root) if full else long_tests(paths or [], files, root)

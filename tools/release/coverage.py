@@ -2,10 +2,12 @@
 
 A tag, a manual start, the nightly run and a pull request that changes the
 package version test every supported Python on every platform. Any other pull
-request takes the middle version on every platform, and on Linux the oldest and
-the newest too: a wheel holds no compiled Python module, so one version shows
+request takes the middle version on Linux and Windows, and on Linux the oldest
+and the newest too: a wheel holds no compiled Python module, so one version shows
 whether a platform's wheel installs and solves, and the ends show whether the
-code runs on every version. The nightly run tests the rest within a day.
+code runs on every version. It has no macOS package, because GitHub often has no
+free Mac: ``tools.release.check_mac`` builds and tests that one on a Mac at hand,
+and the nightly run tests the rest within a day.
 
 The publishing jobs need ``coverage=full``. Anything unknown counts as full.
 
@@ -44,13 +46,13 @@ def version_changed(root: Path = ROOT) -> bool:
 
 
 def choose(event: str, *, new_version: bool) -> tuple[str, dict[str, list[str]]]:
-    """The coverage and the Python versions of each platform."""
+    """The coverage, and the Python versions of each platform that is built."""
 
     if event != "pull_request" or new_version:
         return FULL, {target.key: list(SUPPORTED_PYTHONS) for target in TARGETS}
     middle = SUPPORTED_PYTHONS[len(SUPPORTED_PYTHONS) // 2]
     ends = [SUPPORTED_PYTHONS[0], middle, SUPPORTED_PYTHONS[-1]]
-    return SHORT, {target.key: ends if target.system == "linux" else [middle] for target in TARGETS}
+    return SHORT, {target.key: ends if target.system == "linux" else [middle] for target in TARGETS if target.system != "macos"}
 
 
 def main(argv: list[str] | None = None) -> int:

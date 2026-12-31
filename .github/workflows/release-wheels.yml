@@ -4,10 +4,10 @@ name: coilEM release wheels
 # runs the installed-package acceptance test on it (release-package.yml). Tags,
 # manual runs, the nightly run and pull requests that change the version test
 # every platform with every supported Python version. Other pull requests take
-# the few versions that tools/release/coverage.py names. A manual run with
-# `publish: testpypi` then uploads the wheels to TestPyPI as a unique .devN
-# rehearsal version and repeats the acceptance test against the TestPyPI
-# install. Only a pushed vX.Y.Z tag that matches the package version uploads to
+# Linux and Windows, with the few versions that tools/release/coverage.py names.
+# A manual run with `publish: testpypi` then uploads the wheels to TestPyPI as a
+# unique .devN rehearsal version and repeats the acceptance test against the
+# TestPyPI install. Only a pushed vX.Y.Z tag that matches the package version uploads to
 # PyPI, after every acceptance job passes and a reviewer approves the `pypi`
 # environment; the acceptance test then runs against the PyPI install and the
 # wheels go to a draft GitHub release.
@@ -138,16 +138,6 @@ jobs:
             builder: ubuntu-24.04
             tester: ubuntu-22.04
             executable: magneto2d
-          - target: macos-arm64
-            triple: aarch64-apple-darwin
-            builder: macos-15
-            tester: macos-15
-            executable: magneto2d
-          - target: macos-x86_64
-            triple: x86_64-apple-darwin
-            builder: macos-15-intel
-            tester: macos-15-intel
-            executable: magneto2d
           - target: windows-amd64
             triple: x86_64-pc-windows-msvc
             builder: windows-2022
@@ -167,9 +157,42 @@ jobs:
       # Only a pull request; a tag, a manual start and the nightly run compile.
       reuse_solver: ${{ github.event_name == 'pull_request' }}
 
+  package-macos:
+    # Left out of an ordinary pull request, which would wait for a free Mac: see docs/CI.md.
+    name: Package (${{ matrix.target }})
+    needs: [policy, ui]
+    if: needs.policy.outputs.coverage == 'full'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            triple: aarch64-apple-darwin
+            builder: macos-15
+            tester: macos-15
+            executable: magneto2d
+          - target: macos-x86_64
+            triple: x86_64-apple-darwin
+            builder: macos-15-intel
+            tester: macos-15-intel
+            executable: magneto2d
+    uses: ./.github/workflows/release-package.yml
+    with:
+      target: ${{ matrix.target }}
+      triple: ${{ matrix.triple }}
+      builder: ${{ matrix.builder }}
+      tester: ${{ matrix.tester }}
+      executable: ${{ matrix.executable }}
+      policy: ${{ needs.policy.outputs.policy }}
+      commit: ${{ needs.policy.outputs.commit }}
+      version_suffix: ${{ needs.policy.outputs.version_suffix }}
+      pythons: ${{ toJSON(fromJSON(needs.policy.outputs.pythons)[matrix.target]) }}
+      # Only a pull request; a tag, a manual start and the nightly run compile.
+      reuse_solver: ${{ github.event_name == 'pull_request' }}
+
   publish-testpypi:
     name: Publish to TestPyPI
-    needs: [policy, package]
+    needs: [policy, package, package-macos]
     if: inputs.publish == 'testpypi' && needs.policy.outputs.coverage == 'full'
     runs-on: ubuntu-24.04
     environment:
@@ -241,7 +264,7 @@ jobs:
 
   publish-pypi:
     name: Publish to PyPI
-    needs: [policy, package]
+    needs: [policy, package, package-macos]
     # Only a pushed release tag; the policy job has checked that it names the version.
     if: github.event_name == 'push' && github.ref_type == 'tag' && needs.policy.outputs.coverage == 'full'
     runs-on: ubuntu-24.04

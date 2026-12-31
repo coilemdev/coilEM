@@ -1214,7 +1214,7 @@ def _config_with_gmsh_remesh_per_step(config: MotorConfig) -> MotorConfig:
     if (
         topology == "SPM"
         or mesh_source != "native"
-        or mesher not in {"gmsh", "triangle", "magnetomesh"}
+        or mesher not in {"gmsh", "magnetomesh"}
         or rotor_rotation_model == "remesh_per_step"
     ):
         return config
@@ -2023,17 +2023,11 @@ def _solve_with_per_angle_producer_meshes(
         if max_positions is not None:
             producer_workers = min(producer_workers, max_positions)
             solve_workers = min(solve_workers, max_positions)
-        # Triangle rotates one template. Multiple producers duplicate the same
-        # template and keep the full mesh for every pose in completed futures.
-        triangle_sliding = sliding and config.solve_params.mesher == "triangle"
-        if triangle_sliding:
-            producer_workers = 1
         # A limited run meshes one position at a time in a worker process too. Built in this process, a mesh and
         # its copies stay Python objects, which take many times the memory of the text a worker sends.
         uses_mesh_workers = producer_workers > 1 or (
             max_positions is not None
             and producer.source == "gmsh"
-            and not triangle_sliding
             and len(mesh_jobs) > 1
             and _gmsh_mesh_process_pool_enabled()
         )
@@ -2248,9 +2242,7 @@ def _solve_with_per_angle_producer_meshes(
         # for this config before use.
         cache_scope: str | None = None
         cached_base_artifacts: dict[int, dict[str, Any] | PackedSolveMesh] | None = None
-        # The sliding template already caches the material mesh. A second
-        # deep copy per angle can exhaust memory on distributed windings.
-        if producer.source == "gmsh" and not triangle_sliding and _angle_mesh_cache_enabled():
+        if producer.source == "gmsh" and _angle_mesh_cache_enabled():
             cache_scope = _angle_mesh_cache_scope_key(
                 config,
                 clockwise_positive=clockwise_positive,
@@ -2871,7 +2863,7 @@ def _solve_with_per_angle_producer_meshes(
             else:
                 for job in producer_jobs:
                     between_meshes()
-                    if triangle_sliding or max_positions is not None:
+                    if max_positions is not None:
                         _wait_for_mesh_capacity(solve_futures, solve_workers, between_meshes)
                     mesh_started = time.perf_counter()
                     solve_mesh_artifact, generation_time_ms = producer.build(
@@ -4115,9 +4107,6 @@ class Magneto2DSolver(Solver):
 
         mesh_source_val = getattr(config.solve_params, "mesh_source", "native")
         mesh_source_detail = mesh_info.get("mesh_source_detail") if isinstance(mesh_info, dict) else None
-        if getattr(solve_params, "mesher", None) == "triangle":
-            # The native per-angle report omits Python-only mesh annotations.
-            mesh_source_detail = "triangle_stator_gmsh_rotor"
         if mesh_source_detail is None and is_magnetomesh_enabled(config):
             mesh_source_detail = "geometry_ir_magnetomesh"
         geometry_ir_version = mesh_info.get("geometry_ir_version") if isinstance(mesh_info, dict) else None
@@ -4520,16 +4509,17 @@ class Magneto2DSolver(Solver):
         if plan != smallest:
             try:
                 return sweep(plan)
-            except Exception as exc:  # noqa: BLE001 - only a failed allocation is answered here
+            except Exception as exc:  # noqa: BLE001 - retry only a failed allocation or a lost worker
                 self._raise_if_cancelled()
-                if not (solve_memory.ran_out_of_memory(exc) or solve_memory.lost_a_worker(exc)):
+                allocation_failed = solve_memory.ran_out_of_memory(exc)
+                if not allocation_failed and not solve_memory.lost_a_worker(exc):
                     raise
             # Outside the except block, so the failed sweep's meshes and reports are gone before the next one starts.
             clear_per_angle_gmsh_mesh_cache()
             gc.collect()
-            self._memory_note = solve_memory.REPEATED_NOTE
+            self._memory_note = solve_memory.REPEATED_NOTE if allocation_failed else solve_memory.WORKER_RETRY_NOTE
             self._positions_at_once = smallest.at_once
-            print(f"magneto2d: {solve_memory.REPEATED_NOTE}", file=sys.stderr, flush=True)
+            print(f"magneto2d: {self._memory_note}", file=sys.stderr, flush=True)
         try:
             return sweep(smallest)
         except Exception as exc:
@@ -4737,7 +4727,7 @@ class Magneto2DSolver(Solver):
             mesh_source = getattr(solve_params, "mesh_source", "native")
             mesher = getattr(solve_params, "mesher", "magnetomesh")
             uses_remesh_per_step = getattr(solve_params, "rotor_rotation_model", "fixed_mesh") == "remesh_per_step"
-            per_angle_gmsh_mesh = mesh_source == "native" and mesher in {"gmsh", "triangle", "magnetomesh"} and uses_remesh_per_step
+            per_angle_gmsh_mesh = mesh_source == "native" and mesher in {"gmsh", "magnetomesh"} and uses_remesh_per_step
             solve_mesh_artifact = None if uses_remesh_per_step else get_cached_solve_mesh_artifact(solve_mesh_key, config)
             if per_angle_gmsh_mesh:
                 sweep_report, single_report = self._solve_with_per_angle_gmsh_meshes(
@@ -4771,7 +4761,7 @@ class Magneto2DSolver(Solver):
                     solve_mesh_artifact=solve_mesh_artifact if isinstance(solve_mesh_artifact, dict) else None,
                     solve_mesh_key=solve_mesh_key,
                 )
-            if mesh_source == "native" and mesher in {"gmsh", "triangle", "magnetomesh"} and solve_mesh_artifact is None:
+            if mesh_source == "native" and mesher in {"gmsh", "magnetomesh"} and solve_mesh_artifact is None:
                 gmsh_start = time.perf_counter()
                 gmsh_mesh = run_gmsh_mesh_preview(config)
                 _emit_solver_timing(
