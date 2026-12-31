@@ -161,7 +161,8 @@ def test_a_registered_benchmark_design_still_reaches_the_solver_as_gmsh(monkeypa
 
     monkeypatch.setattr(solver, "Magneto2DSolver", RecordedSolver)
     binary = ROOT / "solvers/magneto2d/Cargo.toml"
-    write(tmp_path / "request.json", {"identity": identity(binary, protocol_version="1.1.0"), "binary": binary.relative_to(ROOT).as_posix(),
+    runtime = identity(binary, protocol_version="1.1.0", configs=(config,))
+    write(tmp_path / "request.json", {"identity": runtime, "binary": binary.relative_to(ROOT).as_posix(),
                                       "config": config, "config_sha256": canonical(config)})
     assert measure(SimpleNamespace(request=tmp_path / "request.json", output=tmp_path / "result.json")) == 0
     assert reached == [("gmsh", "gmsh")]

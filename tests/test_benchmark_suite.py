@@ -632,7 +632,7 @@ def test_worker_preserves_selected_protocol_for_runtime_verification(tmp_path, m
 
     monkeypatch.setattr(solver, "Magneto2DSolver", RecordedSolver)
     binary = ROOT / "solvers/magneto2d/Cargo.toml"
-    runtime = identity(binary, protocol_version=protocol_version)
+    runtime = identity(binary, protocol_version=protocol_version, configs=(config,))
     request = tmp_path / "request.json"
     output = tmp_path / "result.json"
     write(request, {"identity": runtime, "binary": binary.relative_to(ROOT).as_posix(), "config": config, "config_sha256": canonical(config)})

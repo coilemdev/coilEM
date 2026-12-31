@@ -521,6 +521,16 @@ def test_wheel_rejects_a_different_backend_version(tmp_path: Path) -> None:
     assert verify_wheel.check_wheel(wheel) == ["backend version 0.2.0.dev17 differs from the wheel's 0.2.0"]
 
 
+def test_only_the_developer_extra_installs_gmsh_in_the_version_of_the_old_records() -> None:
+    from backend.benchmark_suite.physics import LEGACY_MESH_PINS
+
+    installed = {item.name.lower() for item in policy.read_lock(REPO_ROOT / "requirements.lock")}
+    assert not installed & {"gmsh", "meshio"}
+    extras = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]
+    pins = {f"{name}=={version}" for name, versions in LEGACY_MESH_PINS.items() for version in versions}
+    assert pins == {item for item in extras["dev"] if item.startswith(("gmsh", "meshio"))}
+
+
 def test_wheel_acceptance_matches_the_installed_benchmark_command(capsys) -> None:
     from backend import launcher
     from tools.release.acceptance import quick_grid_listed
@@ -529,6 +539,7 @@ def test_wheel_acceptance_matches_the_installed_benchmark_command(capsys) -> Non
     listing = capsys.readouterr().out
     assert quick_grid_listed(listing)
     assert not quick_grid_listed(listing.replace("six_step", "rated"))
+    assert not quick_grid_listed(listing.replace("MagnetoMesh", "Gmsh"))
     assert not quick_grid_listed("19 cases, about 21 min")
 
 

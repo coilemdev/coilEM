@@ -10,8 +10,7 @@ import numpy as np
 import pytest
 
 from backend.benchmark_suite.thermal_conduction import cross_section_prediction, registration, request_for_case
-from backend.benchmark_suite.thermal_fe import annulus_mean_rise, group_means, solve_conduction, stator_conduction_reference
-from backend.gmsh_solver import run_gmsh_mesh_preview
+from backend.benchmark_suite.thermal_fe import annulus_mean_rise, group_means, solve_conduction, stator_conduction_reference, stator_reference_mesh
 from backend.models import MotorConfig
 from backend.public_policy import parse_public_solve_request
 
@@ -61,11 +60,23 @@ def test_the_layout_aware_prediction_is_the_registered_one_for_inner_rotors():
         assert prediction == pytest.approx(registered, rel=1e-12, abs=1e-12)
 
 
+def test_reference_mesh_uses_magnetomesh_without_rewriting_a_legacy_design(monkeypatch):
+    from backend import gmsh_solver
+
+    raw = json.loads(Path(registration()["cases"][0]["fixture"]).read_text(encoding="utf-8"))
+    config = MotorConfig.model_validate(raw.get("config", raw))
+    config.solve_params.mesher = "gmsh"
+    original = config.model_dump()
+    monkeypatch.setattr(gmsh_solver, "run_gmsh_mesh_preview", lambda design, rotor_angle_deg: (design, rotor_angle_deg))
+    design, angle = stator_reference_mesh(config, "fine")
+    assert (design.solve_params.mesher, design.solve_params.mesh_density, angle) == ("magnetomesh", "fine", 0.0)
+    assert config.model_dump() == original
+
+
 def _compare(config, heat, *, outer):
     spec = registration()
-    coarse = config.model_copy(update={"solve_params": config.solve_params.model_copy(update={"mesh_density": "coarse"})})
     reference = stator_conduction_reference(
-        run_gmsh_mesh_preview(coarse, rotor_angle_deg=0.0), fixed_radius_mm=(config.stator.ID_mm if outer else config.stator.OD_mm) / 2,
+        stator_reference_mesh(config, "coarse"), fixed_radius_mm=(config.stator.ID_mm if outer else config.stator.OD_mm) / 2,
         boundary_C=spec["boundary_C"], conductivity_W_mK=spec["conductivity_W_mK"], heat_W=heat, stack_length_m=config.stator.stack_length_mm * 1e-3)
     prediction, areas = cross_section_prediction(config, heat, spec["conductivity_W_mK"], spec["boundary_C"])
     rows = {row["node"]: row for row in reference["regions"]}

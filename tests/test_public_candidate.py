@@ -318,13 +318,10 @@ def test_audited_dependency_notices_are_present() -> None:
     for pin in [
         "charset-normalizer==3.4.9",
         "fastapi==0.139.2",
-        "gmsh==4.15.2",
         "jsonschema-specifications==2025.9.1",
-        "meshio==5.3.5",
         "numpy==2.4.6",
         "numpy==2.5.4",
         "pillow==13.0.0",
-        "rich==15.0.0",
         "uvicorn==0.51.0",
     ]:
         assert pin in requirements
@@ -337,8 +334,6 @@ def test_audited_dependency_notices_are_present() -> None:
         "Modelica Standard Library M350-50A material model",
         "Copyright (c) 1998-2025, Modelica Association and contributors",
         "Pillow's wheel is distributed under its MIT-CMU license",
-        "| meshio | 5.3.5 | MIT |",
-        "| rich | 15.0.0 | MIT |",
     ]:
         assert notice in notices
 

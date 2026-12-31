@@ -4485,7 +4485,8 @@ class Magneto2DSolver(Solver):
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         """Solve each sweep angle on a fresh Gmsh mesh, then assemble a sweep report.
 
-        A sweep that runs out of memory is solved once more, one position at a time and with nothing kept.
+        A sweep that runs out of memory or loses a worker is solved once more, one position at a time and with
+        nothing kept.
         """
 
         def sweep(plan: solve_memory.SolvePlan) -> tuple[dict[str, Any], dict[str, Any]]:

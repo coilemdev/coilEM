@@ -1,7 +1,8 @@
 """coilEM on a computer where Gmsh cannot load, such as Linux without the system libraries it needs (#77).
 
 The app starts and solves, because MagnetoMesh meshes motors, Halbach arrays and
-lessons. Only a benchmark on Gmsh meshes stops, and it says what is missing. Each
+lessons. Both grid suites use MagnetoMesh. Registered release benchmarks and
+some developer tools still need Gmsh. Each
 check runs in its own process, whose ``gmsh`` module fails the way Gmsh does
 when a library is missing.
 """
@@ -96,16 +97,17 @@ def test_coilem_starts_and_solves_without_gmsh(tmp_path: Path, environment: dict
             server.stdout.close()
 
 
-def test_a_benchmark_on_gmsh_meshes_says_at_once_that_gmsh_is_missing(tmp_path: Path, environment: dict[str, str]) -> None:
+def test_benchmarks_list_magnetomesh_and_refuse_new_gmsh_runs(tmp_path: Path, environment: dict[str, str]) -> None:
     def benchmark(*options: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, "-m", "coilem", "benchmark", "--smoke", *options], cwd=tmp_path, env=environment,
                               capture_output=True, text=True, timeout=120, check=False)
 
     refused = benchmark("--mesher", "gmsh", "--out", str(tmp_path / "out"))
     assert refused.returncode == 2, refused.stderr[-2000:]
-    assert "coilem benchmark refused: This run needs Gmsh" in refused.stdout and "--mesher magnetomesh" in refused.stdout
+    assert "invalid choice" in refused.stderr and "magnetomesh" in refused.stderr
     assert not (tmp_path / "out").exists()
-    listed = benchmark("--mesher", "gmsh", "--list")  # a list needs no mesher
+    listed = benchmark("--list")
+    assert "meshed by MagnetoMesh" in listed.stdout
     assert listed.returncode == 0 and re.search(r"^\d+ cells, about", listed.stdout, re.M)
 
 

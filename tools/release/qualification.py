@@ -175,10 +175,18 @@ def check(root: Path = ROOT, *, protocol: str | None = None, candidate: str | No
         for name, digest in actual.items():
             if identity["source_files"].get(name) != digest:
                 errors.append(f"qualification physics mismatch: {name}")
-        # The measured Gmsh and meshio must be the ones this release pins.
-        pins = {}
-        if getattr(module, "PHYSICS_DEPENDENCIES", ()):
-            pins = module.pinned_dependencies((root / module.DEPENDENCY_LOCK_FILE).read_text(encoding="utf-8"))
+
+        def pins_for(record):
+            # Old records without a mesher measured Gmsh. Keep their version checks.
+            if record.get("mesher", "gmsh") == "gmsh" and hasattr(module, "LEGACY_MESH_PINS"):
+                return module.LEGACY_MESH_PINS
+            if record.get("mesher", "gmsh") == "gmsh" and hasattr(module, "LEGACY_MESH_DEPENDENCIES"):
+                lock = (root / module.DEPENDENCY_LOCK_FILE).read_text(encoding="utf-8")
+                return module.pinned_dependencies(lock, module.LEGACY_MESH_DEPENDENCIES)
+            if getattr(module, "PHYSICS_DEPENDENCIES", ()):
+                return module.pinned_dependencies((root / module.DEPENDENCY_LOCK_FILE).read_text(encoding="utf-8"))
+            return {}
+
         bundle_path = _constant(root / "backend/resources.py", "BENCHMARK_REFERENCE_BUNDLE_DIR")
         bundle = root / bundle_path / "manifest.json"
         reference = _data(root, bundle_path + "/manifest.json")
@@ -233,8 +241,9 @@ def check(root: Path = ROOT, *, protocol: str | None = None, candidate: str | No
                 errors.append(f"{key} platform record has a different suite or reference basis")
             measured = _data(root, record["source"] + "/benchmark_summary.json")
             measured_run = measured["run"]
-            measured_platforms[key] = record, measured_run["identity"]
-            for name, versions in pins.items():
+            record_pins = pins_for(record)
+            measured_platforms[key] = record, measured_run["identity"], record_pins
+            for name, versions in record_pins.items():
                 if (measured_run["identity"].get("dependencies", {}).get(name) not in versions
                         or (record.get("environment") or {}).get("dependencies", {}).get(name)
                         != measured_run["identity"].get("dependencies", {}).get(name)):
@@ -255,20 +264,20 @@ def check(root: Path = ROOT, *, protocol: str | None = None, candidate: str | No
         if combined:
             from backend.benchmark_suite.record import identity_platform_key
 
-            for key, (record, measured_identity) in measured_platforms.items():
+            for key, (record, measured_identity, record_pins) in measured_platforms.items():
                 if identity_platform_key(measured_identity) != key:
                     errors.append(f"{key} platform record has mismatched platform identity")
                 if not record.get("prius_report"):
                     errors.append(f"{key} platform record has no Prius report")
                     continue
                 errors.extend(f"{key}: {error}" for error in _prius_errors(
-                    root, record["prius_report"], prius_sources, candidate, measured_identity, pins))
+                    root, record["prius_report"], prius_sources, candidate, measured_identity, record_pins))
         else:
             prius_path = primary.get("prius_report") or _optional_constant(
                 root / "backend/qualification.py", "PRIUS_QUALIFICATION_REPORT", _optional_constant(
                     root / "backend/qualification.py", "LEGACY_PRIUS_QUALIFICATION_REPORT",
                     "docs/benchmarks/pyleecan-prius-v1/app-results.json"))
-            errors.extend(_prius_errors(root, prius_path, prius_sources, candidate, pins=pins))
+            errors.extend(_prius_errors(root, prius_path, prius_sources, candidate, pins=pins_for(primary)))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         errors.append(f"qualification evidence unavailable or invalid: {exc}")
     return errors

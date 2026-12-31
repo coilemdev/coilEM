@@ -56,10 +56,17 @@ the axis of the whole sweep, with gaps where positions are still to come. Every
 value shown is already the final one. The back EMF of a position appears once the
 positions on both sides of it are solved.
 
-**On Linux, coilEM starts without extra system libraries.** It used to stop at the
-start when a library that Gmsh needs was missing. Motors, Halbach arrays and lessons
-are meshed by MagnetoMesh and need none of them. A benchmark on Gmsh meshes does need
-Gmsh. It now names the missing library and the command that installs it.
+**Installing coilEM no longer installs Gmsh, and Linux needs no extra system
+libraries.** Motors, Halbach arrays, lessons and `coilem benchmark` are meshed by
+coilEM's own MagnetoMesh. Gmsh and five packages that came with it are no longer part
+of the installation. On Linux, coilEM used to stop at the start when a library that
+Gmsh needs was missing.
+
+**The benchmark is meshed by MagnetoMesh.** That now includes Benchmark 2.0, which was
+meshed by Gmsh through 0.7.0, so its values can differ slightly from an earlier run.
+`--mesher gmsh` is gone. `coilem benchmark --resume --list --out FOLDER` still lists an
+older run, and its report stays as it is. To solve the same cells again, start a new run
+in another folder.
 
 **Halbach arrays solve about four times as fast.** A solve spent most of its time checking its own result file number
 by number. It now looks at long lists of numbers in one pass, and still checks every value. A **Fine** round array

@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from backend.benchmark_suite import HARNESS_VERSION, PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS
-from backend.benchmark_suite.physics import PHYSICS_DATA_SOURCES
+from backend.benchmark_suite.physics import LEGACY_MESH_DEPENDENCIES, PHYSICS_DATA_SOURCES, PHYSICS_DEPENDENCIES, mesh_sources
 from backend.resources import (
     BENCHMARK_REFERENCE_BUNDLE_DIR,
     BENCHMARK_SECTOR_SUITE_FILE,
@@ -129,14 +129,37 @@ def source_files():
         if name.startswith("backend/") and (ROOT / name).is_file():
             sources[name] = sha(ROOT / name)
     if CHECKOUT is not None:
-        for name in ("tools/run_benchmarks.py", "solvers/magneto2d/Cargo.toml", "solvers/magneto2d/Cargo.lock", "snapshot-manifest.json"):
+        for name in (*mesh_sources(CHECKOUT), "tools/run_benchmarks.py", "solvers/magneto2d/Cargo.toml",
+                     "solvers/magneto2d/Cargo.lock", "snapshot-manifest.json"):
             sources[name] = sha(CHECKOUT / name)
     elif (ROOT / "backend" / BUILD_INFO_FILE).is_file():
         sources[f"backend/{BUILD_INFO_FILE}"] = sha(ROOT / "backend" / BUILD_INFO_FILE)
     return sources
 
 
-def identity(binary, *, protocol_version=PROTOCOL_VERSION):
+def installed_physics_dependencies(names=PHYSICS_DEPENDENCIES):
+    """``{package: version}`` for the installed physics dependencies; ``None`` where one is missing."""
+
+    versions = {}
+    for name in names:
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            versions[name] = None
+    return versions
+
+
+def mesh_dependencies(configs):
+    """Keep external package versions unless every one of the named requests is meshed by MagnetoMesh."""
+    from backend.mesh_generator import effective_mesh_generator
+
+    legacy = configs is None or any(effective_mesh_generator(config) == "gmsh" for config in configs)
+    return installed_physics_dependencies(LEGACY_MESH_DEPENDENCIES if legacy else PHYSICS_DEPENDENCIES)
+
+
+def identity(binary, *, protocol_version=PROTOCOL_VERSION, configs=None):
+    """What a run is solved with. Without ``configs``, its requests are not known, and Gmsh's version is kept."""
+
     from backend.geometry_ir_from_config import geometry_drawing_setting
 
     if protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
@@ -158,7 +181,8 @@ def identity(binary, *, protocol_version=PROTOCOL_VERSION):
         "platform": platform.platform(),
         "machine": machine_name(),
         "python_executable_sha256": sha(Path(os.sys.executable)),
-        "dependencies": {name: importlib.metadata.version(name) for name in ("gmsh", "meshio", "numpy", "pydantic")},
+        "dependencies": {"numpy": importlib.metadata.version("numpy"), "pydantic": importlib.metadata.version("pydantic"),
+                         **mesh_dependencies(configs)},
         "harness_version": HARNESS_VERSION,
         "protocol_version": protocol_version,
     }

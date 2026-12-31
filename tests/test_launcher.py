@@ -278,16 +278,17 @@ def _debian_command() -> str:
     return re.search(r"Debian/Ubuntu: (sudo apt-get install [^\n]+)", gmsh_solver.LINUX_LIBRARIES_HELP)[1]
 
 
-def test_the_launcher_docs_and_ci_install_the_same_linux_libraries() -> None:
+def test_the_launcher_docs_and_benchmark_ci_install_the_same_linux_libraries() -> None:
     repo = Path(__file__).resolve().parents[1]
     command = _debian_command()
-    for doc in ("README.md", "docs/GETTING_STARTED.md"):
-        assert set(re.findall(r"sudo apt-get install libglu1-mesa[^`\n]*", (repo / doc).read_text(encoding="utf-8"))) == {command}, doc
+    guide = (repo / "docs/GETTING_STARTED.md").read_text(encoding="utf-8")
+    assert set(re.findall(r"sudo apt-get install libglu1-mesa[^`\n]*", guide)) == {command}
     packages = command.removeprefix("sudo apt-get install ")
-    workflow = (repo / ".github/workflows/release-package.yml").read_text(encoding="utf-8")
-    assert f"sudo apt-get install -y {packages}" in workflow
-    assert f"apt-get install -y --no-install-recommends {packages}" in workflow
-    assert f'grep -qF "{command}"' in workflow
+    benchmarks = (repo / ".github/workflows/release-benchmarks.yml").read_text(encoding="utf-8")
+    assert f"sudo apt-get install -y {packages}" in benchmarks
+    # The installed package is tested without them, so that a user never needs them.
+    for name in ("release-package.yml", "release-wheels.yml"):
+        assert "libglu1" not in (repo / ".github/workflows" / name).read_text(encoding="utf-8"), name
 
 
 def test_ctrl_break_ends_like_ctrl_c() -> None:

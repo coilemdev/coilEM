@@ -30,11 +30,12 @@ Already use [uv](https://docs.astral.sh/uv/)? Run `uvx coilem` to try it without
 installing, or `uv tool install coilem` to keep it.
 
 <details>
-<summary>Supported systems, Linux libraries and uninstalling</summary>
+<summary>Supported systems, memory and uninstalling</summary>
 
 coilEM runs on macOS 12 or newer on Apple silicon, macOS 10.15 or newer on
-Intel, 64-bit Windows, and x86_64 Linux with glibc 2.27 or newer. Linux and
-Windows on ARM are not supported yet.
+Intel, 64-bit Windows, and x86_64 Linux with glibc 2.27 or newer. On Linux it
+needs no extra system libraries. Linux and Windows on ARM are not supported
+yet.
 
 **RAM.** We haven't established a minimum RAM requirement. Finer meshes
 use more memory. coilEM looks at the free memory before a solve and works
@@ -42,13 +43,6 @@ on fewer rotor positions at once when needed, which takes longer. If a
 solve still runs out of memory, close other apps and try again. For a
 first look, you can also choose a coarser mesh, which can change the
 results.
-
-On Linux, only a benchmark on Gmsh meshes needs Gmsh and its system libraries.
-For that, install on Debian and Ubuntu:
-
-```sh
-sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
-```
 
 `coilem` starts the app at [http://127.0.0.1:2645](http://127.0.0.1:2645). Press
 Ctrl+C in its terminal to stop it. If the command is not found after installing,
@@ -114,7 +108,7 @@ values with the [0.7.0 report](https://github.com/coilemdev/coilEM/tree/main/doc
 from Windows and Apple Silicon.
 
 Without `--suite 2.1` the command runs [Benchmark 2.0](https://github.com/coilemdev/coilem/blob/main/docs/BENCHMARK_2.md),
-which covers 29 motors and 124 cells and uses Gmsh meshes.
+which covers 29 motors and 124 cells. Both suites use MagnetoMesh.
 
 ## Get involved
 

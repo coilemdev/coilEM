@@ -250,9 +250,6 @@ jobs:
         with:
           name: wheel-${{ matrix.target }}
           path: wheels
-      - name: Install the documented Linux libraries
-        if: matrix.target == 'linux-x86_64'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
       - name: Install from TestPyPI and run the acceptance test
         env:
           VERSION: ${{ needs.policy.outputs.version }}
@@ -332,9 +329,6 @@ jobs:
         with:
           name: wheel-${{ matrix.target }}
           path: wheels
-      - name: Install the documented Linux libraries
-        if: matrix.target == 'linux-x86_64'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
       - name: Install from PyPI and run the acceptance test
         env:
           VERSION: ${{ needs.policy.outputs.version }}

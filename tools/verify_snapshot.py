@@ -547,19 +547,13 @@ def main() -> int:
     requirements = (root / "requirements.lock").read_text(encoding="utf-8")
     required_runtime_pins = {
         "fastapi==0.139.2",
-        "gmsh==4.15.2",
         "charset-normalizer==3.4.9",
         "jsonschema-specifications==2025.9.1",
-        "markdown-it-py==4.2.0",
-        "mdurl==0.1.2",
-        "meshio==5.3.5",
         "numpy==2.4.6",
         "numpy==2.5.4",
         "pillow==13.0.0",
         "pydantic==2.13.4",
         "pydantic==2.14.1",
-        "pygments==2.20.0",
-        "rich==15.0.0",
         "uvicorn==0.51.0",
     }
     missing_pins = sorted(pin for pin in required_runtime_pins if pin not in requirements)
@@ -573,8 +567,6 @@ def main() -> int:
         "COPYING.LAPACK.BSD",
         "End of exception.",
         "Gmsh 4.15.2",
-        "| meshio | 5.3.5 | MIT |",
-        "| rich | 15.0.0 | MIT |",
         "React 18.3.1",
         "three.js carries this notice:",
         "Copyright © 2010-2026 three.js authors",

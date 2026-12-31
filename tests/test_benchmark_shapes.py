@@ -53,8 +53,7 @@ def experimental(monkeypatch):
 def test_benchmark_2_0_keeps_its_cells_requests_and_order(spec, cells, plan) -> None:
     before = grid.cells(spec)
     assert len(before) == 124 and grid.VERSION == "2.0.0" and grid.SUITES == {"2.0": "2.0.0", "2.1": "2.1.3"}
-    gmsh = grid.cells(spec, version=grid.SHAPES_VERSION, mesher="gmsh")
-    assert [(c["id"], c["config_sha256"]) for c in gmsh[:len(before)]] == [(c["id"], c["config_sha256"]) for c in before], \
+    assert [(c["id"], c["config_sha256"]) for c in cells[:len(before)]] == [(c["id"], c["config_sha256"]) for c in before], \
         "a cell of 2.0 is the same request in 2.1 with the same mesher"
     assert all(set(c["levels"]) == {key for key, _, _, _ in grid.FACTORS} for c in before)
     assert grid_run.plan(spec)["order"] != plan["order"] and set(grid_run.plan(spec)["order"]) < set(plan["order"])
@@ -246,7 +245,7 @@ def _fake_run(monkeypatch, tmp_path: Path, environments, mesher=None):
         return argparse.Namespace(returncode=0)
 
     monkeypatch.setattr("backend.magneto2d_adapter.ensure_magneto2d_binary", lambda: binary)
-    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version: dict(IDENTITY))
+    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version, configs: dict(IDENTITY))
     monkeypatch.setattr(grid_run, "subprocess", argparse.Namespace(run=run, STDOUT=grid_run.subprocess.STDOUT))
 
 
@@ -277,14 +276,14 @@ def test_a_run_of_2_1_solves_experimental_shapes_and_says_which(monkeypatch, tmp
     rows = grid_run.results(tmp_path / "old", again, old_by_id)
     assert rows["suite_version"] == "2.0.0" and all("geometry_shapes" not in row for row in rows["cells"].values())
     text = grid_run.markdown(rows, "Solved one motor.")
-    assert "Experimental" not in text and "The meshes are made by Gmsh." in text
+    assert "Experimental" not in text and "The meshes are made by MagnetoMesh." in text
 
 
-def test_2_1_is_meshed_by_magnetomesh_and_2_0_by_gmsh_unless_a_run_names_the_other(spec, cells) -> None:
+def test_both_suites_use_magnetomesh_and_preserve_historical_gmsh_request_hashes(spec, cells) -> None:
     def meshers(found):
         return {c["config"]["solve_params"]["mesher"] for c in found}
 
-    assert meshers(cells) == {"magnetomesh"} and meshers(grid.cells(spec)) == {"gmsh"}
+    assert meshers(cells) == {"magnetomesh"} and meshers(grid.cells(spec)) == {"magnetomesh"}
     for version in grid.SUITES.values():
         gmsh, native = (grid.cells(spec, version=version, mesher=name) for name in ("gmsh", "magnetomesh"))
         assert (meshers(gmsh), meshers(native)) == ({"gmsh"}, {"magnetomesh"})
@@ -355,31 +354,32 @@ def test_the_command_picks_the_mesher(monkeypatch, tmp_path: Path, capsys) -> No
         assert command.main(["--motor", "spm_4p12s_simple", "--list", *arguments]) == 0
         return capsys.readouterr().out.split("meshed by ", 1)[1].split(".", 1)[0]
 
-    assert listed("--suite", "2.1") == "MagnetoMesh" and listed("--suite", "2.0") == listed() == "Gmsh"
-    assert listed("--suite", "2.1", "--mesher", "gmsh") == "Gmsh" and listed("--mesher", "magnetomesh") == "MagnetoMesh"
-    # A source checkout's COILEM_MESHER is the mesher of a run that names none, and an installed coilEM ignores it.
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    assert listed() == "MagnetoMesh" and listed("--mesher", "gmsh") == "Gmsh"
+    assert listed("--suite", "2.1") == listed("--suite", "2.0") == listed() == "MagnetoMesh"
     monkeypatch.setenv("COILEM_MESHER", "gmsh")
-    assert listed("--suite", "2.1") == "Gmsh"
-    monkeypatch.setattr(grid_run, "source_checkout_root", lambda: None)
-    assert listed("--suite", "2.1") == "MagnetoMesh"
-    with pytest.raises(SystemExit):
-        command.main(["--mesher", "triangle", "--list"])
-    assert "invalid choice" in capsys.readouterr().err
+    assert listed("--suite", "2.1") == listed() == listed("--mesher", "magnetomesh") == "MagnetoMesh"
+    for removed in ("triangle", "gmsh"):
+        with pytest.raises(SystemExit):
+            command.main(["--mesher", removed, "--list"])
+        assert "invalid choice" in capsys.readouterr().err
 
     # A stopped run keeps its mesher, and one from before the option was meshed by Gmsh.
-    for saved, name in (({"mesher": "magnetomesh"}, "MagnetoMesh"), ({}, "Gmsh")):
+    for saved, name in (({"mesher": "magnetomesh"}, "MagnetoMesh"), ({"mesher": "gmsh"}, "Gmsh"), ({}, "Gmsh")):
         options = {"suite": grid.SHAPES_VERSION, "tier": None, "budget_min": None, "motors": ["spm_4p12s_simple"], **saved}
         (tmp_path / grid_run.OPTIONS_FILE).write_text(json.dumps(options), encoding="utf-8")
         assert command.main(["--resume", "--out", str(tmp_path), "--list"]) == 0
         assert f"meshed by {name}." in capsys.readouterr().out
-        same, other = ("magnetomesh", "gmsh") if saved else ("gmsh", "magnetomesh")
-        assert command.main(["--resume", "--out", str(tmp_path), "--mesher", same, "--list"]) == 0
-        capsys.readouterr()
-        with pytest.raises(SystemExit):
-            command.main(["--resume", "--out", str(tmp_path), "--mesher", other, "--list"])
-        assert f"is meshed by {name}" in capsys.readouterr().err
+        resume = ["--resume", "--out", str(tmp_path)]
+        if name == "MagnetoMesh":
+            assert command.main([*resume, "--mesher", "magnetomesh", "--list"]) == 0
+            capsys.readouterr()
+        else:
+            with pytest.raises(SystemExit):
+                command.main([*resume, "--mesher", "magnetomesh", "--list"])
+            assert "is meshed by Gmsh" in capsys.readouterr().err
+            with pytest.raises(SystemExit):
+                command.main(resume)
+            assert "historical Gmsh run" in capsys.readouterr().err
+            assert json.loads((tmp_path / grid_run.OPTIONS_FILE).read_text()) == options
 
 
 @pytest.mark.parametrize("mesher, detail", [("gmsh", "geometry_ir"), ("magnetomesh", "geometry_ir_magnetomesh")])
@@ -516,9 +516,9 @@ def test_the_page_about_the_shape_motors_gives_the_size_of_2_1_and_every_motor(c
     # The page of Benchmark 2.0 says nothing of the shape motors: its suite is unchanged.
     assert "bread_loaf" not in benchmark_design.current(benchmark_design.GRID_DOCUMENT)
     assert all(f"`{motor}`" in page for motor in grid.SMALL_COGGING_MOTORS) and f"@{grid.FOLLOW_UP}`" in page
-    assert "is meshed by MagnetoMesh" in page and "`--mesher gmsh`" in page
+    assert "is meshed by MagnetoMesh" in page and "`--mesher gmsh`" not in page
     old = benchmark_design.current(benchmark_design.GRID_DOCUMENT)
-    assert "Benchmark 2.0 is meshed by Gmsh" in old and grid.FOLLOW_UP not in old
+    assert "Benchmark 2.0 uses MagnetoMesh" in old and grid.FOLLOW_UP not in old
     assert "BENCHMARK_2_1.md" in (Path(__file__).resolve().parents[1] / "docs" / "COMMAND_LINE.md").read_text(encoding="utf-8")
 
 

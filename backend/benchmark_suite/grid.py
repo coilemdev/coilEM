@@ -13,9 +13,8 @@ built from a packaged fixture when the command starts.
 
 Benchmark 2.1 is Benchmark 2.0 with the shape motors added, a motor of 2.0
 with one magnet or slot shape changed, and with a second cogging solve on the very
-fine mesh for the motors whose cogging torque is small. It is meshed by MagnetoMesh
-and Benchmark 2.0 by Gmsh, unless a run names the other one. Solved with the same
-mesher, a cell of 2.0 has the same request in 2.1.
+fine mesh for the motors whose cogging torque is small. Both versions use MagnetoMesh.
+A cell of 2.0 has the same request in 2.1.
 """
 
 from __future__ import annotations
@@ -30,9 +29,9 @@ VERSION = "2.0.0"
 # Benchmark 2.0 with the shape motors. ``--suite`` takes the keys.
 SHAPES_VERSION = "2.1.3"
 SUITES = {"2.0": VERSION, "2.1": SHAPES_VERSION}
-# The meshers a run may name, and the one each version is meshed by when it names none.
+# Keep Gmsh for interpreting the requests and results of older runs.
 MESHERS = {"gmsh": "Gmsh", "magnetomesh": "MagnetoMesh"}
-DEFAULT_MESHER = {VERSION: "gmsh", SHAPES_VERSION: "magnetomesh"}
+DEFAULT_MESHER = {VERSION: "magnetomesh", SHAPES_VERSION: "magnetomesh"}
 
 # Operating points, in the order one motor's worker solves them.
 POINTS = {

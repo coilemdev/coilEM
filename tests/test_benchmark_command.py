@@ -111,6 +111,21 @@ def test_a_new_record_from_a_report_names_its_mesher(tmp_path: Path, monkeypatch
     assert read(out)["mesher"] == "gmsh"
 
 
+def test_legacy_dependency_identity_follows_the_mesher_that_will_run(monkeypatch):
+    from backend.benchmark_suite import contract
+
+    versions = {"gmsh": "4.15.2", "meshio": "5.3.5"}
+    monkeypatch.setattr(contract.importlib.metadata, "version", versions.__getitem__)
+    legacy = {"solve_params": {"mesher": "gmsh"}}
+    native = {"solve_params": {"mesher": "magnetomesh"}}
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    assert contract.mesh_dependencies([legacy]) == versions
+    assert contract.mesh_dependencies([native]) == {}
+    assert contract.mesh_dependencies([native, legacy]) == contract.mesh_dependencies(None) == versions
+    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
+    assert contract.mesh_dependencies([legacy]) == {}
+
+
 def test_the_mesher_variable_does_not_change_a_runs_identity(monkeypatch, tmp_path: Path) -> None:
     """Benchmark 2.x clears it for its workers, which must still match the registered run."""
     from backend.benchmark_suite.contract import identity
@@ -118,9 +133,26 @@ def test_the_mesher_variable_does_not_change_a_runs_identity(monkeypatch, tmp_pa
     binary = tmp_path / "solver"
     binary.write_bytes(b"solver")
     monkeypatch.delenv("COILEM_MESHER", raising=False)
-    without = identity(binary)
+    native = [{"solve_params": {"mesher": "magnetomesh"}}]
+    without = identity(binary, configs=native)
+    assert set(without["dependencies"]) == {"numpy", "pydantic"}
+    assert "solvers/magnetomesh/Cargo.lock" in without["source_files"]
+    assert set(physics_sources(REPO_ROOT)) <= without["source_files"].keys()
     monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    assert identity(binary) == without
+    assert identity(binary, configs=native) == without
+
+
+def test_a_collection_that_does_not_name_its_designs_keeps_the_versions_of_gmsh(monkeypatch, tmp_path: Path) -> None:
+    """The registered Prius jobs are meshed by Gmsh, and a release refuses their report without its version."""
+    from backend.benchmark_suite import contract
+    from tools.prius_benchmark_contract import capture_identity
+
+    measured = {"gmsh": "4.15.2", "meshio": "5.3.5"}
+    installed = contract.importlib.metadata.version
+    monkeypatch.setattr(contract.importlib.metadata, "version", lambda name: measured.get(name) or installed(name))
+    binary = tmp_path / "magneto2d"
+    binary.write_bytes(b"solver")
+    assert capture_identity(REPO_ROOT, binary)["dependencies"].items() >= measured.items()
 
 
 @pytest.mark.parametrize("key", sorted(EVIDENCE))
@@ -221,13 +253,25 @@ def test_windows_requalification_publication_hashes_and_self_check(folder) -> No
     }
 
 
+def _missing_historical_packages():
+    from importlib.metadata import PackageNotFoundError, version
+
+    missing = []
+    for name in ("gmsh", "meshio"):
+        try:
+            version(name)
+        except PackageNotFoundError:
+            missing.append(f"{name} version")
+    return missing
+
+
 def test_historical_macos_record_keeps_its_measured_physics_guard(graded, monkeypatch) -> None:
     monkeypatch.delenv("COILEM_MAGNETO2D_BINARY", raising=False)
     published = read(RECORDS / "macos-arm64.json")
     physics = record.check_physics(published)
     assert physics["status"] == "DIFFERS" and physics["files"] == 50
     assert "backend/gmsh_solver.py" in physics["differs"]
-    assert physics["unverified"] == []
+    assert physics["unverified"] == _missing_historical_packages()
     comparison = record.compare_run(graded["macos-arm64"]["rows"], published, physics=physics)
     assert comparison["matched"] == comparison["compared"] == 30
     assert comparison["status"] == "NOT_COMPARABLE"
@@ -286,7 +330,7 @@ def test_physics_check_reads_this_checkout_and_names_a_change(monkeypatch) -> No
     actual = {**record.installed_physics_hashes()[0], **record.installed_physics_hashes()[1]}
     expected = sorted({path for path, digest in published["physics_files"].items() if actual.get(path) != digest}
                       | (set(actual) - set(published["physics_files"])))
-    assert set(baseline["differs"]) == set(expected) and not baseline["unverified"]
+    assert set(baseline["differs"]) == set(expected) and baseline["unverified"] == _missing_historical_packages()
     changed = copy.deepcopy(published)
     changed["physics_files"]["backend/torque_metrics.py"] = "0" * 64
     assert set(record.check_physics(changed)["differs"]) == set(expected) | {"backend/torque_metrics.py"}
@@ -304,7 +348,7 @@ def test_installed_package_checks_the_solver_by_its_stamped_hashes(monkeypatch) 
     monkeypatch.setattr(record, "CHECKOUT", None)
     monkeypatch.setattr(record, "stamped_build_info", lambda: {BUILD_INFO_KEY: stamped})
     with_stamp = record.check_physics(published)
-    assert not with_stamp["unverified"], "Stamped solver identity must be verified even if Python physics changed"
+    assert with_stamp["unverified"] == _missing_historical_packages(), "Stamped solver identity must be verified even if Python physics changed"
     assert not any(path.startswith("solvers/") for path in with_stamp["differs"])
     monkeypatch.setattr(record, "stamped_build_info", lambda: {BUILD_INFO_KEY: {**stamped, "solvers/magneto2d/src/new.rs": "1" * 64}})
     assert "solvers/magneto2d/src/new.rs" in record.check_physics(published)["differs"]
@@ -315,13 +359,17 @@ def test_installed_package_checks_the_solver_by_its_stamped_hashes(monkeypatch) 
 
 def test_cogging_is_guarded_and_missing_or_changed_hashes_are_not_comparable(monkeypatch):
     monkeypatch.delenv("COILEM_MAGNETO2D_BINARY", raising=False)
+    monkeypatch.delenv("COILEM_MAGNETOMESH_LIB", raising=False)
     hashes, solver = record.installed_physics_hashes()
     name = "backend/cogging.py"
     assert name in physics_sources(REPO_ROOT)
     assert hashes[name] == hashlib.sha256((REPO_ROOT / name).read_bytes()).hexdigest()
-    synthetic = {"physics_files": {**hashes, **solver},
+    synthetic = {"mesher": "magnetomesh", "physics_files": {**hashes, **solver},
                  "environment": {"dependencies": record.installed_physics_dependencies()}}
     assert record.check_physics(synthetic)["status"] == "MATCH"
+    with monkeypatch.context() as override:
+        override.setenv("COILEM_MAGNETOMESH_LIB", "/other/mesher")
+        assert "solvers/magnetomesh/Cargo.lock" in record.check_physics(synthetic)["unverified"]
     missing = copy.deepcopy(synthetic)
     del missing["physics_files"][name]
     assert record.check_physics(missing)["differs"] == [name]
@@ -443,28 +491,28 @@ def test_publication_check_and_shareable_report_use_one_set_of_path_rules() -> N
 def test_physics_check_names_a_changed_or_unrecorded_mesher_version(monkeypatch) -> None:
     published = read(RECORDS / "windows-x86_64.json")
     measured = published["environment"]["dependencies"]
-    monkeypatch.setattr(record, "installed_physics_dependencies", lambda: {"gmsh": measured["gmsh"], "meshio": measured["meshio"]})
+    monkeypatch.setattr(record, "installed_physics_dependencies", lambda names: {"gmsh": measured["gmsh"], "meshio": measured["meshio"]})
     baseline = record.check_physics(published)
     assert not any("record measured" in item or item.endswith(" version") for item in baseline["differs"] + baseline["unverified"])
 
-    monkeypatch.setattr(record, "installed_physics_dependencies", lambda: {"gmsh": "9.9.9", "meshio": measured["meshio"]})
+    monkeypatch.setattr(record, "installed_physics_dependencies", lambda names: {"gmsh": "9.9.9", "meshio": measured["meshio"]})
     bumped = record.check_physics(published)
     assert f"gmsh 9.9.9 (record measured {measured['gmsh']})" in bumped["differs"] and bumped["status"] == "DIFFERS"
 
-    monkeypatch.setattr(record, "installed_physics_dependencies", lambda: {"gmsh": None, "meshio": measured["meshio"]})
+    monkeypatch.setattr(record, "installed_physics_dependencies", lambda names: {"gmsh": None, "meshio": measured["meshio"]})
     assert "gmsh version" in record.check_physics(published)["unverified"]
 
     undated = copy.deepcopy(published)
     del undated["environment"]["dependencies"]["meshio"]
-    monkeypatch.setattr(record, "installed_physics_dependencies", lambda: dict(measured, gmsh=measured["gmsh"]))
+    monkeypatch.setattr(record, "installed_physics_dependencies", lambda names: dict(measured, gmsh=measured["gmsh"]))
     assert "meshio version" in record.check_physics(undated)["unverified"]
 
 
 def test_the_lock_pins_are_read_per_physics_dependency() -> None:
-    from backend.benchmark_suite.physics import PHYSICS_DEPENDENCIES, pinned_dependencies
+    from backend.benchmark_suite.physics import LEGACY_MESH_DEPENDENCIES, PHYSICS_DEPENDENCIES, pinned_dependencies
 
-    assert PHYSICS_DEPENDENCIES == ("gmsh", "meshio")
+    assert not {"gmsh", "meshio"}.intersection(PHYSICS_DEPENDENCIES)
     text = "# comment\nGmsh==4.15.2  # mesher\nmeshio==5.3.5; python_version < '3.15'\nmeshio==5.4.0; python_version >= '3.15'\nnumpy==2.4.6\n"
-    assert pinned_dependencies(text) == {"gmsh": ("4.15.2",), "meshio": ("5.3.5", "5.4.0")}
-    lock = pinned_dependencies((REPO_ROOT / "requirements.lock").read_text(encoding="utf-8"))
-    assert all(len(versions) == 1 for versions in lock.values())
+    assert pinned_dependencies(text) == {}
+    assert pinned_dependencies(text, LEGACY_MESH_DEPENDENCIES) == {"gmsh": ("4.15.2",), "meshio": ("5.3.5", "5.4.0")}
+    assert pinned_dependencies("", LEGACY_MESH_DEPENDENCIES) == {"gmsh": (), "meshio": ()}

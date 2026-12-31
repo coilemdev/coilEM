@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import errno
 import hashlib
-import importlib.metadata
 import json
 import math
 import os
@@ -452,24 +451,18 @@ def _solver_binary() -> Path:
     return ensure_magneto2d_binary()
 
 
-def _version(package: str) -> str | None:
-    try:
-        return importlib.metadata.version(package)
-    except importlib.metadata.PackageNotFoundError:
-        return None
-
-
 def candidate() -> dict:
     """Everything a solved point depends on: specification, fixtures, sources, solver executable and mesher versions."""
     from backend import __version__
-    from backend.benchmark_suite.physics import PHYSICS_DEPENDENCIES
+    from backend.benchmark_suite.contract import mesh_dependencies
 
     registered = spec()
     fixtures = {row["fixture"]: _sha256(ROOT / PROTOCOL / row["fixture"])
                 for row in (*registered["cases"], *registered["rotor_histories"])}
     return {"protocol_version": registered["protocol_version"], "spec_sha256": spec_sha256(), "fixtures": fixtures,
             "coilem_version": __version__, "source": source_identity(), "solver_sha256": _sha256(_solver_binary()),
-            "dependencies": {name: _version(name) for name in PHYSICS_DEPENDENCIES}}
+            # The rotor path reads the registered request directly, outside the public client's mesher migration.
+            "dependencies": mesh_dependencies(fixture(row) for row in registered["rotor_histories"])}
 
 
 def _flat(value: dict, prefix: str = "") -> dict:
