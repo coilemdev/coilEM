@@ -29,7 +29,7 @@ each speed (backend/winding_ac_loss.py).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -89,6 +89,8 @@ class MapModel:
     slot_orders: np.ndarray | None = None
     slot_field_squared_t2: np.ndarray | None = None
     slot_positions: int = 0
+    # The grids with their ghost nodes, kept because the speed searches look a map up hundreds of thousands of times.
+    _padded_grids: dict[str, np.ndarray] = field(default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
     def from_map(cls, flux_map: FluxLinkageMap) -> "MapModel":
@@ -198,9 +200,15 @@ class MapModel:
 
         currents, gammas = np.asarray(currents_A, dtype=float), np.asarray(gammas_deg, dtype=float)
         # The curve through the points can dip below zero beside a point with almost no field.
+        nodes = _nodes(self.currents_A, self.gammas_deg, currents, gammas)
         return np.stack([
-            np.maximum(0.0, _interpolate(self.currents_A, self.gammas_deg, self.slot_field_squared_t2[..., index], currents, gammas, squares=True))
+            np.maximum(0.0, _interpolate(self._padded(f"slot_{index}", self.slot_field_squared_t2[..., index], squares=True), nodes))
             for index in range(self.slot_orders.size)], axis=-1)
+
+    def _padded(self, name: str, grid: np.ndarray, *, squares: bool = False) -> np.ndarray:
+        if name not in self._padded_grids:
+            self._padded_grids[name] = _padded(grid, squares=squares)
+        return self._padded_grids[name]
 
     def slot_field_record(self, current_peak_A: float, gamma_deg: float) -> SlotFieldHarmonics | None:
         """The slot field at one operating point, as ``winding_ac_loss_record`` takes it. None on a map without it."""
@@ -225,27 +233,27 @@ class MapModel:
         shape = np.broadcast_shapes(currents.shape, gammas.shape)
         return self.sample_points(np.broadcast_to(currents, shape), np.broadcast_to(gammas, shape))
 
-    def sample_points(self, currents_A: np.ndarray, gammas_deg: np.ndarray) -> dict[str, np.ndarray]:
-        """Interpolated values at paired (current, angle) points of any matching shape."""
+    def sample_points(self, currents_A: np.ndarray, gammas_deg: np.ndarray, *, only: tuple[str, ...] | None = None) -> dict[str, np.ndarray]:
+        """Interpolated values at paired (current, angle) points of any matching shape. ``only`` names the values to look up."""
 
-        currents = np.asarray(currents_A, dtype=float)
-        gammas = np.asarray(gammas_deg, dtype=float)
-        out = {}
-        for name, grid in (
-            ("torque", self.torque_Nm), ("lambda_d", self.lambda_d_Wb), ("lambda_q", self.lambda_q_Wb),
-            ("iron_h", self.iron_hysteresis_W), ("iron_e", self.iron_eddy_W),
-        ):
-            out[name] = _interpolate(self.currents_A, self.gammas_deg, grid, currents, gammas)
-        # iron_h and iron_e include the rotor's loss when it was requested. A caller that adds the
-        # rotor itself takes stator_h and stator_e, so that the rotor is not counted twice.
-        out["stator_h"], out["stator_e"] = out["iron_h"], out["iron_e"]
+        grids = {
+            "torque": self.torque_Nm, "lambda_d": self.lambda_d_Wb, "lambda_q": self.lambda_q_Wb,
+            "iron_h": self.iron_hysteresis_W, "iron_e": self.iron_eddy_W,
+        }
         if self.rotor_loss_requested:
-            for name, grid in (("rotor_h", self.rotor_hysteresis_W), ("rotor_e", self.rotor_eddy_W),
-                               ("stator_h", self.stator_hysteresis_W), ("stator_e", self.stator_eddy_W)):
-                out[name] = _interpolate(self.currents_A, self.gammas_deg, grid, currents, gammas)
+            grids.update(rotor_h=self.rotor_hysteresis_W, rotor_e=self.rotor_eddy_W, stator_h=self.stator_hysteresis_W, stator_e=self.stator_eddy_W)
         if self.magnet_loss_recorded:
+            grids["magnet"] = self.magnet_W
+        nodes = _nodes(self.currents_A, self.gammas_deg, np.asarray(currents_A, dtype=float), np.asarray(gammas_deg, dtype=float))
+        out = {name: _interpolate(self._padded(name, grids[name]), nodes) for name in only or grids}
+        if "magnet" in out:
             # The curve through the points can dip below zero beside a point with almost no loss.
-            out["magnet"] = np.maximum(0.0, _interpolate(self.currents_A, self.gammas_deg, self.magnet_W, currents, gammas))
+            out["magnet"] = np.maximum(0.0, out["magnet"])
+        if only is None:
+            # iron_h and iron_e include the rotor's loss when it was requested. A caller that adds the
+            # rotor itself takes stator_h and stator_e, so that the rotor is not counted twice.
+            out.setdefault("stator_h", out["iron_h"])
+            out.setdefault("stator_e", out["iron_e"])
         return out
 
 
@@ -280,14 +288,18 @@ def _padded(grid: np.ndarray, *, squares: bool = False) -> np.ndarray:
     return np.hstack([2 * rows[:, :1] - rows[:, 1:2], rows, 2 * rows[:, -1:] - rows[:, -2:-1]])
 
 
-def _interpolate(x_axis: np.ndarray, y_axis: np.ndarray, grid: np.ndarray, x: np.ndarray, y: np.ndarray, *, squares: bool = False) -> np.ndarray:
+def _nodes(x_axis: np.ndarray, y_axis: np.ndarray, x: np.ndarray, y: np.ndarray) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """The 16 padded nodes around each point, each with its weight. Every quantity of one map shares them."""
+
     xi, xw = _cubic_weights(x_axis, x)
     yi, yw = _cubic_weights(y_axis, y)
-    padded = _padded(grid, squares=squares)
-    out = np.zeros(np.broadcast_shapes(x.shape, y.shape))
-    for a in range(4):
-        for b in range(4):
-            out += xw[a] * yw[b] * padded[xi[a], yi[b]]
+    return [(xi[a], yi[b], xw[a] * yw[b]) for a in range(4) for b in range(4)]
+
+
+def _interpolate(padded: np.ndarray, nodes: list[tuple[np.ndarray, np.ndarray, np.ndarray]]) -> np.ndarray:
+    out = np.zeros(np.shape(nodes[0][2]))
+    for row, column, weight in nodes:
+        out += weight * padded[row, column]
     return out
 
 
@@ -370,7 +382,7 @@ def _best_point(model: MapModel, plane: _Plane, resistance_ohm: float, rpm: floa
     amps_limit = float(plane.currents[-1])
 
     def at(amps: float, gamma: float) -> tuple[float, float]:
-        values = model.sample_points(np.array(amps), np.array(gamma))
+        values = model.sample_points(np.array(amps), np.array(gamma), only=("torque", "lambda_d", "lambda_q"))
         i_d, i_q = -amps * math.sin(math.radians(gamma)), amps * math.cos(math.radians(gamma))
         volts = math.hypot(resistance_ohm * i_d - omega_e * float(values["lambda_q"]), resistance_ohm * i_q + omega_e * float(values["lambda_d"]))
         return float(values["torque"]), volts
@@ -589,7 +601,7 @@ def efficiency_map(
     # Near the top speed only a sliver of the current-limit circle reaches a torque, narrower
     # than the ray spacing, so the circle's own point at each torque is a candidate too: the
     # angle past the circle's peak where its torque falls to the target.
-    circle = model.sample_points(np.full(plane.gammas.shape, current_limit), plane.gammas)["torque"]
+    circle = model.sample_points(np.full(plane.gammas.shape, current_limit), plane.gammas, only=("torque",))["torque"]
     peak = int(np.argmax(circle))
     falling = np.minimum.accumulate(circle[peak:])
     circle_gamma = np.interp(-torques, -falling, plane.gammas[peak:], left=np.nan, right=np.nan)

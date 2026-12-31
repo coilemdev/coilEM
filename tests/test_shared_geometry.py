@@ -367,6 +367,7 @@ def test_the_grid_does_not_move_the_mesh_of_a_sector(monkeypatch):
     assert moved < 1e-9
 
 
+@pytest.mark.weekly
 def test_a_turned_rotor_meshes_and_matches_on_the_grid(monkeypatch):
     """On the grid an arc's recomputed end can sit a billionth of a millimetre from its corner.
 

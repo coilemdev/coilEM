@@ -6,6 +6,7 @@ import argparse
 import copy
 import itertools
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -665,8 +666,15 @@ def _build(run: Path) -> dict:
     return fr.build_cells(run, root=REPO_ROOT, physics_files={"backend/geometry.py": "b" * 64}, version="0.6.1")
 
 
-def test_fixture_results_hold_every_value_of_every_cell_and_nothing_else(monkeypatch, tmp_path: Path, plan) -> None:
-    results = _build(_run_folder(monkeypatch, tmp_path, plan))
+@pytest.fixture(scope="module")
+def release_results(tmp_path_factory, plan):
+    """Build the same 124 synthetic measurements once. Tests that edit them take their own copy."""
+    with pytest.MonkeyPatch.context() as patch:
+        return _build(_run_folder(patch, tmp_path_factory.mktemp("grid"), plan))
+
+
+def test_fixture_results_hold_every_value_of_every_cell_and_nothing_else(release_results, plan) -> None:
+    results = release_results
 
     assert results["schema"] == "coilem.fixture_results/v2" and results["benchmark_version"] == grid.VERSION
     assert set(results["cells"]) == {cell["id"] for cell in plan["cells"]}
@@ -696,15 +704,23 @@ def test_fixture_results_hold_every_value_of_every_cell_and_nothing_else(monkeyp
     assert json.loads(text) == results and '"torque_Nm": [2.4, 2.6, 2.4, 2.6]\n' in text and text.endswith("}\n")
 
 
-def _published(monkeypatch, tmp_path: Path, plan) -> tuple[Path, dict]:
-    """A folder with 0.6.1 published and set as the baseline; returns it and those results."""
-
-    results = _build(_run_folder(monkeypatch, tmp_path, plan))
-    root = tmp_path / "published"
-    fr.write(results, root)
+@pytest.fixture(scope="module")
+def first_release(tmp_path_factory, release_results):
+    """Write the real baseline report, including its PDF, once per worker."""
+    root = tmp_path_factory.mktemp("first-release")
+    fr.write(release_results, root)
     fc.set_baseline(root / fr.FOLDER, "0.6.1", "First release with Benchmark 2.0 results.", "2026-12-19")
     fr.report("0.6.1", root)
-    return root, results
+    return root
+
+
+@pytest.fixture
+def published(first_release, tmp_path, release_results, monkeypatch):
+    # History checks still draw all tables and curves and check each PDF marker.
+    # Only the unchanged motor illustrations are omitted after the first release.
+    monkeypatch.setattr(grid_picture, "registered", lambda: {})
+    # Each comparison changes the baseline history or reasons on disk.
+    return shutil.copytree(first_release, tmp_path / "published"), copy.deepcopy(release_results)
 
 
 def _next_release(results: dict, root: Path, version: str, change=None) -> dict:
@@ -722,8 +738,8 @@ def _reasons(root: Path, version: str, *entries) -> None:
     fr.report(version, root)
 
 
-def test_a_release_publishes_its_table_its_pdf_and_what_changed_and_the_check_holds_them_to_the_results(monkeypatch, tmp_path: Path, plan) -> None:
-    results = _build(_run_folder(monkeypatch, tmp_path, plan))
+def test_a_release_publishes_its_table_its_pdf_and_what_changed_and_the_check_holds_them_to_the_results(tmp_path: Path, release_results) -> None:
+    results = copy.deepcopy(release_results)
     root = tmp_path / "published"
     target = fr.write(results, root)
     folder = target.parent
@@ -759,8 +775,8 @@ def test_a_release_publishes_its_table_its_pdf_and_what_changed_and_the_check_ho
         (folder / stray).unlink()
 
 
-def test_any_change_since_the_release_before_needs_a_recorded_reason(monkeypatch, tmp_path: Path, plan) -> None:
-    root, results = _published(monkeypatch, tmp_path, plan)
+def test_any_change_since_the_release_before_needs_a_recorded_reason(published) -> None:
+    root, results = published
 
     def change(cells):
         cells["ipm_flat_8p12s_fsae@rated"]["values"]["torque_mean_Nm"] = 2.5 * (1 + 1e-9)  # far inside any tolerance
@@ -802,8 +818,8 @@ def test_any_change_since_the_release_before_needs_a_recorded_reason(monkeypatch
     assert any("every change needs motors" in problem for problem in fr.check(root))
 
 
-def test_a_release_is_also_compared_with_a_baseline_that_only_moves_on_purpose(monkeypatch, tmp_path: Path, plan) -> None:
-    root, results = _published(monkeypatch, tmp_path, plan)
+def test_a_release_is_also_compared_with_a_baseline_that_only_moves_on_purpose(published) -> None:
+    root, results = published
     folder = root / fr.FOLDER
 
     def nudge(cells):
@@ -855,8 +871,8 @@ def test_a_release_is_also_compared_with_a_baseline_that_only_moves_on_purpose(m
     assert any("the baseline must be the last release of its history" in problem for problem in fr.check(root))
 
 
-def test_cells_that_come_go_or_are_asked_something_else_are_changes_too(monkeypatch, tmp_path: Path, plan) -> None:
-    root, results = _published(monkeypatch, tmp_path, plan)
+def test_cells_that_come_go_or_are_asked_something_else_are_changes_too(release_results) -> None:
+    results = release_results
 
     def change(cells):
         cells["spm_4p12s_simple@rated"]["request_sha256"] = "e" * 64
@@ -899,8 +915,8 @@ def test_cells_that_come_go_or_are_asked_something_else_are_changes_too(monkeypa
     lambda r: r["cells"]["ipm_flat_8p12s_fsae@open_circuit"]["curves"].pop("cogging_torque"),
     lambda r: r["cells"]["ipm_flat_8p12s_fsae@open_circuit"]["curves"]["back_emf"].pop("phase_c_V"),
 ])
-def test_fixture_results_refuse_anything_beyond_coilems_own_values(monkeypatch, tmp_path: Path, plan, change) -> None:
-    results = _build(_run_folder(monkeypatch, tmp_path, plan))
+def test_fixture_results_refuse_anything_beyond_coilems_own_values(release_results, change) -> None:
+    results = copy.deepcopy(release_results)
     change(results)
     with pytest.raises(fr.FixtureResultsError):
         fr.validate(results)

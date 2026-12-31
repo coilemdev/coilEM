@@ -280,6 +280,7 @@ def test_elements_found_in_every_mesh_keep_their_own_values():
     assert _loss_w(alternating) == pytest.approx(_loss_w(steady), rel=0.1)
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize("mesher", ["gmsh", "magnetomesh"])
 def test_a_coarse_sector_gives_about_the_iron_loss_of_a_finer_mesh(monkeypatch, mesher):
     """This motor's Coarse stator mesh changes at every other position, which once added false loss."""

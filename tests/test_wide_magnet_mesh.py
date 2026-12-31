@@ -34,6 +34,7 @@ def _open_edges(nodes, triangles) -> Counter:
 
 
 # A two-pole pocket (35%) or magnet (65%) can hit the 117 degree split exactly.
+@pytest.mark.weekly
 @pytest.mark.parametrize("mesher", ["magnetomesh", "gmsh"])
 @pytest.mark.parametrize("arc_pct", [30.0, 35.0, 60.0, 65.0, 66.0, 74.0, 90.0, 100.0])
 def test_a_two_pole_mesh_has_no_open_edges_inside(arc_pct, mesher):

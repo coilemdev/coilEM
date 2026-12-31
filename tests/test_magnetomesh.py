@@ -223,6 +223,7 @@ CONVERGED_TORQUE_NM = {
 }
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize(
     ("fixture", "symmetry"),
     [
@@ -264,6 +265,7 @@ def _magnet_option_config(option: str | None, *, mesher: str = "gmsh") -> MotorC
     return MotorConfig.model_validate(data)
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize("option", MAGNET_OPTIONS)
 @pytest.mark.parametrize("chosen_by", ["design", "environment"])
 def test_magnet_options_match_gmsh(monkeypatch: pytest.MonkeyPatch, option: str, chosen_by: str) -> None:
@@ -382,6 +384,7 @@ def test_rotor_loss_mesh_and_corner_refinement(monkeypatch: pytest.MonkeyPatch) 
     assert cr_prev["mesh_qa"]["min_triangle_quality"] > 0.15
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize("path", [STARTER_FIXTURE, FLAT_IPM_LOSS_FIXTURE], ids=["starter", "flat_ipm"])
 def test_the_rotor_loss_mesh_keeps_the_exact_dimensions_and_turns(path: Path) -> None:
     """The mesher's JSON reader changes the last digit of a dimension of both motors."""
@@ -436,6 +439,7 @@ def test_direct_mesh_request_single_and_batch_solve(monkeypatch: pytest.MonkeyPa
     )
 
 
+@pytest.mark.weekly
 def test_magnetomesh_full_sweep_matches_gmsh(monkeypatch: pytest.MonkeyPatch) -> None:
     if not GMSH_AVAILABLE:
         pytest.skip("Gmsh not installed for reference comparison")
@@ -514,6 +518,7 @@ def test_no_two_poles_or_slots_meet_a_gap_circle_at_the_same_offset(
             assert max(steps) == pytest.approx(min(steps), rel=1e-4)
 
 
+@pytest.mark.weekly
 def test_cogging_of_a_high_pole_motor_is_not_mesh_noise(monkeypatch: pytest.MonkeyPatch) -> None:
     """All 14 poles used to share one offset to the mid-gap circle, which overstated the cogging torque at Normal."""
     monkeypatch.setenv("COILEM_MESHER", "magnetomesh")

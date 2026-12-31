@@ -1,0 +1,21 @@
+name: Use the native parts of this run
+description: Put the solver and mesher of the build job where a source checkout looks for them.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      with:
+        name: native-parts-${{ runner.os }}
+        path: ${{ runner.temp }}/native-parts
+    - name: Put them in place
+      shell: bash
+      env:
+        PARTS: ${{ runner.temp }}/native-parts
+      run: |
+        # An artifact keeps no executable bit. A part older than the sources would be built again, so it gets a new date.
+        if command -v cygpath > /dev/null; then PARTS=$(cygpath -u "$PARTS"); fi
+        mkdir -p solvers/magneto2d/target/release solvers/magnetomesh/target/release
+        cp "$PARTS"/magneto2d* solvers/magneto2d/target/release/
+        cp "$PARTS"/*magnetomesh* solvers/magnetomesh/target/release/
+        chmod +x solvers/magneto2d/target/release/magneto2d* solvers/magnetomesh/target/release/*magnetomesh*
+        touch solvers/magneto2d/target/release/magneto2d* solvers/magnetomesh/target/release/*magnetomesh*

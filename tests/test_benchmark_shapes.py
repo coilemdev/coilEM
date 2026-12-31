@@ -308,6 +308,45 @@ def test_the_public_solver_accepts_every_request_with_either_mesher(spec, experi
             assert solver == "magneto2d" and config.solve_params.mesher == mesher, cell["id"]
 
 
+def test_candidate_checks_every_level_and_operating_point_without_changing_the_grid(plan):
+    by_id = {cell["id"]: cell for cell in plan["cells"]}
+    selected = grid_run.select(plan, tier="candidate")
+    assert len(selected) == len(set(selected)) == 20
+    assert grid_run.select(plan) == plan["order"] and len(plan["order"]) == 207
+    with pytest.raises(ValueError, match="complete 2.1 plan"):
+        grid_run.select({**plan, "order": [k for k in plan["order"] if k != selected[0]]}, tier="candidate")
+    assert len(grid_run.select(plan, tier="smoke")) == 27
+    assert {by_id[k]["point"] for k in selected} == set(grid.POINTS)
+    for key, *_ in grid.factors(grid.SHAPES_VERSION):
+        assert {by_id[k]["levels"][key] for k in selected} == {cell["levels"][key] for cell in plan["cells"]}, key
+    for rotor in {cell["levels"]["rotor"] for cell in plan["cells"]}:
+        assert {by_id[k]["levels"]["excitation"] == "zero current" for k in selected
+                if by_id[k]["levels"]["rotor"] == rotor} == {True, False}
+
+
+def test_candidate_command_and_resume_keep_the_same_cases(tmp_path, capsys, experimental):
+    args = ["--suite", "2.1", "--candidate", "--mesher", "magnetomesh", "--list"]
+    assert command.main(args) == 0
+    first = capsys.readouterr().out
+    assert "20 candidate cases" in first and "20 cells, about " in first
+    for wrong in (["--candidate", "--list"], [*args, "--motor", "spm_4p12s_simple"],
+                  [*args, "--budget", "12"], [*args, "--smoke"]):
+        with pytest.raises(SystemExit):
+            command.main(wrong)
+    options = {"suite": grid.SHAPES_VERSION, "tier": "candidate", "budget_min": None,
+               "motors": [], "mesher": "magnetomesh"}
+    resume = ["--resume", "--out", str(tmp_path), "--list"]
+    path = tmp_path / grid_run.OPTIONS_FILE
+    path.write_text(json.dumps(options), encoding="utf-8")
+    assert command.main(resume) == 0
+    assert capsys.readouterr().out == first
+    with pytest.raises(SystemExit):
+        command.main([*resume, "--quick"])
+    path.write_text(json.dumps({**options, "tier": None}), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        command.main([*resume, "--candidate"])
+
+
 def test_the_command_picks_the_mesher(monkeypatch, tmp_path: Path, capsys) -> None:
     monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")  # the command sets it for its own process
     monkeypatch.delenv("COILEM_MESHER", raising=False)

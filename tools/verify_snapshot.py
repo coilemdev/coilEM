@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 SECRET_PATTERNS = {
     "private key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
@@ -19,7 +23,17 @@ SECRET_PATTERNS = {
     "Slack token": re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}\b"),
     "service API key": re.compile(r"\b(?:sk-proj-|sk_live_|AIza)[A-Za-z0-9_-]{24,}\b"),
 }
-PERSONAL_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@(?:gmail|hotmail|outlook|yahoo|protonmail|icloud)\.com\b", re.IGNORECASE)
+# Every secret holds one of these words. Looking for them first is much faster than running each pattern on every file.
+SECRET_WORDS = {
+    "private key": ("-----BEGIN ",),
+    "GitHub token": ("ghp_", "gho_", "ghu_", "ghs_", "ghr_"),
+    "AWS access key": ("AKIA",),
+    "GitHub fine-grained token": ("github_pat_",),
+    "Slack token": ("xox",),
+    "service API key": ("sk-proj-", "sk_live_", "AIza"),
+}
+# One character before the @ is enough to find an address. Asking for all of them reads long rows of digits again and again.
+PERSONAL_EMAIL = re.compile(r"[A-Za-z0-9._%+-]@(?:gmail|hotmail|outlook|yahoo|protonmail|icloud)\.com\b", re.IGNORECASE)
 
 
 def _load_local_paths():
@@ -116,11 +130,14 @@ PRIVATE_EVIDENCE_BINARY_SIGNATURES = {
 }
 # Single-digit sector/surface symbols (S1-S9) are engineering data. Story IDs
 # have multiple digits or a task suffix; explicit sprint/path references also fail.
-INTERNAL_PLANNING_REFERENCE = re.compile(
-    r"(?:(?-i:(?<![A-Za-z0-9/+])(?:S\d{2,3}(?:-[A-Za-z0-9]+)*|S\d-(?!S\d\b)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*|DW-\d+)\b(?![+/]))"
-    r"|prior\s+internal\s+development|\bSprints?[- ]?\d+|\bstories/|(?:^[\"'`\s(]*|[\"'`\s(])qa/[A-Za-z0-9_./-]+)",
+STORY_ID = re.compile(r"(?<![A-Za-z0-9/+])(?:S\d{2,3}(?:-[A-Za-z0-9]+)*|S\d-(?!S\d\b)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*|DW-\d+)\b(?![+/])")
+STORY_ID_START = re.compile(r"S\d|DW-\d")
+PLANNING_WORDS = re.compile(
+    r"prior\s+internal\s+development|\bSprints?[- ]?\d+|\bstories/|(?:^[\"'`\s(]*|[\"'`\s(])qa/[A-Za-z0-9_./-]+",
     re.IGNORECASE,
 )
+# Letters that a pattern without regard to case also takes for an i, a k or an s, but str.lower() does not.
+UNUSUAL_LETTERS = "\u0130\u0131\u017f\u212a"
 FORBIDDEN_RUST_RUNTIME_MARKERS = {
     "MeshSource::Femm",
     '"femm_import"',
@@ -171,21 +188,37 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def has_internal_planning_reference(text: str, may_hold) -> bool:
+    if any(STORY_ID.match(text, start.start()) for start in STORY_ID_START.finditer(text)):
+        return True
+    return may_hold("internal", "sprint", "stories", "qa/") and PLANNING_WORDS.search(text) is not None
+
+
 def text_hygiene_failures(relative: str, text: str, *, preserved_reference: bool = False) -> list[str]:
-    """Return locations/categories only: never print a detected credential."""
-    failures = [f"{label} pattern: {relative}" for label, pattern in SECRET_PATTERNS.items() if pattern.search(text)]
-    if any(pattern.search(text) for pattern in ABSOLUTE_USER_PATH_PATTERNS):
+    """Return locations/categories only: never print a detected credential.
+
+    Most files hold none of the words that a pattern needs, so those are looked for first and the pattern
+    itself runs only where one is found. The result is that of running every pattern on every file.
+    """
+    lowered = None if any(letter in text for letter in UNUSUAL_LETTERS) else text.lower()
+
+    def may_hold(*words: str) -> bool:
+        return lowered is None or any(word in lowered for word in words)
+
+    failures = [f"{label} pattern: {relative}" for label, pattern in SECRET_PATTERNS.items()
+                if any(word in text for word in SECRET_WORDS[label]) and pattern.search(text)]
+    if may_hold("users", "home") and any(pattern.search(text) for pattern in ABSOLUTE_USER_PATH_PATTERNS):
         failures.append(f"absolute user path: {relative}")
     # Audited historical replay sources retain their original environment
     # vocabulary. Only the two collector entry points also filter those names.
     replay_entry = relative in {"tools/femm_reference/e_producer.py", "tools/benchmark_suite/positions.py"}
     if re.search(r"OPEN(?:_?EM)_", text) and not (preserved_reference or replay_entry):
         failures.append(f"legacy environment prefix: {relative}")
-    if INTERNAL_PLANNING_REFERENCE.search(text) and not preserved_reference:
+    if not preserved_reference and has_internal_planning_reference(text, may_hold):
         failures.append(f"internal planning reference: {relative}")
     # Legal attribution must survive cleanup; this exception is deliberately
     # limited to the two reviewed licensing documents.
-    if relative not in {"LICENSE", "THIRD_PARTY_NOTICES.md"} and PERSONAL_EMAIL.search(text):
+    if relative not in {"LICENSE", "THIRD_PARTY_NOTICES.md"} and "@" in text and PERSONAL_EMAIL.search(text):
         failures.append(f"personal contact address: {relative}")
     return failures
 
@@ -295,6 +328,40 @@ def indexed_report_csvs(root: Path) -> set[str]:
     return allowed
 
 
+OUTPUT_FOLDERS = {
+    ".git",
+    "node_modules",
+    "target",
+    "dist-public-boundary",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".venv",
+    "test-results",
+    "playwright-report",
+}
+
+
+def snapshot_files(root: Path) -> dict[str, Path]:
+    """Every file of the tree that belongs in the manifest, by its path. Folders of tools and builds are not entered."""
+
+    def left_out(name: str) -> bool:
+        return name in OUTPUT_FOLDERS or name.startswith(".venv-") or name.endswith(".egg-info")
+
+    found = {}
+    for folder, folders, names in os.walk(root):
+        top = Path(folder) == root
+        # build and dist: Python wheel build outputs (`pip install .`, `python -m build`), git-ignored.
+        folders[:] = sorted(name for name in folders if not left_out(name) and not (top and name in {"build", "dist"}))
+        for name in sorted(names):
+            path = Path(folder, name)
+            # .DS_Store is macOS Finder metadata: ignored by git, so it can never be published.
+            if name in {"snapshot-manifest.json", ".DS_Store"} or left_out(name) or (top and name in {"build", "dist"}) or not path.is_file():
+                continue
+            found[path.relative_to(root).as_posix()] = path
+    return found
+
+
 def public_tree_failures(paths, manifest: dict) -> list[str]:
     """A public tree holds no private benchmark evidence, nor names it in its patch record."""
 
@@ -317,6 +384,97 @@ def claim_failures(relative: str, text: str, known=None) -> list[str]:
     return (known or KNOWN_CLAIMS).failures(relative, text)
 
 
+class FileRules(NamedTuple):
+    """What the check of one file needs to know about the tree."""
+
+    reference_sources: set[str]
+    allowed_data_files: set[str]
+    binary_signatures: dict[str, bytes]
+
+
+def check_file(rules: FileRules, relative: str, path: Path) -> tuple[str, list[str]]:
+    """The SHA-256 of one file and everything that is wrong with it. Each file is checked on its own, so several can be at the same time."""
+
+    content = path.read_bytes()
+    digest, failures = hashlib.sha256(content).hexdigest(), []
+    parts = {part.lower() for part in Path(relative).parts}
+    forbidden = sorted(parts & FORBIDDEN_PARTS)
+    replay_solver = (relative in rules.reference_sources
+                     and relative.startswith("tools/femm_reference/_vendor/e/backend/femm_solver/")
+                     and forbidden == ["femm_solver"])
+    if forbidden and not replay_solver:
+        failures.append(f"forbidden path component {forbidden}: {relative}")
+    if any(part.startswith("sprint") for part in parts):
+        failures.append(f"forbidden sprint path: {relative}")
+    if path.suffix.lower() in FORBIDDEN_SUFFIXES:
+        failures.append(f"forbidden file type: {relative}")
+    replay_curve = (relative in rules.reference_sources and relative in {
+        "tools/femm_reference/_vendor/e/materials/electrical-steel/M350-50A.csv",
+        "tools/femm_reference/_vendor/f/backend/_data/materials/electrical-steel/M350-50A.csv",
+    })
+    if path.suffix.lower() == ".csv" and relative not in rules.allowed_data_files and not replay_curve:
+        failures.append(f"unreviewed material or fixture CSV: {relative}")
+    allowed_signature = rules.binary_signatures.get(relative)
+    if allowed_signature is not None:
+        if not content.startswith(allowed_signature):
+            failures.append(f"invalid allowlisted binary signature: {relative}")
+        if path.suffix.lower() == ".png":
+            failures.extend(png_hygiene_failures(relative, path))
+        else:
+            if not content.rstrip().endswith(b"%%EOF"):
+                failures.append(f"incomplete allowlisted PDF: {relative}")
+            failures.extend(pdf_hygiene_failures(relative, path))
+        return digest, failures
+    try:
+        text = content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    except UnicodeDecodeError:
+        failures.append(f"unexpected binary file: {relative}")
+        return digest, failures
+    failures.extend(claim_failures(relative, text))
+    failures.extend(text_hygiene_failures(relative, text, preserved_reference=relative in rules.reference_sources))
+    if relative.startswith("backend/") and path.suffix == ".py":
+        try:
+            tree = ast.parse(text, filename=relative)
+        except SyntaxError as exc:
+            failures.append(f"Python syntax error in {relative}: {exc}")
+        else:
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    if node.module.startswith(("backend.femm", "backend.cloud")):
+                        failures.append(f"private backend import in {relative}: {node.module}")
+                elif isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name.startswith(("backend.femm", "backend.cloud")):
+                            failures.append(
+                                f"private backend import in {relative}: {alias.name}"
+                            )
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    if "femm" in node.name.lower():
+                        failures.append(
+                            f"private compatibility definition in {relative}: {node.name}"
+                        )
+                elif isinstance(node, ast.Attribute) and node.attr == "debug":
+                    failures.append(f"private debug model access in {relative}:{node.lineno}")
+    if relative.startswith("solvers/magneto2d/src/") and path.suffix == ".rs":
+        for marker in FORBIDDEN_RUST_RUNTIME_MARKERS:
+            if marker in text:
+                failures.append(f"private Rust runtime marker {marker!r}: {relative}")
+    return digest, failures
+
+
+def check_files(rules: FileRules, files: dict[str, Path], workers: int) -> dict[str, tuple[str, list[str]]]:
+    """``check_file`` for every file, by its path."""
+
+    # The largest files first: one that starts last would keep the others waiting.
+    names = sorted(files, key=lambda name: files[name].stat().st_size, reverse=True)
+    paths = [files[name] for name in names]
+    check = functools.partial(check_file, rules)
+    if workers < 2:
+        return dict(zip(names, map(check, names, paths)))
+    with ProcessPoolExecutor(workers) as pool:
+        return dict(zip(names, pool.map(check, names, paths, chunksize=8)))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--publication", action="store_true")
@@ -336,36 +494,7 @@ def main() -> int:
         if source.startswith("benchmarks/qualification-") and ".." not in Path(source).parts:
             registered_csv.add(source + "/benchmark_results.csv")
     registered_csv |= indexed_report_csvs(root)
-    actual = {
-        path.relative_to(root).as_posix(): path
-        for path in root.rglob("*")
-        if path.is_file()
-        and ".git" not in path.relative_to(root).parts
-        and not any(
-            (
-                part
-                in {
-                    "node_modules",
-                    "target",
-                    "dist-public-boundary",
-                    "__pycache__",
-                    ".pytest_cache",
-                    ".ruff_cache",
-                    ".venv",
-                    "test-results",
-                    "playwright-report",
-                }
-                or part.startswith(".venv-")
-            )
-            for part in path.relative_to(root).parts
-        )
-        and not any(part.endswith(".egg-info") for part in path.relative_to(root).parts)
-        # Python wheel build outputs (`pip install .`, `python -m build`), git-ignored.
-        and path.relative_to(root).parts[0] not in {"build", "dist"}
-        and path.name != "snapshot-manifest.json"
-        # macOS Finder metadata: ignored by git, so it can never be published.
-        and path.name != ".DS_Store"
-    }
+    actual = snapshot_files(root)
     failures = []
     allowed_data_files = ALLOWED_DATA_FILES | registered_csv | (set() if args.public_tree else PRIVATE_EVIDENCE_DATA_FILES)
     binary_signatures = ALLOWED_BINARY_SIGNATURES | ({} if args.public_tree else PRIVATE_EVIDENCE_BINARY_SIGNATURES)
@@ -375,74 +504,11 @@ def main() -> int:
     failures.extend(reference_failures)
     if set(actual) != set(expected):
         failures.append(f"manifest mismatch: missing={sorted(set(expected) - set(actual))}, unexpected={sorted(set(actual) - set(expected))}")
-    for relative, entry in expected.items():
-        path = actual.get(relative)
-        if path is not None and sha256(path) != entry["sha256"]:
-            failures.append(f"hash mismatch: {relative}")
-
-    for relative, path in actual.items():
-        parts = {part.lower() for part in Path(relative).parts}
-        forbidden = sorted(parts & FORBIDDEN_PARTS)
-        replay_solver = (relative in reference_sources
-                         and relative.startswith("tools/femm_reference/_vendor/e/backend/femm_solver/")
-                         and forbidden == ["femm_solver"])
-        if forbidden and not replay_solver:
-            failures.append(f"forbidden path component {forbidden}: {relative}")
-        if any(part.startswith("sprint") for part in parts):
-            failures.append(f"forbidden sprint path: {relative}")
-        if path.suffix.lower() in FORBIDDEN_SUFFIXES:
-            failures.append(f"forbidden file type: {relative}")
-        replay_curve = (relative in reference_sources and relative in {
-            "tools/femm_reference/_vendor/e/materials/electrical-steel/M350-50A.csv",
-            "tools/femm_reference/_vendor/f/backend/_data/materials/electrical-steel/M350-50A.csv",
-        })
-        if path.suffix.lower() == ".csv" and relative not in allowed_data_files and not replay_curve:
-            failures.append(f"unreviewed material or fixture CSV: {relative}")
-        allowed_signature = binary_signatures.get(relative)
-        if allowed_signature is not None:
-            if not path.read_bytes().startswith(allowed_signature):
-                failures.append(f"invalid allowlisted binary signature: {relative}")
-            if path.suffix.lower() == ".png":
-                failures.extend(png_hygiene_failures(relative, path))
-            else:
-                if not path.read_bytes().rstrip().endswith(b"%%EOF"):
-                    failures.append(f"incomplete allowlisted PDF: {relative}")
-                failures.extend(pdf_hygiene_failures(relative, path))
-            continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            failures.append(f"unexpected binary file: {relative}")
-            continue
-        failures.extend(claim_failures(relative, text))
-        failures.extend(text_hygiene_failures(relative, text, preserved_reference=relative in reference_sources))
-        if relative.startswith("backend/") and path.suffix == ".py":
-            try:
-                tree = ast.parse(text, filename=relative)
-            except SyntaxError as exc:
-                failures.append(f"Python syntax error in {relative}: {exc}")
-            else:
-                for node in ast.walk(tree):
-                    if isinstance(node, ast.ImportFrom) and node.module:
-                        if node.module.startswith(("backend.femm", "backend.cloud")):
-                            failures.append(f"private backend import in {relative}: {node.module}")
-                    elif isinstance(node, ast.Import):
-                        for alias in node.names:
-                            if alias.name.startswith(("backend.femm", "backend.cloud")):
-                                failures.append(
-                                    f"private backend import in {relative}: {alias.name}"
-                                )
-                    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                        if "femm" in node.name.lower():
-                            failures.append(
-                                f"private compatibility definition in {relative}: {node.name}"
-                            )
-                    elif isinstance(node, ast.Attribute) and node.attr == "debug":
-                        failures.append(f"private debug model access in {relative}:{node.lineno}")
-        if relative.startswith("solvers/magneto2d/src/") and path.suffix == ".rs":
-            for marker in FORBIDDEN_RUST_RUNTIME_MARKERS:
-                if marker in text:
-                    failures.append(f"private Rust runtime marker {marker!r}: {relative}")
+    checked = check_files(FileRules(reference_sources, allowed_data_files, binary_signatures), actual, min(4, os.cpu_count() or 1))
+    failures.extend(f"hash mismatch: {relative}" for relative, entry in expected.items()
+                    if relative in checked and checked[relative][0] != entry["sha256"])
+    for relative in actual:
+        failures.extend(checked[relative][1])
 
     for excluded in [
         "backend/cloud",

@@ -1,0 +1,281 @@
+"""Pick the Python tests a change can break, and split them into groups of equal time.
+
+    python -m tools.ci_test_groups changed --base origin/main
+    python -m tools.ci_test_groups record --junit junit.xml
+
+``changed`` prints the test files that the difference to ``--base`` can break, ready for pytest.
+``record`` stores the time of every test file, and of every long test, from runs with ``--junitxml``;
+the groups of ``tools/ci_plan.py`` are balanced with it. Without that file the size of a test file stands in.
+
+A long test carries ``@pytest.mark.weekly``. The quick lane runs it only when the change can move a solved
+number. The groups hold such a test by itself, so that one file full of them does not become one long job.
+
+The choice reads source text only and errs towards running more. A test file depends on every
+repository module that it, or a module it reaches, imports or names: in an import statement, in
+a string such as ``"backend.launcher"`` or ``"tools/x.py"``, or as a folder (``ROOT / "backend"``).
+A test that walks repository folders depends on every module. A path that is not a Python module
+known to this graph, a deleted file, and a module that no test reaches select every test.
+The modules of backend/ reach one another through late imports. ``tools/ci_plan.py`` therefore runs
+every test for a change there and asks this graph about tools/ and tests/ only.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import functools
+import json
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TIMES_FILE = "tools/ci_test_times.json"
+PACKAGES = ("backend", "coilem", "tools")
+SKIPPED_FOLDERS = ("tools/femm_reference/_vendor/",)
+
+_DOTTED = re.compile(r"\b(?:backend|coilem|tools|tests)(?:\.\w+)+")
+_PATH = re.compile(r"\b(?:backend|coilem|tools|tests)(?:[/\\]+\w+)+(?:\.py)?")
+_FROM = re.compile(r"\bfrom\s+((?:backend|coilem|tools|tests)(?:\.\w+)*)\s+import\s+\(?([\w\s,]+)")
+_JOINED = re.compile(r"""["'](backend|coilem|tools)["']((?:\s*/\s*["'][\w./]+["'])*)""")
+_COMPUTED = re.compile(r"\b(backend|coilem|tools)[./]\{")
+_WALKS = ("rglob", "glob", "iterdir", "walk")
+
+
+LONG_MARK = "weekly"
+
+
+def test_files(root: Path = ROOT) -> list[str]:
+    return sorted(path.relative_to(root).as_posix() for path in (root / "tests").rglob("test_*.py"))
+
+
+def _is_long(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    return any(ast.unparse(decorator).split("(")[0] == f"pytest.mark.{LONG_MARK}" for decorator in function.decorator_list)
+
+
+def long_tests(files: list[str], root: Path = ROOT) -> list[str]:
+    """The long tests of these files, as pytest names them: ``tests/test_x.py::test_y``."""
+    found = []
+    for file in files:
+        text = (root / file).read_text(encoding="utf-8")
+        if f"mark.{LONG_MARK}" in text:
+            found += [f"{file}::{node.name}" for node in ast.parse(text).body
+                      if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and _is_long(node)]
+    return sorted(found)
+
+
+def ordinary_files(files: list[str], root: Path = ROOT) -> list[str]:
+    """The files that hold at least one test that is not long."""
+    found = []
+    for file in files:
+        text = (root / file).read_text(encoding="utf-8")
+        if f"mark.{LONG_MARK}" not in text or any(
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test") and not _is_long(node)
+            for node in ast.walk(ast.parse(text))
+        ):
+            found.append(file)
+    return found
+
+
+def _modules(root: Path) -> list[str]:
+    found = {
+        path.relative_to(root).as_posix()
+        for folder in (*PACKAGES, "tests")
+        for path in (root / folder).rglob("*.py")
+        if "__pycache__" not in path.parts
+    }
+    return sorted(path for path in found if not path.startswith(SKIPPED_FOLDERS))
+
+
+def _walks_the_repository(tree: ast.AST) -> bool:
+    """Whether the code lists files below a constant or root folder, as opposed to a temporary one."""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if any(isinstance(arg, ast.Constant) and arg.value == "ls-files" for arg in ast.walk(node)):
+            return True
+        if not (isinstance(node.func, ast.Attribute) and node.func.attr in _WALKS):
+            continue
+        for name in ast.walk(node):
+            if isinstance(name, ast.Name) and (name.id.isupper() or "root" in name.id.lower() or name.id == "__file__"):
+                return True
+    return False
+
+
+def _strings(tree: ast.AST) -> list[str]:
+    """Every string in the code, without the docstrings."""
+    documented = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    docstrings = {
+        id(node.body[0].value) for node in ast.walk(tree)
+        if isinstance(node, documented) and node.body and isinstance(node.body[0], ast.Expr)
+    }
+    return [node.value for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings]
+
+
+class Graph:
+    """Which repository modules each module of a checkout can reach."""
+
+    def __init__(self, root: Path = ROOT):
+        self.root = root
+        self.modules = _modules(root)
+        self._known = set(self.modules)
+        self.walkers: set[str] = set()
+        # ``runs`` edges are followed further. A file that production code only names, for
+        # example to hash it, counts as a dependency of that code but is not followed.
+        self.runs: dict[str, set[str]] = {}
+        self.names: dict[str, set[str]] = {}
+        for path in self.modules:
+            self.runs[path], self.names[path] = self._references(path)
+
+    def _resolve(self, parts: list[str], least: int = 1) -> set[str]:
+        """The module, or the modules of the folder, that the longest known part of a name means.
+
+        ``least`` is the number of parts that must be known: a string like "coilem.com" is no module.
+        """
+        for length in range(len(parts), least - 1, -1):
+            stem = "/".join(parts[:length])
+            if stem + ".py" in self._known:
+                return {stem + ".py", *self._packages(stem)}
+            if stem + "/__init__.py" in self._known:
+                return {stem + "/__init__.py", *self._packages(stem)}
+            if length > 1 and (self.root / stem).is_dir():
+                return self._folder(stem)
+        return set()
+
+    def _packages(self, stem: str) -> set[str]:
+        folders = stem.split("/")
+        return {init for size in range(1, len(folders)) if (init := "/".join(folders[:size]) + "/__init__.py") in self._known}
+
+    def _folder(self, stem: str) -> set[str]:
+        return {path for path in self.modules if path.startswith(stem + "/")}
+
+    def _references(self, path: str) -> tuple[set[str], set[str]]:
+        text = (self.root / path).read_text(encoding="utf-8")
+        tree = ast.parse(text)
+        runs: set[str] = set()
+        named: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    runs |= self._resolve(alias.name.split("."))
+            elif isinstance(node, ast.ImportFrom):
+                base = node.module.split(".") if node.module else []
+                if node.level:
+                    base = [*path.split("/")[: -node.level], *base]
+                for alias in node.names:
+                    runs |= self._resolve([*base, alias.name])
+        for string in _strings(tree):
+            for match in _DOTTED.finditer(string):
+                runs |= self._resolve(match.group().split("."), least=2)
+            for match in _FROM.finditer(string):
+                for name in re.findall(r"\w+", match.group(2)):
+                    runs |= self._resolve([*match.group(1).split("."), name])
+            for match in _PATH.finditer(string):
+                named |= self._resolve(re.split(r"[/\\]+", match.group().removesuffix(".py")), least=2)
+        if path.startswith("tests/"):
+            # A test may start a script it names, and may read a whole folder.
+            runs |= named
+            for match in _JOINED.finditer(text):
+                parts = [match.group(1), *(part for part in re.split(r"\W+", match.group(2)) if part)]
+                parts = parts[:-1] if parts[-1] == "py" else parts
+                runs |= self._folder(parts[0]) if len(parts) == 1 else self._resolve(parts)
+        for match in _COMPUTED.finditer(text):
+            runs |= self._folder(match.group(1))
+        if _walks_the_repository(tree):
+            self.walkers.add(path)
+        return runs - {path}, named - {path}
+
+    @functools.cache
+    def reached(self, path: str) -> frozenset[str]:
+        seen = {path}
+        queue = [path]
+        while queue:
+            for target in self.runs[queue.pop()]:
+                if target not in seen:
+                    seen.add(target)
+                    queue.append(target)
+        return frozenset(seen.union(*(self.names[module] for module in seen)))
+
+    def tests_for(self, path: str) -> list[str] | None:
+        """The test files a changed module can break, or None when only running all of them is safe."""
+        if path not in self._known or path == "tests/conftest.py":
+            return None
+        chosen = [test for test in test_files(self.root) if path in self.reached(test) or test in self.walkers]
+        if not any(path in self.reached(test) for test in chosen):
+            return None
+        return chosen
+
+
+def read_times(root: Path = ROOT) -> dict[str, float]:
+    """The recorded seconds of every test file, without its long tests, and of every long test.
+
+    Until a run is recorded, the size of the file stands in.
+    """
+    path = root / TIMES_FILE
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))["seconds"]
+    return {file: (root / file).stat().st_size / 1000 for file in test_files(root)}
+
+
+def junit_times(path: Path, root: Path = ROOT) -> dict[str, float]:
+    """Seconds per test file and per long test. Only files directly in tests/ are recorded."""
+    known = {file.removesuffix(".py").replace("/", "."): file for file in test_files(root) if file.count("/") == 1}
+    long = set(long_tests(list(known.values()), root))
+    totals: dict[str, float] = {}
+    for case in ElementTree.parse(path).iter("testcase"):  # written by the local pytest run
+        file = known.get(".".join(case.get("classname", "").split(".")[:2]))
+        if file is None:
+            continue
+        test = f"{file}::{case.get('name', '').split('[')[0]}"
+        name = test if test in long else file
+        totals[name] = totals.get(name, 0.0) + float(case.get("time") or 0)
+    return {name: round(seconds, 1) for name, seconds in sorted(totals.items())}
+
+
+def estimate(files: list[str], times: dict[str, float]) -> dict[str, float]:
+    """The recorded time of each file or long test; one without a time counts as an average one."""
+    average = sum(times.values()) / len(times) if times else 1.0
+    return {file: max(float(times.get(file, average)), 0.1) for file in files}
+
+
+def split(files: list[str], count: int, times: dict[str, float]) -> list[list[str]]:
+    """At most ``count`` groups of similar total time, longest first. A file, or a long test, is never split."""
+    if count < 1 or len(files) != len(set(files)):
+        raise ValueError("Need a positive group count and unique files")
+    seconds = estimate(files, times)
+    groups: list[list[str]] = [[] for _ in range(min(count, len(files)))]
+    totals = [0.0] * len(groups)
+    for file in sorted(files, key=lambda name: (-seconds[name], name)):
+        index = min(range(len(groups)), key=lambda i: (totals[i], i))
+        groups[index].append(file)
+        totals[index] += seconds[file]
+    return [sorted(group) for group in groups]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    record = commands.add_parser("record", help="store the time of every test file and long test")
+    record.add_argument("--junit", type=Path, required=True, nargs="+")
+    changed = commands.add_parser("changed", help="print the test files that your change can break")
+    changed.add_argument("--base", default="origin/main")
+    args = parser.parse_args(argv)
+    if args.command == "record":
+        times = dict(sorted(item for path in args.junit for item in junit_times(path).items()))
+        (ROOT / TIMES_FILE).write_text(json.dumps({"seconds": times}, indent=2) + "\n", encoding="utf-8")
+        print(f"{len(times)} test files and long tests, {sum(times.values()) / 60:.1f} minutes")
+        return 0
+    from tools import ci_plan
+
+    merge_base = subprocess.check_output([ci_plan.GIT, "merge-base", args.base, "HEAD"], cwd=ROOT, text=True).strip()
+    names = subprocess.check_output([ci_plan.GIT, "diff", "--name-only", "--no-renames", "-z", merge_base], cwd=ROOT)
+    names += subprocess.check_output([ci_plan.GIT, "ls-files", "--others", "--exclude-standard", "-z"], cwd=ROOT)
+    paths = [name.decode() for name in names.split(b"\0") if name]
+    print(" ".join(ci_plan.python_tests(paths)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

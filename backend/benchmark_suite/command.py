@@ -26,6 +26,9 @@ def build_parser():
     for name, share in design.TIERS.items():
         size.add_argument(f"--{name}", action="store_true",
                           help=f"run the first cells in coverage order, up to {round(100 * share)}%% of the full run time")
+    size.add_argument("--candidate", action="store_true",
+                      help="20 fixed cases of suite 2.1 covering every motor family and operating point; "
+                           "use the full suite for a final release")
     size.add_argument("--budget", type=float, metavar="MINUTES", help="select cells by estimated run time")
     parser.add_argument("--out", type=Path, help="output folder (default: a new coilem-benchmark-<date>-<time> folder here)")
     parser.add_argument("--resume", action="store_true", help="continue a stopped run in --out with its original options")

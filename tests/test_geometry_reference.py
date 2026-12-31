@@ -95,6 +95,7 @@ def _same_mesh_sizes(found, stored):
             assert abs(elements - want_elements) <= OTHER_PLATFORM_MESH_TOLERANCE * want_elements, message
 
 
+@pytest.mark.weekly
 def test_mesh_sizes_change_only_with_the_mesh_policy_version():
     import os
 
@@ -102,6 +103,7 @@ def test_mesh_sizes_change_only_with_the_mesh_policy_version():
     _same_mesh_sizes(ref.mesh_reference(), STORED["mesh"])
 
 
+@pytest.mark.weekly
 def test_the_fallback_keeps_the_outlines_and_mesh_sizes_of_0_6_0():
     """COILEM_SHARED_GEOMETRY=0 is the product's own drawing off the grid: the pins are the ones 0.6.0 shipped with."""
     from backend.mesh_policy import GMSH_OFF_GRID_MESH_POLICY_VERSION

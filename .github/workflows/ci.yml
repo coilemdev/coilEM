@@ -31,17 +31,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Chooses the lane, the jobs and the test groups; see docs/CI.md.
   changes:
     if: ${{ !inputs.performance_acceptance_only && !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      lane: ${{ steps.select.outputs.lane }}
       runtime: ${{ steps.select.outputs.runtime }}
+      macos: ${{ steps.select.outputs.macos }}
+      cancellation: ${{ steps.select.outputs.cancellation }}
       frontend: ${{ steps.select.outputs.frontend }}
       browser: ${{ steps.select.outputs.browser }}
       native: ${{ steps.select.outputs.native }}
       audit: ${{ steps.select.outputs.audit }}
-      runtime_matrix: ${{ steps.select.outputs.runtime_matrix }}
+      runtime_linux: ${{ steps.select.outputs.runtime_linux }}
+      runtime_windows: ${{ steps.select.outputs.runtime_windows }}
+      runtime_macos: ${{ steps.select.outputs.runtime_macos }}
+      native_systems: ${{ steps.select.outputs.native_systems }}
+      browser_matrix: ${{ steps.select.outputs.browser_matrix }}
+      cancellation_tests: ${{ steps.select.outputs.cancellation_tests }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -71,56 +80,109 @@ jobs:
       - name: Lint exported Python
         run: python -m ruff check backend tools tests
 
-  runtime:
+  # The solver and the mesher are built once per system. One job per system, so that no system waits for another.
+  build-linux:
     needs: changes
+    if: ${{ needs.changes.outputs.runtime == 'true' || needs.changes.outputs.browser == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/build-native
+        with:
+          reuse: ${{ needs.changes.outputs.lane == 'quick' }}
+
+  build-windows:
+    needs: changes
+    if: ${{ needs.changes.outputs.runtime == 'true' }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/build-native
+        with:
+          reuse: ${{ needs.changes.outputs.lane == 'quick' }}
+
+  build-macos:
+    needs: changes
+    if: ${{ needs.changes.outputs.macos == 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/build-native
+        with:
+          reuse: ${{ needs.changes.outputs.lane == 'quick' }}
+
+  runtime-linux:
+    name: runtime (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.group }})
+    needs: [changes, build-linux]
     if: ${{ needs.changes.outputs.runtime == 'true' }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.runtime_matrix) }}
+      matrix: ${{ fromJSON(needs.changes.outputs.runtime_linux) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       COILEM_BUILD_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      - uses: ./.github/actions/python-tests
         with:
-          python-version: ${{ matrix.python }}
-          cache: pip
-          cache-dependency-path: |
-            requirements.lock
-            pyproject.toml
-      - uses: ./.github/actions/rust-cache
+          python: ${{ matrix.python }}
+          files: ${{ matrix.files }}
+          marks: ${{ matrix.marks }}
+          workers: ${{ matrix.workers }}
+          smoke: ${{ matrix.smoke }}
+          name: ${{ matrix.os }}-${{ matrix.id }}
+
+  runtime-windows:
+    name: runtime (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.group }})
+    needs: [changes, build-windows]
+    if: ${{ needs.changes.outputs.runtime == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.runtime_windows) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      COILEM_BUILD_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/python-tests
         with:
-          cache-group: runtime
-      - name: Install Linux mesh system library
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa
-      - name: Install the documented backend environment
-        run: |
-          python -m pip install -r requirements.lock
-          python -m pip install -e ".[dev]"
-          python -m pip check
-      - name: Build the bundled native solver
-        run: cargo build --release --locked --manifest-path solvers/magneto2d/Cargo.toml
-      - name: Test the native solver
-        run: cargo test --locked --manifest-path solvers/magneto2d/Cargo.toml
-      - name: Build the mesher library that the Python tests load
-        run: cargo build --release --locked --manifest-path solvers/magnetomesh/Cargo.toml
-      - name: Test the mesher
-        run: cargo test --locked --manifest-path solvers/magnetomesh/Cargo.toml
-      - name: Run exported Python tests
-        env:
-          COILEM_USER_DATA_ROOT: ${{ runner.temp }}/coilem-public-ci
-        run: python -m pytest -q tests -n 2 --dist loadfile
-      - name: Exercise real native mesh and sinusoidal and six-step solves
-        env:
-          COILEM_USER_DATA_ROOT: ${{ runner.temp }}/coilem-public-ci
-        run: python tools/smoke_public_runtime.py
+          python: ${{ matrix.python }}
+          files: ${{ matrix.files }}
+          marks: ${{ matrix.marks }}
+          workers: ${{ matrix.workers }}
+          smoke: ${{ matrix.smoke }}
+          name: ${{ matrix.os }}-${{ matrix.id }}
+
+  runtime-macos:
+    name: runtime (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.group }})
+    needs: [changes, build-macos]
+    if: ${{ needs.changes.outputs.macos == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.runtime_macos) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      COILEM_BUILD_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/python-tests
+        with:
+          python: ${{ matrix.python }}
+          files: ${{ matrix.files }}
+          marks: ${{ matrix.marks }}
+          workers: ${{ matrix.workers }}
+          smoke: ${{ matrix.smoke }}
+          name: ${{ matrix.os }}-${{ matrix.id }}
 
   windows-cancellation:
     needs: changes
-    if: ${{ needs.changes.outputs.runtime == 'true' }}
+    if: ${{ needs.changes.outputs.cancellation == 'true' }}
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
@@ -138,14 +200,11 @@ jobs:
           python -m pip install -r requirements.lock
           python -m pip install -e ".[dev]"
       - name: Exercise late spawn, overlapping pools and cancellation
+        shell: bash
         env:
           COILEM_USER_DATA_ROOT: ${{ runner.temp }}/coilem-cancellation-ci
-        run: >-
-          python -m pytest -q tests/test_process_pool_cancellation.py
-          tests/test_windows_field_frame_pool.py tests/test_windows_mesh_pool.py
-          tests/test_field_frame_locality.py tests/test_field_frame_pipeline.py
-          tests/test_parallel_fallback_solves.py tests/test_launcher_shutdown.py
-          tests/test_solve_profile.py
+          TEST_FILES: ${{ needs.changes.outputs.cancellation_tests }}
+        run: python -m pytest -q $TEST_FILES
 
   frontend:
     needs: changes
@@ -173,29 +232,16 @@ jobs:
 
   public-browser:
     name: public-browser (${{ matrix.suite }})
-    needs: changes
+    needs: [changes, build-linux]
     if: ${{ needs.changes.outputs.browser == 'true' }}
     runs-on: ubuntu-24.04
-    # Each shard owns its backend; concurrent solves in one app are unsupported.
+    # Each group owns its backend; concurrent solves in one app are unsupported.
     # Tests within a serial describe block stay together. Local tests use one worker.
-    # The second release shard runs two Standard solves and a torque-speed map.
-    timeout-minutes: ${{ matrix.suite == 'release-workflows-2' && 45 || 30 }}
+    # In the full lane the release rehearsal runs two Standard solves.
+    timeout-minutes: ${{ matrix.suite == 'release-rehearsal' && 45 || 30 }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - suite: release-workflows-1
-            command: npx playwright test --config playwright.public.config.ts tests/public-release.spec.ts --shard=1/3
-          - suite: release-workflows-2
-            command: npx playwright test --config playwright.public.config.ts tests/public-release.spec.ts --shard=2/3
-          - suite: release-workflows-3
-            command: npx playwright test --config playwright.public.config.ts tests/public-release.spec.ts --shard=3/3
-          - suite: progressive-design-1
-            command: npx playwright test --config playwright.public.config.ts tests/progressive-design.spec.ts --shard=1/2
-          - suite: progressive-design-2
-            command: npx playwright test --config playwright.public.config.ts tests/progressive-design.spec.ts --shard=2/2 && npx playwright test --config playwright.performance-harness.config.ts
-          - suite: solve-profiles
-            command: npx playwright test --config playwright.public.config.ts tests/solve-profiles.spec.ts tests/thermal.spec.ts
+      matrix: ${{ fromJSON(needs.changes.outputs.browser_matrix) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -210,27 +256,28 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: ./.github/actions/rust-cache
-      - name: Install native mesh system library
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa
-      - name: Install the public backend
-        run: |
-          python -m pip install -r requirements.lock
-          python -m pip install -e ".[dev]"
-      - name: Build the native solver
-        run: cargo build --release --locked --manifest-path solvers/magneto2d/Cargo.toml
+      - uses: ./.github/actions/use-native
       - name: Cache Playwright browsers
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('frontend/package-lock.json') }}
-      - name: Install browser test tools
-        working-directory: frontend
+      - name: Install the public backend, the native mesh system library and the browser test tools
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
-      - name: Exercise real Standard motor workflows in Chromium
+          # Side by side, because each of them mostly waits for a download. A failed one fails this step at its wait.
+          { python -m pip install -r requirements.lock && python -m pip install -e ".[dev]"; } & backend=$!
+          npm --prefix frontend ci & tools=$!
+          sudo apt-get update && sudo apt-get install -y libglu1-mesa
+          wait "$backend"
+          wait "$tools"
+          cd frontend && npx playwright install --with-deps chromium
+      - name: Exercise real motor workflows in Chromium
         working-directory: frontend
+        env:
+          # The quick lane rehearses a release on Preview accuracy and leaves the 3D motors out of tests that are not
+          # about them: these computers have no graphics card and need 15 seconds to draw them. The full lane does neither.
+          COILEM_TEST_REHEARSAL_PLAN: ${{ needs.changes.outputs.lane == 'quick' && 'preview' || '' }}
+          COILEM_TEST_DRAW_3D: ${{ needs.changes.outputs.lane == 'full' && '1' || '' }}
         run: ${{ matrix.command }}
       - name: Retain browser timings
         if: always()
@@ -281,15 +328,27 @@ jobs:
       - uses: ./.github/actions/rust-cache
         with:
           cache-group: audit
+      - name: Take the audit tool from an earlier build
+        id: audit-tool
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-audit-0.22.2
+      - name: Build the audit tool
+        if: steps.audit-tool.outputs.cache-hit != 'true'
+        run: cargo install cargo-audit --version 0.22.2 --locked
       - name: Audit locked Rust dependencies
-        run: |
-          cargo install cargo-audit --version 0.22.2 --locked
-          cargo audit --file solvers/magneto2d/Cargo.lock
+        run: cargo audit --file solvers/magneto2d/Cargo.lock
 
   native-tests:
+    name: native-tests (${{ matrix.os }})
     needs: changes
     if: ${{ needs.changes.outputs.native == 'true' }}
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.changes.outputs.native_systems) }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -399,3 +458,35 @@ jobs:
           if unexpected:
               raise SystemExit("Public benchmark publication is paused. Unexpected files: " + ", ".join(unexpected))
           PY
+
+  # The one result that decides whether a pull request can land. A job that the plan left out counts as passed;
+  # a job that failed, was cancelled or never got a computer does not.
+  ready-to-land:
+    name: ready to land
+    needs:
+      - changes
+      - snapshot
+      - build-linux
+      - build-windows
+      - build-macos
+      - runtime-linux
+      - runtime-windows
+      - runtime-macos
+      - windows-cancellation
+      - frontend
+      - public-browser
+      - dependency-audit
+      - native-tests
+      - qualification-evidence
+    if: ${{ always() && !inputs.performance_acceptance_only && !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Show the result of every job
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          LANE: ${{ needs.changes.outputs.lane }}
+        run: echo "$LANE lane, results $RESULTS"
+      - name: Stop when a needed job did not pass
+        if: ${{ needs.changes.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1

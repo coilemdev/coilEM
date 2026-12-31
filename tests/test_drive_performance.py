@@ -209,3 +209,23 @@ def test_mtpa_keeps_the_smallest_current_and_least_loss_trades_it_for_iron_loss(
     for eta_mtpa, eta_least in zip(np.ravel(mtpa.efficiency_pct), np.ravel(least.efficiency_pct)):
         if eta_mtpa is not None and eta_least is not None:
             assert eta_least >= eta_mtpa - 1e-9
+
+
+def test_looking_up_some_values_gives_the_same_numbers_as_looking_up_all():
+    """The speed searches ask a map for torque and flux only, hundreds of thousands of times."""
+    rng = np.random.default_rng(3)
+    grids = {name: rng.normal(size=(5, 7)) for name in (
+        "torque_Nm", "lambda_d_Wb", "lambda_q_Wb", "iron_hysteresis_W", "iron_eddy_W", "rotor_hysteresis_W", "rotor_eddy_W",
+        "stator_hysteresis_W", "stator_eddy_W", "magnet_W")}
+    model = MapModel(
+        pole_pairs=5, currents_A=np.linspace(0, 40, 5), gammas_deg=np.linspace(-15, 75, 7), iron_loss_available=True,
+        reference_frequency_Hz=100.0, rotor_loss_requested=True, rotor_loss_available=True, magnet_loss_recorded=True,
+        magnet_loss_available=True, **grids)
+    currents, gammas = rng.uniform(-5, 50, (6, 4)), rng.uniform(-30, 90, (6, 4))
+    everything = model.sample_points(currents, gammas)
+    for names in (("torque", "lambda_d", "lambda_q"), ("magnet",)):
+        some = model.sample_points(currents, gammas, only=names)
+        assert set(some) == set(names) and all(np.array_equal(some[name], everything[name]) for name in names)
+    assert everything["magnet"].min() == 0.0
+    # On a solved point the look-up returns that point's own value.
+    assert model.sample_points(np.array(30.0), np.array(45.0))["torque"] == pytest.approx(grids["torque_Nm"][3, 4], rel=1e-12)

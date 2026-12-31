@@ -64,5 +64,5 @@ known-first-party = ["backend", "coilem"]
 [tool.pytest.ini_options]
 markers = [
     "pr: lightweight regression coverage",
-    "weekly: extended native mesh coverage",
+    "weekly: long tests of solved numbers and meshes; the quick CI lane runs them when a change can move a number",
 ]

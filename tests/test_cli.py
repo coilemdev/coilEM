@@ -357,7 +357,6 @@ def test_python_m_coilem_runs_the_same_commands(design) -> None:
 # -- One real solve, three ways ------------------------------------------------------------------
 
 
-@pytest.mark.weekly
 def test_python_cli_and_the_solve_route_solve_the_same_request_to_the_same_numbers(tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 

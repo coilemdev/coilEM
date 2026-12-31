@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import copy
 import gc
 import os
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
+from functools import lru_cache
 from threading import Event, Lock
 from types import SimpleNamespace
 
@@ -298,6 +300,17 @@ def _without_file_names(value):
     return [_without_file_names(item) for item in value] if isinstance(value, list) else value
 
 
+@pytest.fixture(scope="module")
+def reference_numbers():
+    """Only retain the numerical result. Each retry still starts with a fresh solver and empty caches."""
+    @lru_cache(maxsize=3)
+    def solve(*, losses=False, visual_outputs=False):
+        result = solver.Magneto2DSolver(visual_outputs=visual_outputs).solve(_small_solve(losses=losses))
+        return _numbers(result)
+
+    return solve
+
+
 def test_little_free_memory_changes_how_a_solve_runs_but_not_its_numbers(monkeypatch, sweeps) -> None:
     usual = solver.Magneto2DSolver(visual_outputs=False).solve(_small_solve())
     assert sweeps.plans == [(None, True)] and solver._PER_ANGLE_GMSH_MESH_CACHE
@@ -311,8 +324,24 @@ def test_little_free_memory_changes_how_a_solve_runs_but_not_its_numbers(monkeyp
     assert "COILEM_SOLVE_MEMORY_GB is 0.5, so coilEM solved 1 rotor position at a time" in tight.warnings[-1]
 
 
+@pytest.fixture(scope="module")
+def field_sweep():
+    """The worker limit varies, but all five rotor-loss requests use the same field solution."""
+    # Cache below the memory planner. Each limit must reach the actual rotor worker selection.
+    real_sweep = solver._solve_with_per_angle_producer_meshes
+    reports = {}
+
+    def once(config, *args, **kwargs):
+        key = config.model_dump_json(), kwargs["clockwise_positive"]
+        if key not in reports:
+            reports[key] = real_sweep(config, *args, **kwargs)
+        return copy.deepcopy(reports[key])
+
+    return once
+
+
 @pytest.mark.parametrize(("at_once", "workers"), [(None, 4), (8, 4), (6, 3), (3, 1), (1, 1)])
-def test_the_rotor_loss_turn_takes_half_as_many_positions(monkeypatch, at_once, workers) -> None:
+def test_the_rotor_loss_turn_takes_half_as_many_positions(monkeypatch, field_sweep, at_once, workers) -> None:
     config = _small_solve(losses=True)
     config.solve_options.rotor_iron_loss = True
     config.solve_params.magneto2d_workers = None
@@ -325,6 +354,7 @@ def test_the_rotor_loss_turn_takes_half_as_many_positions(monkeypatch, at_once, 
         asked.append(workers)
         raise Asked
 
+    monkeypatch.setattr(solver, "_solve_with_per_angle_producer_meshes", field_sweep)
     monkeypatch.setattr("backend.rotor_loss_solver.compute_or_cached", compute)
     with pytest.raises(Asked):
         solver.Magneto2DSolver(visual_outputs=False, max_positions=at_once).solve(config)
@@ -339,13 +369,14 @@ def test_a_solve_with_its_own_limit_keeps_it(monkeypatch, sweeps) -> None:
 
 @pytest.mark.parametrize("failure", [MemoryError(), BrokenProcessPool("terminated abruptly"), OUT_OF_MEMORY[5]],
                          ids=["python", "worker", "native"])
-def test_a_solve_that_runs_out_of_memory_is_solved_again_with_less(sweeps, failure) -> None:
-    usual = solver.Magneto2DSolver(visual_outputs=False).solve(_small_solve())
+def test_a_solve_that_runs_out_of_memory_is_solved_again_with_less(sweeps, failure, reference_numbers) -> None:
+    usual = reference_numbers()
+    solver.clear_per_angle_gmsh_mesh_cache()
     sweeps.plans.clear()
     sweeps.fail.append(failure)
     again = solver.Magneto2DSolver(visual_outputs=False).solve(_small_solve())
     assert sweeps.plans == [(None, True), (1, False)]
-    assert _numbers(again) == _numbers(usual)
+    assert _numbers(again) == usual
     assert again.warnings[-1] == solve_memory.REPEATED_NOTE
 
 
@@ -397,13 +428,12 @@ def _worker_that_dies(*args, **kwargs):
 
 
 @pytest.mark.parametrize(("place", "visual_outputs"), [("solve", True), ("solve", False), ("worker", True)])
-def test_memory_that_runs_out_during_a_sweep_leaves_nothing_behind(monkeypatch, sweeps, place, visual_outputs) -> None:
+def test_memory_that_runs_out_during_a_sweep_leaves_nothing_behind(
+    monkeypatch, sweeps, place, visual_outputs, reference_numbers,
+) -> None:
     """The first sweep has built meshes, solved positions and, in the app, written files when it fails."""
 
-    def solve():
-        return solver.Magneto2DSolver(visual_outputs=visual_outputs).solve(_small_solve(losses=True))
-
-    usual = solve()
+    usual = reference_numbers(losses=True, visual_outputs=visual_outputs)
     solver.clear_per_angle_gmsh_mesh_cache()
     sweeps.plans.clear()
     real_report, real_worker = solver.run_magneto2d_report, solver._prepare_packed_mesh_group_in_subprocess
@@ -428,10 +458,10 @@ def test_memory_that_runs_out_during_a_sweep_leaves_nothing_behind(monkeypatch, 
             clear(**kwargs)
 
         monkeypatch.setattr(solver, "clear_per_angle_gmsh_mesh_cache", clear_and_mend)
-    again = solve()
+    again = solver.Magneto2DSolver(visual_outputs=visual_outputs).solve(_small_solve(losses=True))
     assert sweeps.plans == [(None, True), (1, False)]
     assert place == "worker" or {1, 2} == set(solved)
-    assert _numbers(again) == _numbers(usual)
+    assert _numbers(again) == usual
     assert again.warnings[-1] == solve_memory.REPEATED_NOTE
 
 
