@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "424dcfdcd59b2d9d121e6157510c2d3d2626b6a9",
+  "source_commit": "e852dc1585b661229f09494fc44a103cf9cd42da",
   "history_transferred": false,
   "files": [
     {
@@ -70,8 +70,8 @@
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 83079,
-      "sha256": "dc758d9419a302aec8b0537db4d7628726db546c41139bcc2cb83d0ae52b6477"
+      "bytes": 83705,
+      "sha256": "a3ae74c8260fe60e986dd53aaac0b6fd2cb07164ec8f0f4a739bd408831c2b7f"
     },
     {
       "path": "SECURITY.md",
@@ -420,8 +420,8 @@
     },
     {
       "path": "backend/magneto2d_adapter/__init__.py",
-      "bytes": 84839,
-      "sha256": "4fd6f015ac7c8132378b2bb2d6672e5dbbf45d23c9ac2f53161ef009f2b16593"
+      "bytes": 84860,
+      "sha256": "8545d3fce949b860dab2f715e10d26b7d21ae0373bb07ee40a9b4af05809a8de"
     },
     {
       "path": "backend/magneto2d_adapter/_state.py",
@@ -460,8 +460,8 @@
     },
     {
       "path": "backend/models/config.py",
-      "bytes": 51026,
-      "sha256": "c46e934ac87868a7cb5317791a9940c6e0d5264edd555edc2fbe80ebc211eb58"
+      "bytes": 51849,
+      "sha256": "d5da9d297989fd84e7183526b9c40606774b6ba92622a4dd70146b32983b3b9d"
     },
     {
       "path": "backend/models/errors.py",
@@ -540,13 +540,13 @@
     },
     {
       "path": "backend/public_policy.py",
-      "bytes": 15706,
-      "sha256": "46e603c1f2f089891a49d4c6da365dfb8ca802f5853d34d0faa0bc133fe8501f"
+      "bytes": 17198,
+      "sha256": "3aa13f001903bb32a276af64719db084561091bce8a6a09f88fc6ae0030f94ae"
     },
     {
       "path": "backend/public_report.py",
-      "bytes": 120077,
-      "sha256": "7d5744a25c581d546b81f9b115c527cf097b5d260f20162b02e92578bc5349b9"
+      "bytes": 120079,
+      "sha256": "001e9e07ad160eebd35e3dc866137b77d19bf5a7545916656d8ac7dc2ae7ab8b"
     },
     {
       "path": "backend/public_routes/__init__.py",
@@ -565,8 +565,8 @@
     },
     {
       "path": "backend/public_routes/preview.py",
-      "bytes": 9177,
-      "sha256": "44a22090eb7a57400054a8c7d04e47acbdd2e46fcd985fc92d2c4cd13a8a17b8"
+      "bytes": 9227,
+      "sha256": "9c1406a8e65cd0ea15535d88cec8e1fedd070dcfc119ecdda96904cba3bdc467"
     },
     {
       "path": "backend/public_routes/runs.py",
@@ -575,8 +575,8 @@
     },
     {
       "path": "backend/public_routes/solve.py",
-      "bytes": 66493,
-      "sha256": "a482cf2eacf3a1793804caa047625036247f37756c815f5edfef2642e1c8ae99"
+      "bytes": 66993,
+      "sha256": "3bae9488cb527cc26f85e02b99c414ddee380672018f6d8020536fc331327fed"
     },
     {
       "path": "backend/public_routes/tutorials.py",
@@ -620,8 +620,8 @@
     },
     {
       "path": "backend/resources.py",
-      "bytes": 14199,
-      "sha256": "455ea8ec2d2ebc2493011032f958a6d439c2950d1ab93ac731c2b88e99b207e5"
+      "bytes": 14240,
+      "sha256": "76972f31337f322b5d3f7add2bd5f5d8c02f94d4316ed831cf62e4a776841c5d"
     },
     {
       "path": "backend/solve_estimate.py",
@@ -635,8 +635,8 @@
     },
     {
       "path": "backend/solver/__init__.py",
-      "bytes": 218921,
-      "sha256": "362538caa292be7761eded558de4ea7eb942a9c9383f5196a9227e0d908d2ac0"
+      "bytes": 218856,
+      "sha256": "115b892f159f5d476695ce27090117197013305f696896a2260cd9650f3a4bb4"
     },
     {
       "path": "backend/solver/_helpers.py",
@@ -680,8 +680,8 @@
     },
     {
       "path": "backend/topology_provenance.py",
-      "bytes": 15281,
-      "sha256": "a8d98a057132a77ef6a70aacc84bcda1b5e8e7f7c3225927cc026e9e0218b15a"
+      "bytes": 15302,
+      "sha256": "e98164a55985c5cc8c4cbd35bf95136654e0610954143c9968a74eca42669ffb"
     },
     {
       "path": "backend/torque_metrics.py",
@@ -5950,8 +5950,8 @@
     },
     {
       "path": "docs/GETTING_STARTED.md",
-      "bytes": 19415,
-      "sha256": "74c5bacd77b914195c5f1de22330137e24b156f839b4b35b19163c58e6998c41"
+      "bytes": 19109,
+      "sha256": "de6ebbbbdbffa74e69d66bee190cb91472e6c26daff7c43dbd69e05cdb553633"
     },
     {
       "path": "docs/HALBACH_ARRAY.md",
@@ -5965,8 +5965,8 @@
     },
     {
       "path": "docs/MAGNETO2D.md",
-      "bytes": 57149,
-      "sha256": "1c40560adb04cfe31e4fcf8ebaaf1149b0bc4b9cd2b6e116dc892b6a4e6f9242"
+      "bytes": 57223,
+      "sha256": "80f4f2328270643b13b192875811613b4522dbf290a9cc73acb471f561d18604"
     },
     {
       "path": "docs/NONLINEAR_CONVERGENCE.md",
@@ -6045,8 +6045,8 @@
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
-      "bytes": 10730,
-      "sha256": "f4a841b13ca22eb528daead04b40a41359efeab3d66c7eb3f7b73a00fe5f0348"
+      "bytes": 10757,
+      "sha256": "94d82b050bbea0a92cb6f8e21ec3641548d11e78c4d25e99ea6d73439988f9ba"
     },
     {
       "path": "docs/TEACHING_MULTIPOLE_MOTOR.md",
@@ -6470,8 +6470,8 @@
     },
     {
       "path": "frontend/scripts/test-design-file-defaults.mjs",
-      "bytes": 24207,
-      "sha256": "4631f2a12c2832e8072cac57fe5f4f5dd1325d1727108963de34c6aa74b6b490"
+      "bytes": 24686,
+      "sha256": "5c50df3ac4d5cb0758128ac6c09837b7b90dc0036631d958bd3bc37358edb4ac"
     },
     {
       "path": "frontend/scripts/test-dq-view.mjs",
@@ -6580,8 +6580,8 @@
     },
     {
       "path": "frontend/scripts/test-public-ui-contract.mjs",
-      "bytes": 206970,
-      "sha256": "cd41d865ccd6fb8dc90f7acbe68e0dbe5d5fbd67020064e579f5140c2363ab8a"
+      "bytes": 207451,
+      "sha256": "a35df399caae9a48b32324c17f4633188c115d260612f8560b389d3eade1e0d2"
     },
     {
       "path": "frontend/scripts/test-result-summary.mjs",
@@ -6980,8 +6980,8 @@
     },
     {
       "path": "frontend/src/public/App.tsx",
-      "bytes": 93795,
-      "sha256": "210d818ca48ac531f409a085a38da8135ff70182df6545f7c1f92deff5bae2aa"
+      "bytes": 93802,
+      "sha256": "b2b263ec7fe5e6c3c6f15f6f58efe0810c97c749aae0d724a8586cf48f631a80"
     },
     {
       "path": "frontend/src/public/BldcTorqueCurrentChart.tsx",
@@ -6995,8 +6995,8 @@
     },
     {
       "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "bytes": 344231,
-      "sha256": "7f95f930c0ee00712da0fc0ef9988c370a5f80d473ea05514152c6a7b3630c36"
+      "bytes": 344369,
+      "sha256": "0a5603c719ed872bff831043c49c88e454fc8b430c0fc8154088a1dd98947401"
     },
     {
       "path": "frontend/src/public/CustomSteelImport.tsx",
@@ -7175,8 +7175,8 @@
     },
     {
       "path": "frontend/src/public/designFile.ts",
-      "bytes": 23149,
-      "sha256": "597ca80adf88c21ac135695ecdefebe5a232c3a179128a0db171f0cfbe3f309e"
+      "bytes": 23228,
+      "sha256": "5056685c5cef18ecf69d07d72816b58949f6535a580fd600fdd8c3b180bdfc34"
     },
     {
       "path": "frontend/src/public/designViewMemory.ts",
@@ -7200,48 +7200,48 @@
     },
     {
       "path": "frontend/src/public/exampleDesigns.ts",
-      "bytes": 10272,
-      "sha256": "1d949e7841b1f03a132c5e3c162d4d8ab8e3acb3a96cac2501b8093f5b189dd3"
+      "bytes": 10203,
+      "sha256": "0ec3336cd285c2348f88316a1b8593814174f5e06de2bfa3173e65459f5ff9bc"
     },
     {
       "path": "frontend/src/public/examples/honda_accord_2005.coilem",
-      "bytes": 2210,
-      "sha256": "733e6334b7198b9d8234bda558b467cc2382c975d3be2ed8d4abc41477fce6bd"
+      "bytes": 2217,
+      "sha256": "8e6746720ea0fcf5352ba4a242d0b51ede6c5cbfda0c7dc9afe7d31b1954764b"
     },
     {
       "path": "frontend/src/public/examples/ornl_prius_2004_holem50.coilem",
-      "bytes": 3030,
-      "sha256": "385245790bea2051c4347f2939636ede14e93b063402a8ad91fb58f658d2bd74"
+      "bytes": 3037,
+      "sha256": "5de9ec4b2f96ccd9bb9c24fe2fd8c65264679f24dd603cc2b8e972be670698f6"
     },
     {
       "path": "frontend/src/public/examples/prius-2004-loaded-torque-v1.coilem",
-      "bytes": 19068,
-      "sha256": "ea56a0f774f21828218861a77743381ae231c6287fb30a561aca41a342eff0e7"
+      "bytes": 19075,
+      "sha256": "f3d06e5493f94004b6b486f3e95fe7f284382a1610c47f2a3f1f2789d7dc60c3"
     },
     {
       "path": "frontend/src/public/examples/prius-2004-tutorial-bemf-v1.coilem",
-      "bytes": 19055,
-      "sha256": "dab733f5ce78d30954c6e94cc54fdac873b5cfa27f49c06509ea199df8d67305"
+      "bytes": 19062,
+      "sha256": "1266a881f52a4eb620a8d578cf79e1e06c8bc2b49cd02843abfcca9351c75f2e"
     },
     {
       "path": "frontend/src/public/examples/rotating_field_6p36s.coilem",
-      "bytes": 2437,
-      "sha256": "26552f2829d56682c3c1848661f2e3c38a073399bd257b0e6237f73465027a82"
+      "bytes": 2444,
+      "sha256": "ef6bd30db11e4bd980a008425ec0215f08c53ec77ebfecc4c8166e9ec139720b"
     },
     {
       "path": "frontend/src/public/examples/validation_ipm_10p_v_shape_medium.openem",
-      "bytes": 1952,
-      "sha256": "ca41ae832d8d1849ff8097639e595f7abd61a2dba2e7d3ecaaf9d01d42accd06"
+      "bytes": 1959,
+      "sha256": "7ee760274682d6f4443e7a06ffc8e82955f35548bbc10336020ca52910c92b4a"
     },
     {
       "path": "frontend/src/public/examples/validation_ipm_14p_flat_buried_large.openem",
-      "bytes": 1963,
-      "sha256": "2694576ac799842fc4054541feb9356da1bc4ae04afc1f7f9b6b21fd836017c9"
+      "bytes": 1970,
+      "sha256": "2e28a0cbc89245b6089aa8081e71badfe63df93523ef975cf1dc0e24f444bdda"
     },
     {
       "path": "frontend/src/public/examples/validation_spm_24p_small.openem",
-      "bytes": 2012,
-      "sha256": "55826b1f16decf0518a4cdaf28d887caf8b3f78f15b18a4277f953330ee40b08"
+      "bytes": 2019,
+      "sha256": "74bffc2c272a61452ad2029426f2d3c9415d97dc7daf2b233846128723f08b26"
     },
     {
       "path": "frontend/src/public/excitationDrafts.ts",
@@ -7415,8 +7415,8 @@
     },
     {
       "path": "frontend/src/public/model.ts",
-      "bytes": 28990,
-      "sha256": "fa2b3cde6ff3b4b10ecab60e68eab4d6b3ba91d18ea4c7c79b5dcafc8340818a"
+      "bytes": 29010,
+      "sha256": "0af1895508d0edb544cd722dd739d6e85b51da2b80c4484513b9eb0d3899353d"
     },
     {
       "path": "frontend/src/public/motor3DCamera.ts",
@@ -7500,8 +7500,8 @@
     },
     {
       "path": "frontend/src/public/styles.css",
-      "bytes": 381225,
-      "sha256": "5f6efe2a20640514378af74639a97a8a03057836a7d4d99b8f27f9cffd71e911"
+      "bytes": 381333,
+      "sha256": "b9bc4ff54d60715e4567af6cd387a4e9944169bbdbc0aa1f5845c73cc9c515d4"
     },
     {
       "path": "frontend/src/public/toothCoils.ts",
@@ -7565,8 +7565,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 248913,
-      "sha256": "b14f38bc83e8b76678f22e223329f4ae5af8042baf5fbe305dcb8c4ade83c51e"
+      "bytes": 249582,
+      "sha256": "19adedea84c94d5fe83981a956ba811b1661b369f15ef1b1940c6079b8a75468"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -8010,8 +8010,8 @@
     },
     {
       "path": "tests/test_experimental_rotor_switch.py",
-      "bytes": 3508,
-      "sha256": "6c9b0504dfca472880ae6d2b409963ae870087e96ecc6fe0958c9f9b19ea2733"
+      "bytes": 3631,
+      "sha256": "a2c5bb51e20253164a1b1b1bd89e6889b40b1a0e6d2ec467ac3431ea90075c7f"
     },
     {
       "path": "tests/test_field_composition_airgap.py",
@@ -8060,8 +8060,8 @@
     },
     {
       "path": "tests/test_honda_accord_comparison.py",
-      "bytes": 5674,
-      "sha256": "c81e3e5b94b5370dae97f7b2c52c91b6457c91f8cb02984452be656966bd1e8a"
+      "bytes": 5936,
+      "sha256": "6e7818216f4992057943523fff3837e380eb3928f5dbd41a7b4909b686cafe5f"
     },
     {
       "path": "tests/test_honda_accord_request.py",
@@ -8165,8 +8165,8 @@
     },
     {
       "path": "tests/test_output_status.py",
-      "bytes": 17390,
-      "sha256": "4d5e5cca395145ea771c48de2ed67bd15650df2e55e99e81447404d45018da4c"
+      "bytes": 17550,
+      "sha256": "f09ffc54e0652ea45eadecb38d83ee1de55c52c2674aa7e819f63653678e255b"
     },
     {
       "path": "tests/test_payload_reuse.py",
@@ -8280,8 +8280,8 @@
     },
     {
       "path": "tests/test_pyleecan_reference_fixture.py",
-      "bytes": 21786,
-      "sha256": "888ee4900adfe0fddefa9187508e8f1302d3d4dead6de1014fea6a12dd6470b1"
+      "bytes": 22075,
+      "sha256": "9cd79f8e6825eb9d31fe3c6d2e9096d56826ea66af103f1eb3e259591956dbd2"
     },
     {
       "path": "tests/test_pyleecan_tutorial.py",
@@ -11620,8 +11620,8 @@
     },
     {
       "path": "backend/selected_analyses.py",
-      "bytes": 6909,
-      "sha256": "0e2d9ecb282514fd5bc5f684dcc308ce8b74471b50556b12280bc8c99f31d5a4"
+      "bytes": 6973,
+      "sha256": "e9cc62a99fbaa05506d3cb20e8d61657ec0b1f54e2122b48e058edae61b7d80b"
     },
     {
       "path": "frontend/src/public/TorqueSpeedSettings.tsx",
@@ -11635,8 +11635,8 @@
     },
     {
       "path": "tests/test_torque_speed_analysis.py",
-      "bytes": 15308,
-      "sha256": "335d979dd6a74d3f530f9e32f6dd562958c2b12f161fa5098ddf1a2387563c45"
+      "bytes": 15492,
+      "sha256": "df684941884b482228ea33018d987e4e79080488afd98226a76b0d8972bb3ada"
     },
     {
       "path": "frontend/scripts/test-run-comparison.mjs",
@@ -13080,28 +13080,28 @@
     },
     {
       "path": "frontend/src/public/examples/drone_outrunner_36s40p_b.coilem",
-      "bytes": 8494,
-      "sha256": "3ddf2b7d42918568059f578eadf5ff0cc77accf77ecfd0691d31cb967b341adb"
+      "bytes": 8501,
+      "sha256": "76d4e44485b808d5f363824d1c117142c11eb032e3820453fcc39828a3d72607"
     },
     {
       "path": "frontend/src/public/examples/joint_outrunner_36s40p.coilem",
-      "bytes": 3735,
-      "sha256": "6af4b90eaeac66ae9246c75fa091021aeed6013cfa0735ef0dde5593bae84b59"
+      "bytes": 3742,
+      "sha256": "b0da83ea8df7b478fc3fcfc05bb4dbd5f253eeaec926b470646434097ea965db"
     },
     {
       "path": "frontend/src/public/examples/lrk-12s14p-fixed-current-v1.coilem",
-      "bytes": 6572,
-      "sha256": "4a132fe3a5d3d41f17d0813fc1e854e9d0ddb4fc770866eecc3cf7bde2571ce6"
+      "bytes": 6579,
+      "sha256": "ce59245fa456981bccfe0e85d7ed22a6d9275054a2bb809a132275401d200142"
     },
     {
       "path": "frontend/src/public/examples/lrk-12s14p-six-step.coilem",
-      "bytes": 6540,
-      "sha256": "be0c6d85ad2b75f03f2d5ef717e48355eabd5658a3eec098f62af464afbcc77a"
+      "bytes": 6547,
+      "sha256": "943cbe3ff2576d433eeea1acc586a2b58fe88a42647a67c822ef6ab0822d4ecd"
     },
     {
       "path": "frontend/src/public/examples/spm_outrunner_14p12s.coilem",
-      "bytes": 3055,
-      "sha256": "74066cca5760895e1263f18b8d23c08467073cf41a8cc6b5104e8fddc63d3e4d"
+      "bytes": 3062,
+      "sha256": "615ec8670dd0cb2fdcb8ca7955d22cda054e3175641428093854032851982d90"
     },
     {
       "path": "frontend/src/public/fieldStrokeWidth.ts",
@@ -13815,8 +13815,8 @@
     },
     {
       "path": "tests/test_example_qualification_tags.py",
-      "bytes": 3263,
-      "sha256": "9dd0c969d5eef140281fecdd05a3239474a78fafb462d75d2282555c68c0529e"
+      "bytes": 3434,
+      "sha256": "74faa87ab8bdedcfb210c525cec93da5b793848b8a4f1913f80a3eff3b6e403d"
     },
     {
       "path": "benchmarks/v0.5.5/release-qualification.json",
@@ -17570,8 +17570,8 @@
     },
     {
       "path": "backend/client/_solve.py",
-      "bytes": 38723,
-      "sha256": "670fadc0baffe7f8a48056d5307d4a60ef709e93912b0f023e162bcea7b2c7b4"
+      "bytes": 38896,
+      "sha256": "c0238a2cda9df64555c1548b5e6ede3eac79d755b2f7794443286d2ae2e39a7a"
     },
     {
       "path": "backend/input_advisories.py",
@@ -17585,8 +17585,8 @@
     },
     {
       "path": "backend/solve_profile.py",
-      "bytes": 19457,
-      "sha256": "97038e2373c9e180b21f05ee45ab5a8682d5db6044ce41b71d5b2db25a99dcdb"
+      "bytes": 19562,
+      "sha256": "ea20842a05ea1e3d007b77a81b8f84f9069e999a5cb3cff366138d5a1c99493e"
     },
     {
       "path": "backend/stator_construction_preview.py",
@@ -17765,13 +17765,13 @@
     },
     {
       "path": "tests/test_python_client.py",
-      "bytes": 41271,
-      "sha256": "e675cb7a93331b49472c3efe2e25f4ffec8eaa1f0d02fbf951b4fe57ad2098d0"
+      "bytes": 41900,
+      "sha256": "77e4e42d734b40dca10b401057666141c76fa522b7104b02246c4568e0a603a7"
     },
     {
       "path": "tests/test_release_priority_report.py",
-      "bytes": 4843,
-      "sha256": "a7f59452327c5b539dccbe8bbe945597f62307f624d7ab7ba74ebb9ad5b71ad2"
+      "bytes": 4845,
+      "sha256": "843b3c8a9bbe1f4d843254789d06797a4a476526710eccab002d952b7627a332"
     },
     {
       "path": "tests/test_solve_profile.py",
@@ -18695,8 +18695,8 @@
     },
     {
       "path": "tools/ci_plan.py",
-      "bytes": 13458,
-      "sha256": "b7068e78dea57c99b17da14996f286534733ef1a82f297c5ff13c34a4c5f916e"
+      "bytes": 13459,
+      "sha256": "ad66ba11249c9b6e8c0e86cf3228c3e9dea7e109df87fdc43c3183966fb8d627"
     },
     {
       "path": "docs/SOLVE_SETUPS.md",
@@ -18745,8 +18745,8 @@
     },
     {
       "path": "frontend/src/public/runInputChanges.ts",
-      "bytes": 12021,
-      "sha256": "1fd999574e83f6506db16863865635752bd7b57cd0918994ceac2fad600ebe5f"
+      "bytes": 12118,
+      "sha256": "a009d6421fa271c2104d2bc4cb5c5b81a56a35ee93ed7a72f7157e9433b304f0"
     },
     {
       "path": "frontend/src/public/multiRunComparison.ts",
@@ -18810,8 +18810,8 @@
     },
     {
       "path": "backend/client/_cli.py",
-      "bytes": 42766,
-      "sha256": "1a00309e237a96cc9f807138d61486abe526365d87e4a8048b854106daf0776f"
+      "bytes": 42873,
+      "sha256": "b9adf819508ba457bf7232f1c2f560ed2893473bc5fabd23ceb28daec1b265aa"
     },
     {
       "path": "backend/client/_setups.py",
@@ -18820,8 +18820,8 @@
     },
     {
       "path": "backend/client/reference_setups.json",
-      "bytes": 8063,
-      "sha256": "63129a33b3b0899f1031932b450b923f34006635fd8c7b38eb52829d08346e8b"
+      "bytes": 8077,
+      "sha256": "ca0ec8787c62487a5b56223af2987e4bed8a22b3dfdb43e2109dd2d1153726aa"
     },
     {
       "path": "coilem/__init__.py",
@@ -18845,8 +18845,8 @@
     },
     {
       "path": "tests/fixtures/run_setup_parity.json",
-      "bytes": 240485,
-      "sha256": "445978f4f39e22ab07dac170057e7e51fd557dd472a1819093c3a574da150ad0"
+      "bytes": 240618,
+      "sha256": "d586a8cb4a324c18a607d937d38532c7b554be3be0acebc05dbd373e14ec47ce"
     },
     {
       "path": "tests/test_cli.py",
@@ -20160,8 +20160,8 @@
     },
     {
       "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
-      "bytes": 40628,
-      "sha256": "5e830be6c83cf6730b2b2d5dc072b7462a51e4752e132fd3363760cd64e14e81"
+      "bytes": 42208,
+      "sha256": "7f229c30fd9e0891c6f7b0103db02f7be59026549a9dc22b3084799b8879b777"
     },
     {
       "path": "docs/ROTOR_IRON_LOSS.md",
@@ -20310,8 +20310,8 @@
     },
     {
       "path": "tests/test_sector_symmetry.py",
-      "bytes": 40256,
-      "sha256": "99cd3b58b5e7e1635a9c0acb6d6447e4a5c2ec20fe2ce42e319334211f31c26d"
+      "bytes": 40709,
+      "sha256": "3839c687a6d6f456600bb7e2fa8fb9421ebf8a7f2bd80ae49efd0e7ab26402e0"
     },
     {
       "path": "tools/femm_reference/rotor_airgap.py",
@@ -20470,8 +20470,8 @@
     },
     {
       "path": "backend/public_routes/thermal.py",
-      "bytes": 19786,
-      "sha256": "b5b6017360058f88ef861365e9e22852fd3e41f173260d1397a0d8ea565173dd"
+      "bytes": 19891,
+      "sha256": "aa32ca0c115d52928b16194fc5f88c2b9adb4a1a8b1ce5da331c6f9bd62d80cc"
     },
     {
       "path": "backend/temperature_maps.py",
@@ -20490,8 +20490,8 @@
     },
     {
       "path": "backend/thermal_reporting.py",
-      "bytes": 29306,
-      "sha256": "a9ea21a35603095600d5de1fe49a372084db6b194d9232144d6354b2b38f2566"
+      "bytes": 29489,
+      "sha256": "2cc7bb6f1cce619f45210162f88af27796051cfc4871c6d65be25d60189b22a0"
     },
     {
       "path": "benchmarks/thermal-v0.6/ANALYTICAL_PROTOCOL.md",
@@ -20545,8 +20545,8 @@
     },
     {
       "path": "docs/THERMAL_RATING.md",
-      "bytes": 12925,
-      "sha256": "60305489eb1b64d55bf87251206ade29ef53c14b288fc5a9b8b1da1c8c30487e"
+      "bytes": 13103,
+      "sha256": "583b2ed639423ebd73863b971de354bf51fb0562d2deac454535179d189d324a"
     },
     {
       "path": "frontend/scripts/test-thermal-view.mjs",
@@ -20700,8 +20700,8 @@
     },
     {
       "path": "tests/test_thermal_fe.py",
-      "bytes": 5390,
-      "sha256": "8f466e4a929360231dc0d5d348019aa58899aa5613393b5b31c751f305d2bc47"
+      "bytes": 5413,
+      "sha256": "bca2c00aec2824955954d2e6047f72a1bbb49c7ce5018aa46c176c4c533cb86d"
     },
     {
       "path": "tools/check_thermal_conduction_fe.py",
@@ -20740,8 +20740,8 @@
     },
     {
       "path": "frontend/tests/thermal.spec.ts",
-      "bytes": 41589,
-      "sha256": "7e042ce9e225371a6786bb7929f12b80e400a97633daec3e2d70cd8fd6efcf80"
+      "bytes": 42022,
+      "sha256": "66f17b7a0a67a12043884d64118078f566d4fd53538158545e2d5b451c8ca235"
     },
     {
       "path": "backend/benchmark_suite/thermal_phase_h.py",
@@ -20815,8 +20815,8 @@
     },
     {
       "path": "backend/client/_thermal.py",
-      "bytes": 48082,
-      "sha256": "86a36d379b283fab171c4cce542e5f2043d3b3587b95f4d8997f16621f3911d9"
+      "bytes": 48151,
+      "sha256": "fc9e5e6778b3c0e6ee81f67fe6f05bff191db73fcccf3e44d1c21e598fc6fb5b"
     },
     {
       "path": "tests/test_client_thermal.py",
@@ -21945,18 +21945,18 @@
     },
     {
       "path": "tests/test_sliding_airgap.py",
-      "bytes": 6896,
-      "sha256": "436bde0bbe5b3991321b6ee983ab391082e3b4f5106aa2c159d973b1ed2e6302"
+      "bytes": 7103,
+      "sha256": "0a246eba232d769ce84b647100c91786fee990e16b39dd095d0a8ab0de3c3b1a"
     },
     {
       "path": "frontend/src/public/surfaceExamples/inner-bread_loaf.coilem",
-      "bytes": 2278,
-      "sha256": "abf91e9ce7d37159011f2a67ff8146e31590af3071d2214977e1d3a46bf5701d"
+      "bytes": 2285,
+      "sha256": "7ba83d5653f96986e256a3a69cea40edbf9e33b464ba2da17b8a22389c1bc7a5"
     },
     {
       "path": "frontend/src/public/surfaceExamples/outer-bread_loaf.coilem",
-      "bytes": 2772,
-      "sha256": "d93cf1a79a8b30e02dc5db21cc57062296aba8c3e6dc550e27027261a4796a75"
+      "bytes": 2779,
+      "sha256": "fbe60eb780e54679d1368cbc4ff6725c56da290a5a1f4e796a697beab24906ab"
     },
     {
       "path": "benchmarks/shapes-v1.0/bread-loaf/I1.coilem",
@@ -22030,8 +22030,8 @@
     },
     {
       "path": "tests/test_triangle_stator.py",
-      "bytes": 12199,
-      "sha256": "e9a2db8d3f580545ccce3d5462ecf76c561fdeb76cf5c8868c6b9b9cf44ed688"
+      "bytes": 12383,
+      "sha256": "f1e71d07d1b255d306bcf5f54b586b9607b2271e714e038e5fe865312198cb0e"
     },
     {
       "path": "backend/mesh_policy.py",
@@ -22045,8 +22045,8 @@
     },
     {
       "path": "tests/fixtures/geometry_reference.json",
-      "bytes": 10896,
-      "sha256": "6428fb71c058d9154e2c31a91e1d842ad298e1778fcf60196070706102cb30ea"
+      "bytes": 11547,
+      "sha256": "57790d3934b2c76043983b958811276e5d3038add03ea8b40b7544c3277f2bf6"
     },
     {
       "path": "tests/test_experimental_shapes_switch.py",
@@ -22055,13 +22055,13 @@
     },
     {
       "path": "tests/test_geometry_reference.py",
-      "bytes": 8851,
-      "sha256": "e2a085fab98050e23aa2ddc019f964d0a0ac7b7ed46b38a06b68898ac21b24de"
+      "bytes": 9314,
+      "sha256": "d397b629619cf954582da163e5af6f7cf6a13b4552719553ce0a70e1490084a2"
     },
     {
       "path": "tools/refresh_geometry_reference.py",
-      "bytes": 11471,
-      "sha256": "7fe7a55670a3b2e09b15b3dc5ba8e069f39d4833c9082b6a3db2bf140d2ffad1"
+      "bytes": 11868,
+      "sha256": "d4e33c952c2e4cd18d5a17cf329d1ae219af2cdf46e365341c9884a94f080a90"
     },
     {
       "path": "backend/sample_stamp.py",
@@ -22230,8 +22230,8 @@
     },
     {
       "path": "backend/mesh_generator.py",
-      "bytes": 3552,
-      "sha256": "317c485d3a7d9f108267d0c79f7d61a8397d4f26fa3511ccee3b4d77e90ffcc9"
+      "bytes": 3583,
+      "sha256": "7d628c1c7e2b33bdc0f55fe5faaaf3c19b39922c9765738cb5f273d29e3de9d2"
     },
     {
       "path": "solvers/magnetomesh/.gitignore",
@@ -22305,8 +22305,8 @@
     },
     {
       "path": "tests/test_magnetomesh.py",
-      "bytes": 34872,
-      "sha256": "da326abd45ba312cdb3d3019cebf137ecabc2f917958e13589e8a91ce8fdfa99"
+      "bytes": 35044,
+      "sha256": "ba225cb6cd2a2788aedd503b317a5c3f5a7ebf3f2bd810ec567170a88f58a5a3"
     },
     {
       "path": "backend/packed_mesh.py",
@@ -22335,8 +22335,8 @@
     },
     {
       "path": "frontend/src/public/examples/prius-gen4-energies-2024.coilem",
-      "bytes": 6751,
-      "sha256": "1ca69340d21c2d2628b694bc360257499bb3abbac6a5aa756221e302b26d730c"
+      "bytes": 6758,
+      "sha256": "21ffff698c1df10ee44cca53ab9e7cf61da7cf8f60caa0e1ba449c365709f09f"
     },
     {
       "path": "tests/test_prius_gen4_reference.py",
@@ -22345,8 +22345,8 @@
     },
     {
       "path": "tools/export_prius_gen4_reference.py",
-      "bytes": 37312,
-      "sha256": "2235f6156693a6ceb2bab90b40c429cd04d37d6d1e44a05211e5afbe469bb8e9"
+      "bytes": 37408,
+      "sha256": "fc613088f1858fb335355211b11c790fa1ee3fe61f6872a5152ed9679f1fc18d"
     },
     {
       "path": "tests/test_mesh_signature_geometry_fields.py",
@@ -22660,8 +22660,8 @@
     },
     {
       "path": "backend/running_point.py",
-      "bytes": 12331,
-      "sha256": "152aca07cf1164dcc30caccee9eaa0133c7593517ed6cfd6e5486adcb889cfba"
+      "bytes": 13001,
+      "sha256": "5910800e2431f4030d22535dbc9256ebc3e12d372f050ed0b8f9da5b708be3d7"
     },
     {
       "path": "tests/test_running_point.py",
@@ -22675,13 +22675,13 @@
     },
     {
       "path": "frontend/src/public/RunningPointCard.tsx",
-      "bytes": 2342,
-      "sha256": "e6eba548c697855f27fd79a5297992f76ab6af4b115140a63d57749564eb9425"
+      "bytes": 2441,
+      "sha256": "cfad94894fb5a195b2fe09f3207f58ce9ca89aa92c6a6addfa9cd1f977dda7e5"
     },
     {
       "path": "frontend/src/public/runningPoint.ts",
-      "bytes": 7686,
-      "sha256": "c90e396875f82c7cd26a9f189d9830cc5588a4dbf998dd0717bb2da22f9ca9c1"
+      "bytes": 7831,
+      "sha256": "992cc6c22718bdbbbd2ada82e227f6a40e9efec7adbfd301fd9a8bde3af24451"
     },
     {
       "path": "backend/thermal_targets.py",
@@ -22720,8 +22720,8 @@
     },
     {
       "path": "tests/test_client_thermal_efficiency.py",
-      "bytes": 7255,
-      "sha256": "8897fa78ba83a1fcb11e94f8fe84cf92088dc69acda747ad3fa2f13bb0b3394b"
+      "bytes": 7767,
+      "sha256": "aa0ceac470c787a88d25f8c3b8844702fa190b0b755cff1f87595e6d026e412f"
     },
     {
       "path": "tests/test_running_map_report.py",
@@ -22730,8 +22730,8 @@
     },
     {
       "path": "tests/test_running_point_report.py",
-      "bytes": 14561,
-      "sha256": "417a0cba9d94634955df834a41fbb4855e31230fdc216d0a8b49cda15b43e4fc"
+      "bytes": 15517,
+      "sha256": "dc57d4238262e4162d94660c995903cb237ee06e7b389868302ead825c7bca93"
     },
     {
       "path": "frontend/src/public/magnetLossInputs.ts",
@@ -22870,13 +22870,18 @@
     },
     {
       "path": "backend/halbach/mesh.py",
-      "bytes": 20973,
-      "sha256": "26e800224c2a4f43398354a4415b7c261f1361b6599043223a7d63b03bd19732"
+      "bytes": 21060,
+      "sha256": "349b989b1fb40595f1f4542a10890cc41c036f29bd9a89e42e4721868babba5d"
     },
     {
       "path": "tests/test_halbach_default_magnet.py",
       "bytes": 2839,
       "sha256": "dca3e716a07f94972f6d37e3759c71594ad38c74ab303e920d6b37f5517d2f13"
+    },
+    {
+      "path": "tests/test_default_mesher.py",
+      "bytes": 8065,
+      "sha256": "73aa370f6641b540b22af6174139e90d98cd8add097b8ec43f892e698c04e784"
     }
   ],
   "public_patches": [
@@ -65379,136 +65384,1066 @@
       "reason": "Halbach arrays with MagnetoMesh on the reviewed lessons"
     },
     {
-      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "base_commit": "e9af26764fee32f0c6824654e31ea27da29a06f9",
+      "path": "backend/models/config.py",
+      "source_sha256": "c46e934ac87868a7cb5317791a9940c6e0d5264edd555edc2fbe80ebc211eb58",
+      "reason": "The settings file names MagnetoMesh as the default mesher and limits how small the largest element may be. The three registered default motors keep the same config dump, geometry and mesh, so their geometry review is renewed."
+    },
+    {
+      "base_commit": "e9af26764fee32f0c6824654e31ea27da29a06f9",
+      "path": "backend/resources.py",
+      "source_sha256": "455ea8ec2d2ebc2493011032f958a6d439c2950d1ab93ac731c2b88e99b207e5",
+      "reason": "The settings file names MagnetoMesh as the default mesher and limits how small the largest element may be. The three registered default motors keep the same config dump, geometry and mesh, so their geometry review is renewed."
+    },
+    {
+      "base_commit": "e9af26764fee32f0c6824654e31ea27da29a06f9",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "5e830be6c83cf6730b2b2d5dc072b7462a51e4752e132fd3363760cd64e14e81",
+      "reason": "The settings file names MagnetoMesh as the default mesher and limits how small the largest element may be. The three registered default motors keep the same config dump, geometry and mesh, so their geometry review is renewed."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "dc758d9419a302aec8b0537db4d7628726db546c41139bcc2cb83d0ae52b6477",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "4fd6f015ac7c8132378b2bb2d6672e5dbbf45d23c9ac2f53161ef009f2b16593",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/public_policy.py",
+      "source_sha256": "46e603c1f2f089891a49d4c6da365dfb8ca802f5853d34d0faa0bc133fe8501f",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/public_report.py",
+      "source_sha256": "7d5744a25c581d546b81f9b115c527cf097b5d260f20162b02e92578bc5349b9",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/public_routes/preview.py",
+      "source_sha256": "44a22090eb7a57400054a8c7d04e47acbdd2e46fcd985fc92d2c4cd13a8a17b8",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "a482cf2eacf3a1793804caa047625036247f37756c815f5edfef2642e1c8ae99",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "362538caa292be7761eded558de4ea7eb942a9c9383f5196a9227e0d908d2ac0",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "a8d98a057132a77ef6a70aacc84bcda1b5e8e7f7c3225927cc026e9e0218b15a",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "74c5bacd77b914195c5f1de22330137e24b156f839b4b35b19163c58e6998c41",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "1c40560adb04cfe31e4fcf8ebaaf1149b0bc4b9cd2b6e116dc892b6a4e6f9242",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "f4a841b13ca22eb528daead04b40a41359efeab3d66c7eb3f7b73a00fe5f0348",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "4631f2a12c2832e8072cac57fe5f4f5dd1325d1727108963de34c6aa74b6b490",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "cd41d865ccd6fb8dc90f7acbe68e0dbe5d5fbd67020064e579f5140c2363ab8a",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "210d818ca48ac531f409a085a38da8135ff70182df6545f7c1f92deff5bae2aa",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "7f95f930c0ee00712da0fc0ef9988c370a5f80d473ea05514152c6a7b3630c36",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "597ca80adf88c21ac135695ecdefebe5a232c3a179128a0db171f0cfbe3f309e",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/exampleDesigns.ts",
+      "source_sha256": "1d949e7841b1f03a132c5e3c162d4d8ab8e3acb3a96cac2501b8093f5b189dd3",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/honda_accord_2005.coilem",
+      "source_sha256": "733e6334b7198b9d8234bda558b467cc2382c975d3be2ed8d4abc41477fce6bd",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/ornl_prius_2004_holem50.coilem",
+      "source_sha256": "385245790bea2051c4347f2939636ede14e93b063402a8ad91fb58f658d2bd74",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/prius-2004-loaded-torque-v1.coilem",
+      "source_sha256": "ea56a0f774f21828218861a77743381ae231c6287fb30a561aca41a342eff0e7",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/prius-2004-tutorial-bemf-v1.coilem",
+      "source_sha256": "dab733f5ce78d30954c6e94cc54fdac873b5cfa27f49c06509ea199df8d67305",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/rotating_field_6p36s.coilem",
+      "source_sha256": "26552f2829d56682c3c1848661f2e3c38a073399bd257b0e6237f73465027a82",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/validation_ipm_10p_v_shape_medium.openem",
+      "source_sha256": "ca41ae832d8d1849ff8097639e595f7abd61a2dba2e7d3ecaaf9d01d42accd06",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/validation_ipm_14p_flat_buried_large.openem",
+      "source_sha256": "2694576ac799842fc4054541feb9356da1bc4ae04afc1f7f9b6b21fd836017c9",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/validation_spm_24p_small.openem",
+      "source_sha256": "55826b1f16decf0518a4cdaf28d887caf8b3f78f15b18a4277f953330ee40b08",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "fa2b3cde6ff3b4b10ecab60e68eab4d6b3ba91d18ea4c7c79b5dcafc8340818a",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "b14f38bc83e8b76678f22e223329f4ae5af8042baf5fbe305dcb8c4ade83c51e",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_experimental_rotor_switch.py",
+      "source_sha256": "6c9b0504dfca472880ae6d2b409963ae870087e96ecc6fe0958c9f9b19ea2733",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_honda_accord_comparison.py",
+      "source_sha256": "c81e3e5b94b5370dae97f7b2c52c91b6457c91f8cb02984452be656966bd1e8a",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_output_status.py",
+      "source_sha256": "4d5e5cca395145ea771c48de2ed67bd15650df2e55e99e81447404d45018da4c",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_pyleecan_reference_fixture.py",
+      "source_sha256": "888ee4900adfe0fddefa9187508e8f1302d3d4dead6de1014fea6a12dd6470b1",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/selected_analyses.py",
+      "source_sha256": "0e2d9ecb282514fd5bc5f684dcc308ce8b74471b50556b12280bc8c99f31d5a4",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_torque_speed_analysis.py",
+      "source_sha256": "335d979dd6a74d3f530f9e32f6dd562958c2b12f161fa5098ddf1a2387563c45",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/drone_outrunner_36s40p_b.coilem",
+      "source_sha256": "3ddf2b7d42918568059f578eadf5ff0cc77accf77ecfd0691d31cb967b341adb",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/joint_outrunner_36s40p.coilem",
+      "source_sha256": "6af4b90eaeac66ae9246c75fa091021aeed6013cfa0735ef0dde5593bae84b59",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/lrk-12s14p-fixed-current-v1.coilem",
+      "source_sha256": "4a132fe3a5d3d41f17d0813fc1e854e9d0ddb4fc770866eecc3cf7bde2571ce6",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/lrk-12s14p-six-step.coilem",
+      "source_sha256": "be0c6d85ad2b75f03f2d5ef717e48355eabd5658a3eec098f62af464afbcc77a",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/spm_outrunner_14p12s.coilem",
+      "source_sha256": "74066cca5760895e1263f18b8d23c08467073cf41a8cc6b5104e8fddc63d3e4d",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_example_qualification_tags.py",
+      "source_sha256": "9dd0c969d5eef140281fecdd05a3239474a78fafb462d75d2282555c68c0529e",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "670fadc0baffe7f8a48056d5307d4a60ef709e93912b0f023e162bcea7b2c7b4",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "97038e2373c9e180b21f05ee45ab5a8682d5db6044ce41b71d5b2db25a99dcdb",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_python_client.py",
+      "source_sha256": "e675cb7a93331b49472c3efe2e25f4ffec8eaa1f0d02fbf951b4fe57ad2098d0",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_release_priority_report.py",
+      "source_sha256": "a7f59452327c5b539dccbe8bbe945597f62307f624d7ab7ba74ebb9ad5b71ad2",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tools/ci_plan.py",
+      "source_sha256": "b7068e78dea57c99b17da14996f286534733ef1a82f297c5ff13c34a4c5f916e",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/runInputChanges.ts",
+      "source_sha256": "1fd999574e83f6506db16863865635752bd7b57cd0918994ceac2fad600ebe5f",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/client/reference_setups.json",
+      "source_sha256": "63129a33b3b0899f1031932b450b923f34006635fd8c7b38eb52829d08346e8b",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "445978f4f39e22ab07dac170057e7e51fd557dd472a1819093c3a574da150ad0",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "99cd3b58b5e7e1635a9c0acb6d6447e4a5c2ec20fe2ce42e319334211f31c26d",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/public_routes/thermal.py",
+      "source_sha256": "b5b6017360058f88ef861365e9e22852fd3e41f173260d1397a0d8ea565173dd",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_thermal_fe.py",
+      "source_sha256": "8f466e4a929360231dc0d5d348019aa58899aa5613393b5b31c751f305d2bc47",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/client/_thermal.py",
+      "source_sha256": "86a36d379b283fab171c4cce542e5f2043d3b3587b95f4d8997f16621f3911d9",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_sliding_airgap.py",
+      "source_sha256": "436bde0bbe5b3991321b6ee983ab391082e3b4f5106aa2c159d973b1ed2e6302",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/surfaceExamples/inner-bread_loaf.coilem",
+      "source_sha256": "abf91e9ce7d37159011f2a67ff8146e31590af3071d2214977e1d3a46bf5701d",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/surfaceExamples/outer-bread_loaf.coilem",
+      "source_sha256": "d93cf1a79a8b30e02dc5db21cc57062296aba8c3e6dc550e27027261a4796a75",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_triangle_stator.py",
+      "source_sha256": "e9a2db8d3f580545ccce3d5462ecf76c561fdeb76cf5c8868c6b9b9cf44ed688",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/fixtures/geometry_reference.json",
+      "source_sha256": "6428fb71c058d9154e2c31a91e1d842ad298e1778fcf60196070706102cb30ea",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_geometry_reference.py",
+      "source_sha256": "e2a085fab98050e23aa2ddc019f964d0a0ac7b7ed46b38a06b68898ac21b24de",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tools/refresh_geometry_reference.py",
+      "source_sha256": "7fe7a55670a3b2e09b15b3dc5ba8e069f39d4833c9082b6a3db2bf140d2ffad1",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/mesh_generator.py",
+      "source_sha256": "317c485d3a7d9f108267d0c79f7d61a8397d4f26fa3511ccee3b4d77e90ffcc9",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "da326abd45ba312cdb3d3019cebf137ecabc2f917958e13589e8a91ce8fdfa99",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "frontend/src/public/examples/prius-gen4-energies-2024.coilem",
+      "source_sha256": "1ca69340d21c2d2628b694bc360257499bb3abbac6a5aa756221e302b26d730c",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "tools/export_prius_gen4_reference.py",
+      "source_sha256": "2235f6156693a6ceb2bab90b40c429cd04d37d6d1e44a05211e5afbe469bb8e9",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "91ba0aaa3104f8f55ae2601c525127a0e207848a",
+      "path": "backend/running_point.py",
+      "source_sha256": "152aca07cf1164dcc30caccee9eaa0133c7593517ed6cfd6e5486adcb889cfba",
+      "reason": "The app, the server, the Python client and the command line mesh every motor with MagnetoMesh. A design that names Gmsh or no mesher still opens and solves, and its run says which mesher made the mesh. Registered benchmark requests keep the mesher they name, so no registered value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "506ad398a23b16cd881bed68eed81ac12bae22652bdd68453d12d04a9b4e8ea9",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "5f6efe2a20640514378af74639a97a8a03057836a7d4d99b8f27f9cffd71e911",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "backend/client/_cli.py",
+      "source_sha256": "1a00309e237a96cc9f807138d61486abe526365d87e4a8048b854106daf0776f",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "backend/public_routes/thermal.py",
+      "source_sha256": "945c9871e8c4921f12b1c31e1a323dbfcca2fa08e8416d8e981bcad48fb1e71a",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "backend/thermal_reporting.py",
+      "source_sha256": "a9ea21a35603095600d5de1fe49a372084db6b194d9232144d6354b2b38f2566",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "docs/THERMAL_RATING.md",
+      "source_sha256": "60305489eb1b64d55bf87251206ade29ef53c14b288fc5a9b8b1da1c8c30487e",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "frontend/tests/thermal.spec.ts",
+      "source_sha256": "7e042ce9e225371a6786bb7929f12b80e400a97633daec3e2d70cd8fd6efcf80",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "backend/client/_thermal.py",
+      "source_sha256": "691bad47315d0a64435ee6a806f7043dc8e1da5d90d0e739397e32cb8ffe3a88",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "backend/running_point.py",
+      "source_sha256": "c1ea5540c753e919d9bc733cdd4131ccbd09d0bc765faa6b501432ad611e7944",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "frontend/src/public/RunningPointCard.tsx",
+      "source_sha256": "e6eba548c697855f27fd79a5297992f76ab6af4b115140a63d57749564eb9425",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "frontend/src/public/runningPoint.ts",
+      "source_sha256": "c90e396875f82c7cd26a9f189d9830cc5588a4dbf998dd0717bb2da22f9ca9c1",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "tests/test_client_thermal_efficiency.py",
+      "source_sha256": "8897fa78ba83a1fcb11e94f8fe84cf92088dc69acda747ad3fa2f13bb0b3394b",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "tests/test_running_point_report.py",
+      "source_sha256": "417a0cba9d94634955df834a41fbb4855e31230fdc216d0a8b49cda15b43e4fc",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "8555d2c5a71f3a0bb3a443749ee6426eda4d0f93",
+      "path": "tests/test_default_mesher.py",
+      "source_sha256": "c43a4d78ec9bcd2c53f13a5025cbbd7ba0fdd85344cfe211df7c6185de5c751c",
+      "reason": "Efficiency at running temperature says, beside its two columns, when the run as solved and its warmed-up fields come from different meshers. No value changes."
+    },
+    {
+      "base_commit": "f91ccb426912407d5b202ce69069eaa26e48064b",
       "path": "tests/test_halbach_mesh.py",
       "source_sha256": "edd4cec31edec705d85866840f051d2297579645a8eb76c5a669c825bf015788",
       "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
     },
     {
-      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "base_commit": "f91ccb426912407d5b202ce69069eaa26e48064b",
       "path": "tests/test_linear_halbach_mesh.py",
       "source_sha256": "b9015ae339650ad7c7d9aa01871f5497a569dbd93acb3635bb8eb4a9435c58df",
       "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
     },
     {
-      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "base_commit": "f91ccb426912407d5b202ce69069eaa26e48064b",
       "path": "backend/halbach/mesh.py",
       "source_sha256": "9ba9212af8373e26f3bc49a02f0b6ed8dd97e4e920a43904ebfb9da73ae70347",
       "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
     },
     {
-      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "base_commit": "f91ccb426912407d5b202ce69069eaa26e48064b",
       "path": "tests/test_halbach_default_magnet.py",
       "source_sha256": "7e4032b7b8c192c0152625cd953fb318918d50441317b6a3a6d6aef8cce1dc74",
       "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
     },
     {
+      "base_commit": "987e3e5d24f63e8292c6a1b1f86dd7fcc332b62c",
+      "path": "backend/halbach/mesh.py",
+      "source_sha256": "26e800224c2a4f43398354a4415b7c261f1361b6599043223a7d63b03bd19732",
+      "reason": "Say in the Halbach mesh code that the corner size sets a magnet's whole outline. No mesh changes."
+    },
+    {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "RELEASE_NOTES.md",
       "source_sha256": "f4b04598155f9d07f1f500182afc5d2766689af7c406959197ffd2101fec9361",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/__init__.py",
       "source_sha256": "4589f3c4384db0bc139c83db732036e87ccdbe9f7d7e1e98f67b20a5806d7d69",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/geometry.py",
       "source_sha256": "980f8092b696faefc22be7cccf60fb76c7d69bdd51f9d0a961c83358e52beb3a",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/linear_postprocess.py",
       "source_sha256": "7c6707110fbbe5f61e715d69cbdec15d393bf5daac2905f154d9129ba6486469",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/linear_solver.py",
       "source_sha256": "0d979f3bc5a3c28fa7dc495087f23eee6b8b6c9497bf10557859a01f5914ecba",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/postprocess.py",
       "source_sha256": "5222ee6dd5673a6d5884ae58d0a18cc88a1eace82dbfb36f71ac41dee3317d7a",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/solver.py",
       "source_sha256": "74f7984e5c33d544fe3a1fd09078d08363d82f157e4f22f8f392e3089d442965",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "4fd6f015ac7c8132378b2bb2d6672e5dbbf45d23c9ac2f53161ef009f2b16593",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/models/config.py",
+      "source_sha256": "c46e934ac87868a7cb5317791a9940c6e0d5264edd555edc2fbe80ebc211eb58",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/public_policy.py",
+      "source_sha256": "46e603c1f2f089891a49d4c6da365dfb8ca802f5853d34d0faa0bc133fe8501f",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/public_report.py",
+      "source_sha256": "7d5744a25c581d546b81f9b115c527cf097b5d260f20162b02e92578bc5349b9",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/public_routes/halbach.py",
       "source_sha256": "ede0ab04eacd57f6f790d027cfbc2109b8e357bb7a2a15b05dacb535c50b4b81",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/public_routes/preview.py",
+      "source_sha256": "44a22090eb7a57400054a8c7d04e47acbdd2e46fcd985fc92d2c4cd13a8a17b8",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "a482cf2eacf3a1793804caa047625036247f37756c815f5edfef2642e1c8ae99",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/resources.py",
+      "source_sha256": "455ea8ec2d2ebc2493011032f958a6d439c2950d1ab93ac731c2b88e99b207e5",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "362538caa292be7761eded558de4ea7eb942a9c9383f5196a9227e0d908d2ac0",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "a8d98a057132a77ef6a70aacc84bcda1b5e8e7f7c3225927cc026e9e0218b15a",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "74c5bacd77b914195c5f1de22330137e24b156f839b4b35b19163c58e6998c41",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "docs/HALBACH_ARRAY.md",
       "source_sha256": "31e075b03e973d6b388c1fe97d15ad2f9f666f05a6df4b3d09dcd3ecdd686241",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "1c40560adb04cfe31e4fcf8ebaaf1149b0bc4b9cd2b6e116dc892b6a4e6f9242",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "f4a841b13ca22eb528daead04b40a41359efeab3d66c7eb3f7b73a00fe5f0348",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/scripts/test-design-file-defaults.mjs",
+      "source_sha256": "4631f2a12c2832e8072cac57fe5f4f5dd1325d1727108963de34c6aa74b6b490",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "cd41d865ccd6fb8dc90f7acbe68e0dbe5d5fbd67020064e579f5140c2363ab8a",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "210d818ca48ac531f409a085a38da8135ff70182df6545f7c1f92deff5bae2aa",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "7f95f930c0ee00712da0fc0ef9988c370a5f80d473ea05514152c6a7b3630c36",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "597ca80adf88c21ac135695ecdefebe5a232c3a179128a0db171f0cfbe3f309e",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/exampleDesigns.ts",
+      "source_sha256": "1d949e7841b1f03a132c5e3c162d4d8ab8e3acb3a96cac2501b8093f5b189dd3",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/honda_accord_2005.coilem",
+      "source_sha256": "733e6334b7198b9d8234bda558b467cc2382c975d3be2ed8d4abc41477fce6bd",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/ornl_prius_2004_holem50.coilem",
+      "source_sha256": "385245790bea2051c4347f2939636ede14e93b063402a8ad91fb58f658d2bd74",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/prius-2004-loaded-torque-v1.coilem",
+      "source_sha256": "ea56a0f774f21828218861a77743381ae231c6287fb30a561aca41a342eff0e7",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/prius-2004-tutorial-bemf-v1.coilem",
+      "source_sha256": "dab733f5ce78d30954c6e94cc54fdac873b5cfa27f49c06509ea199df8d67305",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/rotating_field_6p36s.coilem",
+      "source_sha256": "26552f2829d56682c3c1848661f2e3c38a073399bd257b0e6237f73465027a82",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/validation_ipm_10p_v_shape_medium.openem",
+      "source_sha256": "ca41ae832d8d1849ff8097639e595f7abd61a2dba2e7d3ecaaf9d01d42accd06",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/validation_ipm_14p_flat_buried_large.openem",
+      "source_sha256": "2694576ac799842fc4054541feb9356da1bc4ae04afc1f7f9b6b21fd836017c9",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/validation_spm_24p_small.openem",
+      "source_sha256": "55826b1f16decf0518a4cdaf28d887caf8b3f78f15b18a4277f953330ee40b08",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "frontend/src/public/halbach/Halbach2DViewport.tsx",
       "source_sha256": "967f07b5436b3b9c8cafad84819a5cbfc6ae9330c0213ed02b32f5fe75fc2356",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "frontend/src/public/halbach/HalbachWorkspace.tsx",
       "source_sha256": "c7d7337bf00e104e7b29ff19939b30d8b8bb8721855e36504997074992ad27ba",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "frontend/src/public/halbach/LinearHalbachWorkspace.tsx",
       "source_sha256": "c9fabbb402066dfc65491813e834464c1353579258b1c8ef11d030fc75f216e3",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "fa2b3cde6ff3b4b10ecab60e68eab4d6b3ba91d18ea4c7c79b5dcafc8340818a",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "5f6efe2a20640514378af74639a97a8a03057836a7d4d99b8f27f9cffd71e911",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "b14f38bc83e8b76678f22e223329f4ae5af8042baf5fbe305dcb8c4ade83c51e",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_experimental_rotor_switch.py",
+      "source_sha256": "6c9b0504dfca472880ae6d2b409963ae870087e96ecc6fe0958c9f9b19ea2733",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_halbach_api.py",
       "source_sha256": "c121c79c2bb017d8601c611ca0217059d0061dae30e9d0525f1b24c49f70a9d4",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_halbach_mesh.py",
       "source_sha256": "e07c0618458429a6f3226046cb2cc1fc252580d8eaa747171eca740d2b1c7c8f",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_halbach_solver.py",
       "source_sha256": "64b28adb0a7efab93553282800df146b9213110dc31ad06c78759f5b80b39a67",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_honda_accord_comparison.py",
+      "source_sha256": "c81e3e5b94b5370dae97f7b2c52c91b6457c91f8cb02984452be656966bd1e8a",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_linear_halbach_api.py",
       "source_sha256": "be7277e74480ffba615630435d871cb447eebcb3cb3832bdeb8134f3e8cdc931",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_linear_halbach_mesh.py",
       "source_sha256": "e57e38627e721fa94061d0bc8d9f780f618b76ff1e1c9bc46b2645355bd3a4b2",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_linear_halbach_solver.py",
       "source_sha256": "1898ba2de6e96a98de61e2924bb558290c78b7284be73f82de191331366b512f",
-      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_output_status.py",
+      "source_sha256": "4d5e5cca395145ea771c48de2ed67bd15650df2e55e99e81447404d45018da4c",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_pyleecan_reference_fixture.py",
+      "source_sha256": "888ee4900adfe0fddefa9187508e8f1302d3d4dead6de1014fea6a12dd6470b1",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/selected_analyses.py",
+      "source_sha256": "0e2d9ecb282514fd5bc5f684dcc308ce8b74471b50556b12280bc8c99f31d5a4",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_torque_speed_analysis.py",
+      "source_sha256": "335d979dd6a74d3f530f9e32f6dd562958c2b12f161fa5098ddf1a2387563c45",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/drone_outrunner_36s40p_b.coilem",
+      "source_sha256": "3ddf2b7d42918568059f578eadf5ff0cc77accf77ecfd0691d31cb967b341adb",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/joint_outrunner_36s40p.coilem",
+      "source_sha256": "6af4b90eaeac66ae9246c75fa091021aeed6013cfa0735ef0dde5593bae84b59",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/lrk-12s14p-fixed-current-v1.coilem",
+      "source_sha256": "4a132fe3a5d3d41f17d0813fc1e854e9d0ddb4fc770866eecc3cf7bde2571ce6",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/lrk-12s14p-six-step.coilem",
+      "source_sha256": "be0c6d85ad2b75f03f2d5ef717e48355eabd5658a3eec098f62af464afbcc77a",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/spm_outrunner_14p12s.coilem",
+      "source_sha256": "74066cca5760895e1263f18b8d23c08467073cf41a8cc6b5104e8fddc63d3e4d",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_example_qualification_tags.py",
+      "source_sha256": "9dd0c969d5eef140281fecdd05a3239474a78fafb462d75d2282555c68c0529e",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "670fadc0baffe7f8a48056d5307d4a60ef709e93912b0f023e162bcea7b2c7b4",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "97038e2373c9e180b21f05ee45ab5a8682d5db6044ce41b71d5b2db25a99dcdb",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_python_client.py",
+      "source_sha256": "e675cb7a93331b49472c3efe2e25f4ffec8eaa1f0d02fbf951b4fe57ad2098d0",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_release_priority_report.py",
+      "source_sha256": "a7f59452327c5b539dccbe8bbe945597f62307f624d7ab7ba74ebb9ad5b71ad2",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tools/ci_plan.py",
+      "source_sha256": "b7068e78dea57c99b17da14996f286534733ef1a82f297c5ff13c34a4c5f916e",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/runInputChanges.ts",
+      "source_sha256": "1fd999574e83f6506db16863865635752bd7b57cd0918994ceac2fad600ebe5f",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/client/_cli.py",
+      "source_sha256": "1a00309e237a96cc9f807138d61486abe526365d87e4a8048b854106daf0776f",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/client/reference_setups.json",
+      "source_sha256": "63129a33b3b0899f1031932b450b923f34006635fd8c7b38eb52829d08346e8b",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "445978f4f39e22ab07dac170057e7e51fd557dd472a1819093c3a574da150ad0",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "5e830be6c83cf6730b2b2d5dc072b7462a51e4752e132fd3363760cd64e14e81",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "99cd3b58b5e7e1635a9c0acb6d6447e4a5c2ec20fe2ce42e319334211f31c26d",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/public_routes/thermal.py",
+      "source_sha256": "b5b6017360058f88ef861365e9e22852fd3e41f173260d1397a0d8ea565173dd",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/thermal_reporting.py",
+      "source_sha256": "a9ea21a35603095600d5de1fe49a372084db6b194d9232144d6354b2b38f2566",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "docs/THERMAL_RATING.md",
+      "source_sha256": "60305489eb1b64d55bf87251206ade29ef53c14b288fc5a9b8b1da1c8c30487e",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_thermal_fe.py",
+      "source_sha256": "8f466e4a929360231dc0d5d348019aa58899aa5613393b5b31c751f305d2bc47",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/tests/thermal.spec.ts",
+      "source_sha256": "7e042ce9e225371a6786bb7929f12b80e400a97633daec3e2d70cd8fd6efcf80",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/client/_thermal.py",
+      "source_sha256": "86a36d379b283fab171c4cce542e5f2043d3b3587b95f4d8997f16621f3911d9",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_sliding_airgap.py",
+      "source_sha256": "436bde0bbe5b3991321b6ee983ab391082e3b4f5106aa2c159d973b1ed2e6302",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/surfaceExamples/inner-bread_loaf.coilem",
+      "source_sha256": "abf91e9ce7d37159011f2a67ff8146e31590af3071d2214977e1d3a46bf5701d",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/surfaceExamples/outer-bread_loaf.coilem",
+      "source_sha256": "d93cf1a79a8b30e02dc5db21cc57062296aba8c3e6dc550e27027261a4796a75",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_triangle_stator.py",
+      "source_sha256": "e9a2db8d3f580545ccce3d5462ecf76c561fdeb76cf5c8868c6b9b9cf44ed688",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/fixtures/geometry_reference.json",
+      "source_sha256": "6428fb71c058d9154e2c31a91e1d842ad298e1778fcf60196070706102cb30ea",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_geometry_reference.py",
+      "source_sha256": "e2a085fab98050e23aa2ddc019f964d0a0ac7b7ed46b38a06b68898ac21b24de",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tools/refresh_geometry_reference.py",
+      "source_sha256": "7fe7a55670a3b2e09b15b3dc5ba8e069f39d4833c9082b6a3db2bf140d2ffad1",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/mesh_generator.py",
+      "source_sha256": "317c485d3a7d9f108267d0c79f7d61a8397d4f26fa3511ccee3b4d77e90ffcc9",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "da326abd45ba312cdb3d3019cebf137ecabc2f917958e13589e8a91ce8fdfa99",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/examples/prius-gen4-energies-2024.coilem",
+      "source_sha256": "1ca69340d21c2d2628b694bc360257499bb3abbac6a5aa756221e302b26d730c",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tools/export_prius_gen4_reference.py",
+      "source_sha256": "2235f6156693a6ceb2bab90b40c429cd04d37d6d1e44a05211e5afbe469bb8e9",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "backend/running_point.py",
+      "source_sha256": "152aca07cf1164dcc30caccee9eaa0133c7593517ed6cfd6e5486adcb889cfba",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/RunningPointCard.tsx",
+      "source_sha256": "e6eba548c697855f27fd79a5297992f76ab6af4b115140a63d57749564eb9425",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "frontend/src/public/runningPoint.ts",
+      "source_sha256": "c90e396875f82c7cd26a9f189d9830cc5588a4dbf998dd0717bb2da22f9ca9c1",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_client_thermal_efficiency.py",
+      "source_sha256": "8897fa78ba83a1fcb11e94f8fe84cf92088dc69acda747ad3fa2f13bb0b3394b",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
+      "path": "tests/test_running_point_report.py",
+      "source_sha256": "417a0cba9d94634955df834a41fbb4855e31230fdc216d0a8b49cda15b43e4fc",
+      "reason": "coilEM 0.8.0 public export of private commit e852dc1585b661229f09494fc44a103cf9cd42da; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

@@ -28,6 +28,7 @@ SPM_4P12S = "abcd-v1.9/fixtures/spm_4p12s_simple__baseline__native.json"
 SPM_8P48S = "abcd-v1.7/fixtures/spm_8p48s_distributed_femm_validation__cogging.json"
 IPM_24S16P = "abcd-v1.7/fixtures/ipm_flat_24s16p_industrial_contract__cogging.json"
 OUTER_14P12S = "abcd-v1.8/fixtures/spm_outer_14p12s_drone__angle30.json"
+SHOED_8P12S = "abcd-v1.7/fixtures/spm_8p12s_example_shoed__cogging.json"
 OUTER_12P9S = "abcd-v1.8/fixtures/spm_outer_12p9s_micro__baseline.json"
 
 
@@ -373,7 +374,8 @@ def test_a_sector_solve_equals_the_full_circle_solve_of_the_same_mesh(fixture) -
             continue  # includes a published lamination with no tooth regions to sample: both zero
         tolerance = 1e-6 * (scale if key.startswith("flux") else max(abs(b["torque_nm"]), abs(b[key]), 1e-9))
         assert a[key] == pytest.approx(b[key], abs=tolerance), key
-    assert a["energy_functional"]["coenergy_j"] == pytest.approx(b["energy_functional"]["coenergy_j"], rel=1e-8)
+    # Newton stops at a residual of about 1e-8 of the source, so the energies agree a little less closely than that.
+    assert a["energy_functional"]["coenergy_j"] == pytest.approx(b["energy_functional"]["coenergy_j"], rel=1e-7)
     if "reference_winding_extraction" in tiled_report:
         # The published-winding audit compares the phase linkage with the source
         # integral, so both must cover the whole motor.
@@ -712,10 +714,18 @@ def test_the_stator_of_a_sector_has_the_same_points_at_every_position(fixture, s
 
 
 @pytest.mark.parametrize(
-    "fixture",
-    [OUTER_14P12S, "abcd-v1.7/fixtures/spm_8p12s_example_shoed__cogging.json", IPM_24S16P, ACCORD_TWO_LAYER],
+    ("fixture", "mesher"),
+    [
+        (OUTER_14P12S, "gmsh"),
+        (SHOED_8P12S, "gmsh"),
+        (IPM_24S16P, "gmsh"),
+        (ACCORD_TWO_LAYER, "gmsh"),
+        # MagnetoMesh can place a few nodes of the other two differently. The iron loss follows its elements by place.
+        (OUTER_14P12S, "magnetomesh"),
+        (SHOED_8P12S, "magnetomesh"),
+    ],
 )
-def test_every_position_meshes_the_stator_iron_the_same_way(fixture) -> None:
+def test_every_position_meshes_the_stator_iron_the_same_way(fixture, mesher) -> None:
     """Iron loss follows each stator element through a sweep. On the full motor the stator mesh
     repeats from position to position; a sector's stator cut moves to the tooth nearest the rotor
     cut, so the sector meshes its stator iron in slot pitches copied from the first, in a frame
@@ -727,7 +737,7 @@ def test_every_position_meshes_the_stator_iron_the_same_way(fixture) -> None:
     from backend.magneto2d_adapter import run_magneto2d_mesh_preview
 
     quick = {} if fixture.startswith("examples:") else {"mesh_density": "coarse"}
-    config = _config(fixture, symmetry="auto", **quick)
+    config = _config(fixture, symmetry="auto", mesher=mesher, **quick)
     common = 360.0 / math.lcm(config.stator.slot_count, config.rotor.pole_count)
     meshes, cuts = [], set()
     for turn in (0.0, -1.0 * common, -2.0 * common, -2.6 * common):

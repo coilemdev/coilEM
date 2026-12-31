@@ -1297,7 +1297,7 @@ def run_magneto2d_report(
     log_event(
         "MAGNETO2D",
         f"solve start mode={'sweep' if sweep else 'single'} "
-        f"mesher={mesher_choice or 'gmsh'} mesh_density={mesh_density_log} "
+        f"mesher={mesher_choice or 'magnetomesh'} mesh_density={mesh_density_log} "
         f"topology={config.topology}"
         + (f" · sweep_positions={sweep_positions}" if sweep_positions is not None else "")
         + sweep_span_log
@@ -1533,7 +1533,7 @@ def run_magneto2d_batch_reports(
     log_event(
         "MAGNETO2D",
         f"solve start mode=batch-imported jobs={len(jobs)} "
-        f"mesher={mesher_choice or 'gmsh'} mesh_density={mesh_density_log} "
+        f"mesher={mesher_choice or 'magnetomesh'} mesh_density={mesh_density_log} "
         f"topology={config.topology}",
     )
 
@@ -1951,7 +1951,7 @@ def run_magneto2d_mesh_preview(
         return tile_sector_mesh_preview(report)
     log_event(
         "MAGNETO2D",
-        f"mesh-preview start mesher={mesher_choice or 'gmsh'} topology={config.topology}",
+        f"mesh-preview start mesher={mesher_choice or 'magnetomesh'} topology={config.topology}",
     )
 
     # `dir=None` -> portable tempdir (Windows %TEMP%, Linux/macOS /tmp or $TMPDIR).

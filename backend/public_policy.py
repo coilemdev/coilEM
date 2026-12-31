@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from typing import Any, Literal, cast
 
 from pydantic import ValidationError
@@ -114,13 +115,13 @@ def parse_public_motor_config(
         mesh_source = str(solve_params.get("mesh_source") or "native").strip().lower()
         if mesh_source != "native":
             raise PublicConfigError(
-                "The public launch accepts only native Gmsh meshes.",
+                "The public launch meshes each design itself and accepts no imported mesh.",
                 field="solve_params.mesh_source",
             )
-        mesher = str(solve_params.get("mesher") or "gmsh").strip().lower()
+        mesher = str(solve_params.get("mesher") or "magnetomesh").strip().lower()
         if mesher not in {"gmsh", "triangle", "magnetomesh"} or (mesher == "triangle" and requested_solver == "elmer"):
             raise PublicConfigError(
-                "Choose Gmsh or MagnetoMesh, or use experimental Triangle with Magneto2D.",
+                "Choose MagnetoMesh, or use experimental Triangle with Magneto2D.",
                 field="solve_params.mesher",
             )
         field_composition_source = str(
@@ -344,6 +345,41 @@ def public_config_support_error(
         return PublicConfigError(winding_error, field="winding")
 
     return None
+
+
+GMSH_DESIGN_NOTE = (
+    "This design was made for the Gmsh mesher. coilEM meshes it with MagnetoMesh instead, "
+    "so its values can differ slightly from an earlier Gmsh run."
+)
+NO_MESHER_NOTE = (
+    "This request names no mesher. coilEM meshes it with MagnetoMesh. Before version 0.8.0 it used Gmsh, "
+    "so its values can differ slightly from an earlier run."
+)
+
+
+def meshed_by_magnetomesh(config: MotorConfig) -> MotorConfig:
+    """The design as the app and the Python client solve it: one that names Gmsh is meshed by MagnetoMesh.
+
+    Every place that takes a user's design calls this. Benchmark runs do not:
+    a registered request is solved with the mesher it names.
+    """
+
+    solve_params = config.solve_params
+    if solve_params is None or solve_params.mesher != "gmsh":
+        return config
+    return config.model_copy(update={"solve_params": solve_params.model_copy(update={"mesher": "magnetomesh"})})
+
+
+def mesher_note(body: Mapping[str, Any]) -> str | None:
+    """What a run says about its mesher when its request named Gmsh, or none; ``None`` otherwise."""
+
+    wrapped = body.get("config")
+    config = wrapped if isinstance(wrapped, Mapping) else body
+    solve_params = config.get("solve_params")
+    if not isinstance(solve_params, Mapping):
+        return None
+    mesher = str(solve_params.get("mesher") or "").strip().lower()
+    return {"": NO_MESHER_NOTE, "gmsh": GMSH_DESIGN_NOTE}.get(mesher)
 
 
 def normalize_public_mesh_preview_config(config: MotorConfig) -> MotorConfig:

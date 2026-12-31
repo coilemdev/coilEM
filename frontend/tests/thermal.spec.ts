@@ -280,12 +280,13 @@ test('without an efficiency at running temperature, the Thermal tab says why', a
   const reason = 'The strength of these magnets at other temperatures is not known here.';
   const table = { total_loss_W: 20, efficiency_pct: 90, parts: [{ key: 'stator_iron', loss_W: 12, status: 'experimental' }] };
   const entered = { winding_temperature_C: 20, magnet_temperature_C: 20, torque_Nm: 3.2, shaft_torque_Nm: 3.1, input_power_W: 200, shaft_power_W: 180, efficiency_pct: 90, loss_table: table };
+  const mesherNote = 'Gmsh meshed the run as solved, and MagnetoMesh its fields at the running temperatures. Part of each change can come from the mesh.';
   let ready: Promise<void> = Promise.resolve();
   const answer = (state: string, running: object | null) => page.route('**/performance/thermal/running/stream', async (route) => {
     await ready;
     const record = { id: 'e'.repeat(32), kind: 'running', design_name: 'Motor', inputs: route.request().postDataJSON().inputs,
       result: { kind: 'running_point', status: running ? 'experimental' : 'unavailable', state, status_reason: running ? 'Estimate.' : reason, inputs: {}, speed_rpm: 600,
-        phase_current_rms_A: 1, entered, running, thermal: null, field_solves: 1, magnet_steps_C: [], notes: [] } };
+        phase_current_rms_A: 1, entered, running, thermal: null, field_solves: 1, magnet_steps_C: [], notes: [], mesher_note: running ? mesherNote : null } };
     await route.fulfill({ contentType: 'text/event-stream', body: `event: complete\ndata: ${JSON.stringify(record)}\n\n` });
   }, { times: 1 });
   const section = page.getByRole('region', { name: 'Calculate efficiency at running temperature', exact: true });
@@ -303,6 +304,8 @@ test('without an efficiency at running temperature, the Thermal tab says why', a
   await expect(section.locator('.running-point-headline')).toHaveCount(0);
   finish();
   await expect(section.locator('.running-point-headline')).toHaveText('89.0% with the winding at 42 °C and the magnets at 36 °C. The comparison with the run as solved is under Losses & efficiency above.');
+  // An old run meshed by Gmsh: the card says so between its two columns and the text under them.
+  await expect(page.locator('.public-result-detail > .running-point-card .thermal-table-scroll + [role="note"]')).toHaveText(mesherNote);
 
   // Thermal, Losses and the efficiency at running temperature share one row in a wide window. A narrower one keeps the last two together.
   await page.getByRole('region', { name: 'Thermal estimate', exact: true }).getByRole('button', { name: 'Compute thermal estimate', exact: true }).click();

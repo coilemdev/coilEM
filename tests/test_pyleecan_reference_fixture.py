@@ -18,7 +18,7 @@ from backend.geometry_drawer import compute_geometry
 from backend.geometry_ir import build_geometry_ir
 from backend.gmsh_solver import GMSH_AVAILABLE, _rotate_magnets_in_place, run_gmsh_mesh_preview
 from backend.models import MotorConfig
-from backend.public_policy import PublicConfigError, parse_public_motor_config
+from backend.public_policy import PublicConfigError, meshed_by_magnetomesh, parse_public_motor_config
 from backend.reference_models import prius
 from backend.solver import _clockwise_excitation_config, _rebake_gmsh_artifact_for_config
 from backend.topology_provenance import build_mesh_signature_payload
@@ -31,9 +31,15 @@ def config():
     return MotorConfig.model_validate(copy.deepcopy(prius.fixture()))
 
 
+def _as_the_app_meshes_it(cfg):
+    """The registered case keeps the mesher it was measured with; the app's copy names MagnetoMesh."""
+    assert cfg.solve_params.mesher == "gmsh"
+    return meshed_by_magnetomesh(cfg)
+
+
 def test_bundled_design_and_canonical_reference_are_the_same_model():
     ui = json.loads((ROOT / "frontend/src/public/examples/prius-2004-loaded-torque-v1.coilem").read_text(encoding="utf-8"))
-    assert MotorConfig.model_validate(ui) == config()
+    assert MotorConfig.model_validate(ui) == _as_the_app_meshes_it(config())
     assert config().solve_options.back_emf is True
     assert prius.source()["source_machine_sha256"] == "a8922c4f712c38696e6dcf7e800ad5615a0b22dd45a802574f749a59945c8036"
     assert len(prius.source()["surfaces"]) == 90
@@ -221,7 +227,7 @@ def test_both_registered_cases_are_loadable_without_research_flags(case_id, monk
     monkeypatch.delenv("COILEM_EXPERIMENTAL_ROTORS", raising=False)
     cfg = parse_public_motor_config(prius.case_config(case_id))
     ui = json.loads((ROOT / f"frontend/src/public/examples/{case_id}.coilem").read_text(encoding="utf-8"))
-    assert MotorConfig.model_validate(ui) == cfg
+    assert MotorConfig.model_validate(ui) == _as_the_app_meshes_it(cfg)
     assert parse_public_motor_config(json.loads(cfg.model_dump_json())) == cfg
     expected = prius.CASES[case_id]
     assert cfg.solve_params.rated_speed_rpm == expected["speed_rpm"]

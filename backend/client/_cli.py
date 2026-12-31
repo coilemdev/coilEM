@@ -716,6 +716,8 @@ def _thermal_efficiency(args: argparse.Namespace) -> dict[str, Any]:
         point = thermal_efficiency(result, cooling=args.cooling, ambient_C=args.ambient, insulation_class=args.insulation,
                                    inputs=values or None, on_progress=lambda solves, stage: _message(args, f"coilem: {stage}"))
     _message(args, f"coilem: efficiency at running temperature (experimental): {point.summary_text()}")
+    if point.data.get("mesher_note"):
+        _message(args, f"coilem: note: {point.data['mesher_note']}")
     return _document("thermal-efficiency", True, **content, metrics=point.metrics(), thermal_inputs=point.inputs,
                      efficiency=point.data, request=result.request)
 

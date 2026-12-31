@@ -84,7 +84,7 @@ def test_builder_drawings_change_only_with_drawing_versions(geometry):
 
 def _same_mesh_sizes(found, stored):
     assert found["policy"] == stored["policy"], "mesh policy version changed: run tools/refresh_geometry_reference.py"
-    exact = found["platform"] == stored["platform"] and found["gmsh"] == stored["gmsh"]
+    exact = found["platform"] == stored["platform"] and found.get("gmsh") == stored.get("gmsh")
     for case, (nodes, elements) in found["counts"].items():
         want_nodes, want_elements = stored["counts"][case]
         message = f"{case} meshes to {elements} elements, the reference {want_elements}: {BUMP} (backend/mesh_policy.py)"
@@ -104,8 +104,16 @@ def test_mesh_sizes_change_only_with_the_mesh_policy_version():
 
 
 @pytest.mark.weekly
+def test_gmsh_mesh_sizes_change_only_with_the_mesh_policy_version(monkeypatch):
+    pytest.importorskip("gmsh")
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    _same_mesh_sizes(ref.mesh_reference("gmsh"), STORED["gmsh_mesh"])
+
+
+@pytest.mark.weekly
 def test_the_fallback_keeps_the_outlines_and_mesh_sizes_of_0_6_0():
     """COILEM_SHARED_GEOMETRY=0 is the product's own drawing off the grid: the pins are the ones 0.6.0 shipped with."""
+    pytest.importorskip("gmsh")
     from backend.mesh_policy import GMSH_OFF_GRID_MESH_POLICY_VERSION
 
     found, stored = ref.fallback_reference(), STORED["fallback"]
@@ -125,7 +133,12 @@ def test_results_record_shape_drawing_and_mesh_versions(monkeypatch):
     from pydantic import TypeAdapter
 
     from backend.geometry_shapes import SHAPES, shape_metadata
-    from backend.mesh_policy import GMSH_MESH_POLICY_VERSION, GMSH_OFF_GRID_MESH_POLICY_VERSION, triangle_mesh_method
+    from backend.mesh_policy import (
+        GMSH_MESH_POLICY_VERSION,
+        GMSH_OFF_GRID_MESH_POLICY_VERSION,
+        MAGNETOMESH_MESH_POLICY_VERSION,
+        triangle_mesh_method,
+    )
     from backend.models.result import SolveMetadata
 
     configs = ref.product_configs()
@@ -133,11 +146,12 @@ def test_results_record_shape_drawing_and_mesh_versions(monkeypatch):
     assert found == {
         "slot": {"id": "parallel_tooth", "status": "qualified", "version": SHAPES["parallel_tooth"].version, "drawing": "builders"},
         "magnet": {"id": "arc", "status": "qualified", "version": SHAPES["arc"].version, "drawing": "builders"},
-        "mesh": {"id": "gmsh", "status": "qualified", "version": GMSH_MESH_POLICY_VERSION},
+        "mesh": {"id": "magnetomesh", "status": "qualified", "version": MAGNETOMESH_MESH_POLICY_VERSION},
     }
     field = SolveMetadata.model_fields["geometry_shapes"].annotation
     assert TypeAdapter(field).validate_python(found) == found
-    # The fallback names the drawing and the mesh rules 0.6.0 results carry.
+    # The fallback names the drawing and, for a Gmsh mesh, the mesh rules 0.6.0 results carry.
+    configs["inner_spm_arc"].solve_params.mesher = "gmsh"
     assert GMSH_OFF_GRID_MESH_POLICY_VERSION != GMSH_MESH_POLICY_VERSION
     monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
     fallback = shape_metadata(configs["inner_spm_arc"])

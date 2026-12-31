@@ -9,9 +9,11 @@ tests/test_geometry_reference.py fails when an outline or mesh changes without
 its version, or a version changes without this refresh.
 
 The reference is taken with the default drawing: the shared builders on the
-coordinate grid. Its ``fallback`` block pins the default designs once more
-with COILEM_SHARED_GEOMETRY=0, the product's own drawing off the grid, so the
-fallback keeps drawing and meshing what 0.6.0 did.
+coordinate grid. ``mesh`` holds MagnetoMesh's mesh sizes and ``gmsh_mesh`` those
+of the Gmsh mesher, which the ``fallback`` block uses too: it pins the default
+designs once more with COILEM_SHARED_GEOMETRY=0, the product's own drawing off
+the grid, so the fallback keeps drawing and meshing what 0.6.0 did. Only the
+Gmsh parts need Gmsh installed.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 REFERENCE = ROOT / "tests/fixtures/geometry_reference.json"
 EXAMPLES = ROOT / "frontend/src/public/examples"
-SCHEMA = "coilem.geometry_reference/v2"
+SCHEMA = "coilem.geometry_reference/v3"
 # The default designs (arc magnets, tapered teeth): the ones the product's own drawing can also draw.
 MESH_CASES = ("inner_spm_arc", "outer_spm_arc", "flat_ipm", "v_ipm")
 MESH_DENSITIES = ("coarse", "normal")
@@ -196,11 +198,10 @@ def platform_key() -> str:
     return f"{sys.platform}-{platform.machine().lower()}-{platform.release().split('.')[0]}"
 
 
-def mesh_reference() -> dict:
-    import gmsh
-
+def mesh_reference(mesher: str = "magnetomesh") -> dict:
+    """Node and triangle counts of the default designs, meshed by ``mesher``."""
     from backend import gmsh_solver
-    from backend.mesh_policy import gmsh_mesh_policy_version
+    from backend.mesh_policy import mesh_policy_version
 
     configs = product_configs()
     counts = {}
@@ -208,10 +209,15 @@ def mesh_reference() -> dict:
         for density in MESH_DENSITIES:
             config = configs[name].model_copy(deep=True)
             config.solve_params.mesh_density = density
+            config.solve_params.mesher = mesher
             mesh = gmsh_solver.run_gmsh_mesh_preview(config, rotor_angle_deg=0.0)["solve_mesh_artifact"]["mesh"]
             counts[f"{name}@{density}"] = [len(mesh["nodes"]), len(mesh["triangles"])]
-    version = getattr(gmsh, "__version__", None) or gmsh.GMSH_API_VERSION
-    return {"policy": gmsh_mesh_policy_version(), "platform": platform_key(), "gmsh": str(version), "counts": counts}
+    found = {"policy": mesh_policy_version(mesher, None), "platform": platform_key(), "counts": counts}
+    if mesher == "gmsh":
+        import gmsh
+
+        found["gmsh"] = str(getattr(gmsh, "__version__", None) or gmsh.GMSH_API_VERSION)
+    return found
 
 
 def fallback_reference(*, mesh: bool = True) -> dict:
@@ -222,7 +228,7 @@ def fallback_reference(*, mesh: bool = True) -> dict:
     try:
         found = {"product": product_reference(MESH_CASES)}
         if mesh:
-            found["mesh"] = mesh_reference()
+            found["mesh"] = mesh_reference("gmsh")
         return found
     finally:
         for name, value in before.items():
@@ -236,7 +242,8 @@ def build_reference() -> dict:
     os.environ["COILEM_EXPERIMENTAL_SHAPES"] = "1"
     for name in ("COILEM_SHARED_GEOMETRY", "COILEM_GEOMETRY_GRID"):
         os.environ.pop(name, None)
-    return {"schema": SCHEMA, **geometry_reference(), "mesh": mesh_reference(), "fallback": fallback_reference()}
+    return {"schema": SCHEMA, **geometry_reference(), "mesh": mesh_reference(),
+            "gmsh_mesh": mesh_reference("gmsh"), "fallback": fallback_reference()}
 
 
 def main(argv: list[str] | None = None) -> int:

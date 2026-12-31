@@ -37,7 +37,7 @@
     "rotor_step_deg": 2.0,
     "mesh_density": "normal",
     "mesh_source": "native",
-    "mesher": "gmsh",
+    "mesher": "magnetomesh",
     "rotor_rotation_model": "remesh_per_step",
     "torque_method": "weighted_stress",
     "nonlinear_solver": "newton",

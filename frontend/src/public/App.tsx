@@ -987,7 +987,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     }
     validationRequestId.current += 1;
     if (solver === 'elmer' && config.solve_params.mesher === 'triangle') {
-      setNotice('Select Gmsh in Advanced options before switching to Elmer.');
+      setNotice('Select MagnetoMesh in Advanced options before switching to Elmer.');
       return;
     }
     setSelectedSolver(solver);

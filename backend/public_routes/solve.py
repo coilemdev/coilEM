@@ -47,6 +47,8 @@ from backend.public_field_playback import build_public_field_playback
 from backend.public_policy import (
     PublicConfigError,
     PublicSolverId,
+    meshed_by_magnetomesh,
+    mesher_note,
     normalize_public_mesh_preview_config,
     parse_public_solve_request,
     public_config_support_error,
@@ -703,6 +705,13 @@ def _stream_error_payload(exc: Exception) -> dict[str, Any]:
     return payload
 
 
+def _mesher_notes(body: dict[str, Any], solver_id: PublicSolverId) -> list[str]:
+    """The run's note when its design was made for another mesher. Elmer still meshes with Gmsh."""
+
+    note = mesher_note(body) if solver_id == "magneto2d" else None
+    return [note] if note else []
+
+
 def _validated_solve_request(
     body: dict[str, Any],
     *,
@@ -730,7 +739,7 @@ def _validated_solve_request(
     )
     if support_error is not None:
         raise support_error
-    config = normalize_public_mesh_preview_config(config)
+    config = meshed_by_magnetomesh(normalize_public_mesh_preview_config(config))
     solve_params = config.solve_params
     assert solve_params is not None
     elmer_capabilities: ElmerCapabilities | None = None
@@ -1236,6 +1245,7 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
         solve_selected_analyses, solver, config, solve_mesh_key=solve_mesh_key,
         should_stop=lambda: bool(_ACTIVE_SOLVE["cancelled"]),
         map_supported=solver_id == "magneto2d",
+        input_notes=_mesher_notes(body, solver_id),
     )
     try:
         result = await _wait_for_worker(future, timeout=timeout_seconds)
@@ -1434,7 +1444,7 @@ async def validate_solve(body: dict[str, Any]) -> dict[str, Any]:
         "valid": not error_list,
         "errors": error_list,
         "warnings": warnings,
-        "input_notes": geometry_input_advisories(config),
+        "input_notes": [*_mesher_notes(body, solver_id), *geometry_input_advisories(config)],
         "estimated_solve_time_s": round(estimate.seconds + map_seconds, 1),
         "estimated_solve_time_range_s": [round(estimate.low_s + map_low), round(estimate.high_s + map_high)],
         "estimated_mesh_elements": estimate.mesh_elements,
@@ -1586,6 +1596,7 @@ async def solve_stream(body: dict[str, Any]) -> StreamingResponse:
                 solve_mesh_key=solve_mesh_key,
                 should_stop=lambda: bool(_ACTIVE_SOLVE["cancelled"]),
                 map_supported=solver_id == "magneto2d",
+                input_notes=_mesher_notes(body, solver_id),
             )
             while not future.done():
                 _raise_if_server_stopping()

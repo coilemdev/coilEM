@@ -71,6 +71,22 @@ def test_a_saved_runs_report_has_the_numbers_of_the_card(api):  # noqa: F811
     assert "running_temperature" not in api.get(f"{report}.csv").text
 
 
+def test_a_gmsh_runs_note_stands_beside_its_two_columns(api):  # noqa: F811
+    from backend.public_policy import meshed_by_magnetomesh
+
+    _, body = saved_run(api)
+    body.pop("saved_run")
+    body["source"]["solve_metadata"] = {"mesher": "gmsh"}
+    record = calculate(api, body)
+    note = record["result"]["mesher_note"]
+    assert note.startswith("Gmsh meshed the run as solved") and note not in record["result"]["notes"]
+    assert api.solver.solve.designs and all(meshed_by_magnetomesh(each) is each for each in api.solver.solve.designs)
+    assert rows_of(api.get(f"/performance/thermal/report/{record['id']}/csv"))["mesher_note"][3] == note
+    text = " ".join(pdf_text(api.get(f"/performance/thermal/report/{record['id']}/pdf").content).split())
+    # Directly under the table, before what the table leaves out.
+    assert text.index("Efficiency (%)") < text.index(note) < text.index("The running temperatures come from the entered cooling")
+
+
 def test_a_loss_without_a_value_is_named_in_the_csv():
     from tests.test_solve_workspace import _result
 

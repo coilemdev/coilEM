@@ -314,7 +314,8 @@ def running_point_story(record, *, heading=None):
     headers = [text(value) for value in ("Same current and speed", *running_point_columns(record), "Change")][:columns]
     widths = [68 * mm, 35 * mm, 35 * mm, 35 * mm] if columns == 4 else [68 * mm, 105 * mm]
     left_out = running_point_left_out(record)
-    return [Spacer(1, 4 * mm), KeepTogether([*opening, report_table(headers, rows, widths)]),
+    mesher = [text(record["mesher_note"])] if record.get("mesher_note") else []
+    return [Spacer(1, 4 * mm), KeepTogether([*opening, report_table(headers, rows, widths), *mesher]),
             text((f"Left out{' of both columns' if columns == 4 else ''}: {', '.join(left_out)}. " if left_out else "")
                  + "The running temperatures come from the entered cooling. They have not been compared with a measured motor."),
             *(text(note) for note in record.get("notes", []))]
@@ -336,6 +337,8 @@ def running_point_csv_rows(record, section="running_temperature"):
         for values in running_point_rows(record):
             own = _no_efficiency_reason(point) if values[0] == "efficiency_pct" else ""
             yield row(f"{column}.{values[0]}", values[2], values[index], (own or otherwise) if values[index] is None else "")
+    if record.get("mesher_note"):
+        yield row("mesher_note", "", record["mesher_note"])
     for name in running_point_left_out(record):
         yield row("left_out", "", name)
     for key, value in sorted((record.get("inputs") or {}).items()):

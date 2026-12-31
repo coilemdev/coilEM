@@ -551,7 +551,7 @@ def thermal_efficiency(
     """
 
     from backend.client._solve import _solve_error, _use_script_solve_cache, check_main_module, prepared_config
-    from backend.running_point import run_losses, settle_running_point
+    from backend.running_point import mesher_note, run_losses, settle_running_point
     from backend.solver import Magneto2DSolver
 
     result = _solved_result(result, "thermal_efficiency")
@@ -583,6 +583,7 @@ def thermal_efficiency(
         if callback_errors and exc is callback_errors[-1]:
             raise  # The caller's own progress callback raised: it is theirs to see, as in solve().
         raise _solve_error(exc) from exc
+    point.mesher_note = mesher_note(point, result.data)
     return ThermalEfficiency(point.model_dump(mode="json", exclude={"thermal": {"network"}}), values.model_dump(mode="json"))
 
 

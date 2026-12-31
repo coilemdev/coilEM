@@ -2434,7 +2434,7 @@ def build_public_run_pdf(
     if isinstance(input_notes, list) and input_notes:
         note_lines = [_safe_paragraph(note, styles["body"]) for note in input_notes if isinstance(note, str)]
         if note_lines:
-            story.extend([KeepTogether([_section("Interpreted rotor inputs", styles), note_lines[0]]), *note_lines[1:]])
+            story.extend([KeepTogether([_section("Notes on this run's inputs", styles), note_lines[0]]), *note_lines[1:]])
 
     # Keep each closing heading on the page of its first line.
     warnings = _warnings(result)

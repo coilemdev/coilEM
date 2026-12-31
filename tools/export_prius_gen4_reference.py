@@ -709,8 +709,10 @@ EXAMPLE_NOTICE = {
 
 
 def example_design() -> dict:
-    """The app's bundled design file: the pinned design at the paper's peak-torque point."""
+    """The app's bundled design file: the pinned design at the paper's peak-torque point, meshed by MagnetoMesh."""
 
+    config = reference_config()
+    config["solve_params"]["mesher"] = "magnetomesh"
     return {
         "openem_schema_version": 4,
         "openem_version": "0.6.1",
@@ -720,7 +722,7 @@ def example_design() -> dict:
             "peak-torque point (id -202.7 A, iq 146.3 A), 550 rpm, magnets at 40 C."
         ),
         "reference_notice": EXAMPLE_NOTICE,
-        **reference_config(),
+        **config,
     }
 
 

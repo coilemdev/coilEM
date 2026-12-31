@@ -50,7 +50,7 @@ _PLAYWRIGHT = 'npx playwright test --config playwright.public.config.ts'
 _MAP = 'runs a standalone torque.speed map from Analysis'
 _SOLVES = {
     'release-rehearsal': 'reopens a design, completes Standard sine and six-step runs|rejects an untrusted-origin simple cancel POST'
-                         '|loads every bundled example as the geometry|lists MagnetoMesh first and lets users switch',
+                         '|loads every bundled example as the geometry|meshes a design made for Gmsh with MagnetoMesh',
     'solves-1': 'loads both exact Pyleecan Prius cases|shows the cogging swing and exports a report'
                 '|a partial loaded sweep keeps its averaging warning',
     'solves-2': 'opens the robot-joint motor in 3D|runs standalone |cut magnets reach the solve request'

@@ -1577,7 +1577,7 @@ test.describe('public developer preview release rehearsal', () => {
     }
   });
 
-  test('lists MagnetoMesh first and lets users switch to Gmsh and back', async ({ page }) => {
+  test('meshes a design made for Gmsh with MagnetoMesh and says so', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
@@ -1585,19 +1585,27 @@ test.describe('public developer preview release rehearsal', () => {
     await openSetupSection(page, 'advanced');
 
     const choices = page.getByRole('group', { name: 'Mesher', exact: true }).getByRole('button');
-    const magnetomesh = choices.first();
-    const gmsh = choices.nth(1);
-    await expect(magnetomesh).toHaveText('MagnetoMesh');
-    await expect(magnetomesh).toHaveAttribute('aria-pressed', 'true');
-    await expect(gmsh).toHaveText('Gmsh');
-    // The first mesh preview can build the native solver on a clean checkout.
-    await expect(gmsh).toBeEnabled({ timeout: 180_000 });
-    await gmsh.click();
-    await expect(gmsh).toHaveAttribute('aria-pressed', 'true');
-    await expect(magnetomesh).toHaveAttribute('aria-pressed', 'false');
-    await magnetomesh.click();
-    await expect(magnetomesh).toHaveAttribute('aria-pressed', 'true');
-    await expect(gmsh).toHaveAttribute('aria-pressed', 'false');
+    const note = page.getByRole('note').filter({ hasText: 'This design was made for the Gmsh mesher.' });
+    await expect(choices.first()).toHaveText('MagnetoMesh');
+    await expect(choices.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(choices.filter({ hasText: 'Gmsh' })).toHaveCount(0);
+    await expect(note).toHaveCount(0);
+
+    // The same motor from a file that names Gmsh.
+    const example = JSON.parse(await readFile(new URL('../../references/benchmark_configs/validation_spm_24p_small.openem', import.meta.url), 'utf8'));
+    expect(example.solve_params.mesher).toBe('gmsh');
+    await page.locator('input[type="file"][accept*=".coilem"]').setInputFiles({
+      name: 'made-for-gmsh.coilem', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(example)),
+    });
+    await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+    await openSetupSection(page, 'advanced');
+    await expect(choices.first()).toHaveText('MagnetoMesh');
+    await expect(choices.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(note).toBeVisible();
+    // Choosing MagnetoMesh makes it the design's own mesher. The first preview can build the solver on a clean checkout.
+    await expect(choices.first()).toBeEnabled({ timeout: 180_000 });
+    await choices.first().click();
+    await expect(note).toHaveCount(0);
   });
 
   test.describe('with the 3D motor', () => {

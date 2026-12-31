@@ -133,6 +133,13 @@ def test_the_command_solves_a_design_or_uses_a_result(capsys, design, solver, tm
     code, again, _ = run(capsys, "thermal-efficiency", str(out), *SPLIT_OPTION, *COOL_OPTIONS)
     assert code == 0 and again["source"]["kind"] == "result" and again["metrics"] == document["metrics"]
     assert again["efficiency"]["running"]["loss_table"]["efficiency_pct"] == again["metrics"]["efficiency_pct"]
+    assert again["efficiency"]["mesher_note"] is None
+    # A result that an earlier version meshed with Gmsh gets its note on the way out.
+    old = json.loads(out.read_text(encoding="utf-8"))
+    old["result"]["solve_metadata"]["mesher"] = "gmsh"
+    out.write_text(json.dumps(old), encoding="utf-8")
+    code, warmed, err = run(capsys, "thermal-efficiency", str(out), *SPLIT_OPTION, *COOL_OPTIONS)
+    assert code == 0 and warmed["efficiency"]["mesher_note"] in err and "Gmsh meshed the run as solved" in err
     # Its document is not a design, and the other thermal command says so.
     written = tmp_path / "efficiency.json"
     written.write_text(json.dumps(again), encoding="utf-8")

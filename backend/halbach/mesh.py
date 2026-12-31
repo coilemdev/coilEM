@@ -29,8 +29,9 @@ from .models import HalbachArrayConfig
 _SNAP_MM = 1.0e-6
 # A gap between magnets narrower than this is a rounding error, not a gap.
 _SLIVER_MM = 1.0e-4
-# The drawn element size as a share of the requested one, and a corner's share of that. Over nine arrays these keep the
-# magnets' reverse field (99th percentile) within 1.1 % of a mesh about ten times as fine.
+# The drawn element size as a share of the requested one, and a corner's share of that. Both ends of a magnet's edge are
+# corners, so its whole outline gets the corner size. Over nine arrays these keep the magnets' reverse field (99th
+# percentile) within 1.1 % of a mesh about ten times as fine.
 _ELEMENT_SHARE = 0.55
 _CORNER_SHARE = 0.75
 # Keeps the polygon that stands for the outer circle within 0.2 % of its area.

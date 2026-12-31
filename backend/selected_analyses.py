@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from backend.drive_performance import efficiency_map, torque_speed_envelope
 from backend.field_artifacts import protect_result_cache
@@ -26,6 +26,7 @@ def solve_selected_analyses(
     solve_mesh_key: str | None = None,
     should_stop: Callable[[], bool] = lambda: False,
     map_supported: bool = True,
+    input_notes: Sequence[str] = (),
 ) -> SolveResult:
     started = time.perf_counter()
     options = config.solve_options or SolveOptionsConfig()
@@ -55,7 +56,7 @@ def solve_selected_analyses(
         # Infer the averaging scope from the actual sampled grid, not the preset.
         if result.solve_metadata.loaded_cycle_complete is None and len(result.torque_waveform.electrical_angle_deg) > 1:
             result.solve_metadata.loaded_cycle_complete = is_uniform_full_cycle_grid(result.torque_waveform.electrical_angle_deg)
-        result.input_notes = geometry_input_advisories(config)
+        result.input_notes = [*input_notes, *geometry_input_advisories(config)]
         advisories = geometry_mesh_advisories(config)
         window_note = partial_sweep_advisory(result.solve_metadata.loaded_cycle_complete)
         if window_note and result.solve_metadata.torque_sweep_computed is not False:

@@ -200,6 +200,7 @@ def prepared_config(body: Mapping[str, Any]) -> MotorConfig:
     from backend.magneto2d_adapter import get_magneto2d_support_error
     from backend.public_policy import (
         PublicConfigError,
+        meshed_by_magnetomesh,
         normalize_public_mesh_preview_config,
         parse_public_solve_request,
         public_config_support_error,
@@ -220,7 +221,7 @@ def prepared_config(body: Mapping[str, Any]) -> MotorConfig:
         if exc.field and not message.startswith(exc.field):
             message = f"{exc.field}: {message}"
         raise InputError(message, field=exc.field) from None
-    config = normalize_public_mesh_preview_config(config)
+    config = meshed_by_magnetomesh(normalize_public_mesh_preview_config(config))
     reason = get_magneto2d_support_error(config)
     if reason is not None:
         raise InputError(f"This design is outside the Magneto2D solve boundary: {reason}", error_code="OUTSIDE_SOLVE_BOUNDARY")
@@ -495,6 +496,7 @@ def _solve_in_process(body: dict[str, Any], on_progress: ProgressCallback | None
     _raise_for_geometry(config)
     _use_script_solve_cache()
 
+    from backend.public_policy import mesher_note
     from backend.selected_analyses import solve_selected_analyses
     from backend.solver import Magneto2DSolver
 
@@ -513,7 +515,8 @@ def _solve_in_process(body: dict[str, Any], on_progress: ProgressCallback | None
 
     solver = Magneto2DSolver(launch_surface=True, visual_outputs=not _lean(config, fields))
     try:
-        result = solve_selected_analyses(solver, config, on_progress=progress)
+        note = mesher_note(body)
+        result = solve_selected_analyses(solver, config, on_progress=progress, input_notes=[note] if note else [])
     except KeyboardInterrupt:
         solver.cancel_active_solve()
         raise

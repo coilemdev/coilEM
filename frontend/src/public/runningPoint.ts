@@ -21,6 +21,8 @@ export interface RunningPoint {
   running: PointAtTemperature | null;
   thermal: ThermalEstimate | null;
   field_solves: number; magnet_steps_C: Array<[number, number]>; notes: string[];
+  /** Set when the two columns' fields come from different meshers. A calculation saved before 0.8.0 has none. */
+  mesher_note?: string | null;
 }
 
 export interface RunningPointRow {

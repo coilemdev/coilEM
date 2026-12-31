@@ -51,7 +51,7 @@
     "rotor_step_deg": 15.0,
     "mesh_density": "coarse",
     "mesh_source": "native",
-    "mesher": "gmsh",
+    "mesher": "magnetomesh",
     "corner_refinement": true,
     "rotor_rotation_model": "remesh_per_step",
     "torque_method": "weighted_stress",

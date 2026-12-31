@@ -17,6 +17,7 @@ from backend.flux_linkage_map import map_scope_key
 from backend.models import SolveResult
 from backend.models.config import TorqueSpeedAnalysisConfig
 from backend.public_main import app
+from backend.public_policy import meshed_by_magnetomesh
 from backend.public_report import build_public_run_csv, build_public_run_pdf
 from backend.public_routes import solve as solve_routes
 from backend.selected_analyses import solve_selected_analyses
@@ -237,7 +238,8 @@ def test_sync_map_can_be_cancelled_and_retried_without_losing_finished_points(mo
     manifests = [json.loads(path.read_text()) for path in tmp_path.rglob("manifest.json")]
     assert len(manifests) == 1 and manifests[0]["status"] == "cancelled"
     retry = SelectedSolver()
-    complete = solve_selected_analyses(retry, cfg)
+    # The server solved this Gmsh design with MagnetoMesh, so its finished points belong to that mesher.
+    complete = solve_selected_analyses(retry, meshed_by_magnetomesh(cfg))
     assert len(retry.points.calls) == 26
     assert complete.torque_speed_analysis.status == "complete"
 

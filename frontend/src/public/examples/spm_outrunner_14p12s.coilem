@@ -71,7 +71,7 @@
     "rotor_step_deg": 5.0,
     "mesh_density": "fine",
     "mesh_source": "native",
-    "mesher": "gmsh",
+    "mesher": "magnetomesh",
     "corner_refinement": true,
     "mesh_build": "precise",
     "slot_sidewall_refinement": false,

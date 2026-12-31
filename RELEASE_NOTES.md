@@ -95,6 +95,14 @@ magnifier.
   a gap, outside the magnets and in the steel, and the steel's busiest tenth, are
   now counted by area instead of by number of elements, so small elements at a
   corner no longer pull them. No torque, loss or temperature uses these figures.
+- **Every motor is meshed with MagnetoMesh.** The choice of Gmsh under **Mesher** is
+  gone. A design file that names Gmsh, or an older one that names no mesher, still
+  opens and solves, and its run notes that MagnetoMesh made the mesh. Its values can
+  differ slightly from an earlier Gmsh run. The Python client and the command line
+  do the same: a request that names no mesher used Gmsh before. Saved runs keep
+  their results and still show the mesher they used. **Efficiency at running
+  temperature** says so when the run as solved and its warmed-up values come from
+  different meshers. Elmer still meshes with Gmsh.
 - **MagnetoMesh is no longer called experimental.** The Experimental label stays on
   Triangle meshes, one-sector solves and the experimental shapes. Cogging torque
   below about 2% of the loaded torque, and torque ripple, still need the Very

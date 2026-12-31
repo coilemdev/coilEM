@@ -26,7 +26,7 @@ from backend.public_policy import PublicConfigError
 from backend.public_routes import solve as solve_routes
 from backend.public_routes.performance import _map_store
 from backend.resources import data_file
-from backend.running_point import run_losses, settle_running_point
+from backend.running_point import mesher_note, run_losses, settle_running_point
 from backend.solve_workspace import SolveWorkspace, SolveWorkspaceError, _atomic_write_json, user_data_root
 from backend.solver_contract import SolveCancelledError
 from backend.temperature_maps import solve_temperature_bracket
@@ -271,6 +271,7 @@ async def running_point_stream(body: ThermalPointRequest):
         result = settle_running_point(config, summary, body.inputs, solve=solver.solve, should_stop=should_stop, progress=progress)
         if closed():
             raise SolveCancelledError("The stream closed before the calculation finished.")
+        result.mesher_note = mesher_note(result, saved["result"] if saved else body.source)
         result.notes.append(_run_origin_note(saved))
         return _freeze("running", config, body.inputs, result, design_name=body.design_name, saved_run=body.saved_run)
 

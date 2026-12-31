@@ -281,6 +281,7 @@ _STEPS: tuple[tuple[str, str, tuple[str, ...], tuple[tuple[str, str, int], ...]]
             ("mesh worker: build base mesh", "Build a mesh", 0),
             ("rotor: prepare material mesh", "Build the fixed rotor material mesh", 0),
             ("mesh: describe the geometry", "Describe the geometry", 1),
+            ("mesh: MagnetoMesh generates mesh and QA", "MagnetoMesh generates and checks the mesh", 1),
             ("mesh: start Gmsh", "Start Gmsh", 1),
             ("mesh: build geometry and size fields", "Hand over the geometry and element sizes", 1),
             ("mesh: Gmsh generates the mesh", "Gmsh generates the mesh", 1),

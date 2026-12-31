@@ -42,14 +42,16 @@ def test_shoe_refinement_leaves_radial_flanks_unchanged():
     assert _straight_divisions(17 + 0j, 17.7 + 0j, 0.25) == 3
 
 
-def test_opt_in_survives_round_trip_and_cannot_reuse_gmsh():
+def test_opt_in_survives_round_trip_and_cannot_reuse_another_meshers_mesh():
     data = design()
     data["solve_params"].pop("mesher", None)
     old = parse_public_motor_config(data)
-    assert old.solve_params.mesher == "gmsh"
+    assert old.solve_params.mesher == "magnetomesh"
     assert not uses_sliding_airgap(old)
-    data["solve_params"]["mesher"] = "gmsh"
+    data["solve_params"]["mesher"] = "magnetomesh"
     assert build_mesh_signature_payload(old) == build_mesh_signature_payload(parse_public_motor_config(data))
+    data["solve_params"]["mesher"] = "gmsh"
+    assert build_mesh_signature_payload(old) != build_mesh_signature_payload(parse_public_motor_config(data))
     data["solve_params"]["mesher"] = "triangle"
     new = parse_public_motor_config(data)
     assert uses_sliding_airgap(new)

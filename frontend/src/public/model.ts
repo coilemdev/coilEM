@@ -18,7 +18,7 @@ export const HOLEM50_FIELDS = [
 export type HoleM50Field = typeof HOLEM50_FIELDS[number];
 export type SolveQuality = 'quick' | 'standard' | 'fine' | 'custom';
 export type MeshDensity = 'coarse' | 'normal' | 'fine' | 'very_fine';
-/** 2D mesh generator: New designs use MagnetoMesh. Saved designs keep their chosen mesher. */
+/** 2D mesh generator. Magneto2D runs use MagnetoMesh. 'gmsh' marks a design made for Gmsh, or a run it meshed. */
 export type Mesher = 'gmsh' | 'triangle' | 'magnetomesh';
 /** How exactly Gmsh places nodes along curves: Precise is what the benchmark measured. */
 export type MeshBuild = 'precise' | 'fast';
