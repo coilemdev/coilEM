@@ -58,7 +58,10 @@ runs:
         MARKS: ${{ inputs.marks }}
         WORKERS: ${{ inputs.workers }}
         TIMES: ${{ runner.temp }}/python-times.xml
-      run: python -m pytest -q $TEST_FILES -m "$MARKS" -n "$WORKERS" --dist loadfile --durations=12 --durations-min=5 --junitxml="$TIMES"
+      # The files come with the longest first. In pytest's own order, a long file with few tests starts last and holds up the group.
+      run: |
+        python -m pytest -q $TEST_FILES -m "$MARKS" -n "$WORKERS" --dist loadfile --no-loadscope-reorder --durations=12 --durations-min=5 --junitxml="$TIMES"
+        python -m tools.ci_test_groups show --junit "$TIMES"
     - name: Exercise real native mesh and sinusoidal and six-step solves
       if: inputs.smoke == 'true'
       shell: bash

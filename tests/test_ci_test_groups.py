@@ -22,9 +22,11 @@ def test_every_test_file_lands_in_exactly_one_group(count):
 
 def test_the_groups_have_equal_time_except_for_a_file_that_is_longer_than_a_group():
     times = {'a': 9.0, 'b': 3.0, 'c': 3.0, 'd': 2.0, 'e': 1.0}
+    # The tests start in the order of the group, so its longest file comes first.
+    assert groups.split(['f', 'e', 'd', 'c', 'a'], 1, {**times, 'f': 4.0}) == [['a', 'f', 'c', 'd', 'e']]
     assert groups.split(list(times), 3, times) == [['a'], ['b', 'd'], ['c', 'e']]
     # A new file counts as an average one, 3.6 seconds here.
-    assert groups.split([*times, 'new'], 3, times) == [['a'], ['d', 'e', 'new'], ['b', 'c']]
+    assert groups.split([*times, 'new'], 3, times) == [['a'], ['new', 'd', 'e'], ['b', 'c']]
     assert groups.split(['a', 'b'], 5, times) == [['a'], ['b']]
     with pytest.raises(ValueError):
         groups.split(['a', 'a'], 2, times)
@@ -61,6 +63,24 @@ def test_each_system_has_its_own_times(tmp_path, monkeypatch):
     # A test without a time on that system gets its common time at the pace of that system, here nine times slower.
     assert groups.read_times(tmp_path, 'windows-latest') == {'tests/test_one.py': 9.0, 'tests/test_two.py': 18.0}
     assert groups.read_times(tmp_path, 'macos-latest') == groups.read_times(tmp_path) == {'tests/test_one.py': 1.0, 'tests/test_two.py': 2.0}
+
+
+def test_a_group_prints_its_times_and_the_logs_of_several_runs_are_recorded_with_their_mean(tmp_path, monkeypatch, capsys):
+    (tmp_path / 'tools').mkdir()
+    (tmp_path / 'tests').mkdir()
+    for name in ('one', 'two'):
+        (tmp_path / f'tests/test_{name}.py').write_text('def test_a():\n    pass\n')
+    monkeypatch.setattr(groups, 'ROOT', tmp_path)
+    logs = []
+    for run, seconds in enumerate(({'one': 2.0, 'two': 8.0}, {'one': 4.0})):
+        monkeypatch.setattr(groups, 'junit_times', lambda path: {f'tests/test_{name}.py': value for name, value in seconds.items()})
+        assert groups.main(['show', '--junit', 'junit.xml']) == 0
+        logs.append(tmp_path / f'{run}.log')
+        logs[-1].write_text(f'2026-12-31T20:39:08Z 2 passed in 9.0s\n2026-12-31T20:39:09Z {capsys.readouterr().out}2026-12-31T20:39:10Z Post job\n')
+    assert groups.main(['record', '--logs', *map(str, logs)]) == 0
+    assert groups.read_times(tmp_path) == {'tests/test_one.py': 3.0, 'tests/test_two.py': 8.0}
+    with pytest.raises(ValueError, match='No times'):
+        groups.shown_times('2026-12-31T20:39:08Z 2 passed in 9.0s')
 
 
 def test_a_new_record_keeps_the_times_of_the_tests_it_did_not_run(tmp_path, monkeypatch):

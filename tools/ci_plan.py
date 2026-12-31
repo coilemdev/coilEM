@@ -247,7 +247,8 @@ def plan(event_name: str, event: dict, root: Path = ROOT) -> dict:
 def without_a_time(root: Path = ROOT) -> list[str]:
     """The test files and long tests with no recorded time. The groups count each as an average one."""
     files = [file for file in ci_test_groups.test_files(root) if file.count('/') == 1]  # only these are recorded
-    return sorted({*files, *ci_test_groups.long_tests(files, root)} - ci_test_groups.read_times(root).keys())
+    names = {*ci_test_groups.ordinary_files(files, root), *ci_test_groups.long_tests(files, root)}  # as the times are recorded
+    return sorted(names - ci_test_groups.read_times(root).keys())
 
 
 def main() -> None:

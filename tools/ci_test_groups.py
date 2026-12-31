@@ -1,15 +1,19 @@
 """Pick the Python tests a change can break, and split them into groups of equal time.
 
     python -m tools.ci_test_groups changed --base origin/main
-    python -m tools.ci_test_groups record --system windows-latest --junit junit.xml
+    python -m tools.ci_test_groups show --junit junit.xml
+    python -m tools.ci_test_groups record --system windows-latest --logs windows-1.log windows-2.log
     python -m tools.ci_test_groups browser --shares 4 --logs workflows-1.log workflows-2.log
 
 ``changed`` prints the test files that the difference to ``--base`` can break, ready for pytest.
-``record`` stores the time of every test file, and of every long test, from runs with ``--junitxml``;
-the groups of ``tools/ci_plan.py`` are balanced with it. The common times come from a full run on Linux, without
-``--system``. The same test can take twice as long on one system and half as long on another, so another system
-can have its own times. Where one is missing, the common time stands in, at the pace of that system. Without the
-file, the size of a test file does. A new record replaces the times of the tests it ran and keeps the others.
+``show`` prints the time of every test file, and of every long test, of a run with ``--junitxml``. Every group of
+the CI does this at its end. ``record`` stores these times, from the logs of the groups or from the runs themselves;
+the groups of ``tools/ci_plan.py`` are balanced with them. A test that is in several logs counts with its mean time:
+one of GitHub's computers can take half as long again as another, so record more than one run.
+The common times come from Linux, without ``--system``. The same test can take twice as long on one system and half as
+long on another, so another system can have its own times. Where one is missing, the common time stands in, at the
+pace of that system. Without the file, the size of a test file does. A new record replaces the times of the tests it
+ran and keeps the others.
 ``browser`` prints how many browser tests each share of ``tools/ci_plan.py`` needs for the same time. It reads the
 logs of the ``workflows-…`` jobs of one run, in the order of their numbers.
 
@@ -50,6 +54,7 @@ _WALKS = ("rglob", "glob", "iterdir", "walk")
 
 
 LONG_MARK = "weekly"
+SHOWN = "Seconds per test file: "
 
 
 def test_files(root: Path = ROOT) -> list[str]:
@@ -246,6 +251,23 @@ def junit_times(path: Path, root: Path = ROOT) -> dict[str, float]:
     return {name: round(seconds, 1) for name, seconds in sorted(totals.items())}
 
 
+def shown_times(log: str) -> dict[str, float]:
+    """The times that ``show`` printed into the log of a group."""
+    lines = re.findall(re.escape(SHOWN) + r"(\{.*\})", log)
+    if not lines:
+        raise ValueError("No times of test files in this log")
+    return json.loads(lines[-1])
+
+
+def mean_times(records: list[dict[str, float]]) -> dict[str, float]:
+    """The times of several groups or runs as one record."""
+    found: dict[str, list[float]] = {}
+    for record in records:
+        for name, seconds in record.items():
+            found.setdefault(name, []).append(seconds)
+    return {name: round(sum(values) / len(values), 1) for name, values in sorted(found.items())}
+
+
 def merged_times(earlier: dict[str, float], times: dict[str, float], root: Path = ROOT) -> dict[str, float]:
     """``earlier`` with the new ``times``, without the tests that no longer exist."""
     files = test_files(root)
@@ -260,7 +282,11 @@ def estimate(files: list[str], times: dict[str, float]) -> dict[str, float]:
 
 
 def split(files: list[str], count: int, times: dict[str, float]) -> list[list[str]]:
-    """At most ``count`` groups of similar total time, longest first. A file, or a long test, is never split."""
+    """At most ``count`` groups of similar total time. A file, or a long test, is never split.
+
+    Each group names its longest first. The tests start in this order, so that no long file is left for the end,
+    when the other workers have nothing more to do.
+    """
     if count < 1 or len(files) != len(set(files)):
         raise ValueError("Need a positive group count and unique files")
     seconds = estimate(files, times)
@@ -270,7 +296,7 @@ def split(files: list[str], count: int, times: dict[str, float]) -> list[list[st
         index = min(range(len(groups)), key=lambda i: (totals[i], i))
         groups[index].append(file)
         totals[index] += seconds[file]
-    return [sorted(group) for group in groups]
+    return groups
 
 
 def browser_times(log: str) -> list[float]:
@@ -300,8 +326,12 @@ def browser_shares(seconds: list[float], count: int) -> list[int]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
+    show = commands.add_parser("show", help="print the time of every test file and long test of a run")
+    show.add_argument("--junit", type=Path, required=True)
     record = commands.add_parser("record", help="store the time of every test file and long test")
-    record.add_argument("--junit", type=Path, required=True, nargs="+")
+    source = record.add_mutually_exclusive_group(required=True)
+    source.add_argument("--junit", type=Path, nargs="+")
+    source.add_argument("--logs", type=Path, nargs="+", help="the logs of the Python jobs of one or more runs")
     record.add_argument("--system", help="the runner these times are from, such as ubuntu-24.04")
     browser = commands.add_parser("browser", help="print how many browser tests each share takes for equal times")
     browser.add_argument("--logs", type=Path, required=True, nargs="+", help="the logs of all workflows jobs of one run, in order")
@@ -309,8 +339,12 @@ def main(argv: list[str] | None = None) -> int:
     changed = commands.add_parser("changed", help="print the test files that your change can break")
     changed.add_argument("--base", default="origin/main")
     args = parser.parse_args(argv)
+    if args.command == "show":
+        print(SHOWN + json.dumps(junit_times(args.junit)))
+        return 0
     if args.command == "record":
-        times = dict(sorted(item for path in args.junit for item in junit_times(path).items()))
+        times = mean_times([junit_times(path) for path in args.junit or []]
+                           + [shown_times(path.read_text(encoding="utf-8")) for path in args.logs or []])
         path = ROOT / TIMES_FILE
         stored = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"seconds": times}
         if args.system:

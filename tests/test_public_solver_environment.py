@@ -200,6 +200,7 @@ def test_inherited_shaft_override_does_not_change_geometry(monkeypatch):
 
 
 def test_user_gmsh_options_do_not_change_motor_mesh(tmp_path):
+    pytest.importorskip("gmsh")
     import os
     import sys
 

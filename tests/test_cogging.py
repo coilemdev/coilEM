@@ -396,6 +396,7 @@ def test_a_real_solve_of_the_example_returns_its_cogging_period(tmp_path, monkey
 
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path))
     config = _config("quick", back_emf=False, thd_analysis=False)
+    config.solve_params.mesher = "magnetomesh"
     config.solve_params.mesh_density = "coarse"
     config.solve_params.current_amplitude_A = current
     result = Magneto2DSolver(launch_surface=True).solve(config)

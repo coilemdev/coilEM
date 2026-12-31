@@ -15,7 +15,7 @@ READ_FROM_PICTURES = ("rms_flux_density_teeth_T", "rms_flux_density_yoke_T", "ma
 
 
 def _config(**changes):
-    config = config_from(SPM, **{"rotor_step_deg": 15.0, "rotor_sweep_range_deg": 165.0, **changes})
+    config = config_from(SPM, **{"mesher": "magnetomesh", "rotor_step_deg": 15.0, "rotor_sweep_range_deg": 165.0, **changes})
     options = config.solve_options
     options.thd_analysis = options.cogging_torque = options.back_emf = False
     options.torque_sweep = options.losses_efficiency = True

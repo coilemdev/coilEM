@@ -251,7 +251,9 @@ def test_tests_without_a_recorded_time_are_named(monkeypatch, tmp_path, capsys):
     (tmp_path / 'tools').mkdir()
     for name in ('test_old.py', 'test_new.py', 'deeper/test_other.py'):
         (tmp_path / 'tests' / name).write_text('def test_a():\n    pass\n')
-    (tmp_path / ci_test_groups.TIMES_FILE).write_text(json.dumps({'seconds': {'tests/test_old.py': 1.0}}))
+    # The times of a file with nothing but long tests are recorded for each test, not for the file.
+    (tmp_path / 'tests/test_long.py').write_text('import pytest\n@pytest.mark.weekly\ndef test_b():\n    pass\n')
+    (tmp_path / ci_test_groups.TIMES_FILE).write_text(json.dumps({'seconds': {'tests/test_old.py': 1.0, 'tests/test_long.py::test_b': 9.0}}))
     assert ci_plan.without_a_time(tmp_path) == ['tests/test_new.py']
     for name in ('GITHUB_EVENT_PATH', 'GITHUB_OUTPUT'):
         (tmp_path / name).write_text('{}')
@@ -308,7 +310,7 @@ def test_only_the_quick_lane_reuses_an_earlier_native_build():
 
 def test_every_earlier_step_still_runs_somewhere():
     workflow, python = jobs(), action('python-tests')
-    assert 'python -m pytest -q $TEST_FILES -m "$MARKS" -n "$WORKERS" --dist loadfile' in python
+    assert 'python -m pytest -q $TEST_FILES -m "$MARKS" -n "$WORKERS" --dist loadfile --no-loadscope-reorder' in python
     for system in ('linux', 'windows', 'macos'):
         assert 'marks: ${{ matrix.marks }}' in workflow[f'runtime-{system}']
     assert 'python tools/smoke_public_runtime.py' in python and 'python -m pip check' in python

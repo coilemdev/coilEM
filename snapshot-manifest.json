@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "4bf73ee48348ee385c9975d6efb8a1500f798182",
+  "source_commit": "c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd",
   "history_transferred": false,
   "files": [
     {
@@ -7505,8 +7505,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 252729,
-      "sha256": "ffd1b4097ab4b9102ac426150a7b875ee75f6f3ee618e2f9e5f8cf9032b62f0e"
+      "bytes": 252740,
+      "sha256": "14c63d7a4070db73ed6825d17815dbbf916ad68e0ecc59a28e6f384b8d8ff0bb"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -7925,8 +7925,8 @@
     },
     {
       "path": "tests/test_cogging.py",
-      "bytes": 26113,
-      "sha256": "3a946c22562b3f8259d359f1c7e219e0956a14c994ab15888ac579b0375043f8"
+      "bytes": 26160,
+      "sha256": "b9b0140bb912062af00290438be7a44fcbba062f2355e2c7dddd708426dce4e6"
     },
     {
       "path": "tests/test_cogging_phase_e.py",
@@ -7945,8 +7945,8 @@
     },
     {
       "path": "tests/test_experimental_holem50.py",
-      "bytes": 13643,
-      "sha256": "5f2a3c24e07d62fe31cfe37eca1a5abd077f49e04546d364c756d7c98a3546fe"
+      "bytes": 13710,
+      "sha256": "03f6f1c3bd045058b41d2e35232ad786866e3ad0435045ccfe2e6ff8479fc677"
     },
     {
       "path": "tests/test_experimental_rotor_switch.py",
@@ -8075,8 +8075,8 @@
     },
     {
       "path": "tests/test_mesh_build.py",
-      "bytes": 4745,
-      "sha256": "95ca96ed3222e8910b5ee3d09cded04a4062bbc1fbbd726171b7489c43524563"
+      "bytes": 4777,
+      "sha256": "0027b77630c7ee0f43baf7ea634f63dd1fb071d7c55c50a1a7ab4e90dc4e7506"
     },
     {
       "path": "tests/test_mesh_signature_tooth_shoe.py",
@@ -8185,8 +8185,8 @@
     },
     {
       "path": "tests/test_public_solver_environment.py",
-      "bytes": 12152,
-      "sha256": "5b7ff2f2a6d3149033fc97622afd9d79bfe76b0619eb6f17da8453287f8a4eec"
+      "bytes": 12184,
+      "sha256": "1e26814f0976cd6030384d8c3ca1cc267c96911202ae92d04e604e84f4ec33c3"
     },
     {
       "path": "tests/test_public_ui.py",
@@ -8275,8 +8275,8 @@
     },
     {
       "path": "tests/test_solve_estimate.py",
-      "bytes": 9680,
-      "sha256": "fbbc1ec10f6dcf7a9b215e7e47262c03d2487a9f7d50d207d991ef0ed512d247"
+      "bytes": 9724,
+      "sha256": "b5d0dfc083ba714acfa0b1cccbeb5431c6503e50c7610d2370af53f7bdeb223c"
     },
     {
       "path": "tests/test_solve_pipeline_overhead.py",
@@ -12020,8 +12020,8 @@
     },
     {
       "path": "tests/test_convergence_reporting.py",
-      "bytes": 11701,
-      "sha256": "2d7efcebb5b3c21dd0d99d355763303eb748770b12bc3dedddc1de639b6c8b41"
+      "bytes": 11748,
+      "sha256": "0df2c0b43a98bea0277c6dd68fcf40e902262decd93aa5ed7aa08a78136fd910"
     },
     {
       "path": "tests/fixtures/convergence_report_snapshot.txt",
@@ -13075,8 +13075,8 @@
     },
     {
       "path": "tests/test_lrk_reference.py",
-      "bytes": 6309,
-      "sha256": "355f5157b929017b3a1e180e25a2cc71f44dbec69153e39aff231492410737ec"
+      "bytes": 6410,
+      "sha256": "cd84c447a098f7ef026b0dcaf966d5c086b0fcc71b6462557f072565f4c2b469"
     },
     {
       "path": "tests/test_outrunner_phase_f.py",
@@ -13085,8 +13085,8 @@
     },
     {
       "path": "tests/test_rotor_layout.py",
-      "bytes": 15502,
-      "sha256": "6f1f7d17e981eed3c80568923f78a4824d48f80a2fd97e69b36364a755c97616"
+      "bytes": 15552,
+      "sha256": "3099c441e7cbae82dc4afa1ab3f1cf128847df89d2ce2114fe69ebf5020f41d9"
     },
     {
       "path": "tools/export_lrk_reference.py",
@@ -17725,8 +17725,8 @@
     },
     {
       "path": "tests/test_v_shape_corner_mesh.py",
-      "bytes": 3368,
-      "sha256": "e2a063e8d36faa0c7fb6fd7c01037a1b557423582a21c6b9afb5451256cb7a5d"
+      "bytes": 3400,
+      "sha256": "2a5181087621190a294a908f9deb598c04568b9d4935090fa0cb2303f23f6834"
     },
     {
       "path": "tests/test_vshape_mesh_study.py",
@@ -18615,8 +18615,8 @@
     },
     {
       "path": "docs/CI.md",
-      "bytes": 12526,
-      "sha256": "bccbc59001cd3600711241fbfe823813bfd2719d5044ff913c5c0a6fe131d39c"
+      "bytes": 12715,
+      "sha256": "11cb168e7c24c487bfa09cdc93f42225448569fd7e6cf02c6fe64aa5645ae04e"
     },
     {
       "path": "docs/PLAN_0_5_8.md",
@@ -18630,13 +18630,13 @@
     },
     {
       "path": "tests/test_ci_plan.py",
-      "bytes": 20441,
-      "sha256": "3762750e81bacc996f9a016eca61990aa3ee74451fd5b99efba2447de9cab202"
+      "bytes": 20713,
+      "sha256": "545ac3f287235cd0ef84daa220e6a7a3ca984a63bcf504621e2f4b6908adf31e"
     },
     {
       "path": "tools/ci_plan.py",
-      "bytes": 14853,
-      "sha256": "e716d6d593df0d1514a0124b022e6cfc148953b302c7a2cad5f5ba83f7fe7d4d"
+      "bytes": 14937,
+      "sha256": "fa0cb5c3ef8a31d06c67ff40807a57fbc9926688ae0234a766231626544ae70a"
     },
     {
       "path": "docs/SOLVE_SETUPS.md",
@@ -20195,8 +20195,8 @@
     },
     {
       "path": "tests/test_rotor_loss_solver.py",
-      "bytes": 17714,
-      "sha256": "8577c3f50bc365e4442be2d648451e7e0544975bb48c04d9ac77bd79f358a977"
+      "bytes": 17808,
+      "sha256": "f8eda71ec2b06679bc12f263d4b793996e6faa375752c54b2aa996cf11b630e5"
     },
     {
       "path": "tests/test_rotor_matched_history.py",
@@ -20250,8 +20250,8 @@
     },
     {
       "path": "tests/test_sector_symmetry.py",
-      "bytes": 40029,
-      "sha256": "6bbabe6caeb1931e55aa745b3e65cf4c406c05ac3ca5b21b8406b54f50dd3a5d"
+      "bytes": 39894,
+      "sha256": "6ca8277b9e4dffb2db2e9b5befc4cd005a85c929f807ad251c2100b130bd7aac"
     },
     {
       "path": "tools/femm_reference/rotor_airgap.py",
@@ -22425,8 +22425,8 @@
     },
     {
       "path": "tests/test_solve_memory.py",
-      "bytes": 26297,
-      "sha256": "9e6c17de6e0533ccb3303fc0b1f6f9368fb00513b2451a628c6212550c9023e7"
+      "bytes": 26341,
+      "sha256": "bc05880046b36a86a6e043d9689fbf86cd824522a68326ea045d147c1c169272"
     },
     {
       "path": "backend/models/losses.py",
@@ -22635,8 +22635,8 @@
     },
     {
       "path": "tests/test_wide_magnet_mesh.py",
-      "bytes": 3950,
-      "sha256": "df0a523e5968ca57b8754e4acf3d8e5756bb4f838e7bf2bae3c0e8b114bdba20"
+      "bytes": 4011,
+      "sha256": "eedd5a8c7019e6b9320180c49bf3683ecf3c166378edbff74cf234bc3a4581a6"
     },
     {
       "path": "backend/running_map_report.py",
@@ -22715,8 +22715,8 @@
     },
     {
       "path": ".github/actions/python-tests/action.yml",
-      "bytes": 2893,
-      "sha256": "ace0f398fb731e84dcbfa4666e83b487dbe1f603998a108ff957ad4bd1382f9a"
+      "bytes": 3120,
+      "sha256": "fee327f28c618eead78499ec6c72bf7db076b3f57d4db3de16a519f94bdee530"
     },
     {
       "path": ".github/actions/use-native/action.yml",
@@ -22730,8 +22730,8 @@
     },
     {
       "path": "tests/test_ci_test_groups.py",
-      "bytes": 9672,
-      "sha256": "7edcc13757df2a6cb5ecaada0e711bfd777d862fe38809bd9a96dafaf83c2e79"
+      "bytes": 10987,
+      "sha256": "322fd5f9227fd287c29d1417c545ed8c9342fd275223ea7063c2364a15198bc1"
     },
     {
       "path": "tests/test_snapshot_tools.py",
@@ -22740,8 +22740,8 @@
     },
     {
       "path": "tools/ci_test_groups.py",
-      "bytes": 17815,
-      "sha256": "e61d94b53b5821005349110daec0353886ad555781739a709768395507020406"
+      "bytes": 19523,
+      "sha256": "a51a3ee0d880357990eec29481a5667358acd8694e1cdb35a0492376e0c198e7"
     },
     {
       "path": "tools/ci_test_times.json",
@@ -22870,13 +22870,13 @@
     },
     {
       "path": "tests/test_map_field_pictures.py",
-      "bytes": 8347,
-      "sha256": "82d2edcd6e12b7c47bb5c799aa7a035ee027deb6382936f913179393ebd9dee7"
+      "bytes": 8418,
+      "sha256": "41b88c3cb908f0f6a95aa1927ad4309aa8e59c608c9b116ba08bad15d301a86f"
     },
     {
       "path": "tests/test_numbers_only_solve.py",
-      "bytes": 4984,
-      "sha256": "3bd5b42eb1e0c4ae4f9c4021abeb9eb779f48ad962562da21645ea1c635e1361"
+      "bytes": 5009,
+      "sha256": "7834d5a1e73dc313b39288b9a852cdedbb38d416dece1aec101d32b99368408f"
     },
     {
       "path": "backend/demag_screening.py",
@@ -22915,8 +22915,8 @@
     },
     {
       "path": "tests/test_magnet_reverse_field_solves.py",
-      "bytes": 2619,
-      "sha256": "c7f42f1d0f36afc31c63e724540f4b04295bfb43a803a74b29f2dd657fd69649"
+      "bytes": 2641,
+      "sha256": "bce1454cd040779d703c830d76e259bcd7077674a0d895f1026fe8cdd778e040"
     },
     {
       "path": "tests/test_older_elmer_inputs.py",
@@ -69233,130 +69233,286 @@
       "reason": "Run the Python tests in as many groups as there are computers, so that none waits, and install the system library beside the packages"
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "RELEASE_NOTES.md",
-      "source_sha256": "7054b5299bcf5af41691bd712f90e42454f6a2992544156fac10874b70da1881",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "base_commit": "475bbfa9dfd0bf8af9977ccae8a8bf607a4b6112",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "ffd1b4097ab4b9102ac426150a7b875ee75f6f3ee618e2f9e5f8cf9032b62f0e",
+      "reason": "The guided setup test no longer depends on the computer's speed"
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "backend/drive_performance.py",
-      "source_sha256": "5be7a21228f6c93de52f020b81112016890f904b8a1f6cea9f300c00a5fe5ee0",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_cogging.py",
+      "source_sha256": "3a946c22562b3f8259d359f1c7e219e0956a14c994ab15888ac579b0375043f8",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_drive_performance.py",
-      "source_sha256": "583ff6961055397419c6915fa8cdcf625bb78de74870882852ad069843adc717",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
       "path": "tests/test_experimental_holem50.py",
-      "source_sha256": "80d1a43af53657ac2a3b5ac2dfa596796baba139115c70140db3da5eddc72e8a",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "5f2a3c24e07d62fe31cfe37eca1a5abd077f49e04546d364c756d7c98a3546fe",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_python_client.py",
-      "source_sha256": "1667c86a00581737bbe90e959f47f90d4112674248fc867d30ef080f01c2ca60",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_mesh_build.py",
+      "source_sha256": "95ca96ed3222e8910b5ee3d09cded04a4062bbc1fbbd726171b7489c43524563",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "docs/CI.md",
-      "source_sha256": "0ba081310c88cb17cbb38384417c0dba4dd66b6381dd1a929e85011d1785e50b",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_public_solver_environment.py",
+      "source_sha256": "5b7ff2f2a6d3149033fc97622afd9d79bfe76b0619eb6f17da8453287f8a4eec",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_solve_estimate.py",
+      "source_sha256": "fbbc1ec10f6dcf7a9b215e7e47262c03d2487a9f7d50d207d991ef0ed512d247",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
+    },
+    {
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_convergence_reporting.py",
+      "source_sha256": "2d7efcebb5b3c21dd0d99d355763303eb748770b12bc3dedddc1de639b6c8b41",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
+    },
+    {
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_lrk_reference.py",
+      "source_sha256": "355f5157b929017b3a1e180e25a2cc71f44dbec69153e39aff231492410737ec",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
+    },
+    {
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_rotor_layout.py",
+      "source_sha256": "6f1f7d17e981eed3c80568923f78a4824d48f80a2fd97e69b36364a755c97616",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
+    },
+    {
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_v_shape_corner_mesh.py",
+      "source_sha256": "e2a063e8d36faa0c7fb6fd7c01037a1b557423582a21c6b9afb5451256cb7a5d",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
+    },
+    {
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
       "path": "tests/test_ci_plan.py",
-      "source_sha256": "3f9a1a4f5bc788fdab33735bc3a00db7f6bacc9df3f20e0229ae450631004864",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "3762750e81bacc996f9a016eca61990aa3ee74451fd5b99efba2447de9cab202",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
       "path": "tools/ci_plan.py",
-      "source_sha256": "589004cfd3f542d2b061b6c3a90fe267e850d91297d716d61333bc1aa75c66b4",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "e716d6d593df0d1514a0124b022e6cfc148953b302c7a2cad5f5ba83f7fe7d4d",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_cli.py",
-      "source_sha256": "b74f0e2acd2b722f50e159bfe5f02e77550d5d71aaa54fe3a4317376bff05819",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_rotor_loss_solver.py",
+      "source_sha256": "8577c3f50bc365e4442be2d648451e7e0544975bb48c04d9ac77bd79f358a977",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_rotor_loss_integration.py",
-      "source_sha256": "ef714a228de6e43e22eb34679e0565b037181cbc8dd38f1bb71065fff54526a9",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "6bbabe6caeb1931e55aa745b3e65cf4c406c05ac3ca5b21b8406b54f50dd3a5d",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_magnetomesh.py",
-      "source_sha256": "7d9491ef45d1a2a75be23c81e11fc4acca17c7523ad3cd0332b15ede11fdfc06",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_packed_mesh.py",
-      "source_sha256": "e019816fded25164b31fbea26042e4fd8a6bbbfaa026b1e95ee5600a7998313e",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
       "path": "tests/test_solve_memory.py",
-      "source_sha256": "40fa660fedcb297ba0c8b261323ccb8144b0ea42a170b9b431b5566c0e6cf4de",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "9e6c17de6e0533ccb3303fc0b1f6f9368fb00513b2451a628c6212550c9023e7",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": ".github/actions/python-tests/action.yml",
-      "source_sha256": "05c43168ae010b0e70b8ac245a486f057dba78b09c23ea1d697e031d587adbc8",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_wide_magnet_mesh.py",
+      "source_sha256": "df0a523e5968ca57b8754e4acf3d8e5756bb4f838e7bf2bae3c0e8b114bdba20",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_ci_test_groups.py",
-      "source_sha256": "0799a5209f1534319f7497407d1934e8943ff3128dd106dc047c9509b3fd6155",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tools/ci_test_groups.py",
-      "source_sha256": "f3072c0d1120fdd2a384c51f6e6dd4b3beeba4914c37e306d0856ff54ea53f12",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tools/ci_test_times.json",
-      "source_sha256": "c7b3947cd43fe9e8903feff9ebd6174d5e2f22310ecc87af4be68ae502246eed",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_without_gmsh.py",
-      "source_sha256": "610a4a51bf75c81d335149730338bb12261682cde984ca02ac0b46d6189e51b7",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
-      "path": "tests/test_halbach_schema_check.py",
-      "source_sha256": "a23caa1106db30236ea49de54a4274c3f0c8567004101e0280ca5d86f6e24cd3",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
       "path": "tests/test_map_field_pictures.py",
-      "source_sha256": "4949f82e3638e4f08b86acdd5631db669501b80efb62f100ce96a0a25f606a85",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "82d2edcd6e12b7c47bb5c799aa7a035ee027deb6382936f913179393ebd9dee7",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
     },
     {
-      "base_commit": "f6287a237712b1d4609191a7865f2266aecbea91",
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
       "path": "tests/test_numbers_only_solve.py",
-      "source_sha256": "b41e0f07b20894e84a362169274f58d341b111137dbb489f16320643ec890a43",
-      "reason": "coilEM 0.8.0 public export of private commit 4bf73ee48348ee385c9975d6efb8a1500f798182; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "3bd5b42eb1e0c4ae4f9c4021abeb9eb779f48ad962562da21645ea1c635e1361",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
+    },
+    {
+      "base_commit": "0a3d9919cd461d4872d3207c9f53e003e1a78967",
+      "path": "tests/test_magnet_reverse_field_solves.py",
+      "source_sha256": "c7f42f1d0f36afc31c63e724540f4b04295bfb43a803a74b29f2dd657fd69649",
+      "reason": "Tests that check no Gmsh behavior mesh with MagnetoMesh, and the ones about Gmsh are skipped without it. The check plan no longer asks for the time of a file whose tests are all long ones."
+    },
+    {
+      "base_commit": "6602d9f8cad5612da591ae9d38ae45ac71f8221a",
+      "path": "docs/CI.md",
+      "source_sha256": "bccbc59001cd3600711241fbfe823813bfd2719d5044ff913c5c0a6fe131d39c",
+      "reason": "Each test group starts its longest files first, so that none is left for the end, and prints the time of every file in its log, so that the groups can be balanced with several runs."
+    },
+    {
+      "base_commit": "6602d9f8cad5612da591ae9d38ae45ac71f8221a",
+      "path": "tests/test_ci_plan.py",
+      "source_sha256": "a8b740ed573b771d7e653eed33ebda6064fbabd44f40e856efd9971c6c2d4ea2",
+      "reason": "Each test group starts its longest files first, so that none is left for the end, and prints the time of every file in its log, so that the groups can be balanced with several runs."
+    },
+    {
+      "base_commit": "6602d9f8cad5612da591ae9d38ae45ac71f8221a",
+      "path": ".github/actions/python-tests/action.yml",
+      "source_sha256": "ace0f398fb731e84dcbfa4666e83b487dbe1f603998a108ff957ad4bd1382f9a",
+      "reason": "Each test group starts its longest files first, so that none is left for the end, and prints the time of every file in its log, so that the groups can be balanced with several runs."
+    },
+    {
+      "base_commit": "6602d9f8cad5612da591ae9d38ae45ac71f8221a",
+      "path": "tests/test_ci_test_groups.py",
+      "source_sha256": "7edcc13757df2a6cb5ecaada0e711bfd777d862fe38809bd9a96dafaf83c2e79",
+      "reason": "Each test group starts its longest files first, so that none is left for the end, and prints the time of every file in its log, so that the groups can be balanced with several runs."
+    },
+    {
+      "base_commit": "6602d9f8cad5612da591ae9d38ae45ac71f8221a",
+      "path": "tools/ci_test_groups.py",
+      "source_sha256": "e61d94b53b5821005349110daec0353886ad555781739a709768395507020406",
+      "reason": "Each test group starts its longest files first, so that none is left for the end, and prints the time of every file in its log, so that the groups can be balanced with several runs."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "ffd1b4097ab4b9102ac426150a7b875ee75f6f3ee618e2f9e5f8cf9032b62f0e",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_cogging.py",
+      "source_sha256": "3a946c22562b3f8259d359f1c7e219e0956a14c994ab15888ac579b0375043f8",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_experimental_holem50.py",
+      "source_sha256": "5f2a3c24e07d62fe31cfe37eca1a5abd077f49e04546d364c756d7c98a3546fe",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_mesh_build.py",
+      "source_sha256": "95ca96ed3222e8910b5ee3d09cded04a4062bbc1fbbd726171b7489c43524563",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_public_solver_environment.py",
+      "source_sha256": "5b7ff2f2a6d3149033fc97622afd9d79bfe76b0619eb6f17da8453287f8a4eec",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_solve_estimate.py",
+      "source_sha256": "fbbc1ec10f6dcf7a9b215e7e47262c03d2487a9f7d50d207d991ef0ed512d247",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_convergence_reporting.py",
+      "source_sha256": "2d7efcebb5b3c21dd0d99d355763303eb748770b12bc3dedddc1de639b6c8b41",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_lrk_reference.py",
+      "source_sha256": "355f5157b929017b3a1e180e25a2cc71f44dbec69153e39aff231492410737ec",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_rotor_layout.py",
+      "source_sha256": "6f1f7d17e981eed3c80568923f78a4824d48f80a2fd97e69b36364a755c97616",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_v_shape_corner_mesh.py",
+      "source_sha256": "e2a063e8d36faa0c7fb6fd7c01037a1b557423582a21c6b9afb5451256cb7a5d",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "docs/CI.md",
+      "source_sha256": "bccbc59001cd3600711241fbfe823813bfd2719d5044ff913c5c0a6fe131d39c",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_ci_plan.py",
+      "source_sha256": "3762750e81bacc996f9a016eca61990aa3ee74451fd5b99efba2447de9cab202",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tools/ci_plan.py",
+      "source_sha256": "e716d6d593df0d1514a0124b022e6cfc148953b302c7a2cad5f5ba83f7fe7d4d",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_rotor_loss_solver.py",
+      "source_sha256": "8577c3f50bc365e4442be2d648451e7e0544975bb48c04d9ac77bd79f358a977",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "6bbabe6caeb1931e55aa745b3e65cf4c406c05ac3ca5b21b8406b54f50dd3a5d",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_solve_memory.py",
+      "source_sha256": "9e6c17de6e0533ccb3303fc0b1f6f9368fb00513b2451a628c6212550c9023e7",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_wide_magnet_mesh.py",
+      "source_sha256": "df0a523e5968ca57b8754e4acf3d8e5756bb4f838e7bf2bae3c0e8b114bdba20",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": ".github/actions/python-tests/action.yml",
+      "source_sha256": "ace0f398fb731e84dcbfa4666e83b487dbe1f603998a108ff957ad4bd1382f9a",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_ci_test_groups.py",
+      "source_sha256": "7edcc13757df2a6cb5ecaada0e711bfd777d862fe38809bd9a96dafaf83c2e79",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tools/ci_test_groups.py",
+      "source_sha256": "e61d94b53b5821005349110daec0353886ad555781739a709768395507020406",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_map_field_pictures.py",
+      "source_sha256": "82d2edcd6e12b7c47bb5c799aa7a035ee027deb6382936f913179393ebd9dee7",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_numbers_only_solve.py",
+      "source_sha256": "3bd5b42eb1e0c4ae4f9c4021abeb9eb779f48ad962562da21645ea1c635e1361",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f974605fdbd74922c1f1e98ca7d1216ba3e7fbff",
+      "path": "tests/test_magnet_reverse_field_solves.py",
+      "source_sha256": "c7f42f1d0f36afc31c63e724540f4b04295bfb43a803a74b29f2dd657fd69649",
+      "reason": "coilEM 0.8.0 public export of private commit c1b8a1c8096f61b2307426a5a35c0a9bc414e1fd; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

@@ -40,6 +40,8 @@ def _open_edges(nodes, triangles) -> Counter:
 def test_a_two_pole_mesh_has_no_open_edges_inside(arc_pct, mesher):
     if mesher == "magnetomesh" and not magnetomesh_cdylib_available():
         pytest.skip("the MagnetoMesh library is not built")
+    if mesher == "gmsh":
+        pytest.importorskip("gmsh")
     mesh = run_magneto2d_mesh_preview(_design(arc_pct=arc_pct, mesher=mesher))
     assert _open_edges(mesh["nodes_mm"], mesh["triangles"]) == Counter()
 

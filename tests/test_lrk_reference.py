@@ -17,9 +17,10 @@ from backend.reference_models import lrk, reference_model
 CONFIG = json.loads(Path("backend/reference_models/lrk_12s14p_config.json").read_text(encoding="utf-8"))
 
 
-def config(case=None) -> MotorConfig:
+def config(case=None, **solve_params) -> MotorConfig:
     raw = copy.deepcopy(CONFIG)
     raw["reference_case"] = case
+    raw["solve_params"].update(solve_params)
     return MotorConfig.model_validate(raw)
 
 
@@ -87,7 +88,7 @@ def test_preview_is_clean_and_describes_an_outer_rotor():
 def test_native_mesh_keeps_every_region():
     from backend.gmsh_solver import run_gmsh_mesh_preview
 
-    mesh = run_gmsh_mesh_preview(config(), rotor_angle_deg=0.0)
+    mesh = run_gmsh_mesh_preview(config(mesher="magnetomesh"), rotor_angle_deg=0.0)
     ids = set(mesh["solve_mesh_artifact"]["element_region_ids"])
     assert {"stator_yoke", "airgap", "rotor_air", "rotor_core", "magnet_0", "slot_winding_0", "stator_tooth_0"} <= ids
     assert len(ids) == 42
@@ -127,7 +128,7 @@ def test_fixed_current_case_losses_use_the_held_currents():
 def test_outer_mesh_pins_exactly_the_rotor_od_and_hub_bore():
     from backend.gmsh_solver import run_gmsh_mesh_preview
 
-    artifact = run_gmsh_mesh_preview(config(), rotor_angle_deg=15.0)["solve_mesh_artifact"]
+    artifact = run_gmsh_mesh_preview(config(mesher="magnetomesh"), rotor_angle_deg=15.0)["solve_mesh_artifact"]
     mesh = artifact["mesh"]
     radii = {round(math.hypot(*mesh["nodes"][i]), 4) for i in mesh["boundary_nodes"]}
     assert radii == {6.5, 15.39}
