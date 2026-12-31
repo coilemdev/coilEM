@@ -70,6 +70,22 @@ class FakeSolver:
         )
 
 
+class PointSolver:
+    """The app's solver with a stand-in that answers its points. A normal solve fails: it stores pictures nobody opens."""
+
+    def __init__(self, points):
+        self.points = points
+
+    def solve(self, *_args, **_kwargs):
+        raise AssertionError("Only the numbers of this solve are read, so it must not store field pictures")
+
+    def numbers_only(self):
+        return SimpleNamespace(solve=self.points)
+
+    def cancel_active_solve(self):
+        pass
+
+
 def test_presets_give_the_grid_and_the_solve_count():
     currents, gammas = map_grid(20.0, "preview")
     assert currents == [0.0, 5.0, 10.0, 15.0, 20.0]

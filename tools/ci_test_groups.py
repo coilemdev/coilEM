@@ -1,11 +1,14 @@
 """Pick the Python tests a change can break, and split them into groups of equal time.
 
     python -m tools.ci_test_groups changed --base origin/main
-    python -m tools.ci_test_groups record --junit junit.xml
+    python -m tools.ci_test_groups record --system windows-latest --junit junit.xml
 
 ``changed`` prints the test files that the difference to ``--base`` can break, ready for pytest.
 ``record`` stores the time of every test file, and of every long test, from runs with ``--junitxml``;
-the groups of ``tools/ci_plan.py`` are balanced with it. Without that file the size of a test file stands in.
+the groups of ``tools/ci_plan.py`` are balanced with it. The common times come from a full run on Linux, without
+``--system``. The same test can take twice as long on one system and half as long on another, so another system
+can have its own times. Where one is missing, the common time stands in, at the pace of that system. Without the
+file, the size of a test file does. A new record replaces the times of the tests it ran and keeps the others.
 
 A long test carries ``@pytest.mark.weekly``. The quick lane runs it only when the change can move a solved
 number. The groups hold such a test by itself, so that one file full of them does not become one long job.
@@ -208,14 +211,19 @@ class Graph:
         return chosen
 
 
-def read_times(root: Path = ROOT) -> dict[str, float]:
+def read_times(root: Path = ROOT, system: str | None = None) -> dict[str, float]:
     """The recorded seconds of every test file, without its long tests, and of every long test.
 
-    Until a run is recorded, the size of the file stands in.
+    The times of ``system`` go first. A test without one there gets its common time, times how much longer
+    the other tests take on ``system``. Until a run is recorded, the size of the file stands in.
     """
     path = root / TIMES_FILE
     if path.is_file():
-        return json.loads(path.read_text(encoding="utf-8"))["seconds"]
+        stored = json.loads(path.read_text(encoding="utf-8"))
+        common, own = stored["seconds"], stored.get("systems", {}).get(system, {})
+        shared = sum(common[name] for name in own if name in common)
+        pace = sum(own[name] for name in own if name in common) / shared if shared else 1.0
+        return {**{name: seconds * pace for name, seconds in common.items()}, **own}
     return {file: (root / file).stat().st_size / 1000 for file in test_files(root)}
 
 
@@ -232,6 +240,13 @@ def junit_times(path: Path, root: Path = ROOT) -> dict[str, float]:
         name = test if test in long else file
         totals[name] = totals.get(name, 0.0) + float(case.get("time") or 0)
     return {name: round(seconds, 1) for name, seconds in sorted(totals.items())}
+
+
+def merged_times(earlier: dict[str, float], times: dict[str, float], root: Path = ROOT) -> dict[str, float]:
+    """``earlier`` with the new ``times``, without the tests that no longer exist."""
+    files = test_files(root)
+    known = {*files, *long_tests(files, root)}
+    return dict(sorted({**{name: seconds for name, seconds in earlier.items() if name in known}, **times}.items()))
 
 
 def estimate(files: list[str], times: dict[str, float]) -> dict[str, float]:
@@ -259,12 +274,21 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     record = commands.add_parser("record", help="store the time of every test file and long test")
     record.add_argument("--junit", type=Path, required=True, nargs="+")
+    record.add_argument("--system", help="the runner these times are from, such as ubuntu-24.04")
     changed = commands.add_parser("changed", help="print the test files that your change can break")
     changed.add_argument("--base", default="origin/main")
     args = parser.parse_args(argv)
     if args.command == "record":
         times = dict(sorted(item for path in args.junit for item in junit_times(path).items()))
-        (ROOT / TIMES_FILE).write_text(json.dumps({"seconds": times}, indent=2) + "\n", encoding="utf-8")
+        path = ROOT / TIMES_FILE
+        stored = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"seconds": times}
+        if args.system:
+            systems = stored.get("systems", {})
+            systems[args.system] = merged_times(systems.get(args.system, {}), times, ROOT)
+            stored["systems"] = dict(sorted(systems.items()))
+        else:
+            stored["seconds"] = merged_times(stored["seconds"], times, ROOT)
+        path.write_text(json.dumps(stored, indent=2) + "\n", encoding="utf-8")
         print(f"{len(times)} test files and long tests, {sum(times.values()) / 60:.1f} minutes")
         return 0
     from tools import ci_plan

@@ -5,9 +5,13 @@ complete Git diff.
 
 - **Quick lane:** ordinary pull requests. Ubuntu 24.04 and Windows with Python 3.11, and what the
   change can break. It never waits for a macOS runner.
-- **Full lane:** every push to `main` or a release branch, the nightly run, manual runs and pull
+- **Full lane:** the nightly run on `main`, manual runs, every push to a release branch and pull
   requests from a `release/` branch. Every check, also on macOS and on Python 3.15. A pull request
   whose changed paths cannot be read takes this lane too.
+
+A merge into `main` starts no run of its own. The full lane takes about half of the computers that
+GitHub gives the project at a time, and the next pull requests would wait for them. To check `main`
+before the night, start `coilEM public candidate` by hand on it.
 
 The last job, `ready to land`, is the one result to wait for. It passes when every job passed or was
 left out by the plan, and fails when a job failed, was cancelled or never got a runner.
@@ -29,8 +33,8 @@ always run.
 | Workflows, unknown paths | All | Yes | All | Yes | Yes |
 | Markdown, snapshot manifest | None | If the frontend checks read the file | None | No | No |
 
-The quick lane leaves three things to the full lane, which runs them right after the change lands,
-every night and on a pull request from a `release/` branch:
+The quick lane leaves three things to the full lane, which runs them every night, on a manual start
+and on a pull request from a `release/` branch:
 
 - **Long Python tests.** `@pytest.mark.weekly` marks tests that mesh or solve for 10 seconds or more
   to check a number. They have groups of their own. The quick lane runs all of them on Linux when the
@@ -46,7 +50,7 @@ every night and on a pull request from a `release/` branch:
   motors ask for them with `test.use({ motor3D: 'drawn' })`, and the full lane draws them in every test
   (`COILEM_TEST_DRAW_3D=1`).
 
-A fault that only one of these would show is therefore found after the merge, not before it.
+A fault that only one of these would show is therefore found in the night after the merge, not before it.
 
 `tools/ci_test_groups.py` finds the tests that can reach a tool or a test helper: through imports,
 through a module, script or folder that the code names, or because the test walks the repository. A
@@ -58,24 +62,47 @@ python -m pytest -q $(python -m tools.ci_test_groups changed --base origin/main)
 ```
 
 The Windows cancellation job also runs whenever one of its test files is selected. Draft PRs skip
-ordinary jobs. The release-wheel workflow is separate: it keeps installed-package acceptance on all
-four supported platforms and all five Python versions (3.11–3.15), and still runs on its
-packaging-related PR paths, manual rehearsals and release tags. Manual performance-only acceptance
-still runs only its own acceptance job.
+ordinary jobs. Manual performance-only acceptance still runs only its own acceptance job.
+
+## Package checks
+
+`release-wheels.yml` is a workflow of its own. It builds the package of each platform and tests the
+installed result. `tools/release/coverage.py` chooses how much:
+
+| Start | Acceptance tests |
+| --- | --- |
+| Release tag, manual start, every night, a pull request that changes the version | All 21: four platforms with Python 3.11 to 3.15, and the bare Linux container |
+| Any other pull request that changes packaging | 7: Python 3.13 on each platform, 3.11 and 3.15 on Linux, and the bare Linux container |
+
+Nothing is published unless all 21 passed.
+
+Each platform is a chain of its own (`release-package.yml`): build, then acceptance, without waiting for
+another platform. A pull request takes Magneto2D from an earlier build when its sources, the toolchain
+and the build tools are the same. Every other start compiles it.
+
+The checksum of the packaged benchmark data has its own file, `backend/benchmark_data.sha256`. It changes
+with every reviewed geometry renewal, and such a change does not need a package build: the Python tests
+compare it with the data.
 
 ## Shared native build and test groups
 
 One job per system builds Magneto2D and MagnetoMesh and hands them to that system's test jobs. In
-the quick lane it takes an earlier build of exactly the same sources; the full lane always builds.
+the quick lane it takes an earlier build of exactly the same sources; the full lane always builds. After
+a merge that changes the solver, pull requests build it themselves until the nightly run has stored it.
 
 The Python tests run in up to 4 groups on Linux, 6 on Windows and 4 on macOS, about two minutes of
-tests each when fewer are selected, and the long tests in up to 2 more. A test file is not split, but
+tests each when fewer are selected, and the long tests in up to 3 more. A test file is not split, but
 for its long tests. Each group stores its test times. To
-balance the groups with them, download the `python-times-…` files of a full run and record them:
+balance the groups with them, download the `python-times-…` files of a full run and record them, those
+of Linux as the common times and those of another system under its own name:
 
 ```bash
-python -m tools.ci_test_groups record --junit times/*/python-times.xml
+python -m tools.ci_test_groups record --junit times/python-times-ubuntu*/python-times.xml
+python -m tools.ci_test_groups record --system windows-latest --junit times/python-times-windows*/python-times.xml
 ```
+
+A record replaces the times of the tests it ran and keeps the others. Where a system has no time for a
+test, the common time stands in, at the pace of that system.
 
 Until times are recorded in `tools/ci_test_times.json`, the size of a test file stands in.
 

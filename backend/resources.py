@@ -76,13 +76,10 @@ BENCHMARK_RECORDS_DIR = "benchmarks/records"
 # The last public A-F platform records measured 5e6fab283d16. New release
 # evidence is retained privately. A package may only carry these exact records.
 FROZEN_PUBLIC_PLATFORMS = ("windows-x86_64", "macos-arm64")
-# Only the default geometry renewal metadata changed since the 0.5.11 pin
-# b2352e24a04c324b04909ec28ea950f756a6cefdd58edc53e48d0ef2941c90cd.
-# The Triangle, inset, radial, Prius Gen 4, MagnetoMesh, outer flat-magnet
-# clearance, N38SH, loss-input, mesher-text, largest-element and default-mesher reviews cover the unchanged registered
-# defaults, which name Gmsh. The frozen platform
-# records, cases and reference measurements are unchanged.
-FROZEN_BENCHMARK_DATA_SHA256 = "63cccea87a650c94ea087f9c60fa6fd8ac02b5e939c6a9e32f9fdb48eb0c7814"
+# The checksum of the benchmark data that a package may carry, with the reason for its last change.
+# It has a file of its own because it changes with every reviewed renewal, and a change of this
+# module also builds and tests the package on every platform. Only a source checkout reads it.
+BENCHMARK_DATA_PIN_FILE = "backend/benchmark_data.sha256"
 
 
 def package_resource(*parts: str) -> Traversable:
@@ -113,6 +110,14 @@ def data_file(relative_path: str) -> Traversable:
     if root is not None and (root / relative_path).is_file():
         return root / relative_path
     raise FileNotFoundError(f"coilEM data file {relative_path} is missing from this installation")
+
+
+def benchmark_data_pin(root: Path) -> str:
+    """The reviewed checksum in ``BENCHMARK_DATA_PIN_FILE``: its one line that is no comment."""
+
+    lines = (root / BENCHMARK_DATA_PIN_FILE).read_text(encoding="utf-8").splitlines()
+    (pin,) = (line.strip() for line in lines if line.strip() and not line.startswith("#"))
+    return pin
 
 
 def benchmark_data_files(root: Path) -> tuple[str, ...]:
@@ -175,7 +180,7 @@ def benchmark_data_files(root: Path) -> tuple[str, ...]:
     geometry_sources = {"backend/geometry_drawer.py", "backend/geometry_ir.py", "backend/models/config.py"}
     for name in sorted(files - geometry_sources):
         package_data.update(name.encode("utf-8") + b"\0" + hashlib.sha256((root / name).read_bytes()).digest())
-    if package_data.hexdigest() != FROZEN_BENCHMARK_DATA_SHA256:
+    if package_data.hexdigest() != benchmark_data_pin(root):
         raise ValueError("Package benchmark data differ from the frozen public A-F registration")
     return tuple(sorted(files))
 

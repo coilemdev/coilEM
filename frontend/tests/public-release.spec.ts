@@ -1704,6 +1704,7 @@ test.describe('public developer preview release rehearsal', () => {
         await page.goto('/');
         await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Use Example Motor', exact: true })).toBeVisible();
+        await expect(page.locator('.selector-action-row').getByRole('button').first()).toHaveText('Use Example Motor');
         await page.evaluate(() => document.fonts.ready);
         await mkdir(dirname(landingScreenshot), { recursive: true });
         await page.screenshot({ path: landingScreenshot, animations: 'disabled' });

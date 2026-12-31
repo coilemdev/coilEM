@@ -28,6 +28,14 @@ also reserve far less memory. If memory still runs out, coilEM, if possible,
 retries with one position at a time. If that fails too, it says what you can do
 instead of reporting an unknown error.
 
+**Torque-speed maps and thermal curves finish sooner.** Every point of a map used to
+draw and store the field at all its rotor positions, although no page shows it. Now
+only the run itself does. A **Preview** map of a small motor takes about 80 seconds
+instead of 140 on an Apple Silicon Mac, and no longer writes several GB to the disk.
+The field playback of your last runs also stays ready. A map used to remove the
+oldest of them, and coilEM drew them again when you opened the run. Every torque,
+loss and efficiency is the same.
+
 **See the field while the motor is still being solved.** The Solve page opens
 **Field solution** as soon as the first rotor position is solved, while the other
 meshes are still being made. The field then follows the sweep, with the angle and
@@ -46,6 +54,10 @@ start when a library that Gmsh needs was missing. Motors, Halbach arrays and les
 are meshed by MagnetoMesh and need none of them. A run that does need Gmsh, such as
 the experimental Triangle stator, now names the missing library and the command that
 installs it.
+
+**Halbach arrays solve about four times as fast.** A solve spent most of its time checking its own result file number
+by number. It now looks at long lists of numbers in one pass, and still checks every value. A **Fine** round array
+takes about 7 seconds instead of 27 on an Apple Silicon Mac. The results are the same.
 
 **The magnifier starts off.** The field of a new solve opens without it; turn it on
 under **More**. The **Field data** card beside the motor comes and goes with the
@@ -118,6 +130,11 @@ magnifier.
   MagnetoMesh instead of Gmsh. Their fields change slightly. In linear arrays the
   weak side changes most, because its field is small. The array on the start page
   is solved again with it.
+- **A clearer analysis list.** Every analysis on the Solve page has a small
+  drawing of what it finds, and the whole row is the button. What an analysis adds
+  to the run is behind its **i** instead of below it.
+- **The example motor comes first.** **Use Example Motor** is now the main button on
+  the start page, before **Start a design**.
 - **The mesh on screen always belongs to the open design.** If another design was
   loaded while the last one was still being meshed, the old mesh could appear under
   the new name. Results were not affected: a run never used that mesh.

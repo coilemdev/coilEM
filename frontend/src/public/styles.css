@@ -1889,7 +1889,6 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 @media (max-width: 720px) { .public-compare-field-grid { grid-template-columns: 1fr; } }
 .public-run-compare-loss-component th { padding-left: 30px; color: var(--text-muted) !important; }
 .public-run-compare-loss-partial { display: block; margin-top: 4px; }
-.public-losses-full-cycle { margin: 6px 0 0; color: var(--text-accent); font-size: 11px; line-height: 1.5; }
 .public-run-compare-timing-group th { background: var(--bg-surface-2); font-weight: 600 !important; }
 .public-run-compare-timing-note, .public-run-compare-cogging-coverage { margin: 12px 16px; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
 .public-run-compare-message.warning { border-color: rgba(245, 158, 11, .34); color: #fbbf24; background: rgba(245, 158, 11, .08); }
@@ -5389,12 +5388,36 @@ button.performance-tag { cursor: help; }
 }
 
 /* The analysis list chooses work independently of numerical accuracy. */
-.public-analysis-options { display: grid; gap: 14px; padding: 4px 0; }
-.public-analysis-option + .public-analysis-option { border-top: 1px solid var(--border-subtle); padding-top: 14px; }
-.public-analysis-heading { display: flex; align-items: center; gap: 8px; }
-.public-analysis-heading .public-check-row { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; }
-.public-analysis-heading .losses-status { flex: none; margin-left: 0; }
-.public-analysis-heading > .popover { flex: none; margin-left: auto; }
+.public-analysis-options { display: grid; gap: 8px; padding: 4px 0; }
+.public-analysis-option { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0 10px; background: rgba(255, 255, 255, .015); transition: border-color .15s, background-color .15s; }
+.public-analysis-option:hover { border-color: var(--border-strong); }
+.public-analysis-option.is-selected { border-color: rgba(245, 158, 11, .38); background: rgba(245, 158, 11, .055); }
+.public-analysis-heading { position: relative; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: 10px; min-height: 46px; }
+.public-analysis-heading .public-check-row { display: contents; cursor: pointer; }
+.public-analysis-heading .public-check-row > *, .public-analysis-heading > .popover { grid-row: 1 / span 2; }
+/* The whole row is the choice, except for its "i". */
+.public-analysis-heading .public-check-row::after { position: absolute; inset: 0; content: ''; cursor: pointer; }
+.public-analysis-heading .public-check-row input { position: relative; z-index: 1; margin: 0; cursor: inherit; }
+.public-analysis-heading .public-check-row:has(input:disabled)::after { cursor: default; }
+.public-analysis-heading .public-check-row:has(input:disabled) > * { opacity: .6; }
+/* No z-index here: it would hold the open text below the checkboxes of the next rows. */
+.public-analysis-heading > .popover { position: relative; grid-column: 4; }
+/* The status goes under the name, which then keeps its line in a narrow panel. */
+.public-analysis-badge { grid-column: 3; grid-row: 2; padding-bottom: 7px; line-height: 1; }
+.public-analysis-heading:has(.public-analysis-badge) .public-check-row > span { grid-row: 1; padding-top: 7px; }
+.public-analysis-badge .losses-status { margin-left: 0; }
+.public-analysis-icon { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--text-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.public-analysis-icon .is-solid { fill: var(--text-muted); }
+.public-analysis-icon .is-faint { opacity: .55; stroke-width: 1.4; }
+.is-selected > .public-analysis-heading .public-analysis-icon { stroke: var(--text-secondary); }
+.is-selected > .public-analysis-heading .public-analysis-icon .is-solid { fill: var(--text-secondary); }
+.is-selected > .public-analysis-heading .public-analysis-icon .is-hot { stroke: var(--accent-primary); }
+.is-selected > .public-analysis-heading .public-check-row > span { color: var(--text-primary); }
+.public-analysis-option > .public-map-settings { margin: 2px 0 12px; }
+.public-analysis-option > .public-plan-advisory { margin: 0 0 10px; }
+.public-analysis-extra { margin-left: 23px; border-top: 1px solid var(--border-subtle); }
+.public-analysis-extra .public-analysis-icon { width: 24px; height: 24px; }
+.public-analysis-reason { margin: -4px 0 10px; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
 .public-analysis-help { display: grid; gap: 8px; }
 .public-map-settings { display: grid; gap: 12px; margin: 14px 0 0 28px; }
 .public-map-setting { display: grid; grid-template-columns: 1fr auto; gap: 5px; align-items: center; color: var(--text-secondary); font-size: 11px; }

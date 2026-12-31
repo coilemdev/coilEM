@@ -16,6 +16,7 @@ from backend.public_main import app
 from backend.public_routes import solve as solve_routes
 from backend.thermal_rating import ThermalRating, ThermalRatingPoint
 from tests._private_evidence import requires_private_evidence
+from tests.test_flux_linkage_map import PointSolver
 from tests.test_performance_routes import _events
 from tests.test_public_cancellation import CLIENT_LEAVES, _serve_to_a_client_that_leaves
 from tests.test_temperature_maps import TemperatureSolver
@@ -174,12 +175,8 @@ def test_missing_fields_and_invalid_identity_do_not_claim_solver(client, monkeyp
 def test_thermal_stream_owns_and_releases_lane_and_records_result(client, monkeypatch):
     from backend.public_routes import thermal
 
-    class FakeSolver:
-        solve = TemperatureSolver()
-        def cancel_active_solve(self):
-            pass
-
-    monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: FakeSolver())
+    solver = PointSolver(TemperatureSolver())
+    monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: solver)
 
     def fake_rating(bracket, settings, limits, **kwargs):
         return ThermalRating(inputs=settings, limits=limits, coupling=kwargs["coupling"], control="mtpa",
@@ -240,9 +237,9 @@ def test_disconnect_during_rating_search_stops_worker_and_frees_lane_after_it_re
     in_search, resume_search, native_cancelled = threading.Event(), threading.Event(), threading.Event()
     on_pause = []  # Called on the worker thread once the search holds.
 
-    class SearchSolver:
+    class SearchSolver(PointSolver):
         def __init__(self):
-            self.solve = TemperatureSolver()
+            super().__init__(TemperatureSolver())
 
         def cancel_active_solve(self):
             native_cancelled.set()
@@ -273,7 +270,7 @@ def test_disconnect_during_rating_search_stops_worker_and_frees_lane_after_it_re
     def pausing_coupled_point(*args, speed_rpm, **kwargs):
         if speed_rpm > 0 and not in_search.is_set():
             # Speed 0 is searched and verified; hold before the next speed's search.
-            native_at_pause.append(len(solver.solve.calls))
+            native_at_pause.append(len(solver.points.calls))
             in_search.set()
             for notify in on_pause:
                 notify()
@@ -327,7 +324,7 @@ def test_disconnect_during_rating_search_stops_worker_and_frees_lane_after_it_re
 
             resume_search.set()
             await _until(lambda: not solve_routes._ACTIVE_SOLVE["running"])
-            assert len(solver.solve.calls) == native_at_pause[0], "No native solve after the disconnect"
+            assert len(solver.points.calls) == native_at_pause[0], "No native solve after the disconnect"
             assert not list((tmp_path / "thermal_analyses").glob("*.json")), "No record for an abandoned job"
             replacement = SearchSolver()
             solve_routes._claim_solve(replacement)
@@ -347,6 +344,9 @@ def test_disconnect_during_rating_search_stops_worker_and_frees_lane_after_it_re
 
 def test_a_busy_lane_refuses_the_thermal_stream_with_409_before_any_event(client, monkeypatch):
     class Idle:
+        def numbers_only(self):
+            return self
+
         def cancel_active_solve(self):
             pass
 
@@ -369,12 +369,9 @@ def test_a_client_leaving_as_the_thermal_stream_starts_frees_the_lane(monkeypatc
 
     from backend.public_routes import thermal
 
-    class Solver:
+    class Solver(PointSolver):
         def __init__(self):
-            self.solve = TemperatureSolver()
-
-        def cancel_active_solve(self):
-            pass
+            super().__init__(TemperatureSolver())
 
     solver = Solver()
     workers_started = []
@@ -401,7 +398,7 @@ def test_a_client_leaving_as_the_thermal_stream_starts_frees_the_lane(monkeypatc
         await _serve_to_a_client_that_leaves(response, leave)
 
     asyncio.run(scenario())
-    assert workers_started == [] and solver.solve.calls == []
+    assert workers_started == [] and solver.points.calls == []
     assert not solve_routes._ACTIVE_SOLVE["running"] and solve_routes._ACTIVE_SOLVE["solver"] is None
     replacement = Solver()
     solve_routes._claim_solve(replacement)
@@ -412,11 +409,7 @@ def test_a_client_leaving_as_the_thermal_stream_starts_frees_the_lane(monkeypatc
 def test_a_speed_whose_direct_solve_fails_is_unavailable_in_the_record_and_both_exports(client, monkeypatch):
     from backend.public_routes import thermal
 
-    class FakeSolver:
-        solve = TemperatureSolver()
-        def cancel_active_solve(self):
-            pass
-
+    solver = PointSolver(TemperatureSolver())
     real_rating = thermal.thermal_rating
 
     def broken(_config):
@@ -426,7 +419,7 @@ def test_a_speed_whose_direct_solve_fails_is_unavailable_in_the_record_and_both_
         # The maps solve; every direct check of a limiting point raises. A small grid keeps it quick.
         return real_rating(bracket, settings, limits, **(kwargs | dict(direct_solve=broken, current_samples=2, angle_samples=2)))
 
-    monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: FakeSolver())
+    monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: solver)
     monkeypatch.setattr(thermal, "thermal_rating", failing_direct_solve)
     body = point_body()
     body.pop("source")
@@ -623,13 +616,8 @@ def test_rating_stream_records_optional_running_map(client, monkeypatch):
     from backend.public_routes.thermal import ThermalRatingRequest
     from tests.test_thermal_rating import cooling
 
-    class Solver:
-        solve = TemperatureSolver()
-
-        def cancel_active_solve(self):
-            pass
-
-    monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: Solver())
+    solver = PointSolver(TemperatureSolver())
+    monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: solver)
     body = _rating_body()
     assert ThermalRatingRequest.model_validate(body).running_torque_points == 0
     body.update(inputs=cooling().model_dump(mode="json"), running_torque_points=13)

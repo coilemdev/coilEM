@@ -10,7 +10,6 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response, StreamingResponse
-from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from backend.halbach.exports import (
@@ -44,6 +43,7 @@ from backend.halbach.materials import resolve_magnet_material
 from backend.halbach.mesh import build_magnetostatic_problem, generate_halbach_mesh, generate_linear_halbach_mesh
 from backend.halbach.models import HalbachArrayConfig
 from backend.halbach.postprocess import segmented_analytical_factor
+from backend.halbach.schema_check import SchemaCheck
 from backend.halbach.solver import (
     HALBACH_REPORT_SCHEMA,
     HALBACH_SCHEMA_REGISTRY,
@@ -525,7 +525,7 @@ def _export_linear_report(export_kind: str, report: dict[str, Any]) -> Response:
     """Export a solved linear-array report through the shared export route."""
 
     validation_errors = sorted(
-        Draft202012Validator(
+        SchemaCheck(
             LINEAR_HALBACH_REPORT_SCHEMA,
             registry=LINEAR_HALBACH_SCHEMA_REGISTRY,
         ).iter_errors(report),
@@ -608,7 +608,7 @@ def export_report(
     if report.get("openem_schema_kind") == "linear_halbach_solution_report":
         return _export_linear_report(export_kind, report)
     validation_errors = sorted(
-        Draft202012Validator(
+        SchemaCheck(
             HALBACH_REPORT_SCHEMA,
             registry=HALBACH_SCHEMA_REGISTRY,
         ).iter_errors(report),

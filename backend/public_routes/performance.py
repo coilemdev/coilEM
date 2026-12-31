@@ -174,7 +174,7 @@ async def stream_map(body: dict[str, Any]) -> StreamingResponse:
             future = solve_routes._run_solver_thread(
                 run_flux_linkage_map,
                 config,
-                solve=solver.solve,
+                solve=solver.numbers_only().solve,
                 peak_current_A=settings.peak_current_A,
                 preset=settings.preset,
                 store=store,

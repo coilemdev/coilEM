@@ -14,3 +14,5 @@ def isolated_user_data(monkeypatch, tmp_path):
     monkeypatch.setenv('COILEM_SOLVE_MEMORY_GB', '0')
     # The update check's "coilEM has run here" marker, kept out of the real default data folder.
     monkeypatch.setenv('COILEM_INSTALL_MARKER_DIR', str(tmp_path / 'install-marker'))
+    # A test that starts the real launcher must not be counted as an install at coilem.com.
+    monkeypatch.setenv('COILEM_UPDATE_CHECK', '0')

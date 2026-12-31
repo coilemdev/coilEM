@@ -23,7 +23,7 @@ from typing import Any, Literal, Protocol, cast, overload
 from backend import fast_json, field_artifacts, solve_memory, solve_profile
 from backend.cogging import cogging_record
 from backend.dq_flux_linkage import dq_flux_linkage_from_sweep
-from backend.field_lines import build_field_line_plot
+from backend.field_lines import build_field_line_plot, element_flux_density
 from backend.geometry_drawer import (
     compute_3phase_slot_ampere_turns_for_rotor_elec,
 )
@@ -1357,6 +1357,9 @@ def _stored_field_frame_reference(frame: dict[str, Any] | None) -> dict[str, Any
 # and the mesh workers and the picture workers together would need more memory.
 FRAMES_WHILE_MESHING = 2
 
+# Threads that sample the reports of a run without pictures. It is short work in this process, so more would only wait.
+SAMPLING_THREADS = 2
+
 # The longest that solves wait for the first field picture. It takes well under a second when a processor core is free.
 FIRST_PICTURE_WAIT_S = 3.0
 
@@ -1570,6 +1573,18 @@ def _build_field_line_frame_from_sources_in_subprocess(
     )
 
 
+def _sample_loss_fields(
+    idx: int, report: dict[str, Any], capture_stator_field: bool, capture_slot_field: bool,
+) -> tuple[int, None, None, None, StatorFieldSample | None, StatorFieldSample | None]:
+    """What the losses need from one position, in the form of a drawn frame without its picture."""
+
+    with solve_profile.span("frame worker: flux statistics and iron-loss sample"):
+        field = element_flux_density(report)
+        stator_sample = stator_field_sample(field) if field is not None and capture_stator_field else None
+        slot_sample = slot_field_sample(field) if field is not None and capture_slot_field else None
+    return idx, None, None, None, stator_sample, slot_sample
+
+
 def _draw_first_field_frame(
     loaded_source: dict[str, Any] | _FieldFrameReportSource, angle_elec_deg: float, solve_cache_dir_text: str,
 ) -> dict[str, Any] | None:
@@ -1670,6 +1685,7 @@ def _solve_with_per_angle_producer_meshes(
     clockwise_positive: bool = False,
     check_cancelled: Callable[[], None] | None = None,
     compact_report: bool = False,
+    loss_fields: bool = False,
     keep_meshes: bool = True,
     max_positions: int | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -1827,6 +1843,15 @@ def _solve_with_per_angle_producer_meshes(
         if len(cogging_frames) == len(cogging_angles_elec_deg):
             sweep_report["field_line_frames"] = cogging_frames
 
+    def attach_losses(sweep_report: dict[str, Any], stator: list[StatorFieldSample | None], slots: list[StatorFieldSample | None]) -> None:
+        angles = [float(angle) for angle in angles_elec_deg]
+        iron_loss, density = _iron_loss_record(config, stator, angles)
+        if iron_loss is not None:
+            sweep_report["iron_loss"], sweep_report["iron_loss_density"] = iron_loss, density
+        slot_field = _slot_field_record(config, slots, angles)
+        if slot_field is not None:
+            sweep_report["slot_field_harmonics"] = slot_field
+
     loaded_reports: list[dict[str, Any]] = []
     no_load_reports_by_key: dict[int, dict[str, Any]] = {}
     mesh_generation_time_ms = 0
@@ -1843,6 +1868,10 @@ def _solve_with_per_angle_producer_meshes(
     )
     compact_qa_report = compact_report or solver_setting("COILEM_MAGNETO2D_COMPACT_QA_REPORT") == "1"
     raw_artifact_dir = None if compact_qa_report else _magneto2d_raw_cache_dir(solve_cache_dir)
+    capture_stator_field = opts.losses_efficiency and iron_loss_unavailable_reason(config, angles_elec_deg) is None
+    capture_slot_field = opts.losses_efficiency and covers_electrical_cycle(angles_elec_deg)
+    # A compact run draws no frames, which are what the losses are read from. This one samples the reports instead.
+    samples_losses = loss_fields and compact_qa_report and opts.losses_efficiency
     summary_cache_dir = _magneto2d_summary_cache_dir(solve_cache_dir)
     completed_steps = 0
     mesh_progress_label = f"{producer.source}_mesh"
@@ -2061,7 +2090,8 @@ def _solve_with_per_angle_producer_meshes(
             # Reports stay in memory until the sweep ends, and the field picture is nearly all of one:
             # 50 MB at Standard, 150 MB on a very fine mesh. The app's field frames are built from the
             # report files, so only the first position's picture, which the result shows, is read again.
-            if not is_drawn(lane, job) and (
+            # A run that samples its losses drops it once the position is sampled.
+            if not is_drawn(lane, job) and not (samples_losses and lane == "loaded") and (
                 compact_qa_report or (overlap_frames and native_field_report_source(lane, job) is not None)
             ):
                 report.pop("field_plot", None)
@@ -2458,9 +2488,7 @@ def _solve_with_per_angle_producer_meshes(
         # A limited run draws its frames as the solves finish too, even with one worker. Drawn at the end, they would
         # need every position's field in memory until then.
         draws_while_solving = frame_workers > 1 or (max_positions is not None and _field_frame_process_pool_enabled())
-        overlap_frames = not compact_qa_report and draws_while_solving and len(angles_elec_deg) > 1
-        capture_stator_field = opts.losses_efficiency and iron_loss_unavailable_reason(config, angles_elec_deg) is None
-        capture_slot_field = opts.losses_efficiency and covers_electrical_cycle(angles_elec_deg)
+        overlap_frames = samples_losses or (not compact_qa_report and draws_while_solving and len(angles_elec_deg) > 1)
         field_line_frames_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         steel_accumulators_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         stator_samples_ordered: list[StatorFieldSample | None] = [None] * len(angles_elec_deg)
@@ -2504,7 +2532,10 @@ def _solve_with_per_angle_producer_meshes(
         def open_frame_pool() -> Any:
             nonlocal frame_pool
             if frame_pool is None:
-                frame_pool = frame_stack.enter_context(cancellable_process_pool(frame_workers, start_method="spawn"))
+                frame_pool = frame_stack.enter_context(
+                    cancellable_thread_pool(SAMPLING_THREADS, threading.Event()) if samples_losses
+                    else cancellable_process_pool(frame_workers, start_method="spawn")
+                )
                 # A failed frame must not leave queued native work running on
                 # the thread pool while the field pool unwinds. Running native
                 # processes remain owned and joined by the existing solver pool.
@@ -2551,7 +2582,12 @@ def _solve_with_per_angle_producer_meshes(
         def start_waiting_frames() -> None:
             while waiting_frame_indices and first_picture is None and (meshes_done or len(frame_futures) < FRAMES_WHILE_MESHING):
                 idx = waiting_frame_indices.popleft()
-                future = open_frame_pool().submit(_build_field_line_frame_from_sources_in_subprocess, *frame_arguments(idx))
+                if samples_losses:
+                    report = loaded_reports_ordered[idx]
+                    assert report is not None
+                    future = open_frame_pool().submit(_sample_loss_fields, idx, report, capture_stator_field, capture_slot_field)
+                else:
+                    future = open_frame_pool().submit(_build_field_line_frame_from_sources_in_subprocess, *frame_arguments(idx))
                 frame_futures[future] = idx
 
         def undrawn_positions() -> tuple[int, Iterable[Future[Any]]]:
@@ -2573,6 +2609,9 @@ def _solve_with_per_angle_producer_meshes(
             steel_accumulators_ordered[idx] = steel_accumulator
             stator_samples_ordered[idx] = stator_sample
             slot_samples_ordered[idx] = slot_sample
+            sampled_report = loaded_reports_ordered[idx]
+            if samples_losses and idx > 0 and sampled_report is not None:
+                sampled_report.pop("field_plot", None)
             announce_frame(idx, _stored_field_frame_reference(field_line_frame) or live_field_frame)
 
         def announce_frame(idx: int, frame: dict[str, Any] | None) -> None:
@@ -2755,7 +2794,7 @@ def _solve_with_per_angle_producer_meshes(
                     check_cancelled()
                 take_in([future for future in running_work() if future.done()])
 
-            if overlap_frames and on_progress is not None:
+            if overlap_frames and on_progress is not None and not samples_losses:
                 open_frame_pool().submit(_field_worker_ready)
 
             if cached_base_artifacts is not None:
@@ -2876,9 +2915,6 @@ def _solve_with_per_angle_producer_meshes(
 
         precomputed_field_line_frames: list[dict[str, Any]] | None = None
         precomputed_steel_flux_density_rms: dict[str, float | None] | None = None
-        precomputed_iron_loss: dict[str, Any] | None = None
-        precomputed_iron_loss_density: dict[str, Any] | None = None
-        precomputed_slot_field: dict[str, Any] | None = None
         if not compact_qa_report:
             # Overlapped workers have already run while later native angles
             # solved. Keep this timing as the remaining post-solve field tail
@@ -2899,21 +2935,19 @@ def _solve_with_per_angle_producer_meshes(
             precomputed_steel_flux_density_rms = finalize_steel_flux_density_rms(
                 steel_accumulator_total,
             )
+        loss_records: dict[str, Any] = {}
+        if not compact_qa_report or samples_losses:
             if check_cancelled is not None:
                 check_cancelled()
             iron_loss_start = time.perf_counter()
-            precomputed_iron_loss, precomputed_iron_loss_density = _iron_loss_record(
-                config,
-                stator_samples_ordered,
-                [float(angle) for angle in angles_elec_deg],
-            )
-            precomputed_slot_field = _slot_field_record(config, slot_samples_ordered, [float(angle) for angle in angles_elec_deg])
+            attach_losses(loss_records, stator_samples_ordered, slot_samples_ordered)
             emit_timing_delta(
                 "iron_loss",
                 "Iron loss",
                 (time.perf_counter() - iron_loss_start) * 1000.0,
                 None,
             )
+        if not compact_qa_report:
             emit_timing_delta(
                 "field_frame_extract",
                 "Remaining field preview extraction" if overlap_frames else "Field preview extraction",
@@ -2935,11 +2969,7 @@ def _solve_with_per_angle_producer_meshes(
             precomputed_field_line_frames=precomputed_field_line_frames,
             precomputed_steel_flux_density_rms=precomputed_steel_flux_density_rms,
         )
-        if precomputed_iron_loss is not None:
-            sweep_report["iron_loss"] = precomputed_iron_loss
-            sweep_report["iron_loss_density"] = precomputed_iron_loss_density
-        if precomputed_slot_field is not None:
-            sweep_report["slot_field_harmonics"] = precomputed_slot_field
+        sweep_report.update(loss_records)
         emit_timing_delta(
             "sweep_aggregation",
             "Sweep aggregation",
@@ -3711,7 +3741,7 @@ class Magneto2DSolver(Solver):
         inductances, cogging and THD are the same as with them; the iron loss
         and the RMS steel flux densities, which come from the field-frame
         pass, are left out. Scripted solves that read only those numbers use
-        it to finish sooner.
+        it to finish sooner. :meth:`numbers_only` gives the losses as well.
 
         ``keep_meshes=False`` keeps no mesh or no-load report in memory for a
         later solve of the same design. On a very fine mesh those are
@@ -3725,11 +3755,27 @@ class Magneto2DSolver(Solver):
         """
         self._launch_surface = bool(launch_surface)
         self._visual_outputs = bool(visual_outputs)
+        self._loss_fields = False
         self._keep_meshes = bool(keep_meshes)
         self._max_positions = None if max_positions is None else max(1, int(max_positions))
         self._memory_note: str | None = None
         self._positions_at_once: int | None = None
         self._cancelled = threading.Event()
+
+    def numbers_only(self) -> "Magneto2DSolver":
+        """This solver without the viewers' outputs, for solves that nobody opens, such as the points of a map.
+
+        No field pictures are drawn and no solve files are kept, so many such
+        solves do not push out the stored fields of the runs a person made.
+        Every loss is the same as with them. Only the RMS steel flux densities
+        are left out. Cancelling either solver cancels both.
+        """
+
+        solver = Magneto2DSolver(launch_surface=self._launch_surface, visual_outputs=False, keep_meshes=self._keep_meshes,
+                                 max_positions=self._max_positions)
+        solver._loss_fields = True
+        solver._cancelled = self._cancelled
+        return solver
 
     def cancel_active_solve(self) -> None:
         self._cancelled.set()
@@ -4412,7 +4458,8 @@ class Magneto2DSolver(Solver):
                 on_progress=on_progress,
                 clockwise_positive=clockwise_positive,
                 check_cancelled=self._raise_if_cancelled,
-                compact_report=not self._visual_outputs,
+                compact_report=not self._keeps_fields(config),
+                loss_fields=self._loss_fields,
                 keep_meshes=plan.keep_meshes,
                 max_positions=plan.at_once,
             )
@@ -4444,6 +4491,25 @@ class Magneto2DSolver(Solver):
             ):
                 raise MemoryError("A solver worker process was lost, and one rotor position does not fit in the free memory.") from exc
             raise
+
+    def _keeps_fields(self, config: MotorConfig) -> bool:
+        """Whether this solve draws and stores its field pictures.
+
+        Losses without them come from the per-position pipeline. Where another
+        way of solving is set, they still need the pictures.
+        """
+
+        if self._visual_outputs or not self._loss_fields:
+            return self._visual_outputs
+        if config.solve_options is not None and not config.solve_options.losses_efficiency:
+            return False
+        solve_params = config.solve_params
+        return (
+            solve_params is None
+            or solve_params.mesh_source != "native"
+            or solve_params.rotor_rotation_model != "remesh_per_step"
+            or not _gmsh_imported_mesh_pipeline_enabled(_GmshMeshProducer(), len(estimate_magneto2d_sweep_angle_grid(config)))
+        )
 
     def _memory_plan(self, config: MotorConfig, *, clockwise_positive: bool) -> solve_memory.SolvePlan:
         """How many rotor positions this solve takes at once, from the memory that is free."""
@@ -4554,7 +4620,7 @@ class Magneto2DSolver(Solver):
         require_magneto2d_supported(config)
 
         solve_cache_dir = (
-            self._prepare_solve_cache_dir() if self._visual_outputs and _magneto2d_prepare_cache_dir() else None
+            self._prepare_solve_cache_dir() if self._keeps_fields(config) and _magneto2d_prepare_cache_dir() else None
         )
 
         def build_result_from_reports_with_timing(

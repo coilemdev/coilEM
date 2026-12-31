@@ -1,8 +1,8 @@
 """Choose the CI jobs and test groups for a change. Unknown paths and missing history run everything.
 
 There are two lanes. An ordinary pull request takes the quick one: Linux and Windows, and what the
-change can break. Pushes, nightly and manual runs, release pull requests and changes that cannot be
-read take the full one: every check on every system.
+change can break. Nightly and manual runs, release branches, their pull requests and changes that
+cannot be read take the full one: every check on every system. main has no run after a merge.
 
 Qualification deliberately has its own, independent physics/evidence gate.
 """
@@ -34,7 +34,8 @@ DOC_FILES = {'LICENSE', 'CITATION.cff', '.gitattributes', '.gitignore', 'snapsho
 SUITE_MINUTES = {LINUX: 22.7, WINDOWS: 34.3, MACOS: 17.1}
 GROUP_MINUTES = 2.0
 MOST_GROUPS = {LINUX: 4, WINDOWS: 6, MACOS: 4}
-MOST_LONG_GROUPS = 2
+# A fourth group of long tests would take a computer from the Windows groups, which then end last.
+MOST_LONG_GROUPS = 3
 
 # These run a second time on the Python of the original invalid-handle failure (#234).
 CANCELLATION_TESTS = (
@@ -145,12 +146,12 @@ def long_tests(paths: list[str], files: list[str], root: Path = ROOT) -> list[st
 
 def python_matrix(files: list[str], long: list[str], environments: list[tuple[str, str]], long_on: tuple[str, ...], root: Path = ROOT) -> dict:
     """The Python test jobs: groups of files without their long tests, and on ``long_on`` groups of the long tests."""
-    times = ci_test_groups.read_times(root)
     everything = ci_test_groups.test_files(root)
-    suite = ci_test_groups.estimate([*everything, *ci_test_groups.long_tests(everything, root)], times)
     ordinary = ci_test_groups.ordinary_files(files, root)
     include = []
     for system, python in environments:
+        times = ci_test_groups.read_times(root, system)
+        suite = ci_test_groups.estimate([*everything, *ci_test_groups.long_tests(everything, root)], times)
         for tests, most, kind in ((ordinary, MOST_GROUPS[system], ''), (long if system in long_on else [], MOST_LONG_GROUPS, 'long ')):
             if not tests:
                 continue

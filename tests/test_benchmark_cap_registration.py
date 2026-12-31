@@ -25,8 +25,8 @@ def historical_package_files(monkeypatch):
         archived.setattr(resources, "BENCHMARK_SECTOR_SUITE_FILE", suite)
         archived.setattr(resources, "BENCHMARK_REFERENCE_BUNDLE_DIR", DEFAULT_BUNDLE.relative_to(ROOT).as_posix())
         archived.setattr(resources, "BENCHMARK_RECORDS_DIR", "benchmarks/records-historical/v040")
-        archived.setattr(resources, "FROZEN_BENCHMARK_DATA_SHA256",
-                         "813d21d481008375252f8fbc057a881cde84a351d56bb2174532107c223ea558")
+        archived.setattr(resources, "benchmark_data_pin",
+                         lambda _: "813d21d481008375252f8fbc057a881cde84a351d56bb2174532107c223ea558")
         return resources.benchmark_data_files(ROOT)
 
 

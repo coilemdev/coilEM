@@ -42,11 +42,17 @@ class SelectedSolver:
         self.points = FakeSolver(**kwargs)
         self.base_configs = []
 
-    def solve(self, cfg, **kwargs):
+    def numbers_only(self):
+        return SimpleNamespace(solve=self.solve_point)
+
+    def solve_point(self, cfg):
         assert not cfg.solve_options.torque_speed_envelope, "Map points must not recursively request a map"
-        if not kwargs:
-            assert cfg.solve_options.torque_sweep and cfg.solve_options.losses_efficiency
-            return self.points(cfg)
+        assert cfg.solve_options.torque_sweep and cfg.solve_options.losses_efficiency
+        return self.points(cfg)
+
+    def solve(self, cfg, **kwargs):
+        assert not cfg.solve_options.torque_speed_envelope, "The run itself must not request its map again"
+        assert kwargs, "A map point stores no field pictures"
         self.base_configs.append(cfg)
         if kwargs.get("on_progress"):
             kwargs["on_progress"](1, 1, None, "magneto2d_complete")
@@ -206,13 +212,13 @@ def test_sync_map_can_be_cancelled_and_retried_without_losing_finished_points(mo
     started, released = threading.Event(), threading.Event()
 
     class BlockingPointSolver(SelectedSolver):
-        def solve(self, cfg, **kwargs):
-            if not kwargs and len(self.points.calls) == 3:
+        def solve_point(self, cfg):
+            if len(self.points.calls) == 3:
                 started.set()
                 if not released.wait(5):
                     raise AssertionError("Test did not cancel the map worker")
                 raise SolveCancelledError("Cancelled at a map point")
-            return super().solve(cfg, **kwargs)
+            return super().solve_point(cfg)
 
         def cancel_active_solve(self):
             released.set()

@@ -11,12 +11,12 @@ from fastapi.testclient import TestClient
 from backend import iron_loss
 from backend.public_main import app
 from backend.public_routes import solve as solve_routes
-from tests.test_flux_linkage_map import RAW, FakeSolver
+from tests.test_flux_linkage_map import RAW, FakeSolver, PointSolver
 
 
-class FakePublicSolver:
+class FakePublicSolver(PointSolver):
     def __init__(self):
-        self.solve = FakeSolver()
+        super().__init__(FakeSolver())
         self.cancelled = False
 
     def cancel_active_solve(self):
@@ -60,7 +60,7 @@ def test_status_streamed_map_and_resume(client):
     assert kind == "complete"
     assert len(complete["map"]["points"]) == 35
     assert all(value is None or value == pytest.approx(100.0) for value in complete["torque_agreement_pct"])
-    assert len(client.fake.solve.calls) == 29
+    assert len(client.fake.points.calls) == 29
 
     status = client.post("/performance/map/status", json=_body()).json()
     assert status["solves_finished"] == 29 and status["map"]["scope_key"] == status["scope_key"]
@@ -113,7 +113,7 @@ def test_map_routes_do_not_reuse_points_after_computation_changes(client, monkey
     hashes = {"physics.py": "old"}
     monkeypatch.setattr(maps, "installed_physics_hashes", lambda: (dict(hashes), {"solver.rs": "hash"}))
     original = _events(client.post("/performance/map/stream", json=_body()).text)[-1][1]["map"]
-    assert len(client.fake.solve.calls) == 29
+    assert len(client.fake.points.calls) == 29
     if change == "physics":
         hashes["physics.py"] = "new"
     else:
@@ -126,10 +126,10 @@ def test_map_routes_do_not_reuse_points_after_computation_changes(client, monkey
     assert status["map"] is None and status["solves_finished"] == 0
     updated = _events(client.post("/performance/map/stream", json=_body()).text)[-1][1]["map"]
     assert updated["scope_key"] == status["scope_key"]
-    assert len(client.fake.solve.calls) == 58
+    assert len(client.fake.points.calls) == 58
     # The new identity can still resume/reuse; invalidation is not a permanent miss.
     client.post("/performance/map/stream", json=_body())
-    assert len(client.fake.solve.calls) == 58
+    assert len(client.fake.points.calls) == 58
 
 
 @pytest.mark.parametrize("path", ["status", "stream"])

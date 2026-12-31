@@ -1,8 +1,9 @@
 name: coilEM public candidate
 
 on:
+  # main has no run of its own after a merge: the nightly run covers it, and a manual start does at any time.
   push:
-    branches: [main, 'release/**']
+    branches: ['release/**']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   schedule:

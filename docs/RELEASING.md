@@ -7,9 +7,11 @@ Python version, because the binary is a standalone executable. Only wheels are
 published: building from source needs Rust and Node.js, so there is no sdist.
 
 The `coilEM release wheels` workflow (`.github/workflows/release-wheels.yml`)
-builds and tests the wheels for version tags, manual runs and pull requests
-that change packaging. A manual run can also rehearse publishing on TestPyPI,
-and a pushed version tag publishes to PyPI once a reviewer approves; see
+builds and tests the wheels for version tags, manual runs, every night and for
+pull requests that change packaging. A pull request that keeps the version
+tests only some Python versions; see [Package checks](CI.md#package-checks).
+A manual run can also rehearse publishing on TestPyPI, and a pushed version tag
+publishes to PyPI once a reviewer approves; see
 [Publishing a release](#publishing-a-release).
 
 ## Compatibility policy
@@ -235,13 +237,15 @@ Each release:
    submitting a report under `docs/benchmarks/<version>/`. Keep raw artifacts,
    other platforms and qualification evidence private. Keep the reports out
    of the wheels.
-2. Merge, identify the full commit SHA on `main`, and rehearse its wheels on
-   TestPyPI. Run the registered release qualification against that exact commit
-   in the private experiments repository. A squash, merge, version change or
-   other edit that produces a new commit requires qualification of that SHA.
-   Before tagging, the release owner checks that the private review passed
-   for that SHA. Keep the review and measurements in the private repository.
-   The existing A–F measurements in the public package retain their original
+2. Merge and identify the full commit SHA on `main`. A merge starts no checks
+   there, so start `coilEM public candidate` by hand on `main` and wait for its
+   full run on that commit. Rehearse the wheels of that commit on TestPyPI. Run
+   the registered release qualification against that exact commit in the
+   private experiments repository. A squash, merge, version change or other
+   edit that produces a new commit requires qualification of that SHA. Before
+   tagging, the release owner checks that the private review passed for that
+   SHA. Keep the review and measurements in the private repository. The
+   existing A–F measurements in the public package retain their original
    measured commit.
 3. Tag that commit and push the tag. The tag must name the version exactly,
    such as `v0.3.1` for 0.3.1, or the policy job stops the run;

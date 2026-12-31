@@ -575,7 +575,7 @@ def thermal_efficiency(
 
     solver = Magneto2DSolver(launch_surface=True)
     try:
-        point = settle_running_point(config, result.summary, values, solve=solver.solve, progress=report)
+        point = settle_running_point(config, result.summary, values, solve=solver.numbers_only().solve, progress=report)
     except KeyboardInterrupt:
         solver.cancel_active_solve()
         raise
@@ -922,12 +922,12 @@ def thermal_curve(
     try:
         report("Solving the cold and hot torque-speed maps")
         bracket = solve_temperature_bracket(
-            config, cold_C, hot_C, peak_current_A=limits.peak_winding_current_A, solve=solver.solve,
+            config, cold_C, hot_C, peak_current_A=limits.peak_winding_current_A, solve=solver.numbers_only().solve,
             store_root=user_data_root() / "performance_maps", preset=preset,  # The app's own map store: either reuses the other's maps.
             progress=lambda index, done, total: report(f"Solving the {'hot' if index else 'cold'} map", done + index * total, 2 * total))
         report("Finding the torque each speed can hold")
         rating = thermal_rating(
-            bracket, values, limits, control=control, speed_samples=speeds, user_magnet_C=magnet_C, direct_solve=solver.solve,
+            bracket, values, limits, control=control, speed_samples=speeds, user_magnet_C=magnet_C, direct_solve=solver.numbers_only().solve,
             running_torque_points=EFFICIENCY_MAP_TORQUES if efficiency_map else 0,
             progress=lambda done, total: report("Checking each speed's limiting point with a direct solve", done, total))
     except KeyboardInterrupt:

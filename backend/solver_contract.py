@@ -23,6 +23,11 @@ class Solver(ABC):
     ) -> SolveResult:
         """Solve a supported motor configuration."""
 
+    def numbers_only(self) -> Solver:
+        """A solver for results that only numbers are read from. It may leave out pictures and stored files."""
+
+        return self
+
     def cancel_active_solve(self) -> None:
         """Best-effort hook for stopping an in-flight solve."""
 

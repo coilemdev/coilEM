@@ -7,9 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
-
 from backend.resources import read_data_json
 
 from .linear_geometry import (
@@ -23,6 +20,7 @@ from .linear_postprocess import (
 )
 from .materials import ResolvedMagnetMaterial, resolve_magnet_material
 from .mesh import HalbachMesh, build_magnetostatic_problem, generate_linear_halbach_mesh
+from .schema_check import SchemaCheck, schema_registry
 from .solver import (
     FIELD_REPORT_SCHEMA,
     PROBLEM_SCHEMA,
@@ -31,28 +29,12 @@ from .solver import (
 
 LINEAR_HALBACH_CONFIG_SCHEMA = read_data_json("schemas/v1/linear_halbach_array_config.schema.json")
 LINEAR_HALBACH_REPORT_SCHEMA = read_data_json("schemas/v1/linear_halbach_solution_report.schema.json")
-LINEAR_HALBACH_SCHEMA_REGISTRY = (
-    Registry()
-    .with_resource(
-        (
-            "https://coilem.com/schemas/v1/"
-            "linear_halbach_array_config.schema.json"
-        ),
-        Resource.from_contents(LINEAR_HALBACH_CONFIG_SCHEMA),
-    )
-    .with_resource(
-        "linear_halbach_array_config.schema.json",
-        Resource.from_contents(LINEAR_HALBACH_CONFIG_SCHEMA),
-    )
-    .with_resource(
-        "https://coilem.com/schemas/v1/magnetostatic_problem.schema.json",
-        Resource.from_contents(PROBLEM_SCHEMA),
-    )
-    .with_resource(
-        "magnetostatic_problem.schema.json",
-        Resource.from_contents(PROBLEM_SCHEMA),
-    )
-)
+LINEAR_HALBACH_SCHEMA_REGISTRY = schema_registry({
+    "https://coilem.com/schemas/v1/linear_halbach_array_config.schema.json": LINEAR_HALBACH_CONFIG_SCHEMA,
+    "linear_halbach_array_config.schema.json": LINEAR_HALBACH_CONFIG_SCHEMA,
+    "https://coilem.com/schemas/v1/magnetostatic_problem.schema.json": PROBLEM_SCHEMA,
+    "magnetostatic_problem.schema.json": PROBLEM_SCHEMA,
+})
 
 ProgressCallback = Callable[[str, float], None]
 FieldRunner = Callable[
@@ -128,7 +110,7 @@ def solve_linear_halbach(
         mesh,
         magnet_mu_r=material.relative_permeability,
     )
-    Draft202012Validator(PROBLEM_SCHEMA).validate(problem)
+    SchemaCheck(PROBLEM_SCHEMA).validate(problem)
     lowering_finished = time.perf_counter()
 
     _emit(progress_callback, "Solving Magneto2D field", 0.55)
@@ -140,7 +122,7 @@ def solve_linear_halbach(
         )
     else:
         field_report, peak_memory = field_runner(problem)
-        Draft202012Validator(FIELD_REPORT_SCHEMA).validate(field_report)
+        SchemaCheck(FIELD_REPORT_SCHEMA).validate(field_report)
     solve_finished = time.perf_counter()
 
     convergence: dict[str, Any] = {}
@@ -247,7 +229,7 @@ def solve_linear_halbach(
     report["timings_ms"]["total_wall"] = (
         postprocess_finished - total_started
     ) * 1000.0
-    Draft202012Validator(
+    SchemaCheck(
         LINEAR_HALBACH_REPORT_SCHEMA,
         registry=LINEAR_HALBACH_SCHEMA_REGISTRY,
     ).validate(report)

@@ -380,8 +380,11 @@ def _start_update_check() -> None:
     """Allow the daily update check and say so the first time it runs."""
 
     from backend import crash_report, update_check
+    from backend.resources import source_checkout_root
 
     crash_report.arm()
+    if source_checkout_root() is not None:
+        return  # A copy run from its source code is not an installed release, so it is not counted as one.
     update_check.arm(first_run=_FIRST_RUN)
     line = update_check.notice()
     if line is not None:
