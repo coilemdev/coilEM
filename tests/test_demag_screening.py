@@ -264,6 +264,23 @@ def test_a_position_with_the_magnet_cut_another_way_is_read_by_place_and_not_by_
     assert history.record().positions == 2 and shares(history.record())[:3] == [100.0, 100.0, 100.0]
 
 
+def test_a_small_stressed_corner_of_a_later_mesh_sets_the_highest_value_but_not_the_shares():
+    history = ReverseFieldHistory(run_config())
+    history.use_mesh(artifact(), 0.0)
+    history.add(magnet_field_sample(drawn([100.0, 100.0])), 0.0)
+    # The next position cuts off the corner at (2, 0). No centre of the first mesh lies in that small element.
+    frame = drawn([100.0, 100.0], 3.0)
+    axis = math.radians(33.0)
+    values = [BR - value * KA for value in (100.0, 100.0, 1300.0, 100.0)]
+    frame.update(
+        nodes_mm=turned([*NODES[:4], [1.9, 0.0], [2.0, 0.1]], 3.0), triangles=[[0, 4, 2], [4, 5, 2], [4, 1, 5], [0, 2, 3]],
+        regions=["magnet"] * 4, element_bx_t=[b * math.cos(axis) for b in values], element_by_t=[b * math.sin(axis) for b in values])
+    history.add(magnet_field_sample(frame), 3.0)
+    record = history.record()
+    assert record.reverse_field_max_kA_per_m == pytest.approx(1300.0)
+    assert record.reverse_field_p99_kA_per_m == pytest.approx(100.0) and shares(record) == [0.0] * 5
+
+
 def test_a_sector_solve_reads_the_copies_drawn_after_its_sector_too():
     whole = drawn([700.0, 100.0], mesh_info={"sector_tiling": {"triangles": 2}})
     assert len(magnet_field_sample(whole).bx_t) == 2

@@ -22945,8 +22945,8 @@
     },
     {
       "path": "backend/demag_screening.py",
-      "bytes": 20167,
-      "sha256": "1352b49dd5d95f24aeb82efa7d7f24bb19f3c98dea53fae6ffbfd6f01822e714"
+      "bytes": 20944,
+      "sha256": "b9ef0c890b2cbdd9b2c452535c8d788907cc6d30137e5b090c1c1eb52dd1eba1"
     },
     {
       "path": "backend/models/magnet_reverse_field.py",
@@ -22975,8 +22975,8 @@
     },
     {
       "path": "tests/test_demag_screening.py",
-      "bytes": 24011,
-      "sha256": "b6da1e84a3ba06e2730c915c6e6434cfcd85585adf12868dc16bd9cbd5a2a666"
+      "bytes": 25038,
+      "sha256": "e18890f2c5e92c6f32474a95417e1ad2a8dc7af6eeb71c1cdbfe4bb4bf04d80e"
     },
     {
       "path": "tests/test_magnet_reverse_field_solves.py",

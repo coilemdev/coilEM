@@ -230,7 +230,8 @@ class ReverseFieldHistory:
 
     One mesh gives the magnets' elements and directions. The magnets do not change within the rotor, so the field of
     every position is looked up at those elements' centres. Only the highest values stay in memory. A problem here makes
-    the result unavailable and never fails the run.
+    the result unavailable and never fails the run. The highest single value is the exception: it is taken over every
+    magnet element of every position, because a small stressed one can lie between those centres.
 
     Equal magnets meet the same fields at different times. Where the symmetry is proven and the run is long enough for
     it, the shares take each spot at its highest value over all of them, so a short run gives those of a long one.
@@ -250,6 +251,7 @@ class ReverseFieldHistory:
         self._direction_deg: np.ndarray | None = None
         self._region_ids: tuple[str, ...] = ()
         self._highest: np.ndarray | None = None
+        self._peak = 0.0
         self._waiting: list[tuple[MagnetFieldSample, float]] = []
         try:
             self.br_t = solve_magnet_remanence_t(config)
@@ -308,14 +310,22 @@ class ReverseFieldHistory:
                 at = _locate(self._corners.mean(axis=1), corners)
                 if np.any(at < 0):
                     raise ValueError("the magnets moved within the rotor between two positions")
-            reverse = reverse_field_a_per_m(
+            reverse = every = reverse_field_a_per_m(
                 sample.bx_t[at], sample.by_t[at], self._direction_deg + mechanical_angle_deg, br_t=self.br_t, mu_r=self.mu_r)
-            if not np.isfinite(reverse).all():
+            if not isinstance(at, slice):
+                # This position's own elements. A copy of the sector outside the first mesh repeats one that is inside.
+                place = _locate(corners.mean(axis=1), self._corners)
+                own = place >= 0
+                every = reverse_field_a_per_m(
+                    sample.bx_t[own], sample.by_t[own], self._direction_deg[place[own]] + mechanical_angle_deg,
+                    br_t=self.br_t, mu_r=self.mu_r)
+            if not (np.isfinite(reverse).all() and np.isfinite(every).all()):
                 raise ValueError("a magnet element has no finite field")
         except (ValueError, IndexError) as exc:
             self._fail(exc)
             return
         self._highest = reverse if self._highest is None else np.maximum(self._highest, reverse)
+        self._peak = max(self._peak, float(reverse.max()), float(every.max(initial=0.0)))
         self._repeats = sample.repeats
         self._angles_deg.append(float(mechanical_angle_deg))
         self.positions += 1
@@ -347,7 +357,7 @@ class ReverseFieldHistory:
                 for level, row in zip(THRESHOLDS_KA_PER_M, metrics["volume_share_above"], strict=True)
             ],
             reverse_field_p99_kA_per_m=metrics["reverse_field_p99_a_per_m"] / 1000.0,
-            reverse_field_max_kA_per_m=float(self._highest.max()) / 1000.0,
+            reverse_field_max_kA_per_m=self._peak / 1000.0,
             magnet_grade=context["grade"],
             magnet_temperature_C=context["temperature_C"],
             remanence_T=self.br_t,
