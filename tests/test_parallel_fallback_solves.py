@@ -104,7 +104,7 @@ def fallback_pipeline(monkeypatch, tmp_path):
     def fail_reuse(*args, **kwargs):
         raise ValueError("stand-in report has no reusable per-slot contributions")
 
-    def frame(index, loaded, angle, noload, cache, live, capture=False, capture_slots=False):
+    def frame(index, loaded, angle, noload, cache, live, capture=False, capture_slots=False, capture_magnets=False):
         loaded_report = solver._read_field_frame_report(loaded)
         assert loaded_report["lane"] == "loaded" and loaded_report["angle"] == angle
         if config.solve_params.stream_noload_field_lines:
@@ -116,7 +116,7 @@ def fallback_pipeline(monkeypatch, tmp_path):
             state.frame_calls.append(index)
         state.frame_events.setdefault(index, threading.Event()).set()
         value = {"frame_index": index, "angle": angle}
-        return index, value, value if live else None, None, None, None
+        return index, value, value if live else None, None, None, None, None
 
     @contextmanager
     def frame_pool(workers, *, start_method=None):

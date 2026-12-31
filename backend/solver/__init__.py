@@ -20,7 +20,7 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast, overload
 
-from backend import fast_json, field_artifacts, solve_memory, solve_profile
+from backend import demag_screening, fast_json, field_artifacts, solve_memory, solve_profile
 from backend.cogging import cogging_record
 from backend.dq_flux_linkage import dq_flux_linkage_from_sweep
 from backend.field_lines import build_field_line_plot, element_flux_density
@@ -76,6 +76,7 @@ from backend.models import (
     SolveSummary,
     TorqueWaveform,
 )
+from backend.models.magnet_reverse_field import MagnetReverseFieldRecord
 from backend.models.winding_ac import SlotFieldHarmonics, WindingAcLoss
 from backend.packed_mesh import PackedSolveMesh, unpacked
 from backend.reference_models import reference_model
@@ -1521,6 +1522,15 @@ def _validated_iron_loss(value: Any) -> IronLoss | None:
         return None
 
 
+def _validated_magnet_reverse_field(value: Any) -> MagnetReverseFieldRecord | None:
+    """The run's reverse-field record, or None for a run that has none, such as one solved before it existed."""
+
+    try:
+        return MagnetReverseFieldRecord.model_validate(value) if value is not None else None
+    except ValueError:
+        return None
+
+
 @dataclass(frozen=True)
 class _FieldFrameReportSource:
     """A completed native report, optionally transformed to a congruent angle."""
@@ -1557,6 +1567,7 @@ def _build_field_line_frame_from_sources_in_subprocess(
     include_live_frame: bool,
     capture_stator_field: bool = False,
     capture_slot_field: bool = False,
+    capture_magnet_field: bool = False,
 ):
     with solve_profile.span("frame worker: read solver reports"):
         loaded_report = _read_field_frame_report(loaded_source)
@@ -1570,19 +1581,20 @@ def _build_field_line_frame_from_sources_in_subprocess(
         include_live_frame,
         capture_stator_field,
         capture_slot_field,
+        capture_magnet_field,
     )
 
 
 def _sample_loss_fields(
     idx: int, report: dict[str, Any], capture_stator_field: bool, capture_slot_field: bool,
-) -> tuple[int, None, None, None, StatorFieldSample | None, StatorFieldSample | None]:
-    """What the losses need from one position, in the form of a drawn frame without its picture."""
+) -> tuple[int, None, None, None, StatorFieldSample | None, StatorFieldSample | None, None]:
+    """What the losses need from one position, in the form of a drawn frame without its picture or its magnets."""
 
     with solve_profile.span("frame worker: flux statistics and iron-loss sample"):
         field = element_flux_density(report)
         stator_sample = stator_field_sample(field) if field is not None and capture_stator_field else None
         slot_sample = slot_field_sample(field) if field is not None and capture_slot_field else None
-    return idx, None, None, None, stator_sample, slot_sample
+    return idx, None, None, None, stator_sample, slot_sample, None
 
 
 def _draw_first_field_frame(
@@ -1609,6 +1621,7 @@ def _build_field_line_frame_from_report_files_in_subprocess(
     include_live_frame: bool,
     capture_stator_field: bool = False,
     capture_slot_field: bool = False,
+    capture_magnet_field: bool = False,
 ):
     return _build_field_line_frame_from_sources_in_subprocess(
         idx,
@@ -1619,6 +1632,7 @@ def _build_field_line_frame_from_report_files_in_subprocess(
         include_live_frame,
         capture_stator_field,
         capture_slot_field,
+        capture_magnet_field,
     )
 
 
@@ -1631,6 +1645,7 @@ def _build_field_line_frame_in_subprocess(
     include_live_frame: bool,
     capture_stator_field: bool = False,
     capture_slot_field: bool = False,
+    capture_magnet_field: bool = False,
 ) -> tuple[
     int,
     dict[str, Any] | None,
@@ -1638,12 +1653,13 @@ def _build_field_line_frame_in_subprocess(
     dict[str, Any] | None,
     StatorFieldSample | None,
     StatorFieldSample | None,
+    demag_screening.MagnetFieldSample | None,
 ]:
     check_process_worker_cancelled()
     with solve_profile.span("frame worker: build frame from reports"):
         frame = _field_line_frame_from_report(loaded_report, angle_elec_deg, noload_report)
     if frame is None:
-        return idx, None, None, None, None, None
+        return idx, None, None, None, None, None, None
 
     with solve_profile.span("frame worker: encode and write frame"):
         attached = _attach_field_frame_artifacts(
@@ -1671,9 +1687,10 @@ def _build_field_line_frame_in_subprocess(
         # The stator part of the field is what iron loss needs from each position.
         stator_sample = stator_field_sample(frame_payload) if capture_stator_field else None
         slot_sample = slot_field_sample(frame_payload) if capture_slot_field else None
+        magnet_sample = demag_screening.magnet_field_sample(frame) if capture_magnet_field else None
     solve_profile.mark("frame finished")
     check_process_worker_cancelled()
-    return idx, _slim_result_field_frame(frame_payload), live_frame, steel_accumulator, stator_sample, slot_sample
+    return idx, _slim_result_field_frame(frame_payload), live_frame, steel_accumulator, stator_sample, slot_sample, magnet_sample
 
 
 def _solve_with_per_angle_producer_meshes(
@@ -1790,6 +1807,9 @@ def _solve_with_per_angle_producer_meshes(
         )
         if loaded:
             loaded_mesh_evidence_by_key[angle_key] = loaded_evidence
+            # Always the first position's mesh, so that the result does not depend on which mesh is ready first.
+            if reverse_field is not None and reverse_field.needs_mesh and angle_key == _per_angle_grid_key(angles_elec_deg[0]):
+                reverse_field.use_mesh(unpacked(solve_mesh_artifact), solver_rotor_angle_mech_deg(angle_elec_deg))
         if noload:
             noload_mesh_evidence_by_key[angle_key] = noload_evidence
 
@@ -1805,6 +1825,18 @@ def _solve_with_per_angle_producer_meshes(
                 for angle in no_load_angles_elec_deg
             ],
         }
+
+    def attach_magnet_reverse_field(sweep_report: dict[str, Any], undrawn: list[dict[str, Any]] | None = None) -> None:
+        """Add how hard the run pushes its magnets. ``undrawn`` are the reports of a path that has not drawn its positions yet."""
+
+        if reverse_field is None:
+            return
+        for angle_elec_deg, report in zip(angles_elec_deg, undrawn, strict=True) if undrawn else ():
+            frame = _field_line_frame_from_report(report, float(angle_elec_deg), None)
+            reverse_field.add(demag_screening.magnet_field_sample(frame or {}), solver_rotor_angle_mech_deg(float(angle_elec_deg)))
+        sweep_report["magnet_reverse_field"] = reverse_field.record(
+            whole_cycle=covers_electrical_cycle([float(angle) for angle in angles_elec_deg])).model_dump(mode="json")
+
     def attach_cogging_sweep(sweep_report: dict[str, Any]) -> None:
         # The aggregate's cogging series come from the Back-EMF grid; a
         # cogging run replaces them with its own period.
@@ -1867,6 +1899,12 @@ def _solve_with_per_angle_producer_meshes(
         else None
     )
     compact_qa_report = compact_report or solver_setting("COILEM_MAGNETO2D_COMPACT_QA_REPORT") == "1"
+    # The magnets are read from the drawn positions, which a compact run does not have.
+    reverse_field = (
+        demag_screening.ReverseFieldHistory(config)
+        if (opts.torque_sweep or opts.losses_efficiency) and not compact_qa_report
+        else None
+    )
     raw_artifact_dir = None if compact_qa_report else _magneto2d_raw_cache_dir(solve_cache_dir)
     capture_stator_field = opts.losses_efficiency and iron_loss_unavailable_reason(config, angles_elec_deg) is None
     capture_slot_field = opts.losses_efficiency and covers_electrical_cycle(angles_elec_deg)
@@ -2489,6 +2527,7 @@ def _solve_with_per_angle_producer_meshes(
         # need every position's field in memory until then.
         draws_while_solving = frame_workers > 1 or (max_positions is not None and _field_frame_process_pool_enabled())
         overlap_frames = samples_losses or (not compact_qa_report and draws_while_solving and len(angles_elec_deg) > 1)
+        capture_magnet_field = reverse_field is not None
         field_line_frames_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         steel_accumulators_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         stator_samples_ordered: list[StatorFieldSample | None] = [None] * len(angles_elec_deg)
@@ -2523,6 +2562,7 @@ def _solve_with_per_angle_producer_meshes(
                 on_progress is not None and solve_cache_dir is None and _should_stream_live_field_frame(idx, len(angles_elec_deg)),
                 capture_stator_field,
                 capture_slot_field,
+                capture_magnet_field,
             )
 
         def cancel_pending_native_solves() -> None:
@@ -2604,11 +2644,13 @@ def _solve_with_per_angle_producer_meshes(
 
         def keep_frame(drawn: tuple[Any, ...]) -> None:
             """Store what was drawn for one position. Reductions below use the same indices, whatever order these come in."""
-            idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample, slot_sample = drawn
+            idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample, slot_sample, magnet_sample = drawn
             field_line_frames_ordered[idx] = field_line_frame
             steel_accumulators_ordered[idx] = steel_accumulator
             stator_samples_ordered[idx] = stator_sample
             slot_samples_ordered[idx] = slot_sample
+            if reverse_field is not None:
+                reverse_field.add(magnet_sample, solver_rotor_angle_mech_deg(float(angles_elec_deg[idx])))
             sampled_report = loaded_reports_ordered[idx]
             if samples_losses and idx > 0 and sampled_report is not None:
                 sampled_report.pop("field_plot", None)
@@ -2970,6 +3012,7 @@ def _solve_with_per_angle_producer_meshes(
             precomputed_steel_flux_density_rms=precomputed_steel_flux_density_rms,
         )
         sweep_report.update(loss_records)
+        attach_magnet_reverse_field(sweep_report)
         emit_timing_delta(
             "sweep_aggregation",
             "Sweep aggregation",
@@ -3203,6 +3246,7 @@ def _solve_with_per_angle_producer_meshes(
             None,
         )
         attach_solve_mesh_evidence(sweep_report)
+        attach_magnet_reverse_field(sweep_report, loaded_reports)
         attach_cogging_sweep(sweep_report)
         single_report = loaded_reports[0]
 
@@ -3479,6 +3523,7 @@ def _solve_with_per_angle_producer_meshes(
             None,
         )
         attach_solve_mesh_evidence(sweep_report)
+        attach_magnet_reverse_field(sweep_report, loaded_reports)
         attach_cogging_sweep(sweep_report)
         single_report = loaded_reports[0]
 
@@ -3706,6 +3751,7 @@ def _solve_with_per_angle_producer_meshes(
         None,
     )
     attach_solve_mesh_evidence(sweep_report)
+    attach_magnet_reverse_field(sweep_report, loaded_reports)
     attach_cogging_sweep(sweep_report)
     single_report = loaded_reports[0]
 
@@ -4004,6 +4050,8 @@ class Magneto2DSolver(Solver):
         summary_slot_excitation = single_results.get("slot_excitation_contributions")
         if summary_slot_excitation is None and slot_excitation_frames:
             summary_slot_excitation = [contribution.model_dump(mode="json") for contribution in slot_excitation_frames[0].contributions]
+        magnet_reverse_field = (
+            _validated_magnet_reverse_field(sweep_report.get("magnet_reverse_field")) if loaded_sweep_needed else None)
         winding_ac = None
         if losses_requested:
             slot_field = sweep_report.get("slot_field_harmonics")
@@ -4188,6 +4236,7 @@ class Magneto2DSolver(Solver):
                 iron_loss=iron_loss,
                 rotor_iron_loss=rotor_iron_loss,
                 winding_ac_loss=winding_ac,
+                magnet_reverse_field=magnet_reverse_field,
                 winding_resistance=winding_record,
                 efficiency_pct=efficiency,
                 loss_breakdown=loss_breakdown,

@@ -310,6 +310,7 @@ backend/flux_linkage_map.py   Flux-linkage map over current and current angle
 backend/drive_performance.py  Torque–speed envelope and efficiency map from that map
 backend/cogging.py, dq_flux_linkage.py, iron_loss.py, loss_breakdown.py,
 backend/winding_resistance.py, magnet_temperature.py   Per-output calculations
+backend/demag_screening.py    Reverse field in the magnets, from the solved field frames
 backend/magneto2d_adapter/    Rust process and JSON artifact adapter
 backend/field_frame_codec.py  Compact storage for solved field frames
 backend/run_field_playback.py Playback images drawn on demand from a run's field frames

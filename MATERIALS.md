@@ -58,8 +58,8 @@ The grade exists for that reference only.
 A motor solve can set a magnet temperature (Solve → Operating point → Magnet
 temp). Br is scaled linearly from 20 °C by the grade's reversible temperature
 coefficient, which lowers the magnet flux, back EMF and torque. Intrinsic
-coercivity HcJ is derated and recorded with the run for a later
-demagnetisation check; the solve's straight recoil line does not use it.
+coercivity HcJ is derated and shown beside the run's reverse field (below);
+the solve's straight recoil line does not use it.
 At 20 °C, or with no temperature set, nothing changes.
 
 The coefficients are the reversible temperature coefficients in the same
@@ -111,6 +111,43 @@ ineligible for a demagnetization margin. Only a custom material's explicit
 positive `intrinsic_coercivity_a_per_m` may drive that screening margin.
 Reverse-field results are a mesh-sensitive screening diagnostic, not a
 demagnetization certificate.
+
+### Reverse field in the magnets
+
+Every run with current reports how hard it pushes its magnets backwards. For
+each magnet element, the reverse field is `max(0, −H · m)`, with
+`H = (B − Br) / (µ0 µr)`, `m` the magnet's direction and Br the value the run
+used, at its magnet temperature. Each spot counts at its highest value over the
+solved rotor positions. No extra field is solved for it.
+
+All magnets of a motor are equal and meet the same fields at different times. So
+each spot also counts at its highest value over all equal magnets, and a Preview
+gives nearly the same shares as a whole cycle. This needs 60 electrical degrees
+for most windings and never more than 180. It is not done for an imported
+drawing, where the poles need not be equal, or for a shorter run. Then the shares
+grow with the rotor positions solved, and the run says so. Only solved positions
+count: between two of them the reverse field can be a little higher.
+
+- **Read the shares first.** They give the magnet volume above 400, 600, 800,
+  1,000 and 1,200 kA/m. The levels are the same for every motor, so runs can be
+  compared. They are not limits of a grade.
+- 99% of the magnet volume stays at or below the second value. It is weighted
+  by volume, not by the number of elements.
+- The highest single point sits at a sharp magnet corner and changes with the
+  mesh. It is a detail.
+- The grade's minimum HcJ from the Arnold table stands beside them, at the
+  magnet temperature. A grade without a cited HcJ says so.
+
+**It is not a safe or unsafe verdict.** A magnet starts to lose strength at the
+knee of its demagnetization curve, before HcJ, and coilEM has no cited knee
+data. The solve keeps a straight recoil line, so torque lost after damage is not
+modelled. The model is 2D: fields at the axial ends of the magnets are left out.
+The result covers the current, angle and temperature of that run only. For a
+design file that turns its magnets (`rotor.magnet_angle_deg`), the current angle
+does not count the turn; the run says so.
+
+The result is experimental: it has no published comparison with another solver
+yet.
 
 ## Electrical steel
 

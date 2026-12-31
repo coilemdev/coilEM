@@ -75,7 +75,7 @@ def frame_pipeline(monkeypatch, tmp_path):
             state.native_returned.add((lane, angle))
         return report
 
-    def frame(index, loaded, angle, noload, cache, live, capture=False, capture_slots=False):
+    def frame(index, loaded, angle, noload, cache, live, capture=False, capture_slots=False, capture_magnets=False):
         loaded_report = solver._read_field_frame_report(loaded)
         assert loaded_report["lane"] == "loaded" and loaded_report["angle"] == angle
         if config.solve_params.stream_noload_field_lines and (
@@ -89,7 +89,7 @@ def frame_pipeline(monkeypatch, tmp_path):
             state.frame_calls.append((index, loaded, noload))
         state.frame_started[index].set()
         value = {"frame_index": index, "angle": angle, "angle_deg": angle, "field_frame_artifact": {"artifact_id": f"stored-{index}"}}
-        return index, value, value if live else None, None, None, None
+        return index, value, value if live else None, None, None, None, None
 
     def first_frame(loaded, angle, cache):
         report = solver._read_field_frame_report(loaded)

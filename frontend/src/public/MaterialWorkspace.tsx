@@ -718,7 +718,7 @@ export function MaterialBehaviorView({
               </>}
               {model.kind === 'permanent_magnet' && <>
                 {model.capabilities.material_curve && <span className="positive">Linear recoil model</span>}
-                {!model.capabilities.demagnetization_assessment && <span>No demagnetization check</span>}
+                {!model.capabilities.demagnetization_assessment && <span>Reverse field shown per run, no demagnetization limit</span>}
               </>}
               {model.kind === 'conductor' && <span className="info">No B–H curve used</span>}
             </div>

@@ -24,7 +24,7 @@ function shellQuote(value: string): string {
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: ['public-release.spec.ts', 'progressive-design.spec.ts', 'solve-profiles.spec.ts', 'thermal.spec.ts', 'update-check.spec.ts', 'crash-report.spec.ts', 'steel-loss-table.spec.ts'],
+  testMatch: ['public-release.spec.ts', 'progressive-design.spec.ts', 'solve-profiles.spec.ts', 'thermal.spec.ts', 'update-check.spec.ts', 'crash-report.spec.ts', 'steel-loss-table.spec.ts', 'reverse-field.spec.ts'],
   outputDir: './test-results/public-release',
   timeout: 15 * 60_000,
   expect: { timeout: 30_000 },

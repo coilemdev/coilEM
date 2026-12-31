@@ -822,7 +822,7 @@ assert.match(materialWorkspaceSource, /effective μr/);
 assert.match(materialWorkspaceSource, /No hysteresis loop/);
 assert.match(materialWorkspaceSource, /Generic Steinmetz loss estimate/);
 assert.match(materialWorkspaceSource, /linear recoil approximation/);
-assert.match(materialWorkspaceSource, /No demagnetization check/);
+assert.match(materialWorkspaceSource, /Reverse field shown per run, no demagnetization limit/);
 assert.match(materialWorkspaceSource, /Current out of plane/);
 assert.match(materialWorkspaceSource, /Current into plane/);
 assert.match(materialWorkspaceSource, /\[168, 88\], \[192, 88\]/);

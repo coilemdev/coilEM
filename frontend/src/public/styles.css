@@ -2087,8 +2087,22 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .cogging-harmonic-bar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--bg-surface-3); }
 .cogging-harmonic-bar > span { display: block; height: 100%; background: color-mix(in srgb, var(--accent-primary) 80%, transparent); }
 .cogging-harmonic-value { color: var(--text-secondary); text-align: right; }
+/* Magnet reverse field: the volume shares as bars on the left, the values on the right. Both start with a line of
+   text and have rows of one height, so that the rows line up across the card. */
+.public-result-detail > .reverse-field-card { grid-column: 1 / -1; }
+.reverse-field-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 28px; align-items: start; }
+.reverse-field-shares, .reverse-field-body table { margin: 6px 0 0; }
+.reverse-field-shares { display: grid; padding: 0; list-style: none; }
+.reverse-field-shares li, .reverse-field-body tr { height: 24px; }
+.reverse-field-body th, .reverse-field-body td { padding-top: 0; padding-bottom: 0; vertical-align: middle; }
+.reverse-field-shares li { display: grid; grid-template-columns: 112px minmax(0, 1fr) 52px; gap: 10px; align-items: center; color: var(--text-secondary); font-size: 11px; }
+.reverse-field-shares strong { color: var(--text-primary); font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.reverse-field-bar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--bg-surface-3); }
+.reverse-field-bar > span { display: block; height: 100%; background: color-mix(in srgb, var(--accent-primary) 80%, transparent); }
+.reverse-field-card tr[title] th { cursor: help; }
+.reverse-field-card .motor-constants-note { font-size: 10px; }
 @media (max-width: 900px) {
-  .cogging-card-body { grid-template-columns: minmax(0, 1fr); }
+  .cogging-card-body, .reverse-field-body { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1180px) {
   .public-result-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
