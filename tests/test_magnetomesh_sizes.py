@@ -11,9 +11,11 @@ import pytest
 
 from backend import gmsh_solver
 from backend.gmsh_solver import build_magnetomesh_ir_request, run_gmsh_mesh_preview
+from backend.magneto2d_adapter import build_magneto2d_mesh_signature
 from backend.magnetomesh_native import magnetomesh_cdylib_available
 from backend.magnetomesh_sizes import LEVELS, bulk_size_mm, gap_size_mm, size_fields
 from backend.models import MotorConfig
+from backend.topology_provenance import build_mesh_policy_provenance
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MOTORS = {
@@ -137,3 +139,45 @@ def test_corner_fields_end_before_the_middle_of_the_gap(level, corner_refinement
     for corner in (slot, magnet):
         growth = (bulk_size_mm(config, level) - corner.size_mm) / (corner.end_mm - corner.reach_mm)
         assert corner.size_mm + growth * (0.4 - corner.reach_mm) >= gap.size_mm
+
+
+@pytest.mark.parametrize("motor", MOTORS)
+def test_a_design_that_names_no_largest_element_keeps_its_size_and_signature(motor):
+    plain = _config(MOTORS[motor], "coarse")
+    stored = plain.model_copy(deep=True)
+    level = bulk_size_mm(plain, "coarse")
+    assert "largest_element_mm" not in build_mesh_policy_provenance(plain)
+    assert "largest_element_mm" not in plain.model_dump()["solve_params"]  # saved designs stay as they were
+
+    stored.solve_params.largest_element_mm = level / 2
+    assert bulk_size_mm(stored, "coarse") == level / 2
+    assert build_magneto2d_mesh_signature(stored) != build_magneto2d_mesh_signature(plain)
+    # It only makes a mesh finer: a level that is already finer keeps its own size.
+    stored.solve_params.largest_element_mm = level * 2
+    assert bulk_size_mm(stored, "coarse") == level
+
+
+@native
+def test_the_largest_element_makes_the_steel_finer_and_never_coarsens_the_gap():
+    def measure(config):
+        nodes, triangles, _ = _mesh(config)
+        corners = nodes[triangles]
+        radius = np.hypot(*corners.mean(axis=1).T)
+        sides = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2)
+        magnet_face = config.rotor.OD_mm / 2 + config.rotor.magnet_thickness_mm
+        in_gap = (radius > magnet_face) & (radius < config.stator.ID_mm / 2)
+        return int(in_gap.sum()), float(sides.max())
+
+    plain = _config(MOTORS["surface"], "coarse")
+    limited = _config(MOTORS["surface"], "coarse", largest_element_mm=bulk_size_mm(plain, "coarse") / 3)
+    # Each feature keeps its size and reach; only the way back up to the steel's size gets shorter.
+    asked = [
+        [(field.feature, field.size_mm, field.reach_mm) for field in size_fields(config, "coarse", gap_mm=1.5)]
+        for config in (plain, limited)
+    ]
+    assert asked[0] == asked[1]
+    gap, longest = measure(plain)
+    finer_gap, finer_longest = measure(limited)
+    assert finer_longest < 0.7 * longest
+    # Finer steel can only pull the gap's elements down with it.
+    assert finer_gap >= gap > 500

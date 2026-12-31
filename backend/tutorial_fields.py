@@ -18,16 +18,9 @@ import numpy as np
 
 from backend import fast_json
 from backend.field_lines import generate_contour_levels, generate_contour_segments
-from backend.gmsh_solver import (
-    _GMSH_API_LOCK,
-    GMSH_AVAILABLE,
-    _add_threshold_field,
-    _extract_gmsh_triangles,
-    gmsh,
-    initialize_gmsh,
-)
 from backend.magneto2d_adapter import Magneto2DExecutionError, ensure_magneto2d_binary, run_native_process
 from backend.solver_environment import solver_process_environment
+from backend.teaching_mesh import Polygon, Ring, SizeField, disk, mesh_drawing, rectangle, rotated
 
 _DOMAIN_X_MIN_MM = -50.0
 _DOMAIN_X_MAX_MM = 50.0
@@ -115,10 +108,6 @@ _THREE_PHASE_MOTOR_ANGLES_DEG = tuple(
 )
 
 
-# Ten Gmsh smoothing passes over the background size field took five times
-# longer than the rest of the mesh, and Lessons 6 to 8 mesh or solve many frames
-# in a row. One pass keeps the triangle count; solved values move by about 0.2%.
-_TEACHING_SMOOTHING_PASSES = 1
 # Lesson 6 solves the rotor at seven angles per source, then replays them.
 _TEACHING_MESH_CACHE_LIMIT = 16
 _TEACHING_MESH_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
@@ -328,7 +317,7 @@ def _wire_field_absolute_contour_levels(
 def _teaching_mesh_sizes(mesh_density: str) -> tuple[float, float, float, float]:
     """Return base, far-field, corner, and corner-influence sizes in mm."""
 
-    # Match the application's regular Gmsh density ladder.  The original
+    # Match the application's regular density ladder.  The original
     # teaching fixture used 2 mm for "normal", which produced only ~3.4k
     # triangles over this 100 x 68 mm domain and made the element-wise |B|
     # map look like a coarse preview.
@@ -339,17 +328,6 @@ def _teaching_mesh_sizes(mesh_density: str) -> tuple[float, float, float, float]
         max(0.22, base_lc_mm * 0.24),
         max(2.0, base_lc_mm * 2.5),
     )
-
-
-def _point_tags_at(coordinates_mm: list[tuple[float, float]]) -> list[int]:
-    wanted = {(round(x, 6), round(y, 6)) for x, y in coordinates_mm}
-    tags: list[int] = []
-    for _dim, tag in gmsh.model.getEntities(0):
-        coordinate = gmsh.model.getValue(0, tag, [])
-        key = (round(float(coordinate[0]), 6), round(float(coordinate[1]), 6))
-        if key in wanted:
-            tags.append(int(tag))
-    return sorted(set(tags))
 
 
 def _outer_boundary_nodes(
@@ -407,8 +385,89 @@ def _rotated_rectangle_corners(
     ]
 
 
+def _mesh_teaching_drawing(
+    title: str,
+    regions: list[list[Any]],
+    size: SizeField,
+    detail: str,
+    *,
+    half_size_mm: float | None = None,
+) -> dict[str, Any]:
+    """Mesh a lesson fixture with MagnetoMesh, in the usual domain or a square of ``half_size_mm``."""
+
+    x_mm, y_mm = (_DOMAIN_X_MAX_MM, _DOMAIN_Y_MAX_MM) if half_size_mm is None else (half_size_mm, half_size_mm)
+    try:
+        nodes_mm, triangles = mesh_drawing(rectangle(-x_mm, -y_mm, 2.0 * x_mm, 2.0 * y_mm), regions, size)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise Magneto2DExecutionError(f"{title} meshing with MagnetoMesh failed: {exc}") from exc
+    boundary_nodes = _outer_boundary_nodes(nodes_mm, x_min_mm=-x_mm, x_max_mm=x_mm, y_min_mm=-y_mm, y_max_mm=y_mm)
+    if not triangles or not boundary_nodes:
+        raise Magneto2DExecutionError(f"The {title} mesh is missing triangles or outer boundary nodes.")
+    return {
+        "nodes_mm": nodes_mm,
+        "triangles": triangles,
+        "boundary_nodes": boundary_nodes,
+        "source": "magnetomesh",
+        "source_detail": f"MagnetoMesh {detail}",
+        "corner_refinement": True,
+    }
+
+
+def _facing_magnets(inner_x_mm: float, width_mm: float, half_height_mm: float) -> list[list[Any]]:
+    """Two bars facing each other across the center, their inner faces at ``inner_x_mm``."""
+
+    return [
+        [rectangle(left_mm, -half_height_mm, width_mm, 2.0 * half_height_mm)]
+        for left_mm in (-inner_x_mm - width_mm, inner_x_mm)
+    ]
+
+
+def _wound_motor_regions(
+    *,
+    rotor_radius_mm: float,
+    yoke_inner_mm: float,
+    yoke_outer_mm: float,
+    tooth_tip_mm: float,
+    tooth_half_width_mm: float,
+    tooth_angles_deg: tuple[float, ...],
+    coil_radius_mm: float,
+    coil_radii_mm: tuple[float, ...],
+    coil_side_mm: float,
+) -> list[list[Any]]:
+    """The rotor, one steel stator of a ring and straight teeth, and round coil sides beside each tooth."""
+
+    tooth = rectangle(
+        tooth_tip_mm, -tooth_half_width_mm, yoke_inner_mm + 1.5 - tooth_tip_mm, 2.0 * tooth_half_width_mm
+    )
+    coils = []
+    for angle_deg in tooth_angles_deg:
+        axis_x, axis_y = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
+        coils.extend(
+            [disk(r_mm * axis_x - side_mm * axis_y, r_mm * axis_y + side_mm * axis_x, coil_radius_mm)]
+            for r_mm in coil_radii_mm
+            for side_mm in (-coil_side_mm, coil_side_mm)
+        )
+    return [
+        [disk(0.0, 0.0, rotor_radius_mm)],
+        [Ring((0.0, 0.0), yoke_outer_mm, yoke_inner_mm), *(rotated(tooth, angle_deg) for angle_deg in tooth_angles_deg)],
+        *coils,
+    ]
+
+
+def _wound_motor_sizes(mesh_density: str) -> SizeField:
+    _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
+    motor_edge_lc_mm = max(0.48, edge_lc_mm * 1.15)
+    return SizeField(
+        edge_mm=motor_edge_lc_mm,
+        far_mm=far_lc_mm,
+        near_mm=motor_edge_lc_mm,
+        reach_mm=influence_mm * 1.8,
+        min_circle_nodes=28,
+    )
+
+
 @_cached_teaching_mesh
-def _build_follow_flux_gmsh_mesh(
+def _build_follow_flux_mesh(
     *,
     steel_return: bool,
     steel_shape: str,
@@ -424,314 +483,92 @@ def _build_follow_flux_gmsh_mesh(
     magnet2_center_y_mm: float = 0.0,
     magnet2_angle_deg: float = 0.0,
 ) -> dict[str, Any]:
-    """Build the fixed teaching domain with a corner-refined Gmsh mesh."""
+    """Build the fixed teaching domain with a corner-refined mesh."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError("Follow-the-flux meshing requires the Gmsh Python package; no synthetic grid fallback is used.")
+    _, far_lc_mm, corner_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
 
-    base_lc_mm, far_lc_mm, corner_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    magnet_corners = _rotated_rectangle_corners(
-        magnet_center_x_mm,
-        magnet_center_y_mm,
-        18.0,
-        6.0,
-        magnet_angle_deg,
+    def magnet(center_x_mm: float, center_y_mm: float, angle_deg: float) -> list[list[Polygon]]:
+        # Its south and north halves, so mesh edges also follow the line between them.
+        return [
+            [rotated(rectangle(left_mm, center_y_mm - 6.0, 18.0, 12.0), angle_deg, (center_x_mm, center_y_mm))]
+            for left_mm in (center_x_mm - 18.0, center_x_mm)
+        ]
+
+    regions: list[list[Any]] = magnet(magnet_center_x_mm, magnet_center_y_mm, magnet_angle_deg)
+    refinement_corners = _rotated_rectangle_corners(
+        magnet_center_x_mm, magnet_center_y_mm, 18.0, 6.0, magnet_angle_deg
     )
-    refinement_corners = list(magnet_corners)
     if magnet2_enabled:
+        regions.extend(magnet(magnet2_center_x_mm, magnet2_center_y_mm, magnet2_angle_deg))
         refinement_corners.extend(
-            _rotated_rectangle_corners(
-                magnet2_center_x_mm,
-                magnet2_center_y_mm,
-                18.0,
-                6.0,
-                magnet2_angle_deg,
+            _rotated_rectangle_corners(magnet2_center_x_mm, magnet2_center_y_mm, 18.0, 6.0, magnet2_angle_deg)
+        )
+    if steel_return and steel_shape == "circuit":
+        inner_x_mm, outer_x_mm = 18.0 + steel_center_x_mm, 26.0 + steel_center_x_mm
+        regions.append([
+            rectangle(-outer_x_mm, -6.0, 8.0, 26.0),
+            rectangle(inner_x_mm, -6.0, 8.0, 26.0),
+            rectangle(-outer_x_mm, 12.0, 2.0 * outer_x_mm, 8.0),
+        ])
+        refinement_corners.extend(
+            (side * x_mm, y_mm)
+            for side in (-1.0, 1.0)
+            for x_mm, y_mm in (
+                (inner_x_mm, -6.0), (outer_x_mm, -6.0), (inner_x_mm, 12.0), (outer_x_mm, 12.0), (outer_x_mm, 20.0)
             )
         )
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_follow_flux_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
+    elif steel_return and steel_shape == "puck":
+        regions.append([disk(steel_center_x_mm, steel_center_y_mm, 8.0)])
+    elif steel_return:
+        width_mm, height_mm = (8.0, 28.0) if steel_shape == "bar" else (28.0, 8.0)
+        regions.append([rotated(
+            rectangle(steel_center_x_mm - width_mm / 2.0, steel_center_y_mm - height_mm / 2.0, width_mm, height_mm),
+            steel_angle_deg,
+            (steel_center_x_mm, steel_center_y_mm),
+        )])
+        refinement_corners.extend(
+            _rotated_rectangle_corners(
+                steel_center_x_mm, steel_center_y_mm, width_mm / 2.0, height_mm / 2.0, steel_angle_deg
             )
-            magnet_s = gmsh.model.occ.addRectangle(
-                magnet_center_x_mm - 18.0,
-                magnet_center_y_mm - 6.0,
-                0.0,
-                18.0,
-                12.0,
-            )
-            magnet_n = gmsh.model.occ.addRectangle(
-                magnet_center_x_mm,
-                magnet_center_y_mm - 6.0,
-                0.0,
-                18.0,
-                12.0,
-            )
-            magnet_angle_rad = math.radians(magnet_angle_deg)
-            if abs(magnet_angle_rad) > 1.0e-12:
-                gmsh.model.occ.rotate(
-                    [(2, magnet_s), (2, magnet_n)],
-                    magnet_center_x_mm,
-                    magnet_center_y_mm,
-                    0.0,
-                    0.0,
-                    0.0,
-                    1.0,
-                    magnet_angle_rad,
-                )
-            tools = [(2, magnet_s), (2, magnet_n)]
-            if magnet2_enabled:
-                # Same 36 x 12 mm body as the first magnet. Fragmenting it into the
-                # domain is what puts mesh edges on its pole faces; without this the
-                # solver still tags it by centroid, but the boundary comes out jagged.
-                magnet2_s = gmsh.model.occ.addRectangle(
-                    magnet2_center_x_mm - 18.0,
-                    magnet2_center_y_mm - 6.0,
-                    0.0,
-                    18.0,
-                    12.0,
-                )
-                magnet2_n = gmsh.model.occ.addRectangle(
-                    magnet2_center_x_mm,
-                    magnet2_center_y_mm - 6.0,
-                    0.0,
-                    18.0,
-                    12.0,
-                )
-                magnet2_angle_rad = math.radians(magnet2_angle_deg)
-                if abs(magnet2_angle_rad) > 1.0e-12:
-                    gmsh.model.occ.rotate(
-                        [(2, magnet2_s), (2, magnet2_n)],
-                        magnet2_center_x_mm,
-                        magnet2_center_y_mm,
-                        0.0,
-                        0.0,
-                        0.0,
-                        1.0,
-                        magnet2_angle_rad,
-                    )
-                tools.extend([(2, magnet2_s), (2, magnet2_n)])
-            if steel_return:
-                if steel_shape == "circuit":
-                    gap_mm = steel_center_x_mm
-                    outer_x_mm = 26.0 + gap_mm
-                    inner_x_mm = 18.0 + gap_mm
-                    steel_entities = [
-                        gmsh.model.occ.addRectangle(
-                            -outer_x_mm,
-                            -6.0,
-                            0.0,
-                            outer_x_mm - inner_x_mm,
-                            26.0,
-                        ),
-                        gmsh.model.occ.addRectangle(
-                            inner_x_mm,
-                            -6.0,
-                            0.0,
-                            outer_x_mm - inner_x_mm,
-                            26.0,
-                        ),
-                        gmsh.model.occ.addRectangle(
-                            -outer_x_mm,
-                            12.0,
-                            0.0,
-                            outer_x_mm * 2.0,
-                            8.0,
-                        ),
-                    ]
-                    tools.extend((2, entity) for entity in steel_entities)
-                    refinement_corners.extend(
-                        [
-                            (-outer_x_mm, -6.0),
-                            (-inner_x_mm, -6.0),
-                            (inner_x_mm, -6.0),
-                            (outer_x_mm, -6.0),
-                            (-outer_x_mm, 12.0),
-                            (-inner_x_mm, 12.0),
-                            (inner_x_mm, 12.0),
-                            (outer_x_mm, 12.0),
-                            (-outer_x_mm, 20.0),
-                            (outer_x_mm, 20.0),
-                        ]
-                    )
-                elif steel_shape == "puck":
-                    steel = gmsh.model.occ.addDisk(
-                        steel_center_x_mm,
-                        steel_center_y_mm,
-                        0.0,
-                        8.0,
-                        8.0,
-                    )
-                    tools.append((2, steel))
-                else:
-                    width_mm, height_mm = (8.0, 28.0) if steel_shape == "bar" else (28.0, 8.0)
-                    steel = gmsh.model.occ.addRectangle(
-                        steel_center_x_mm - width_mm / 2.0,
-                        steel_center_y_mm - height_mm / 2.0,
-                        0.0,
-                        width_mm,
-                        height_mm,
-                    )
-                    steel_angle_rad = math.radians(steel_angle_deg)
-                    if abs(steel_angle_rad) > 1.0e-12:
-                        gmsh.model.occ.rotate(
-                            [(2, steel)],
-                            steel_center_x_mm,
-                            steel_center_y_mm,
-                            0.0,
-                            0.0,
-                            0.0,
-                            1.0,
-                            steel_angle_rad,
-                        )
-                    refinement_corners.extend(
-                        _rotated_rectangle_corners(
-                            steel_center_x_mm,
-                            steel_center_y_mm,
-                            width_mm / 2.0,
-                            height_mm / 2.0,
-                            steel_angle_deg,
-                        )
-                    )
-                    tools.append((2, steel))
-
-            gmsh.model.occ.fragment([(2, domain)], tools)
-            gmsh.model.occ.synchronize()
-
-            corner_points = _point_tags_at(refinement_corners)
-            if len(corner_points) < 4:
-                raise Magneto2DExecutionError("Gmsh did not preserve the permanent-magnet corner points required for refinement.")
-            corner_field = _add_threshold_field(
-                points=corner_points,
-                size_min_mm=corner_lc_mm,
-                size_max_mm=far_lc_mm,
-                dist_min_mm=max(0.6, corner_lc_mm * 1.5),
-                dist_max_mm=influence_mm,
-                sampling=180,
-            )
-            gmsh.model.mesh.field.setAsBackgroundMesh(corner_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", corner_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Follow-the-flux Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Follow-the-flux Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": f"Gmsh {mesh_density} teaching domain with magnet/steel corner refinement",
-        "corner_refinement": True,
-    }
+        )
+    return _mesh_teaching_drawing(
+        "Follow-the-flux",
+        regions,
+        SizeField(
+            edge_mm=corner_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=max(0.6, corner_lc_mm * 1.5),
+            reach_mm=influence_mm,
+            points=tuple(refinement_corners),
+        ),
+        f"{mesh_density} teaching domain with magnet/steel corner refinement",
+    )
 
 
 @_cached_teaching_mesh
-def _build_current_wire_gmsh_mesh(
+def _build_current_wire_mesh(
     *,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
 ) -> dict[str, Any]:
     """Build a circular conductor in the fixed teaching domain with edge refinement."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError("Current-field meshing requires the Gmsh Python package; no synthetic grid fallback is used.")
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    wire_radius_mm = 5.0
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_current_wire_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
-            wire = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, wire_radius_mm, wire_radius_mm)
-            gmsh.model.occ.fragment([(2, domain)], [(2, wire)])
-            gmsh.model.occ.synchronize()
-
-            wire_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                if (
-                    x_min >= -wire_radius_mm - 1.0e-5
-                    and x_max <= wire_radius_mm + 1.0e-5
-                    and y_min >= -wire_radius_mm - 1.0e-5
-                    and y_max <= wire_radius_mm + 1.0e-5
-                ):
-                    wire_curves.append(int(tag))
-            if not wire_curves:
-                raise Magneto2DExecutionError("Gmsh did not preserve the circular conductor boundary required for refinement.")
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", wire_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 180)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", max(0.4, edge_lc_mm))
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 2.0)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 20)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Current-field Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Current-field Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": f"Gmsh {mesh_density} teaching domain with conductor-boundary refinement",
-        "corner_refinement": True,
-    }
+    return _mesh_teaching_drawing(
+        "Current-field",
+        [[disk(0.0, 0.0, 5.0)]],
+        SizeField(
+            edge_mm=edge_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=max(0.4, edge_lc_mm),
+            reach_mm=influence_mm * 2.0,
+            min_circle_nodes=20,
+        ),
+        f"{mesh_density} teaching domain with conductor-boundary refinement",
+    )
 
 
 @_cached_teaching_mesh
-def _build_current_force_gmsh_mesh(
+def _build_current_force_mesh(
     *,
     pole_gap_mm: float = 8.0,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
@@ -741,108 +578,27 @@ def _build_current_force_gmsh_mesh(
     if not _FORCE_MIN_POLE_GAP_MM <= pole_gap_mm <= _FORCE_MAX_POLE_GAP_MM:
         raise ValueError("pole_gap_mm must be between 0.5 and 16 mm")
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError("Field-force meshing requires the Gmsh Python package; no synthetic grid fallback is used.")
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
     wire_radius_mm = 4.0
-    magnet_width_mm = _FORCE_MAGNET_WIDTH_MM
     magnet_inner_x_mm = wire_radius_mm + pole_gap_mm
-    magnet_outer_x_mm = magnet_inner_x_mm + magnet_width_mm
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_current_force_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
-            left_magnet = gmsh.model.occ.addRectangle(
-                -magnet_outer_x_mm,
-                -_FORCE_MAGNET_HALF_HEIGHT_MM,
-                0.0,
-                magnet_width_mm,
-                2.0 * _FORCE_MAGNET_HALF_HEIGHT_MM,
-            )
-            right_magnet = gmsh.model.occ.addRectangle(
-                magnet_inner_x_mm,
-                -_FORCE_MAGNET_HALF_HEIGHT_MM,
-                0.0,
-                magnet_width_mm,
-                2.0 * _FORCE_MAGNET_HALF_HEIGHT_MM,
-            )
-            wire = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, wire_radius_mm, wire_radius_mm)
-            gmsh.model.occ.fragment([(2, domain)], [(2, left_magnet), (2, right_magnet), (2, wire)])
-            gmsh.model.occ.synchronize()
-
-            material_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                is_outer = (
-                    (abs(x_min - _DOMAIN_X_MIN_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MIN_MM) < 1.0e-5)
-                    or (abs(x_min - _DOMAIN_X_MAX_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MAX_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MIN_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MIN_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MAX_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MAX_MM) < 1.0e-5)
-                )
-                if not is_outer:
-                    material_curves.append(int(tag))
-            if len(material_curves) < 9:
-                raise Magneto2DExecutionError("Gmsh did not preserve the magnet and conductor boundaries required for refinement.")
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", material_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 240)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            base_force_edge_lc_mm = max(0.3, edge_lc_mm * 1.35)
-            # Keep several elements across the narrowest teaching gap so the
-            # 0.5 mm view remains a resolved field solve, not just valid input.
-            force_edge_lc_mm = min(
-                base_force_edge_lc_mm,
-                max(0.12, pole_gap_mm / 3.0),
-            )
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", force_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", force_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.6)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", force_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 24)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Field-force Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Field-force Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (f"Gmsh {mesh_density} teaching force fixture with magnet and conductor-boundary refinement"),
-        "corner_refinement": True,
-    }
+    # Keep several elements across the narrowest teaching gap so the
+    # 0.5 mm view remains a resolved field solve, not just valid input.
+    force_edge_lc_mm = min(max(0.3, edge_lc_mm * 1.35), max(0.12, pole_gap_mm / 3.0))
+    return _mesh_teaching_drawing(
+        "Field-force",
+        [*_facing_magnets(magnet_inner_x_mm, _FORCE_MAGNET_WIDTH_MM, _FORCE_MAGNET_HALF_HEIGHT_MM), [disk(0.0, 0.0, wire_radius_mm)]],
+        SizeField(
+            edge_mm=force_edge_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=force_edge_lc_mm,
+            reach_mm=influence_mm * 1.6,
+        ),
+        f"{mesh_density} teaching force fixture with magnet and conductor-boundary refinement",
+    )
 
 
 @_cached_teaching_mesh
-def _build_linear_motor_capstone_gmsh_mesh(
+def _build_linear_motor_capstone_mesh(
     *,
     airgap_mm: float = 8.0,
     winding_spacing_mm: float = 18.0,
@@ -854,128 +610,44 @@ def _build_linear_motor_capstone_gmsh_mesh(
         raise ValueError("airgap_mm must be between 2 and 10 mm")
     if not 12.0 <= winding_spacing_mm <= 22.0:
         raise ValueError("winding_spacing_mm must be between 12 and 22 mm")
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError(
-            "Linear-capstone meshing requires the Gmsh Python package; no synthetic grid fallback is used."
-        )
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    wire_center_y_mm = (
-        _LINEAR_CAPSTONE_MAGNET_TOP_MM
-        + airgap_mm
-        + _LINEAR_CAPSTONE_WIRE_RADIUS_MM
-    )
-    winding_centers_mm = tuple(
-        factor * winding_spacing_mm for factor in (-1.5, -0.5, 0.5, 1.5)
-    )
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_linear_motor_capstone")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
-            material_surfaces: list[tuple[int, int]] = []
-            back_iron = gmsh.model.occ.addRectangle(
+    wire_center_y_mm = _LINEAR_CAPSTONE_MAGNET_TOP_MM + airgap_mm + _LINEAR_CAPSTONE_WIRE_RADIUS_MM
+    capstone_edge_lc_mm = min(max(0.16, airgap_mm / 5.0), max(0.28, edge_lc_mm * 1.4))
+    return _mesh_teaching_drawing(
+        "Linear-capstone",
+        [
+            [rectangle(
                 -_LINEAR_CAPSTONE_BACK_IRON_HALF_WIDTH_MM,
                 _LINEAR_CAPSTONE_BACK_IRON_BOTTOM_MM,
-                0.0,
                 2.0 * _LINEAR_CAPSTONE_BACK_IRON_HALF_WIDTH_MM,
-                _LINEAR_CAPSTONE_BACK_IRON_TOP_MM
-                - _LINEAR_CAPSTONE_BACK_IRON_BOTTOM_MM,
-            )
-            material_surfaces.append((2, back_iron))
-            for center_x_mm in _LINEAR_CAPSTONE_MAGNET_CENTERS_MM:
-                magnet = gmsh.model.occ.addRectangle(
+                _LINEAR_CAPSTONE_BACK_IRON_TOP_MM - _LINEAR_CAPSTONE_BACK_IRON_BOTTOM_MM,
+            )],
+            *(
+                [rectangle(
                     center_x_mm - _LINEAR_CAPSTONE_MAGNET_HALF_WIDTH_MM,
                     _LINEAR_CAPSTONE_MAGNET_BOTTOM_MM,
-                    0.0,
                     2.0 * _LINEAR_CAPSTONE_MAGNET_HALF_WIDTH_MM,
-                    _LINEAR_CAPSTONE_MAGNET_TOP_MM
-                    - _LINEAR_CAPSTONE_MAGNET_BOTTOM_MM,
-                )
-                material_surfaces.append((2, magnet))
-            for center_x_mm in winding_centers_mm:
-                wire = gmsh.model.occ.addDisk(
-                    center_x_mm,
-                    wire_center_y_mm,
-                    0.0,
-                    _LINEAR_CAPSTONE_WIRE_RADIUS_MM,
-                    _LINEAR_CAPSTONE_WIRE_RADIUS_MM,
-                )
-                material_surfaces.append((2, wire))
-            gmsh.model.occ.fragment([(2, domain)], material_surfaces)
-            gmsh.model.occ.synchronize()
-
-            material_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                is_outer = (
-                    (abs(x_min - _DOMAIN_X_MIN_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MIN_MM) < 1.0e-5)
-                    or (abs(x_min - _DOMAIN_X_MAX_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MAX_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MIN_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MIN_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MAX_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MAX_MM) < 1.0e-5)
-                )
-                if not is_outer:
-                    material_curves.append(int(tag))
-            if len(material_curves) < 20:
-                raise Magneto2DExecutionError(
-                    "Gmsh did not preserve the capstone magnet, back-iron, and conductor boundaries."
-                )
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", material_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 320)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            capstone_edge_lc_mm = min(max(0.16, airgap_mm / 5.0), max(0.28, edge_lc_mm * 1.4))
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", capstone_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", capstone_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.8)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", capstone_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 24)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Linear-capstone Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError(
-            "Linear-capstone Gmsh mesh is missing triangles or outer boundary nodes."
-        )
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (
-            f"Gmsh {mesh_density} four-pole linear-capstone fixture with winding and airgap refinement"
+                    _LINEAR_CAPSTONE_MAGNET_TOP_MM - _LINEAR_CAPSTONE_MAGNET_BOTTOM_MM,
+                )]
+                for center_x_mm in _LINEAR_CAPSTONE_MAGNET_CENTERS_MM
+            ),
+            *(
+                [disk(factor * winding_spacing_mm, wire_center_y_mm, _LINEAR_CAPSTONE_WIRE_RADIUS_MM)]
+                for factor in (-1.5, -0.5, 0.5, 1.5)
+            ),
+        ],
+        SizeField(
+            edge_mm=capstone_edge_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=capstone_edge_lc_mm,
+            reach_mm=influence_mm * 1.8,
         ),
-        "corner_refinement": True,
-    }
+        f"{mesh_density} four-pole linear-capstone fixture with winding and airgap refinement",
+    )
 
 
 @_cached_teaching_mesh
-def _build_rotor_chase_gmsh_mesh(
+def _build_rotor_chase_mesh(
     *,
     rotor_angle_deg: float,
     pole_gap_mm: float = 8.0,
@@ -990,876 +662,211 @@ def _build_rotor_chase_gmsh_mesh(
         raise ValueError("source_kind must be pm or electromagnet")
     if not math.isfinite(rotor_angle_deg):
         raise ValueError("rotor_angle_deg must be finite")
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError("Rotor-chase meshing requires the Gmsh Python package; no synthetic grid fallback is used.")
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
     rotor_half_length_mm = _ROTOR_CHASE_ROTOR_LENGTH_MM / 2.0
     rotor_half_height_mm = _ROTOR_CHASE_ROTOR_THICKNESS_MM / 2.0
     stator_inner_x_mm = rotor_half_length_mm + pole_gap_mm
-    stator_outer_x_mm = stator_inner_x_mm + _FORCE_MAGNET_WIDTH_MM
-
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_rotor_chase_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
-            left_stator = gmsh.model.occ.addRectangle(
-                -stator_outer_x_mm,
-                -_FORCE_MAGNET_HALF_HEIGHT_MM,
-                0.0,
-                _FORCE_MAGNET_WIDTH_MM,
-                2.0 * _FORCE_MAGNET_HALF_HEIGHT_MM,
-            )
-            right_stator = gmsh.model.occ.addRectangle(
-                stator_inner_x_mm,
-                -_FORCE_MAGNET_HALF_HEIGHT_MM,
-                0.0,
-                _FORCE_MAGNET_WIDTH_MM,
-                2.0 * _FORCE_MAGNET_HALF_HEIGHT_MM,
-            )
-            rotor_s = gmsh.model.occ.addRectangle(
-                -rotor_half_length_mm,
-                -rotor_half_height_mm,
-                0.0,
-                rotor_half_length_mm,
-                2.0 * rotor_half_height_mm,
-            )
-            rotor_n = gmsh.model.occ.addRectangle(
-                0.0,
-                -rotor_half_height_mm,
-                0.0,
-                rotor_half_length_mm,
-                2.0 * rotor_half_height_mm,
-            )
-            angle_rad = math.radians(rotor_angle_deg)
-            gmsh.model.occ.rotate([(2, rotor_s), (2, rotor_n)], 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, angle_rad)
-            source_objects = [(2, left_stator), (2, right_stator), (2, rotor_s), (2, rotor_n)]
-            if source_kind == "electromagnet":
-                coil_center_x_mm = (stator_inner_x_mm + stator_outer_x_mm) / 2.0
-                for side in (-1.0, 1.0):
-                    pole_center_x_mm = side * coil_center_x_mm
-                    for dx_mm in _ROTOR_CHASE_SOLENOID_TURN_OFFSETS_MM:
-                        x_mm = pole_center_x_mm + dx_mm
-                        for y_mm in (-_ROTOR_CHASE_SOLENOID_COIL_Y_MM, _ROTOR_CHASE_SOLENOID_COIL_Y_MM):
-                            coil = gmsh.model.occ.addDisk(
-                                x_mm,
-                                y_mm,
-                                0.0,
-                                _ROTOR_CHASE_SOLENOID_COIL_RADIUS_MM,
-                                _ROTOR_CHASE_SOLENOID_COIL_RADIUS_MM,
-                            )
-                            source_objects.append((2, coil))
-            gmsh.model.occ.fragment(
-                [(2, domain)],
-                source_objects,
-            )
-            gmsh.model.occ.synchronize()
-
-            material_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                is_outer = (
-                    (abs(x_min - _DOMAIN_X_MIN_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MIN_MM) < 1.0e-5)
-                    or (abs(x_min - _DOMAIN_X_MAX_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MAX_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MIN_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MIN_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MAX_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MAX_MM) < 1.0e-5)
-                )
-                if not is_outer:
-                    material_curves.append(int(tag))
-            if len(material_curves) < 12:
-                raise Magneto2DExecutionError("Gmsh did not preserve the stator and rotor magnet boundaries required for refinement.")
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", material_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 280)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            chase_edge_lc_mm = (
-                max(0.42, edge_lc_mm * 1.45)
-                if source_kind == "electromagnet"
-                else max(0.26, edge_lc_mm * 1.2)
-            )
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", chase_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", chase_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.8)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", chase_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 14 if source_kind == "electromagnet" else 24)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Rotor-chase Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Rotor-chase Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (
-            f"Gmsh {mesh_density} rotor-chase fixture with "
-            f"{'wound iron stator poles' if source_kind == 'electromagnet' else 'PM stator sources'} "
-            "and rotating-rotor PM boundary refinement"
+    wound = source_kind == "electromagnet"
+    regions: list[list[Any]] = [
+        *_facing_magnets(stator_inner_x_mm, _FORCE_MAGNET_WIDTH_MM, _FORCE_MAGNET_HALF_HEIGHT_MM),
+        *(
+            [rotated(rectangle(left_mm, -rotor_half_height_mm, rotor_half_length_mm, 2.0 * rotor_half_height_mm), rotor_angle_deg)]
+            for left_mm in (-rotor_half_length_mm, 0.0)
         ),
-        "corner_refinement": True,
-    }
+    ]
+    if wound:
+        pole_center_x_mm = stator_inner_x_mm + _FORCE_MAGNET_WIDTH_MM / 2.0
+        regions.extend(
+            [disk(side * pole_center_x_mm + dx_mm, y_mm, _ROTOR_CHASE_SOLENOID_COIL_RADIUS_MM)]
+            for side in (-1.0, 1.0)
+            for dx_mm in _ROTOR_CHASE_SOLENOID_TURN_OFFSETS_MM
+            for y_mm in (-_ROTOR_CHASE_SOLENOID_COIL_Y_MM, _ROTOR_CHASE_SOLENOID_COIL_Y_MM)
+        )
+    chase_edge_lc_mm = max(0.42, edge_lc_mm * 1.45) if wound else max(0.26, edge_lc_mm * 1.2)
+    return _mesh_teaching_drawing(
+        "Rotor-chase",
+        regions,
+        SizeField(
+            edge_mm=chase_edge_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=chase_edge_lc_mm,
+            reach_mm=influence_mm * 1.8,
+            min_circle_nodes=14 if wound else 24,
+        ),
+        f"{mesh_density} rotor-chase fixture with {'wound iron stator poles' if wound else 'PM stator sources'} "
+        "and rotating-rotor PM boundary refinement",
+    )
 
 
 @_cached_teaching_mesh
-def _build_rotating_field_gmsh_mesh(
+def _build_rotating_field_mesh(
     *,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
 ) -> dict[str, Any]:
     """Build four conductor cross-sections for the two-phase rotating-field lab."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError("Rotating-field meshing requires the Gmsh Python package; no synthetic grid fallback is used.")
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    coil_centers = (
-        (0.0, _ROTATING_FIELD_COIL_OFFSET_MM),
-        (0.0, -_ROTATING_FIELD_COIL_OFFSET_MM),
-        (-_ROTATING_FIELD_COIL_OFFSET_MM, 0.0),
-        (_ROTATING_FIELD_COIL_OFFSET_MM, 0.0),
+    offset_mm = _ROTATING_FIELD_COIL_OFFSET_MM
+    coil_edge_lc_mm = max(0.32, edge_lc_mm * 1.35)
+    return _mesh_teaching_drawing(
+        "Rotating-field",
+        [
+            [disk(x_mm, y_mm, _ROTATING_FIELD_COIL_RADIUS_MM)]
+            for x_mm, y_mm in ((0.0, offset_mm), (0.0, -offset_mm), (-offset_mm, 0.0), (offset_mm, 0.0))
+        ],
+        SizeField(
+            edge_mm=coil_edge_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=coil_edge_lc_mm,
+            reach_mm=influence_mm * 1.7,
+        ),
+        f"{mesh_density} two-phase fixture with four conductor boundaries refined",
+        half_size_mm=_ROTATING_FIELD_DOMAIN_HALF_MM,
     )
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_rotating_field_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                -_ROTATING_FIELD_DOMAIN_HALF_MM,
-                -_ROTATING_FIELD_DOMAIN_HALF_MM,
-                0.0,
-                2.0 * _ROTATING_FIELD_DOMAIN_HALF_MM,
-                2.0 * _ROTATING_FIELD_DOMAIN_HALF_MM,
-            )
-            coils = [
-                (
-                    2,
-                    gmsh.model.occ.addDisk(
-                        center_x_mm,
-                        center_y_mm,
-                        0.0,
-                        _ROTATING_FIELD_COIL_RADIUS_MM,
-                        _ROTATING_FIELD_COIL_RADIUS_MM,
-                    ),
-                )
-                for center_x_mm, center_y_mm in coil_centers
-            ]
-            gmsh.model.occ.fragment([(2, domain)], coils)
-            gmsh.model.occ.synchronize()
-
-            coil_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                if any(
-                    x_min >= center_x_mm - _ROTATING_FIELD_COIL_RADIUS_MM - 1.0e-5
-                    and x_max <= center_x_mm + _ROTATING_FIELD_COIL_RADIUS_MM + 1.0e-5
-                    and y_min >= center_y_mm - _ROTATING_FIELD_COIL_RADIUS_MM - 1.0e-5
-                    and y_max <= center_y_mm + _ROTATING_FIELD_COIL_RADIUS_MM + 1.0e-5
-                    for center_x_mm, center_y_mm in coil_centers
-                ):
-                    coil_curves.append(int(tag))
-            if len(coil_curves) < 4:
-                raise Magneto2DExecutionError("Gmsh did not preserve all four conductor boundaries required for refinement.")
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", coil_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 240)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            coil_edge_lc_mm = max(0.32, edge_lc_mm * 1.35)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", coil_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", coil_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.7)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", coil_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 24)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Rotating-field Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(
-        nodes_mm,
-        x_min_mm=-_ROTATING_FIELD_DOMAIN_HALF_MM,
-        x_max_mm=_ROTATING_FIELD_DOMAIN_HALF_MM,
-        y_min_mm=-_ROTATING_FIELD_DOMAIN_HALF_MM,
-        y_max_mm=_ROTATING_FIELD_DOMAIN_HALF_MM,
-    )
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Rotating-field Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": f"Gmsh {mesh_density} two-phase fixture with four conductor boundaries refined",
-        "corner_refinement": True,
-    }
 
 
 @_cached_teaching_mesh
-def _build_rotating_field_motor_gmsh_mesh(
+def _build_rotating_field_motor_mesh(
     *,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
 ) -> dict[str, Any]:
     """Build four wound M350-50A poles joined to a circular steel back-iron ring and PM rotor."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError(
-            "Rotating-field motor meshing requires the Gmsh Python package; "
-            "no synthetic grid fallback is used."
-        )
-
-    _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    domain_half = _ROTATING_FIELD_MOTOR_DOMAIN_HALF_MM
-    yoke_inner = _ROTATING_FIELD_MOTOR_YOKE_INNER_MM
-    yoke_outer = _ROTATING_FIELD_MOTOR_YOKE_OUTER_MM
-    core_inner = _ROTATING_FIELD_MOTOR_CORE_INNER_MM
-    core_hw = _ROTATING_FIELD_MOTOR_CORE_HALF_WIDTH_MM
-    tooth_overlap = 1.5
-    coil_side = _ROTATING_FIELD_MOTOR_COIL_SIDE_MM
-    coil_centers: list[tuple[float, float]] = []
-    for r_mm in _ROTATING_FIELD_MOTOR_COIL_RADII_MM:
-        coil_centers.extend((
-            (-r_mm, coil_side),
-            (-r_mm, -coil_side),
-            (r_mm, coil_side),
-            (r_mm, -coil_side),
-            (-coil_side, r_mm),
-            (coil_side, r_mm),
-            (-coil_side, -r_mm),
-            (coil_side, -r_mm),
-        ))
-    core_rectangles = (
-        (
-            -(yoke_inner + tooth_overlap),
-            -core_hw,
-            (yoke_inner + tooth_overlap) - core_inner,
-            2.0 * core_hw,
+    return _mesh_teaching_drawing(
+        "Rotating-field motor",
+        _wound_motor_regions(
+            rotor_radius_mm=_ROTATING_FIELD_MOTOR_ROTOR_RADIUS_MM,
+            yoke_inner_mm=_ROTATING_FIELD_MOTOR_YOKE_INNER_MM,
+            yoke_outer_mm=_ROTATING_FIELD_MOTOR_YOKE_OUTER_MM,
+            tooth_tip_mm=_ROTATING_FIELD_MOTOR_CORE_INNER_MM,
+            tooth_half_width_mm=_ROTATING_FIELD_MOTOR_CORE_HALF_WIDTH_MM,
+            tooth_angles_deg=(0.0, 90.0, 180.0, 270.0),
+            coil_radius_mm=_ROTATING_FIELD_MOTOR_COIL_RADIUS_MM,
+            coil_radii_mm=_ROTATING_FIELD_MOTOR_COIL_RADII_MM,
+            coil_side_mm=_ROTATING_FIELD_MOTOR_COIL_SIDE_MM,
         ),
-        (
-            core_inner,
-            -core_hw,
-            (yoke_inner + tooth_overlap) - core_inner,
-            2.0 * core_hw,
-        ),
-        (
-            -core_hw,
-            core_inner,
-            2.0 * core_hw,
-            (yoke_inner + tooth_overlap) - core_inner,
-        ),
-        (
-            -core_hw,
-            -(yoke_inner + tooth_overlap),
-            2.0 * core_hw,
-            (yoke_inner + tooth_overlap) - core_inner,
-        ),
+        _wound_motor_sizes(mesh_density),
+        f"{mesh_density} Lesson 6 motor fixture with four wound M350-50A poles, "
+        "circular steel back-iron ring, eight copper winding sides, and a circular PM rotor",
+        half_size_mm=_ROTATING_FIELD_MOTOR_DOMAIN_HALF_MM,
     )
-
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_rotating_field_motor_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                -domain_half,
-                -domain_half,
-                0.0,
-                2.0 * domain_half,
-                2.0 * domain_half,
-            )
-            rotor = gmsh.model.occ.addDisk(
-                0.0,
-                0.0,
-                0.0,
-                _ROTATING_FIELD_MOTOR_ROTOR_RADIUS_MM,
-                _ROTATING_FIELD_MOTOR_ROTOR_RADIUS_MM,
-            )
-            outer_yoke = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, yoke_outer, yoke_outer)
-            inner_yoke = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, yoke_inner, yoke_inner)
-            yoke_ring, _ = gmsh.model.occ.cut([(2, outer_yoke)], [(2, inner_yoke)])
-            teeth = [
-                (2, gmsh.model.occ.addRectangle(x_mm, y_mm, 0.0, width_mm, height_mm))
-                for x_mm, y_mm, width_mm, height_mm in core_rectangles
-            ]
-            stator_fused, _ = gmsh.model.occ.fuse(yoke_ring, teeth)
-            coils = [
-                (
-                    2,
-                    gmsh.model.occ.addDisk(
-                        center_x_mm,
-                        center_y_mm,
-                        0.0,
-                        _ROTATING_FIELD_MOTOR_COIL_RADIUS_MM,
-                        _ROTATING_FIELD_MOTOR_COIL_RADIUS_MM,
-                    ),
-                )
-                for center_x_mm, center_y_mm in coil_centers
-            ]
-            gmsh.model.occ.fragment(
-                [(2, domain)],
-                [(2, rotor), *stator_fused, *coils],
-            )
-            gmsh.model.occ.synchronize()
-
-            material_curves: list[int] = []
-            domain_edge = domain_half - 1.0e-5
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                on_outer_boundary = (
-                    abs(x_min) >= domain_edge
-                    and abs(x_max) >= domain_edge
-                    or abs(y_min) >= domain_edge
-                    and abs(y_max) >= domain_edge
-                )
-                if not on_outer_boundary:
-                    material_curves.append(int(tag))
-            if len(material_curves) < 17:
-                raise Magneto2DExecutionError(
-                    "Gmsh did not preserve the rotor, back-iron, pole, and winding boundaries "
-                    "required for the four-pole motor fixture."
-                )
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", material_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 280)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            motor_edge_lc_mm = max(0.48, edge_lc_mm * 1.15)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", motor_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", motor_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.8)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", motor_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 28)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(
-                f"Rotating-field motor Gmsh generation failed: {exc}"
-            ) from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(
-        nodes_mm,
-        x_min_mm=-domain_half,
-        x_max_mm=domain_half,
-        y_min_mm=-domain_half,
-        y_max_mm=domain_half,
-    )
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError(
-            "Rotating-field motor Gmsh mesh is missing triangles or outer boundary nodes."
-        )
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (
-            f"Gmsh {mesh_density} Lesson 6 motor fixture with four wound M350-50A poles, "
-            "circular steel back-iron ring, eight copper winding sides, and a circular PM rotor"
-        ),
-        "corner_refinement": True,
-    }
 
 
 @_cached_teaching_mesh
-def _build_three_phase_motor_gmsh_mesh(
+def _build_three_phase_motor_mesh(
     *,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
 ) -> dict[str, Any]:
     """Build six wound M350-50A teeth fused into a circular back-iron ring around a circular PM rotor."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError(
-            "Three-phase motor meshing requires the Gmsh Python package; "
-            "no synthetic grid fallback is used."
-        )
-
-    _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    domain_half = _THREE_PHASE_MOTOR_DOMAIN_HALF_MM
-    yoke_inner = _THREE_PHASE_MOTOR_YOKE_INNER_MM
-    yoke_outer = _THREE_PHASE_MOTOR_YOKE_OUTER_MM
-    core_inner = _THREE_PHASE_MOTOR_CORE_INNER_MM
-    core_hw = _THREE_PHASE_MOTOR_CORE_HALF_WIDTH_MM
-    tooth_overlap = 1.5
-    coil_side = _THREE_PHASE_MOTOR_COIL_SIDE_MM
-    phase_axes_deg = (0.0, 120.0, 240.0)
-    coil_centers: list[tuple[float, float]] = []
-    for axis_deg in phase_axes_deg:
-        axis_rad = math.radians(axis_deg)
-        axis_x, axis_y = math.cos(axis_rad), math.sin(axis_rad)
-        normal_x, normal_y = -axis_y, axis_x
-        for pole_sign in (-1.0, 1.0):
-            for side_sign in (-1.0, 1.0):
-                for r_mm in _THREE_PHASE_MOTOR_COIL_RADII_MM:
-                    coil_centers.append(
-                        (
-                            pole_sign * r_mm * axis_x + side_sign * coil_side * normal_x,
-                            pole_sign * r_mm * axis_y + side_sign * coil_side * normal_y,
-                        )
-                    )
-
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_three_phase_motor_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                -domain_half,
-                -domain_half,
-                0.0,
-                2.0 * domain_half,
-                2.0 * domain_half,
-            )
-            rotor = gmsh.model.occ.addDisk(
-                0.0,
-                0.0,
-                0.0,
-                _THREE_PHASE_MOTOR_ROTOR_RADIUS_MM,
-                _THREE_PHASE_MOTOR_ROTOR_RADIUS_MM,
-            )
-            outer_yoke = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, yoke_outer, yoke_outer)
-            inner_yoke = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, yoke_inner, yoke_inner)
-            yoke_ring, _ = gmsh.model.occ.cut([(2, outer_yoke)], [(2, inner_yoke)])
-            teeth: list[tuple[int, int]] = []
-            tooth_len = (yoke_inner + tooth_overlap) - core_inner
-            for pole_angle_deg in (0.0, 60.0, 120.0, 180.0, 240.0, 300.0):
-                core = gmsh.model.occ.addRectangle(
-                    core_inner,
-                    -core_hw,
-                    0.0,
-                    tooth_len,
-                    2.0 * core_hw,
-                )
-                gmsh.model.occ.rotate(
-                    [(2, core)],
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0,
-                    1.0,
-                    math.radians(pole_angle_deg),
-                )
-                teeth.append((2, core))
-            stator_fused, _ = gmsh.model.occ.fuse(yoke_ring, teeth)
-            coils = [
-                (
-                    2,
-                    gmsh.model.occ.addDisk(
-                        center_x_mm,
-                        center_y_mm,
-                        0.0,
-                        _THREE_PHASE_MOTOR_COIL_RADIUS_MM,
-                        _THREE_PHASE_MOTOR_COIL_RADIUS_MM,
-                    ),
-                )
-                for center_x_mm, center_y_mm in coil_centers
-            ]
-            gmsh.model.occ.fragment(
-                [(2, domain)],
-                [(2, rotor), *stator_fused, *coils],
-            )
-            gmsh.model.occ.synchronize()
-
-            material_curves: list[int] = []
-            domain_edge = domain_half - 1.0e-5
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                on_outer_boundary = (
-                    abs(x_min) >= domain_edge
-                    and abs(x_max) >= domain_edge
-                    or abs(y_min) >= domain_edge
-                    and abs(y_max) >= domain_edge
-                )
-                if not on_outer_boundary:
-                    material_curves.append(int(tag))
-            if len(material_curves) < 40:
-                raise Magneto2DExecutionError(
-                    "Gmsh did not preserve the six teeth, circular back-iron, PM rotor, "
-                    "and distributed winding boundaries required for Lesson 7."
-                )
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", material_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 320)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            motor_edge_lc_mm = max(0.48, edge_lc_mm * 1.15)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", motor_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", motor_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.8)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", motor_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 28)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(
-                f"Three-phase motor Gmsh generation failed: {exc}"
-            ) from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(
-        nodes_mm,
-        x_min_mm=-domain_half,
-        x_max_mm=domain_half,
-        y_min_mm=-domain_half,
-        y_max_mm=domain_half,
-    )
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError(
-            "Three-phase motor Gmsh mesh is missing triangles or outer boundary nodes."
-        )
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (
-            f"Gmsh {mesh_density} Lesson 7 fixture with six wound M350-50A teeth, "
-            "circular steel back-iron ring, distributed copper coils, and a circular N42 PM rotor"
+    return _mesh_teaching_drawing(
+        "Three-phase motor",
+        _wound_motor_regions(
+            rotor_radius_mm=_THREE_PHASE_MOTOR_ROTOR_RADIUS_MM,
+            yoke_inner_mm=_THREE_PHASE_MOTOR_YOKE_INNER_MM,
+            yoke_outer_mm=_THREE_PHASE_MOTOR_YOKE_OUTER_MM,
+            tooth_tip_mm=_THREE_PHASE_MOTOR_CORE_INNER_MM,
+            tooth_half_width_mm=_THREE_PHASE_MOTOR_CORE_HALF_WIDTH_MM,
+            tooth_angles_deg=(0.0, 60.0, 120.0, 180.0, 240.0, 300.0),
+            coil_radius_mm=_THREE_PHASE_MOTOR_COIL_RADIUS_MM,
+            coil_radii_mm=_THREE_PHASE_MOTOR_COIL_RADII_MM,
+            coil_side_mm=_THREE_PHASE_MOTOR_COIL_SIDE_MM,
         ),
-        "corner_refinement": True,
-    }
+        _wound_motor_sizes(mesh_density),
+        f"{mesh_density} Lesson 7 fixture with six wound M350-50A teeth, "
+        "circular steel back-iron ring, distributed copper coils, and a circular N42 PM rotor",
+        half_size_mm=_THREE_PHASE_MOTOR_DOMAIN_HALF_MM,
+    )
 
 
 @_cached_teaching_mesh
-def _build_iron_saturation_gmsh_mesh(
+def _build_iron_saturation_mesh(
     *,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
 ) -> dict[str, Any]:
     """Build a conductor and M350-50A annulus with refinement on every material boundary."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError("Iron-saturation meshing requires the Gmsh Python package; no synthetic grid fallback is used.")
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    wire_radius_mm = 5.0
-    ring_inner_radius_mm = 11.0
-    ring_outer_radius_mm = 23.0
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_iron_saturation_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
-            wire = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, wire_radius_mm, wire_radius_mm)
-            ring_outer = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, ring_outer_radius_mm, ring_outer_radius_mm)
-            ring_inner = gmsh.model.occ.addDisk(0.0, 0.0, 0.0, ring_inner_radius_mm, ring_inner_radius_mm)
-            ring_entities, _ = gmsh.model.occ.cut([(2, ring_outer)], [(2, ring_inner)], removeObject=True, removeTool=True)
-            gmsh.model.occ.fragment([(2, domain)], [(2, wire), *ring_entities])
-            gmsh.model.occ.synchronize()
-
-            circular_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                extent = max(abs(x_min), abs(x_max), abs(y_min), abs(y_max))
-                if extent <= ring_outer_radius_mm + 1.0e-4:
-                    circular_curves.append(int(tag))
-            if len(circular_curves) < 3:
-                raise Magneto2DExecutionError("Gmsh did not preserve the wire and iron-ring boundaries required for refinement.")
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", circular_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 240)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            ring_edge_lc_mm = max(0.36, edge_lc_mm * 1.5)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", ring_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", ring_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.5)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", ring_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 24)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Iron-saturation Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Iron-saturation Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (f"Gmsh {mesh_density} teaching domain with conductor and M350-50A ring refinement"),
-        "corner_refinement": True,
-    }
+    ring_edge_lc_mm = max(0.36, edge_lc_mm * 1.5)
+    return _mesh_teaching_drawing(
+        "Iron-saturation",
+        [[disk(0.0, 0.0, 5.0)], [Ring((0.0, 0.0), 23.0, 11.0)]],
+        SizeField(
+            edge_mm=ring_edge_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=ring_edge_lc_mm,
+            reach_mm=influence_mm * 1.5,
+        ),
+        f"{mesh_density} teaching domain with conductor and M350-50A ring refinement",
+    )
 
 
 @_cached_teaching_mesh
-def _build_iron_saturation_tooth_gmsh_mesh(
+def _build_iron_saturation_tooth_mesh(
     *,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
     surface_magnet: bool = False,
 ) -> dict[str, Any]:
     """Build a concentrated winding, nonlinear tooth, airgap, and rotor pole."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError(
-            "Iron-tooth meshing requires the Gmsh Python package; no synthetic grid fallback is used."
-        )
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_iron_saturation_tooth_teaching")
 
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
+    def curve(half_width_mm: float, center_y_mm: float, sag_mm: float) -> list[tuple[float, float]]:
+        """A shallow arch through 17 points: annular-looking, without a full motor sector."""
 
-            def add_curved_band(
-                *,
-                half_width_mm: float,
-                lower_y_mm: float,
-                upper_y_mm: float,
-                sag_mm: float,
-            ) -> int:
-                """Add a shallow annular-looking band without requiring a full motor sector."""
+        return [
+            (half_width_mm * step / 8.0, center_y_mm - sag_mm * (step / 8.0) ** 2)
+            for step in range(-8, 9)
+        ]
 
-                sample_count = 17
-                x_values = [
-                    -half_width_mm + 2.0 * half_width_mm * index / (sample_count - 1)
-                    for index in range(sample_count)
-                ]
+    def curved_band(half_width_mm: float, lower_y_mm: float, upper_y_mm: float, sag_mm: float) -> Polygon:
+        return Polygon((
+            *curve(half_width_mm, lower_y_mm, sag_mm),
+            *reversed(curve(half_width_mm, upper_y_mm, sag_mm)),
+        ))
 
-                def curved_y(base_y_mm: float, x_mm: float) -> float:
-                    normalized_x = x_mm / half_width_mm
-                    return base_y_mm - sag_mm * normalized_x * normalized_x
-
-                outline = [
-                    (x_mm, curved_y(lower_y_mm, x_mm))
-                    for x_mm in x_values
-                ]
-                outline.extend(
-                    (x_mm, curved_y(upper_y_mm, x_mm))
-                    for x_mm in reversed(x_values)
-                )
-                point_tags = [
-                    gmsh.model.occ.addPoint(x_mm, y_mm, 0.0)
-                    for x_mm, y_mm in outline
-                ]
-                line_tags = [
-                    gmsh.model.occ.addLine(
-                        point_tags[index],
-                        point_tags[(index + 1) % len(point_tags)],
-                    )
-                    for index in range(len(point_tags))
-                ]
-                loop = gmsh.model.occ.addCurveLoop(line_tags)
-                return int(gmsh.model.occ.addPlaneSurface([loop]))
-
-            rotor_regions = (
-                [
-                    # The N42 pole follows the same shallow rotor curvature as
-                    # its M350-50A back iron. Its north face points across the 2 mm
-                    # centerline airgap toward the wound stator tooth.
-                    add_curved_band(
-                        half_width_mm=9.0,
-                        lower_y_mm=-15.0,
-                        upper_y_mm=-10.0,
-                        sag_mm=1.6 * (9.0 / 34.0) ** 2,
-                    ),
-                    add_curved_band(
-                        half_width_mm=34.0,
-                        lower_y_mm=-23.0,
-                        upper_y_mm=-15.0,
-                        sag_mm=1.6,
-                    ),
-                ]
-                if surface_magnet
-                else [
-                    # Curved rotor bridge leaves a 2 mm centerline airgap.
-                    add_curved_band(
-                        half_width_mm=34.0,
-                        lower_y_mm=-20.0,
-                        upper_y_mm=-10.0,
-                        sag_mm=1.6,
-                    ),
-                ]
-            )
-            material_regions = [
-                # A shallow motor-radius curvature keeps the fixture recognizable
-                # as a stator segment while preserving the compact teaching domain.
-                add_curved_band(
-                    half_width_mm=32.0,
-                    lower_y_mm=16.0,
-                    upper_y_mm=26.0,
-                    sag_mm=1.8,
-                ),
-                # Energized center tooth.
-                gmsh.model.occ.addRectangle(-6.0, -8.0, 0.0, 12.0, 24.0),
-                # Adjacent teeth provide the two symmetric return paths.
-                gmsh.model.occ.addRectangle(-32.0, -8.0, 0.0, 8.0, 24.0),
-                gmsh.model.occ.addRectangle(24.0, -8.0, 0.0, 8.0, 24.0),
-                *rotor_regions,
-                # Opposite current directions are the two sides of one tooth coil.
-                gmsh.model.occ.addRectangle(-20.0, -2.0, 0.0, 11.0, 15.0),
-                gmsh.model.occ.addRectangle(9.0, -2.0, 0.0, 11.0, 15.0),
-            ]
-            gmsh.model.occ.fragment(
-                [(2, domain)],
-                [(2, tag) for tag in material_regions],
-            )
-            gmsh.model.occ.synchronize()
-
-            interior_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                on_outer_boundary = (
-                    abs(x_min - _DOMAIN_X_MIN_MM) <= 1.0e-4
-                    and abs(x_max - _DOMAIN_X_MIN_MM) <= 1.0e-4
-                    or abs(x_min - _DOMAIN_X_MAX_MM) <= 1.0e-4
-                    and abs(x_max - _DOMAIN_X_MAX_MM) <= 1.0e-4
-                    or abs(y_min - _DOMAIN_Y_MIN_MM) <= 1.0e-4
-                    and abs(y_max - _DOMAIN_Y_MIN_MM) <= 1.0e-4
-                    or abs(y_min - _DOMAIN_Y_MAX_MM) <= 1.0e-4
-                    and abs(y_max - _DOMAIN_Y_MAX_MM) <= 1.0e-4
-                )
-                if not on_outer_boundary:
-                    interior_curves.append(int(tag))
-            if len(interior_curves) < 18:
-                raise Magneto2DExecutionError(
-                    "Gmsh did not preserve the tooth, slot, airgap, and rotor boundaries required for Lesson 4."
-                )
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", interior_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 300)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            tooth_edge_lc_mm = max(0.28, edge_lc_mm * 1.15)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", tooth_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", tooth_edge_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.5)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", tooth_edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 24)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(
-                f"Iron-tooth Gmsh generation failed: {exc}"
-            ) from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError(
-            "Iron-tooth Gmsh mesh is missing triangles or outer boundary nodes."
-        )
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (
-            f"Gmsh {mesh_density} Lesson 4 concentrated tooth winding with "
-            f"curved M350-50A yoke and {'N42 SPM pole on rotor back iron' if surface_magnet else 'rotor segment'}, "
-            "three tooth faces, and a 2 mm centerline airgap"
+    # Curved rotor bridge leaves a 2 mm centerline airgap.
+    rotor_regions = [[curved_band(34.0, -20.0, -10.0, 1.6)]]
+    if surface_magnet:
+        # The N42 pole follows the same shallow rotor curvature as its M350-50A
+        # back iron and sits on the iron's own points, so no sliver of air is left
+        # between them. Its north face points across the 2 mm centerline airgap
+        # toward the wound stator tooth.
+        iron_top = curve(34.0, -15.0, 1.6)
+        seat_x_mm = [-9.0, *(x_mm for x_mm, _ in iron_top if abs(x_mm) < 9.0), 9.0]
+        seat = [(x_mm, float(np.interp(x_mm, *zip(*iron_top)))) for x_mm in seat_x_mm]
+        rotor_regions = [
+            [Polygon((*seat, *reversed(curve(9.0, -10.0, 1.6 * (9.0 / 34.0) ** 2))))],
+            [curved_band(34.0, -23.0, -15.0, 1.6)],
+        ]
+    tooth_edge_lc_mm = max(0.28, edge_lc_mm * 1.15)
+    return _mesh_teaching_drawing(
+        "Iron-tooth",
+        [
+            # One steel part: a shallow curved yoke that keeps the fixture
+            # recognizable as a stator segment, the energized center tooth, and the
+            # two adjacent teeth that return its flux.
+            [
+                curved_band(32.0, 16.0, 26.0, 1.8),
+                rectangle(-6.0, -8.0, 12.0, 24.0),
+                rectangle(-32.0, -8.0, 8.0, 24.0),
+                rectangle(24.0, -8.0, 8.0, 24.0),
+            ],
+            *rotor_regions,
+            # Opposite current directions are the two sides of one tooth coil.
+            [rectangle(-20.0, -2.0, 11.0, 15.0)],
+            [rectangle(9.0, -2.0, 11.0, 15.0)],
+        ],
+        SizeField(
+            edge_mm=tooth_edge_lc_mm,
+            far_mm=far_lc_mm,
+            near_mm=tooth_edge_lc_mm,
+            reach_mm=influence_mm * 1.5,
         ),
-        "corner_refinement": True,
-    }
+        f"{mesh_density} Lesson 4 concentrated tooth winding with "
+        f"curved M350-50A yoke and {'N42 SPM pole on rotor back iron' if surface_magnet else 'rotor segment'}, "
+        "three tooth faces, and a 2 mm centerline airgap",
+    )
 
 
 def _contour_payload(contour: object) -> dict[str, Any]:
@@ -2045,7 +1052,7 @@ def run_follow_flux_fixture(
         "solve": solve,
     }
     if runner is subprocess.run:
-        request["imported_mesh"] = _build_follow_flux_gmsh_mesh(
+        request["imported_mesh"] = _build_follow_flux_mesh(
             steel_return=steel_return,
             steel_shape=steel_shape,
             steel_center_x_mm=steel_center_x_mm,
@@ -2137,7 +1144,7 @@ def run_airgap_tax_fixture(
         "solve": True,
     }
     if runner is subprocess.run:
-        request["imported_mesh"] = _build_follow_flux_gmsh_mesh(
+        request["imported_mesh"] = _build_follow_flux_mesh(
             steel_return=True,
             steel_shape="circuit",
             steel_center_x_mm=airgap_mm,
@@ -2219,7 +1226,7 @@ def run_current_field_fixture(
         "solve": True,
     }
     if runner is subprocess.run:
-        request["imported_mesh"] = _build_current_wire_gmsh_mesh(mesh_density=mesh_density)
+        request["imported_mesh"] = _build_current_wire_mesh(mesh_density=mesh_density)
 
     with tempfile.TemporaryDirectory(prefix="openem_current_field_") as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -2293,7 +1300,7 @@ def run_iron_saturation_fixture(
         "solve": True,
     }
     if runner is subprocess.run:
-        request["imported_mesh"] = _build_iron_saturation_gmsh_mesh(mesh_density=mesh_density)
+        request["imported_mesh"] = _build_iron_saturation_mesh(mesh_density=mesh_density)
 
     with tempfile.TemporaryDirectory(prefix="openem_iron_saturation_") as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -2374,7 +1381,7 @@ def _run_iron_saturation_tooth_fixture(
         "solve": True,
     }
     if runner is subprocess.run:
-        request["imported_mesh"] = _build_iron_saturation_tooth_gmsh_mesh(
+        request["imported_mesh"] = _build_iron_saturation_tooth_mesh(
             mesh_density=mesh_density,
             surface_magnet=surface_magnet,
         )
@@ -2505,7 +1512,7 @@ def run_field_force_fixture(
         "solve": True,
     }
     if runner is subprocess.run:
-        request["imported_mesh"] = _build_current_force_gmsh_mesh(pole_gap_mm=pole_gap_mm, mesh_density=mesh_density)
+        request["imported_mesh"] = _build_current_force_mesh(pole_gap_mm=pole_gap_mm, mesh_density=mesh_density)
 
     with tempfile.TemporaryDirectory(prefix="openem_field_force_") as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -2611,7 +1618,7 @@ def run_linear_motor_capstone_fixture(
         "solve": True,
     }
     if runner is subprocess.run:
-        request["imported_mesh"] = _build_linear_motor_capstone_gmsh_mesh(
+        request["imported_mesh"] = _build_linear_motor_capstone_mesh(
             airgap_mm=airgap_mm,
             winding_spacing_mm=winding_spacing_mm,
             mesh_density=mesh_density,
@@ -2721,7 +1728,7 @@ def _motor_loop_side_centers_mm(loop_angle_deg: float) -> tuple[tuple[float, flo
 
 
 @_cached_teaching_mesh
-def _build_field_force_motor_gmsh_mesh(
+def _build_field_force_motor_mesh(
     *,
     geometry_angle_deg: float = 90.0,
     pole_gap_mm: float = 8.0,
@@ -2731,105 +1738,23 @@ def _build_field_force_motor_gmsh_mesh(
 
     if not _FORCE_MIN_POLE_GAP_MM <= pole_gap_mm <= _FORCE_MAX_POLE_GAP_MM:
         raise ValueError("pole_gap_mm must be between 0.5 and 16 mm")
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError(
-            "Motor-loop meshing requires the Gmsh Python package; no synthetic grid fallback is used."
-        )
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    mag_inner_x = 12.0 + pole_gap_mm * 0.5
-    mag_outer_x = mag_inner_x + _MOTOR_LOOP_MAGNET_WIDTH_MM
-    mag_hh = _MOTOR_LOOP_MAGNET_HALF_HEIGHT_MM
-    (x1, y1), (x2, y2) = _motor_loop_side_centers_mm(geometry_angle_deg)
-
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_field_force_motor_loop")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
-            left_magnet = gmsh.model.occ.addRectangle(
-                -mag_outer_x,
-                -mag_hh,
-                0.0,
-                _MOTOR_LOOP_MAGNET_WIDTH_MM,
-                2.0 * mag_hh,
-            )
-            right_magnet = gmsh.model.occ.addRectangle(
-                mag_inner_x,
-                -mag_hh,
-                0.0,
-                _MOTOR_LOOP_MAGNET_WIDTH_MM,
-                2.0 * mag_hh,
-            )
-            wire1 = gmsh.model.occ.addDisk(x1, y1, 0.0, _MOTOR_LOOP_WIRE_RADIUS_MM, _MOTOR_LOOP_WIRE_RADIUS_MM)
-            wire2 = gmsh.model.occ.addDisk(x2, y2, 0.0, _MOTOR_LOOP_WIRE_RADIUS_MM, _MOTOR_LOOP_WIRE_RADIUS_MM)
-            gmsh.model.occ.fragment(
-                [(2, domain)],
-                [(2, left_magnet), (2, right_magnet), (2, wire1), (2, wire2)],
-            )
-            gmsh.model.occ.synchronize()
-
-            material_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                is_outer = (
-                    (abs(x_min - _DOMAIN_X_MIN_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MIN_MM) < 1.0e-5)
-                    or (abs(x_min - _DOMAIN_X_MAX_MM) < 1.0e-5 and abs(x_max - _DOMAIN_X_MAX_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MIN_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MIN_MM) < 1.0e-5)
-                    or (abs(y_min - _DOMAIN_Y_MAX_MM) < 1.0e-5 and abs(y_max - _DOMAIN_Y_MAX_MM) < 1.0e-5)
-                )
-                if not is_outer:
-                    material_curves.append(int(tag))
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", material_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 120)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            size_min = max(0.95, edge_lc_mm * 1.9)
-            size_max = max(4.8, far_lc_mm * 1.15)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", size_min)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", size_max)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", 0.9)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 1.5)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", size_min * 0.8)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", size_max)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 18)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Motor-loop Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Motor-loop Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": (
-            f"Gmsh {mesh_density} 2-conductor rotating motor-loop mesh at {geometry_angle_deg:.1f}°"
+    size_min = max(0.95, edge_lc_mm * 1.9)
+    return _mesh_teaching_drawing(
+        "Motor-loop",
+        [
+            *_facing_magnets(12.0 + pole_gap_mm * 0.5, _MOTOR_LOOP_MAGNET_WIDTH_MM, _MOTOR_LOOP_MAGNET_HALF_HEIGHT_MM),
+            *([disk(x_mm, y_mm, _MOTOR_LOOP_WIRE_RADIUS_MM)] for x_mm, y_mm in _motor_loop_side_centers_mm(geometry_angle_deg)),
+        ],
+        SizeField(
+            edge_mm=size_min,
+            far_mm=max(4.8, far_lc_mm * 1.15),
+            near_mm=0.9,
+            reach_mm=influence_mm * 1.5,
+            min_circle_nodes=18,
         ),
-    }
+        f"{mesh_density} 2-conductor rotating motor-loop mesh at {geometry_angle_deg:.1f}°",
+    )
 
 
 def run_field_force_motor_fixture(
@@ -2862,7 +1787,7 @@ def run_field_force_motor_fixture(
         geometry_angle_deg = 0.0
 
     t0 = time.perf_counter()
-    mesh = _build_field_force_motor_gmsh_mesh(
+    mesh = _build_field_force_motor_mesh(
         geometry_angle_deg=geometry_angle_deg,
         pole_gap_mm=round(pole_gap_mm, 3),
         mesh_density=mesh_density,
@@ -3053,7 +1978,7 @@ def run_field_force_motor_fixture(
             "pole_pitch_deg": 360.0,
             "n_pole_pitches": 1,
             "total_span_deg": 360.0,
-            "mesh_source": "gmsh",
+            "mesh_source": "magnetomesh",
             "mesh_source_detail": mesh["source_detail"],
         },
         "nodes_mm": nodes_mm,
@@ -3102,9 +2027,9 @@ def _rotor_chase_mesh(*, rotor_angle_deg: float, **mesh_options: Any) -> dict[st
 
     half_turn_deg = round(rotor_angle_deg % 180.0, 6)
     if half_turn_deg <= 90.0:
-        return _build_rotor_chase_gmsh_mesh(rotor_angle_deg=half_turn_deg, **mesh_options)
+        return _build_rotor_chase_mesh(rotor_angle_deg=half_turn_deg, **mesh_options)
     return _mirror_mesh_left_right(
-        _build_rotor_chase_gmsh_mesh(rotor_angle_deg=round(180.0 - half_turn_deg, 6), **mesh_options)
+        _build_rotor_chase_mesh(rotor_angle_deg=round(180.0 - half_turn_deg, 6), **mesh_options)
     )
 
 
@@ -3267,9 +2192,9 @@ def _run_rotor_chase_solenoid_field(
     element_b_mag_t = [float(f["b_mag"]) for f in fields]
 
     center_bx_num = center_by_num = center_area = 0.0
-    working_gap_b: list[float] = []
-    outside_b: list[float] = []
-    iron_b: list[float] = []
+    working_gap_b: list[tuple[float, float]] = []
+    outside_b: list[tuple[float, float]] = []
+    iron_b: list[tuple[float, float]] = []
     for (cx, cy, area_m2), reg, bx, by, bm in zip(
         centroids_areas, regions, element_bx_t, element_by_t, element_b_mag_t
     ):
@@ -3279,11 +2204,11 @@ def _run_rotor_chase_solenoid_field(
                 center_bx_num += bx * area_m2
                 center_by_num += by * area_m2
                 center_area += area_m2
-                working_gap_b.append(bm)
+                working_gap_b.append((bm, area_m2))
         elif reg == "stator_yoke":
-            iron_b.append(bm)
+            iron_b.append((bm, area_m2))
         if abs(cx) >= 36.0 or abs(cy) >= 27.0:
-            outside_b.append(bm)
+            outside_b.append((bm, area_m2))
 
     center_bx = center_bx_num / center_area if center_area > 0.0 else 0.0
     center_by = center_by_num / center_area if center_area > 0.0 else 0.0
@@ -3327,7 +2252,7 @@ def _run_rotor_chase_solenoid_field(
             "n_pole_pitches": 1,
             "total_span_deg": 360.0,
             "mesh_source_detail": mesh.get("source_detail", ""),
-            "mesh_source": "gmsh",
+            "mesh_source": "magnetomesh",
             "corner_refinement": True,
             "mesh_density": mesh_density,
         },
@@ -3361,12 +2286,12 @@ def _run_rotor_chase_solenoid_field(
         "element_b_mag_t": element_b_mag_t,
         "contour_levels": [_contour_payload(c) for c in contours],
         "metrics": {
-            "working_gap_mean_b_t": sum(working_gap_b) / len(working_gap_b) if working_gap_b else 0.0,
-            "outside_field_mean_b_t": sum(outside_b) / len(outside_b) if outside_b else 0.0,
+            "working_gap_mean_b_t": _area_mean(working_gap_b),
+            "outside_field_mean_b_t": _area_mean(outside_b),
             "return_path_mean_b_t": None,
             "peak_b_t": max(element_b_mag_t) if element_b_mag_t else 0.0,
             "probe_tangential_b_t": None,
-            "iron_mean_b_t": sum(iron_b) / len(iron_b) if iron_b else 0.0,
+            "iron_mean_b_t": _area_mean(iron_b),
             "center_bx_t": center_bx,
             "center_by_t": center_by,
             "center_b_t": center_b,
@@ -3544,7 +2469,7 @@ def run_rotating_field_fixture(
     if imported_mesh is not None:
         request["imported_mesh"] = imported_mesh
     elif runner is subprocess.run:
-        request["imported_mesh"] = _build_rotating_field_gmsh_mesh(mesh_density=mesh_density)
+        request["imported_mesh"] = _build_rotating_field_mesh(mesh_density=mesh_density)
 
     with tempfile.TemporaryDirectory(prefix="openem_rotating_field_") as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -3602,11 +2527,11 @@ def run_rotating_field_sweep(
     peak_current_a: float = 8.0,
     mesh_density: Literal["coarse", "normal", "fine"] = "normal",
 ) -> dict[str, Any]:
-    """Solve one electrical revolution while reusing a single Gmsh mesh."""
+    """Solve one electrical revolution while reusing a single mesh."""
 
     if not 0.0 < peak_current_a <= 20.0:
         raise ValueError("peak_current_a must be greater than 0 and at most 20 A")
-    imported_mesh = _build_rotating_field_gmsh_mesh(mesh_density=mesh_density)
+    imported_mesh = _build_rotating_field_mesh(mesh_density=mesh_density)
     components = ("combined", "phase_a", "phase_b")
     jobs = [
         (component, float(angle_deg))
@@ -3643,6 +2568,31 @@ def run_rotating_field_sweep(
 
 
 RotatingFieldMotorComponent = Literal["combined", "stator", "rotor", "phase_a", "phase_b"]
+
+
+def _area_mean(samples: list[tuple[float, float]]) -> float:
+    """Mean of ``(value, area)`` samples. Triangles are smallest where the field is strongest, so each counts by its area."""
+
+    area = sum(weight for _, weight in samples)
+    return sum(value * weight for value, weight in samples) / area if area > 0.0 else 0.0
+
+
+def _masked_area_mean(values: np.ndarray, areas: np.ndarray, mask: np.ndarray) -> float:
+    """The same mean over the triangles of ``mask``."""
+
+    area = float(areas[mask].sum())
+    return float(np.dot(values[mask], areas[mask])) / area if area > 0.0 else 0.0
+
+
+def _basis_element_areas(basis_bundle: dict[str, Any]) -> np.ndarray:
+    """The triangle areas of a basis mesh, worked out once for all its frames."""
+
+    areas = basis_bundle.get("element_areas_mm2")
+    if areas is None:
+        a, b, c = np.moveaxis(np.asarray(basis_bundle["mesh"]["nodes_mm"])[np.asarray(basis_bundle["mesh"]["triangles"])], 1, 0)
+        areas = 0.5 * np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]))
+        basis_bundle["element_areas_mm2"] = areas
+    return areas
 
 
 def _classify_rotating_field_motor_regions(
@@ -3831,7 +2781,7 @@ def _get_rotating_field_motor_basis(
                 return cached
 
     t0 = time.perf_counter()
-    mesh = imported_mesh or _build_rotating_field_motor_gmsh_mesh(mesh_density=mesh_density)
+    mesh = imported_mesh or _build_rotating_field_motor_mesh(mesh_density=mesh_density)
     nodes_mm = mesh["nodes_mm"]
     triangles = mesh["triangles"]
     regions, center_weights, outside_mask, iron_mask = _classify_rotating_field_motor_regions(
@@ -3956,18 +2906,19 @@ def _compose_rotating_field_motor_frame(
         outside_mask = basis_bundle["outside_mask"]
         iron_mask = basis_bundle["iron_mask"]
         working_mask = cw > 0.0
+        areas = _basis_element_areas(basis_bundle)
         levels = generate_contour_levels(az_nodal, nodes_mm=nodes_mm, triangles=triangles)
         contours = generate_contour_segments(nodes_mm, triangles, az_nodal, levels)
         contour_levels = [_contour_payload(c) for c in contours]
         az_min = float(az_arr.min()) if az_arr.size else 0.0
         az_max = float(az_arr.max()) if az_arr.size else 0.0
         metrics: dict[str, Any] = {
-            "working_gap_mean_b_t": float(bmag_arr[working_mask].mean()) if np.any(working_mask) else 0.0,
-            "outside_field_mean_b_t": float(bmag_arr[outside_mask].mean()) if np.any(outside_mask) else 0.0,
-            "return_path_mean_b_t": float(bmag_arr[iron_mask].mean()) if np.any(iron_mask) else 0.0,
+            "working_gap_mean_b_t": _masked_area_mean(bmag_arr, areas, working_mask),
+            "outside_field_mean_b_t": _masked_area_mean(bmag_arr, areas, outside_mask),
+            "return_path_mean_b_t": _masked_area_mean(bmag_arr, areas, iron_mask),
             "peak_b_t": float(bmag_arr.max()) if bmag_arr.size else 0.0,
             "probe_tangential_b_t": None,
-            "iron_mean_b_t": float(bmag_arr[iron_mask].mean()) if np.any(iron_mask) else 0.0,
+            "iron_mean_b_t": _masked_area_mean(bmag_arr, areas, iron_mask),
             "center_bx_t": center_bx,
             "center_by_t": center_by,
             "center_b_t": center_b,
@@ -4035,7 +2986,7 @@ def _compose_rotating_field_motor_frame(
             "n_pole_pitches": 1,
             "total_span_deg": 360.0,
             "mesh_source_detail": mesh.get("source_detail", ""),
-            "mesh_source": "gmsh",
+            "mesh_source": "magnetomesh",
             "corner_refinement": True,
             "mesh_density": mesh_density,
         },
@@ -4079,7 +3030,7 @@ def run_rotating_field_motor_fixture(
 
     if runner is subprocess.run:
         if not solve:
-            mesh = imported_mesh or _build_rotating_field_motor_gmsh_mesh(mesh_density=mesh_density)
+            mesh = imported_mesh or _build_rotating_field_motor_mesh(mesh_density=mesh_density)
             regions, center_weights, outside_mask, iron_mask = _classify_rotating_field_motor_regions(
                 mesh["nodes_mm"], mesh["triangles"]
             )
@@ -4482,7 +3433,7 @@ def _get_three_phase_motor_basis(
                 return cached
 
     t0 = time.perf_counter()
-    mesh = imported_mesh or _build_three_phase_motor_gmsh_mesh(mesh_density=mesh_density)
+    mesh = imported_mesh or _build_three_phase_motor_mesh(mesh_density=mesh_density)
     nodes_mm = mesh["nodes_mm"]
     triangles = mesh["triangles"]
     regions, center_weights, outside_mask, iron_mask = _classify_three_phase_motor_regions(
@@ -4609,18 +3560,19 @@ def _compose_three_phase_motor_frame(
         outside_mask = basis_bundle["outside_mask"]
         iron_mask = basis_bundle["iron_mask"]
         working_mask = cw > 0.0
+        areas = _basis_element_areas(basis_bundle)
         levels = generate_contour_levels(az_nodal, nodes_mm=nodes_mm, triangles=triangles)
         contours = generate_contour_segments(nodes_mm, triangles, az_nodal, levels)
         contour_levels = [_contour_payload(contour) for contour in contours]
         az_min = float(az_arr.min()) if az_arr.size else 0.0
         az_max = float(az_arr.max()) if az_arr.size else 0.0
         metrics: dict[str, Any] = {
-            "working_gap_mean_b_t": float(bmag_arr[working_mask].mean()) if np.any(working_mask) else 0.0,
-            "outside_field_mean_b_t": float(bmag_arr[outside_mask].mean()) if np.any(outside_mask) else 0.0,
-            "return_path_mean_b_t": float(bmag_arr[iron_mask].mean()) if np.any(iron_mask) else 0.0,
+            "working_gap_mean_b_t": _masked_area_mean(bmag_arr, areas, working_mask),
+            "outside_field_mean_b_t": _masked_area_mean(bmag_arr, areas, outside_mask),
+            "return_path_mean_b_t": _masked_area_mean(bmag_arr, areas, iron_mask),
             "peak_b_t": float(bmag_arr.max()) if bmag_arr.size else 0.0,
             "probe_tangential_b_t": None,
-            "iron_mean_b_t": float(bmag_arr[iron_mask].mean()) if np.any(iron_mask) else 0.0,
+            "iron_mean_b_t": _masked_area_mean(bmag_arr, areas, iron_mask),
             "center_bx_t": center_bx,
             "center_by_t": center_by,
             "center_b_t": center_b,
@@ -4689,7 +3641,7 @@ def _compose_three_phase_motor_frame(
             "n_pole_pitches": 1,
             "total_span_deg": 360.0,
             "mesh_source_detail": mesh.get("source_detail", ""),
-            "mesh_source": "gmsh",
+            "mesh_source": "magnetomesh",
             "corner_refinement": True,
             "mesh_density": mesh_density,
         },
@@ -4745,7 +3697,7 @@ def run_three_phase_motor_fixture(
 
     if runner is subprocess.run:
         if not solve:
-            mesh = imported_mesh or _build_three_phase_motor_gmsh_mesh(mesh_density=mesh_density)
+            mesh = imported_mesh or _build_three_phase_motor_mesh(mesh_density=mesh_density)
             regions, cw, outside_mask, iron_mask = _classify_three_phase_motor_regions(
                 mesh["nodes_mm"], mesh["triangles"]
             )

@@ -129,7 +129,7 @@ def measured_mesher(rows, *, historical=False):
     """The mesher that made a run's meshes, as its solves name it.
 
     Every solve must name it, because a record without one is read as Gmsh. Only for a ``historical`` record,
-    from before 0.7.1, may it be missing, and then this is None. Results without solve metadata, such as the
+    from before 0.8.0, may it be missing, and then this is None. Results without solve metadata, such as the
     six-step cases, are not asked.
     """
 

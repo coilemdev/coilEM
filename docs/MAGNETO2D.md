@@ -1,6 +1,6 @@
 # Magneto2D
 
-Magneto2D 0.7.0 is coilEM's native Rust 2D magnetostatic finite-element solver
+Magneto2D 0.8.0 is coilEM's native Rust 2D magnetostatic finite-element solver
 and postprocessor. It is bundled by the coilEM source application; the solver
 and application have separate version numbers. The 0.5.9 candidate has changed physics relative to the last public A-F measurement. See [validation](VALIDATION.md#qualification-status) for the measured source and scope. The public application uses
 Python and Gmsh to build tagged solve meshes, then invokes Magneto2D for field
@@ -161,11 +161,11 @@ nonlinear steel makes its entries depend on the field being solved.
 The three views below come from the checked-in Follow the Flux
 magnet-and-iron report:
 
-![The real Follow the Flux Gmsh mesh, nodal A-z contours, and element magnetic flux density](images/magneto2d-follow-flux-fields.png)
+![The real Follow the Flux mesh, nodal A-z contours, and element magnetic flux density](images/magneto2d-follow-flux-fields.png)
 
 From left to right:
 
-1. Gmsh divides the air, permanent magnet, and iron bar into connected
+1. MagnetoMesh divides the air, permanent magnet, and iron bar into connected
    triangles. Smaller triangles near material corners capture rapid field
    changes.
 2. Magneto2D solves one scalar $A_z$ value at every node. A contour joins
@@ -1054,7 +1054,7 @@ output can remain machine-readable JSON.
 
 The checked-in
 [Follow the Flux magnet-and-iron report](examples/follow-flux-magnet-iron-report.json)
-is a complete output from the normal-mesh Gmsh tutorial path. It includes the
+is a complete output from the lesson, on its normal mesh from MagnetoMesh. It includes the
 mesh (`nodes_mm`, `triangles`, and `regions`), solved field arrays
 (`az_nodal`, `element_b_mag_t`, `element_bx_t`, and `element_by_t`), summary
 `metrics`, and backend-generated `contour_levels`. It is intentionally much
@@ -1093,63 +1093,63 @@ removed from the documentation; the checked-in file contains every value.
   },
 
   "mesh_info": {
-    "num_nodes": 5563,
-    "num_triangles": 10864,
-    "mesh_source": "gmsh",
+    "num_nodes": 6102,
+    "num_triangles": 11942,
+    "mesh_source": "magnetomesh",
     "mesh_source_detail":
-      "Gmsh normal teaching domain with magnet/steel corner refinement",
+      "MagnetoMesh normal teaching domain with magnet/steel corner refinement",
     "corner_refinement": true,
     "mesh_density": "normal"
   },
 
   "nodes_mm": [
+    [-50.0, 34.0],
     [-50.0, -34.0],
-    [50.0, -34.0],
     ...
   ],
   "triangles": [
-    [592, 635, 634],
-    [495, 626, 561],
+    [4734, 2888, 1229],
+    [3507, 2444, 1195],
     ...
   ],
   "regions": [
-    "magnet_s",
-    "magnet_s",
+    "air",
+    "air",
     ...
   ],
 
-  "generation_time_ms": 12,
+  "generation_time_ms": 14,
   "az_nodal": [0.0, 0.0, ...],
-  "element_b_mag_t": [0.9727396750, 0.9725049461, ...],
-  "element_bx_t": [0.9726052995, 0.9724492521, ...],
-  "element_by_t": [0.0161680786, -0.0104078074, ...],
+  "element_b_mag_t": [0.1292571605, 0.1366677919, ...],
+  "element_bx_t": [-0.0389134598, -0.1362644321, ...],
+  "element_by_t": [0.1232605216, -0.0104923726, ...],
 
   "metrics": {
-    "working_gap_mean_b_t": 0.4705506094,
-    "outside_field_mean_b_t": 0.0505440750,
-    "return_path_mean_b_t": 0.2582495774,
-    "peak_b_t": 1.2121227569,
+    "working_gap_mean_b_t": 0.4446694658,
+    "outside_field_mean_b_t": 0.0511364392,
+    "return_path_mean_b_t": 0.2347803067,
+    "peak_b_t": 1.2465061014,
     "teaching_depth_mm": 10.0,
-    "north_face_mean_bn_t": 0.5676710813,
-    "north_face_flux_wb": 0.0000681205298,
-    "south_face_flux_wb": 0.0000617979108
+    "north_face_mean_bn_t": 0.5748013462,
+    "north_face_flux_wb": 0.0000689761615,
+    "south_face_flux_wb": 0.0000625109426
   },
 
   "bh_curve": null,
   "contour_levels": [
     {
-      "level": -0.0045412214,
+      "level": -0.0045936150,
       "segments_mm": [
-        [-2.8252, -4.7113, -3.0569, -4.7151],
+        [-2.7175, -10.4444, -2.6552, -10.4514],
         ...
       ],
-      "segment_b_mag_t": [0.9727396750, ...],
-      "segment_bx_t": [0.9726052995, ...],
-      "segment_by_t": [0.0161680786, ...]
+      "segment_b_mag_t": [0.2698121846, ...],
+      "segment_bx_t": [-0.2681169855, ...],
+      "segment_by_t": [0.0301976331, ...]
     }
   ],
-  "az_min": -0.0058387101,
-  "az_max": 0.0058386884
+  "az_min": -0.0059060597,
+  "az_max": 0.0059059426
 }
 ```
 
@@ -1196,7 +1196,7 @@ triangle |B|       = element_b_mag_t[0]
 triangle Bx, By    = element_bx_t[0], element_by_t[0]
 ```
 
-The order of `nodes_mm` is Gmsh's node order, not a path around the geometry.
+The order of `nodes_mm` is the mesher's node order, not a path around the geometry.
 Do not connect `nodes_mm[0]` to `nodes_mm[1]` and so on. Use `triangles` to
 reconstruct mesh edges and filled elements.
 
@@ -1204,7 +1204,7 @@ Values such as `18.000000000000004` are normal binary floating-point
 roundoff. They represent the intended 18 mm coordinate and should be compared
 with a tolerance rather than exact decimal equality.
 
-`mesh_info.mesh_source` confirms whether the backend supplied a Gmsh mesh.
+`mesh_info.mesh_source` names the mesher that made the mesh.
 `mesh_source_detail`, `mesh_density`, and `corner_refinement` record how that
 mesh was produced. `generation_time_ms` covers the Rust teaching mesh import,
 solve, and base metric calculation; it does not include later Python contour
@@ -1233,9 +1233,9 @@ changing the underlying FEM solution.
 
 | Metric | Units | Interpretation |
 | --- | --- | --- |
-| `working_gap_mean_b_t` | T | Mean `|B|` in the fixture's working-gap sampling region. |
-| `outside_field_mean_b_t` | T | Mean leakage/background field in the outside sampling region. |
-| `return_path_mean_b_t` | T or `null` | Mean `|B|` sampled in the iron return path. |
+| `working_gap_mean_b_t` | T | Area-weighted mean `|B|` in the fixture's working-gap sampling region. |
+| `outside_field_mean_b_t` | T | Area-weighted mean leakage/background field in the outside sampling region. |
+| `return_path_mean_b_t` | T or `null` | Area-weighted mean `|B|` in the iron return path. |
 | `peak_b_t` | T | Largest element `|B|` in the solved domain. |
 | `teaching_depth_mm` | mm | Assumed out-of-plane depth used when a metric requires a 3D area or force interpretation. |
 | `north_face_area_mm2` | mm² | Magnet north-face area used by the flux gate. |

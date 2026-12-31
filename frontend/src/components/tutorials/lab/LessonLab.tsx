@@ -898,16 +898,19 @@ export function LessonDock<Tab extends string>({ tabs, tab, onTab, feaOnly, stri
   end?: React.ReactNode;
 }) {
   const feaShown = Boolean(feaOnly?.on && !feaOnly.disabled && tab === feaOnly.twoDId);
-  const flatten = (nodes: React.ReactNode): React.ReactNode[] => React.Children.toArray(nodes).flatMap((child) => (
-    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment ? flatten(child.props.children) : [child]
-  ));
+  // Each fragment numbers its children from zero, so a group's key starts with its fragment's.
+  const flatten = (nodes: React.ReactNode, within = ''): React.ReactNode[] => React.Children.toArray(nodes).flatMap((child) => {
+    if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return [child];
+    const key = `${within}${child.key}`;
+    return child.type === React.Fragment ? flatten(child.props.children, key) : [React.cloneElement(child, { key })];
+  });
   const groups = flatten(children);
   const isShow = (child: React.ReactNode) => React.isValidElement<{ label?: string }>(child) && child.props.label === 'Show';
   // Keep the tab strip a single fixed-height row across every view; put all control
   // groups below it (non-Show controls first, then Show) so switching tabs never
   // shifts the tab bar or resizes the viewport above.
   const orderedGroups = [
-    ...(strip ? [strip] : []),
+    ...(strip ? [<React.Fragment key="strip">{strip}</React.Fragment>] : []),
     ...groups.filter((child) => !isShow(child)),
     ...groups.filter(isShow),
   ];

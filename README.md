@@ -183,7 +183,7 @@ sent.
 [Saved runs](https://github.com/coilemdev/coilem/blob/main/docs/local_solve_workspace.md) ·
 [Release status](https://github.com/coilemdev/coilem/blob/main/PUBLICATION_STATUS.md)
 
-This is coilEM 0.7.1, with the Magneto2D 0.7.0 solver. It is licensed under
+This is coilEM 0.8.0, with the Magneto2D 0.8.0 solver. It is licensed under
 AGPL-3.0-or-later. See [LICENSE](https://github.com/coilemdev/coilem/blob/main/LICENSE), the
 [third-party notices](https://github.com/coilemdev/coilem/blob/main/THIRD_PARTY_NOTICES.md) and the
 [trademark terms](https://github.com/coilemdev/coilem/blob/main/TRADEMARKS.md).

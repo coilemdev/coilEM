@@ -36,7 +36,7 @@ def dumps_bytes(value: Any) -> bytes:
             return orjson.dumps(value)
         except TypeError:
             pass
-    return json.dumps(value).encode("utf-8")
+    return json.dumps(value, separators=(",", ":")).encode("utf-8")
 
 
 def loads(data: bytes | str) -> Any:

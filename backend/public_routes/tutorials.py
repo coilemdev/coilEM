@@ -157,7 +157,7 @@ def _lesson_one_tutorial_config(*, tooth_shoe_enabled: bool = True) -> MotorConf
     """Return the balanced three-phase Lesson 8 2p/6s SPM configuration.
 
     Lesson 8 enables stator tooth shoes (2.5 mm tall, 1.5 mm overhang per side)
-    so the 2D Gmsh/Magneto2D model matches its 3D machine 1:1. Downstream
+    so the 2D Magneto2D model matches its 3D machine 1:1. Downstream
     lessons that vary slot counts up to 24 slots pass ``tooth_shoe_enabled=False``.
     """
 
@@ -209,8 +209,9 @@ def _lesson_one_tutorial_config(*, tooth_shoe_enabled: bool = True) -> MotorConf
             "rotor_step_deg": LESSON_ONE_ROTOR_STEP_DEG,
             "mesh_density": "coarse",
             "mesh_source": "native",
-            "mesher": "gmsh",
-            # Native Gmsh SPM sweeps must regenerate and retag the mesh at
+            "largest_element_mm": 2.0,
+            "mesher": "magnetomesh",
+            # Native SPM sweeps must regenerate and retag the mesh at
             # each rotor angle. Reusing the imported mesh would leave the
             # magnets at the as-meshed angle and is rejected by Magneto2D.
             "rotor_rotation_model": "remesh_per_step",
@@ -724,7 +725,7 @@ async def rotating_field_motor_sweep(
 
 @router.get("/tutorials/rotating-field/motor-geometry", tags=["tutorials"])
 async def rotating_field_motor_geometry() -> dict[str, Any]:
-    """Return the real Lesson 7 Gmsh motor geometry without waiting for its field sweep."""
+    """Return the real Lesson 7 motor geometry without waiting for its field sweep."""
 
     try:
         return await asyncio.wait_for(
@@ -786,7 +787,7 @@ async def three_phase_motor_sweep(
 
 @router.get("/tutorials/three-phase-motor/geometry", tags=["tutorials"])
 async def three_phase_motor_geometry() -> dict[str, Any]:
-    """Return the exact Lesson 8 Gmsh geometry without waiting for field solves."""
+    """Return the exact Lesson 8 geometry without waiting for field solves."""
 
     try:
         return await asyncio.wait_for(
@@ -909,7 +910,8 @@ def _motor_constants_outrunner_config() -> MotorConfig:
             "rotor_step_deg": 360 / MOTOR_CONSTANTS_SOLVE_POSITIONS,
             "mesh_density": "coarse",
             "mesh_source": "native",
-            "mesher": "gmsh",
+            "largest_element_mm": 0.6,
+            "mesher": "magnetomesh",
             "rotor_rotation_model": "remesh_per_step",
             "current_amplitude_A": 0,
             "current_amplitude_convention": "peak",
@@ -3049,7 +3051,7 @@ async def lesson_one_mesh_preview(
     magnet_thickness_mm: float = Query(LESSON_ONE_DEFAULT_MAGNET_THICKNESS_MM, ge=2.5, le=6.0),
     mesh_density: Literal["coarse", "normal", "fine"] = Query("coarse"),
 ) -> dict[str, Any]:
-    """Generate the Lesson 1 2p/6s SPM Gmsh mesh preview."""
+    """Generate the Lesson 1 2p/6s SPM mesh preview."""
 
     config = _lesson_one_tutorial_config()
     _apply_lesson_one_geometry_settings(config, airgap_mm, magnet_arc_pct, magnet_thickness_mm)

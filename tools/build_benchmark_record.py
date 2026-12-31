@@ -156,7 +156,7 @@ def main(argv=None):
         f"Graded from the recorded measurements (harness {identity['harness_version']}, protocol {identity['protocol_version']}) "
         f"against suite {spec['protocol_version']} and the frozen reference bundle, with zero field solves."
     )
-    # A record from before 0.7.1 does not name its mesher, which was Gmsh. A new one must.
+    # A record from before 0.8.0 does not name its mesher, which was Gmsh. A new one must.
     before_mesher = bool(args.historical_record) and "mesher" not in historical
     record = build_record(
         graded,

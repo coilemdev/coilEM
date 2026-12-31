@@ -824,7 +824,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     if (topology === config.topology) return;
     let nextConfig = changeTopologyPreservingAirgap(config, topology);
     const resetMesher = topology !== 'SPM' && nextConfig.solve_params.mesher === 'triangle';
-    if (resetMesher) nextConfig = { ...nextConfig, solve_params: { ...nextConfig.solve_params, mesher: 'gmsh' } };
+    if (resetMesher) nextConfig = { ...nextConfig, solve_params: { ...nextConfig.solve_params, mesher: 'magnetomesh' } };
     if (topology !== 'SPM' && nextConfig.solve_params.excitation_mode === 'ideal_six_step_120') {
       // Six-step is offered for SPM only. The drive becomes sinusoidal as if it were switched by hand:
       // the current carries over at the same peak.
@@ -846,7 +846,7 @@ export function App({ initialNewDesign = false, initialExample }: {
       previousNewDesignParts: newDesignParts,
       previousEntry: entrySnapshot,
       message: 'Motor topology updated',
-      consequence: `${config.topology} → ${topology} · ${airgapConsequence}${resetMesher ? ' · switched to Gmsh' : ''}`,
+      consequence: `${config.topology} → ${topology} · ${airgapConsequence}${resetMesher ? ' · switched to MagnetoMesh' : ''}`,
       affectedKind: 'rotor',
     });
     setBlankDesign(false);

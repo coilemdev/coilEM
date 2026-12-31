@@ -526,7 +526,7 @@ class FluxLinkageMapPoint(BaseModel):
     rotor_loss_interpolated: Optional[InterpolatedRotorLoss] = Field(
         default=None, description="In place of rotor_iron_loss at a current or a magnet temperature whose rotor was not solved")
     slot_field: Optional[SlotFieldHarmonics] = Field(
-        default=None, description="For the AC winding loss at any speed and winding temperature; null on maps saved before 0.7.1")
+        default=None, description="For the AC winding loss at any speed and winding temperature; null on maps saved before 0.8.0")
     nonlinear_iterations_max: Optional[int] = Field(default=None, ge=0)
     nonlinear_residual_max: Optional[float] = Field(default=None, ge=0)
     error: Optional[str] = None
@@ -570,7 +570,7 @@ class FluxLinkageMap(BaseModel):
     rotor_iron_loss_requested: bool = False
     rotor_loss_sampling: Optional[RotorLossSampling] = Field(
         default=None, description="None when neither loss was requested, or a point that the estimate needs has none")
-    winding_strands: Optional[WindingStrands] = Field(default=None, description="null on maps saved before 0.7.1, and without a winding resistance")
+    winding_strands: Optional[WindingStrands] = Field(default=None, description="null on maps saved before 0.8.0, and without a winding resistance")
     points: list[FluxLinkageMapPoint]
 
     @model_validator(mode="after")
@@ -714,7 +714,7 @@ class EfficiencyMap(BaseModel):
     copper_loss_W: list[list[Optional[float]]]
     iron_loss_W: list[list[Optional[float]]] = Field(description="Stator iron, plus rotor iron when loss_scope says so")
     stator_iron_loss_W: Optional[list[list[Optional[float]]]] = Field(
-        default=None, description="Stator iron on its own; null on maps saved before 0.7.1 and when the map has no iron loss"
+        default=None, description="Stator iron on its own; null on maps saved before 0.8.0 and when the map has no iron loss"
     )
     copper_active_fraction: Optional[float] = Field(
         default=None, ge=0, le=1, description="Share of copper_loss_W inside the stack length; the rest is in the end turns"
@@ -739,7 +739,7 @@ class EfficiencyMap(BaseModel):
     mechanical_reference_speed_rpm: Optional[float] = Field(default=None, gt=0, le=1e5)
     mechanical_air_drag_share: Optional[float] = Field(default=None, ge=0, le=1)
     mechanical_loss_by_speed_W: Optional[list[float]] = Field(
-        default=None, description="One value per speed_rpm; null on maps saved before 0.7.1, which used mechanical_loss_W at every speed"
+        default=None, description="One value per speed_rpm; null on maps saved before 0.8.0, which used mechanical_loss_W at every speed"
     )
     winding_temperature_C: float = Field(ge=-50.0, le=250.0)
     control: DriveControl = "mtpa"

@@ -21,17 +21,14 @@ from typing import Any, Literal
 
 from backend import fast_json
 from backend.field_lines import generate_contour_segments
-from backend.gmsh_solver import _GMSH_API_LOCK, GMSH_AVAILABLE, _extract_gmsh_triangles, gmsh, initialize_gmsh
 from backend.magneto2d_adapter import Magneto2DExecutionError, ensure_magneto2d_binary
+from backend.teaching_mesh import SizeField, rectangle
 from backend.tutorial_fields import (
     _DOMAIN_X_MAX_MM,
     _DOMAIN_X_MIN_MM,
-    _DOMAIN_Y_MAX_MM,
-    _DOMAIN_Y_MIN_MM,
-    _TEACHING_SMOOTHING_PASSES,
     _cached_teaching_mesh,
     _contour_payload,
-    _outer_boundary_nodes,
+    _mesh_teaching_drawing,
     _run_teaching_solver,
     _teaching_mesh_sizes,
 )
@@ -57,81 +54,24 @@ def _coil_region(x_mm: float, y_mm: float) -> str:
 
 
 @_cached_teaching_mesh
-def _build_coil_field_gmsh_mesh(*, mesh_density: Literal["coarse", "normal", "fine"] = "normal") -> dict[str, Any]:
+def _build_coil_field_mesh(*, mesh_density: Literal["coarse", "normal", "fine"] = "normal") -> dict[str, Any]:
     """Mesh the teaching domain with the two winding strips, refined at their edges."""
 
-    if not GMSH_AVAILABLE:
-        raise Magneto2DExecutionError("Coil-field meshing requires the Gmsh Python package; no synthetic grid fallback is used.")
-
     _, far_lc_mm, edge_lc_mm, influence_mm = _teaching_mesh_sizes(mesh_density)
-    with _GMSH_API_LOCK:
-        initialize_gmsh()
-        try:
-            gmsh.option.setNumber("General.Terminal", 0)
-            gmsh.option.setNumber("Mesh.Algorithm", 6)
-            gmsh.option.setNumber("Mesh.ElementOrder", 1)
-            gmsh.option.setNumber("Mesh.RecombineAll", 0)
-            gmsh.option.setNumber("Mesh.Smoothing", _TEACHING_SMOOTHING_PASSES)
-            gmsh.model.add("openem_coil_field_teaching")
-
-            domain = gmsh.model.occ.addRectangle(
-                _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MIN_MM,
-                0.0,
-                _DOMAIN_X_MAX_MM - _DOMAIN_X_MIN_MM,
-                _DOMAIN_Y_MAX_MM - _DOMAIN_Y_MIN_MM,
-            )
-            top = gmsh.model.occ.addRectangle(-_HALF_LENGTH_MM, _INNER_Y_MM, 0.0, COIL_LENGTH_MM, COIL_WINDING_THICKNESS_MM)
-            bottom = gmsh.model.occ.addRectangle(-_HALF_LENGTH_MM, -_OUTER_Y_MM, 0.0, COIL_LENGTH_MM, COIL_WINDING_THICKNESS_MM)
-            gmsh.model.occ.fragment([(2, domain)], [(2, top), (2, bottom)])
-            gmsh.model.occ.synchronize()
-
-            coil_curves: list[int] = []
-            for _dim, tag in gmsh.model.getEntities(1):
-                x_min, y_min, _z_min, x_max, y_max, _z_max = gmsh.model.getBoundingBox(1, tag)
-                if (
-                    x_min >= -_HALF_LENGTH_MM - 1.0e-5
-                    and x_max <= _HALF_LENGTH_MM + 1.0e-5
-                    and y_min >= -_OUTER_Y_MM - 1.0e-5
-                    and y_max <= _OUTER_Y_MM + 1.0e-5
-                ):
-                    coil_curves.append(int(tag))
-            if not coil_curves:
-                raise Magneto2DExecutionError("Gmsh did not preserve the winding boundaries required for refinement.")
-
-            distance_field = gmsh.model.mesh.field.add("Distance")
-            gmsh.model.mesh.field.setNumbers(distance_field, "CurvesList", coil_curves)
-            gmsh.model.mesh.field.setNumber(distance_field, "Sampling", 180)
-            threshold_field = gmsh.model.mesh.field.add("Threshold")
-            gmsh.model.mesh.field.setNumber(threshold_field, "IField", distance_field)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMin", edge_lc_mm * 1.6)
-            gmsh.model.mesh.field.setNumber(threshold_field, "SizeMax", far_lc_mm)
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMin", max(0.4, edge_lc_mm))
-            gmsh.model.mesh.field.setNumber(threshold_field, "DistMax", influence_mm * 3.0)
-            gmsh.model.mesh.field.setAsBackgroundMesh(threshold_field)
-            gmsh.option.setNumber("Mesh.MeshSizeMin", edge_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeMax", far_lc_mm)
-            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
-            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
-            gmsh.model.mesh.generate(2)
-            nodes_mm, triangles = _extract_gmsh_triangles()
-        except Magneto2DExecutionError:
-            raise
-        except Exception as exc:
-            raise Magneto2DExecutionError(f"Coil-field Gmsh generation failed: {exc}") from exc
-        finally:
-            gmsh.finalize()
-
-    boundary_nodes = _outer_boundary_nodes(nodes_mm)
-    if not triangles or not boundary_nodes:
-        raise Magneto2DExecutionError("Coil-field Gmsh mesh is missing triangles or outer boundary nodes.")
-    return {
-        "nodes_mm": nodes_mm,
-        "triangles": triangles,
-        "boundary_nodes": boundary_nodes,
-        "source_detail": f"Gmsh {mesh_density} teaching domain with winding-edge refinement",
-    }
+    return _mesh_teaching_drawing(
+        "Coil-field",
+        [
+            [rectangle(-_HALF_LENGTH_MM, bottom_mm, COIL_LENGTH_MM, COIL_WINDING_THICKNESS_MM)]
+            for bottom_mm in (_INNER_Y_MM, -_OUTER_Y_MM)
+        ],
+        SizeField(
+            edge_mm=edge_lc_mm * 1.6,
+            far_mm=far_lc_mm,
+            near_mm=max(0.4, edge_lc_mm),
+            reach_mm=influence_mm * 3.0,
+        ),
+        f"{mesh_density} teaching domain with winding-edge refinement",
+    )
 
 
 def coil_field_line_levels(az_min: float, az_max: float) -> list[float]:
@@ -155,7 +95,7 @@ def run_coil_field_fixture(
     if not 0.0 < ampere_turns <= COIL_MAX_AMPERE_TURNS:
         raise ValueError(f"ampere_turns must be above 0 and at most {COIL_MAX_AMPERE_TURNS:g}")
 
-    mesh = _build_coil_field_gmsh_mesh(mesh_density=mesh_density)
+    mesh = _build_coil_field_mesh(mesh_density=mesh_density)
     nodes_mm: list[list[float]] = mesh["nodes_mm"]
     triangles: list[list[int]] = mesh["triangles"]
     winding_area_m2 = COIL_LENGTH_MM * COIL_WINDING_THICKNESS_MM * 1.0e-6
@@ -242,7 +182,7 @@ def run_coil_field_fixture(
             "pole_pitch_deg": 360.0,
             "n_pole_pitches": 1,
             "total_span_deg": 360.0,
-            "mesh_source": "gmsh",
+            "mesh_source": "magnetomesh",
             "mesh_source_detail": mesh["source_detail"],
         },
         "nodes_mm": nodes_mm,

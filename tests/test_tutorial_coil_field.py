@@ -9,7 +9,6 @@ import shutil
 import pytest
 
 from backend import tutorial_coil_field as coil
-from backend.gmsh_solver import GMSH_AVAILABLE
 
 
 def test_field_lines_sit_a_fixed_flux_apart_and_off_the_axis() -> None:
@@ -38,7 +37,7 @@ def test_ampere_turns_out_of_range_are_refused() -> None:
 _SOLVER = os.environ.get("COILEM_MAGNETO2D_BINARY") or shutil.which("magneto2d")
 
 
-@pytest.mark.skipif(not (GMSH_AVAILABLE and _SOLVER), reason="needs Gmsh and a Magneto2D binary")
+@pytest.mark.skipif(not _SOLVER, reason="needs a Magneto2D binary")
 def test_solved_centre_field_matches_two_current_sheets_and_scales_with_ampere_turns() -> None:
     low = coil.run_coil_field_fixture(ampere_turns=40.0)
     high = coil.run_coil_field_fixture(ampere_turns=80.0)

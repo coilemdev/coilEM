@@ -206,8 +206,11 @@ function solveProgressLabel(
   if (status !== 'running') return 'Not run';
   if (!progress || progress.total <= 0) return 'Starting FEA';
   const stage = progress.stage;
-  if (stage === 'gmsh_mesh') return 'Building mesh';
-  if (stage === 'magneto2d_sweep' || stage === 'torque_sweep') {
+  // Meshes and solved positions can arrive mixed. Once a position is solved,
+  // the count stays on screen instead of switching back to the mesh text.
+  const meshing = stage?.endsWith('_mesh') ?? false;
+  if (meshing && !(progress.position > 0)) return 'Building mesh';
+  if (meshing || stage === 'magneto2d_sweep' || stage === 'torque_sweep') {
     const completed = Math.max(0, Math.min(LESSON_TWO_SOLVE_POSITIONS, progress.position));
     return `${completed} / ${LESSON_TWO_SOLVE_POSITIONS} sweep positions`;
   }

@@ -50,7 +50,7 @@ def test_loads_reads_the_same_values_as_json():
 
 def test_values_orjson_does_not_handle_fall_back_to_json():
     for payload in ({1: "non-string key"}, [2**80], {"big": -(2**70)}):
-        assert fast_json.dumps_bytes(payload) == json.dumps(payload).encode("utf-8")
+        assert fast_json.dumps_bytes(payload) == json.dumps(payload, separators=(",", ":")).encode("utf-8")
     assert math.isnan(fast_json.loads("[NaN]")[0])
     # 64-bit integers are exact both ways; the documented exception is beyond that range.
     assert fast_json.loads("[18446744073709551615, -9223372036854775808]") == [18446744073709551615, -9223372036854775808]
@@ -61,5 +61,5 @@ def test_values_orjson_does_not_handle_fall_back_to_json():
 def test_without_orjson_everything_uses_json(monkeypatch):
     monkeypatch.setattr(fast_json, "orjson", None)
     payload = {"a": [-0.0, 1e-05, 2]}
-    assert fast_json.dumps_bytes(payload) == json.dumps(payload).encode("utf-8")
+    assert fast_json.dumps_bytes(payload) == json.dumps(payload, separators=(",", ":")).encode("utf-8")
     assert _exact(fast_json.loads(b'{"a": [-0.0, 1e-05, 2]}')) == _exact(payload)

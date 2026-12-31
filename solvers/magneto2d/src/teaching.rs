@@ -217,9 +217,16 @@ pub struct TeachingMeshInput {
     pub nodes_mm: Vec<[f64; 2]>,
     pub triangles: Vec<[usize; 3]>,
     pub boundary_nodes: Vec<usize>,
+    /// Name of the mesher that made this mesh; the report repeats it.
+    #[serde(default = "unnamed_mesh_source")]
+    pub source: String,
     pub source_detail: String,
     #[serde(default)]
     pub corner_refinement: bool,
+}
+
+fn unnamed_mesh_source() -> String {
+    "imported".to_string()
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -641,7 +648,7 @@ fn build_follow_flux_mesh(
             )
         } else {
             // Standalone Rust tests retain this deterministic fallback. The lesson API
-            // always supplies the Gmsh mesh above.
+            // always supplies a mesh above.
             let (x_min_mm, x_max_mm, y_min_mm, y_max_mm) =
                 if is_rotating_field_fixture || is_rotating_field_motor || is_three_phase_motor {
                     (
@@ -1678,14 +1685,14 @@ fn solve_metrics(
             let area_m2 = element_area_m2(mesh, index);
             center_bx.push((field.bx, area_m2));
             center_by.push((field.by, area_m2));
-            working_gap.push(field.b_mag);
+            working_gap.push((field.b_mag, element_area_m2(mesh, index)));
         } else if is_iron_tooth_fixture(fixture)
             && region_labels[index] == "air"
             && x_mm.abs() <= IRON_TOOTH_HALF_WIDTH_MM
             && (IRON_TOOTH_ROTOR_TOP_MM..=IRON_TOOTH_TIP_Y_MM).contains(&y_mm)
         {
             let area_m2 = element_area_m2(mesh, index);
-            working_gap.push(field.b_mag);
+            working_gap.push((field.b_mag, element_area_m2(mesh, index)));
             tooth_airgap_by.push((field.by.abs(), area_m2));
         } else if fixture == "current_wire" || fixture == "iron_saturation" {
             let radius_mm = x_mm.hypot(y_mm);
@@ -1695,7 +1702,7 @@ fn solve_metrics(
                 WIRE_PROBE_RADIUS_MM
             };
             if (radius_mm - probe_radius_mm).abs() <= 1.0 && radius_mm > 0.0 {
-                working_gap.push(field.b_mag);
+                working_gap.push((field.b_mag, element_area_m2(mesh, index)));
                 let tangent_x = -y_mm / radius_mm;
                 let tangent_y = x_mm / radius_mm;
                 probe_tangential.push(field.bx * tangent_x + field.by * tangent_y);
@@ -1706,14 +1713,14 @@ fn solve_metrics(
             let in_left_gap =
                 (-18.0 - gap_mm..=-18.0).contains(&local_x_mm) && local_y_mm.abs() <= 5.0;
             if in_right_gap || in_left_gap {
-                working_gap.push(field.b_mag);
+                working_gap.push((field.b_mag, element_area_m2(mesh, index)));
             }
         }
         if x_mm.abs() >= 36.0 || y_mm.abs() >= 27.0 {
-            outside.push(field.b_mag);
+            outside.push((field.b_mag, element_area_m2(mesh, index)));
         }
         if region_labels[index] == "steel_return" {
-            return_path.push(field.b_mag);
+            return_path.push((field.b_mag, element_area_m2(mesh, index)));
         }
         if region_labels[index].starts_with("iron_") {
             let area = element_area_m2(mesh, index);
@@ -1725,7 +1732,7 @@ fn solve_metrics(
             if field.b_mag >= IRON_SATURATION_THRESHOLD_T {
                 saturated_area += area;
             }
-            return_path.push(field.b_mag);
+            return_path.push((field.b_mag, element_area_m2(mesh, index)));
             if region_labels[index] == "iron_tooth" {
                 tooth_b.push((field.b_mag, area));
                 tooth_area += area;
@@ -1767,9 +1774,9 @@ fn solve_metrics(
     let center_by_t = weighted_mean(&center_by);
     let center_b_t = center_bx_t.hypot(center_by_t);
     TeachingMetrics {
-        working_gap_mean_b_t: mean(&working_gap),
-        outside_field_mean_b_t: mean(&outside),
-        return_path_mean_b_t: (!return_path.is_empty()).then(|| mean(&return_path)),
+        working_gap_mean_b_t: weighted_mean(&working_gap),
+        outside_field_mean_b_t: weighted_mean(&outside),
+        return_path_mean_b_t: (!return_path.is_empty()).then(|| weighted_mean(&return_path)),
         peak_b_t: fields
             .iter()
             .map(|field| field.b_mag)
@@ -2109,11 +2116,11 @@ pub fn run(request: TeachingRequest) -> Result<TeachingReport, String> {
                 .as_ref()
                 .map(|mesh| mesh.source_detail.clone())
                 .unwrap_or_else(|| "magneto2d teaching fallback mesh".to_string()),
-            mesh_source: if request.imported_mesh.is_some() {
-                "gmsh".to_string()
-            } else {
-                "native".to_string()
-            },
+            mesh_source: request
+                .imported_mesh
+                .as_ref()
+                .map(|mesh| mesh.source.clone())
+                .unwrap_or_else(|| "native".to_string()),
             corner_refinement: request
                 .imported_mesh
                 .as_ref()
@@ -3234,7 +3241,7 @@ mod tests {
     }
 
     #[test]
-    fn imported_gmsh_mesh_provenance_is_preserved() {
+    fn imported_mesh_provenance_is_preserved() {
         let report = run(TeachingRequest {
             fixture: "follow_flux".to_string(),
             steel_return: false,
@@ -3257,15 +3264,16 @@ mod tests {
                 nodes_mm: vec![[-50.0, -34.0], [50.0, -34.0], [50.0, 34.0], [-50.0, 34.0]],
                 triangles: vec![[0, 1, 2], [0, 2, 3]],
                 boundary_nodes: vec![0, 1, 2, 3],
-                source_detail: "gmsh test mesh".to_string(),
+                source: "magnetomesh".to_string(),
+                source_detail: "MagnetoMesh test mesh".to_string(),
                 corner_refinement: true,
             }),
             solve: false,
         })
-        .expect("imported Gmsh teaching mesh should load");
+        .expect("imported teaching mesh should load");
 
-        assert_eq!(report.mesh_info.mesh_source, "gmsh");
-        assert_eq!(report.mesh_info.mesh_source_detail, "gmsh test mesh");
+        assert_eq!(report.mesh_info.mesh_source, "magnetomesh");
+        assert_eq!(report.mesh_info.mesh_source_detail, "MagnetoMesh test mesh");
         assert!(report.mesh_info.corner_refinement);
         assert_eq!(report.mesh_info.num_triangles, 2);
     }

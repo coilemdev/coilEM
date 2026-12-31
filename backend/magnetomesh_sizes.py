@@ -68,7 +68,9 @@ def mesh_level(density: str | None) -> MeshLevel:
 
 
 def bulk_size_mm(config: MotorConfig, density: str | None) -> float:
-    return max(config.stator.OD_mm, config.rotor.OD_mm) * mesh_level(density).bulk
+    bulk = max(config.stator.OD_mm, config.rotor.OD_mm) * mesh_level(density).bulk
+    largest = config.solve_params.largest_element_mm if config.solve_params else None
+    return min(bulk, largest) if largest else bulk
 
 
 def gap_size_mm(config: MotorConfig, density: str | None, gap_mm: float) -> float:

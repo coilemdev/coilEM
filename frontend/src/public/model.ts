@@ -567,7 +567,7 @@ export interface SolveResult {
     cogging?: CoggingTorqueRecord | null;
     dq_flux_linkage?: DqFluxLinkage | null;
     loss_breakdown?: LossBreakdown | null;
-    /** Every loss by part; absent on runs saved before 0.7.1 (see lossTable). */
+    /** Every loss by part; absent on runs saved before 0.8.0 (see lossTable). */
     loss_table?: LossTable | null;
     iron_loss?: IronLoss | null;
     rotor_iron_loss?: RotorIronLoss | null;

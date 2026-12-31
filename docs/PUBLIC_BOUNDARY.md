@@ -149,8 +149,8 @@ The coilEM launch service is local-only and exposes exactly these paths:
 The `/tutorials/*` routes serve the lessons. They solve small self-contained
 teaching fixtures (magnet and steel return path, airgap reluctance, conductor
 field, iron saturation, Lorentz force, rotating two- and three-phase fields,
-and rotor chase) meshed with Gmsh and solved by the same local Magneto2D core.
-The Lesson 1 routes run the 2p/6s SPM teaching motor: a Gmsh mesh preview, a
+and rotor chase) meshed with MagnetoMesh and solved by the same local Magneto2D core.
+The Lesson 1 routes run the 2p/6s SPM teaching motor: a mesh preview, a
 streamed 0-360 degree loaded torque sweep, and exact source-separated field
 sweeps for the armature (stator-only, with magnet remanence disabled) and the
 permanent magnets (rotor-only, with phase current disabled). They share the
