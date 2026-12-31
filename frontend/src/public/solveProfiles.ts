@@ -1,4 +1,4 @@
-import type { MotorConfig, PublicSolverId } from './model';
+import type { MotorConfig } from './model';
 import { asPublicConfig } from './publicRequest';
 import { parseTorqueSpeedSettings } from './torqueSpeedAnalysis';
 
@@ -36,7 +36,8 @@ export type SolveProfile = {
   referenceRevision?: string;
   physicalModel?: string;
   includesNumerics: boolean;
-  solver?: PublicSolverId;
+  /** Files of versions before 0.8.0 can name Elmer. Such a setup solves with Magneto2D (`madeForElmer`). */
+  solver?: 'magneto2d' | 'elmer';
   parameters: Partial<Parameters>;
   outputs: MotorConfig['solve_options'];
   map: MotorConfig['torque_speed_analysis'];
@@ -77,17 +78,15 @@ export function newProfileDocument(scope: string = crypto.randomUUID()): SolvePr
   return { schema: 1, scope, profiles: [], activeId: null, activeVersion: null };
 }
 export function captureProfile(config: MotorConfig, name: string, includesNumerics: boolean,
-  solver: PublicSolverId, id: string = crypto.randomUUID(), version = 1): SolveProfile {
-  // An operating-only setup is solver-independent: it keeps the design's Magneto2D analyses,
-  // which Elmer requests leave out, rather than recording them as off. It records the plan as
-  // chosen, without the full-cycle sweep a loss request adds.
-  config = asPublicConfig(config, includesNumerics ? solver : 'magneto2d', { lossesSweep: false }) as unknown as MotorConfig;
+  id: string = crypto.randomUUID(), version = 1): SolveProfile {
+  // It records the plan as chosen, without the full-cycle sweep a loss request adds.
+  config = asPublicConfig(config, { lossesSweep: false }) as unknown as MotorConfig;
   const captured: Partial<Parameters> = {};
   for (const key of [...OPERATING_KEYS, ...(includesNumerics ? NUMERICAL_KEYS : [])]) {
     if (config.solve_params[key] !== undefined) Object.assign(captured, { [key]: config.solve_params[key] });
   }
   const parameters = withUnsetDefaults(captured, config);
-  // Unset (null) leaves each solver its own limit; Elmer v1 accepts only its frozen 100.
+  // Unset (null) leaves the solver its own limit.
   if (includesNumerics) Object.assign(parameters, { max_nonlinear_iterations: config.solve_params.max_nonlinear_iterations ?? null });
   const cleanName = name.trim();
   if (!cleanName || cleanName.length > 100) throw new Error('Give the setup a name of 1–100 characters.');
@@ -96,7 +95,7 @@ export function captureProfile(config: MotorConfig, name: string, includesNumeri
     angleConvention: config.geometry_reference === 'pyleecan_prius_2004' ? 'pyleecan_d_axis' : 'q_axis',
     referenceModel: config.geometry_reference ?? null,
     ...(config.geometry_reference ? { referenceCase: config.reference_case } : {}),
-    ...(includesNumerics ? { solver } : {}) };
+    ...(includesNumerics ? { solver: 'magneto2d' as const } : {}) };
 }
 export function profileCompatible(profile: SolveProfile, config: MotorConfig): boolean {
   if (profile.referenceModel !== (config.geometry_reference ?? null)) return false;
@@ -124,22 +123,25 @@ export function applyProfile(config: MotorConfig, profile: SolveProfile): MotorC
 export function restoreActiveProfile(config: MotorConfig, document: SolveProfileDocument, builtins: SolveProfile[] = []) {
   const active = [...builtins, ...document.profiles].find(p => p.id === document.activeId && p.version === document.activeVersion);
   if (!active || !profileCompatible(active, config)) {
-    return { config, document: { ...document, activeId: null, activeVersion: null }, solver: undefined };
+    return { config, document: { ...document, activeId: null, activeVersion: null }, notice: null };
   }
-  // Published references solve on Magneto2D only.
-  return { config: applyProfile(config, active), document, solver: active.includesNumerics && !config.geometry_reference ? active.solver : undefined };
+  return { config: applyProfile(config, active), document, notice: madeForElmer(active) ? ELMER_SETUP_NOTICE : null };
 }
-export function profileMatches(profile: SolveProfile, config: MotorConfig, solver: PublicSolverId): boolean {
+export const ELMER_SETUP_NOTICE = 'This run setup was saved for Elmer, which coilEM no longer includes. It solves with Magneto2D now, so its values can differ slightly from an Elmer run.';
+export function madeForElmer(profile: SolveProfile): boolean {
+  return profile.solver === 'elmer';
+}
+export function profileMatches(profile: SolveProfile, config: MotorConfig): boolean {
   if (!profileCompatible(profile, config)) return false;
-  const actual = captureProfile(config, profile.name, profile.includesNumerics, solver, profile.id, profile.version);
+  const actual = captureProfile(config, profile.name, profile.includesNumerics, profile.id, profile.version);
   return canonical(actual.parameters) === canonical(withUnsetDefaults(profile.parameters, config))
     && canonical(actual.outputs) === canonical(profile.outputs)
     && canonical(actual.map ? { ...actual.map, ...(!profile.includesNumerics ? { preset: null } : {}) } : null)
       === canonical(profile.map ? { ...profile.map, ...(!profile.includesNumerics ? { preset: null } : {}) } : null)
-    && (!profile.includesNumerics || profile.solver === solver) && actual.referenceCase === profile.referenceCase;
+    && actual.referenceCase === profile.referenceCase;
 }
-export function profileProvenance(profile: SolveProfile | undefined, config: MotorConfig, solver: PublicSolverId): RunSetupProvenance | null {
-  return profile && profileMatches(profile, config, solver) ? {
+export function profileProvenance(profile: SolveProfile | undefined, config: MotorConfig): RunSetupProvenance | null {
+  return profile && profileMatches(profile, config) ? {
     id: profile.id, version: profile.version, name: profile.name, kind: profile.builtin ? 'reference' : 'user',
     includes_numerics: profile.includesNumerics,
   } : null;
@@ -147,7 +149,7 @@ export function profileProvenance(profile: SolveProfile | undefined, config: Mot
 export function builtinProfiles(noLoad: MotorConfig, loaded: MotorConfig): SolveProfile[] {
   return [[noLoad, 'Prius · no-load BEMF reference'], [loaded, 'Prius · loaded torque reference']].map(([value, name]) => {
     const config = value as MotorConfig;
-    return { ...captureProfile(config, name as string, true, 'magneto2d', `builtin:${config.reference_case}`, 1),
+    return { ...captureProfile(config, name as string, true, `builtin:${config.reference_case}`, 1),
       builtin: true, physicalModel: physicalModel(config), referenceRevision: 'prius-2004-v1' };
   });
 }
@@ -207,9 +209,7 @@ function parseProfile(raw: unknown): SolveProfile {
     || typeof raw.includesNumerics !== 'boolean' || !record(raw.parameters) || !record(raw.outputs)
     || !['q_axis', 'pyleecan_d_axis'].includes(String(raw.angleConvention))
     || !new Set<unknown>([null, 'pyleecan_prius_2004', 'lrk_12s14p', 'prius_gen4_energies_2024']).has(raw.referenceModel)
-    || (raw.includesNumerics && !['magneto2d', 'elmer'].includes(String(raw.solver)))
-    // Published references solve on Magneto2D only.
-    || (raw.referenceModel != null && raw.solver === 'elmer')) throw new Error('This file has an invalid saved run setup.');
+    || (raw.includesNumerics && !['magneto2d', 'elmer'].includes(String(raw.solver)))) throw new Error('This file has an invalid saved run setup.');
   const allowed = new Set<string>([...OPERATING_KEYS, ...(raw.includesNumerics ? NUMERICAL_KEYS : [])]);
   if (Object.entries(raw.parameters).some(([k, v]) => !allowed.has(k) || !(v === null || typeof v === 'boolean' || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))))
     || OUTPUT_KEYS.some(k => typeof (raw.outputs as Record<string, unknown>)[k] !== 'boolean')
@@ -234,7 +234,7 @@ function parseProfile(raw: unknown): SolveProfile {
     angleConvention: raw.angleConvention as SolveProfile['angleConvention'], referenceModel: raw.referenceModel as SolveProfile['referenceModel'],
     parameters: copy(raw.parameters) as Partial<Parameters>, outputs: copy(raw.outputs) as MotorConfig['solve_options'],
     map: raw.map == null ? null : parseTorqueSpeedSettings(raw.map),
-    ...(raw.includesNumerics ? { solver: raw.solver as PublicSolverId } : {}),
+    ...(raw.includesNumerics ? { solver: raw.solver as SolveProfile['solver'] } : {}),
   };
   if (!profile.outputs.rotor_iron_loss) delete profile.outputs.rotor_iron_loss;
   if (profile.referenceModel) {

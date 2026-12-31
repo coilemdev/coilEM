@@ -246,7 +246,7 @@ maps are absent even when their points are cached.
 Synchronous Magneto2D map batches have no overall server deadline, matching
 the stream route. Clients must allow long requests or use streaming, and
 `POST /solve/cancel` and server shutdown still stop them. Ordinary synchronous
-motor solves retain their 1,200-second Magneto2D / 1,800-second Elmer deadlines.
+motor solves retain their 1,200-second deadline.
 Unrequested operating-point metrics are nullable and their waveforms empty;
 consumers must not interpret missing analyses as zero. Older 0.5.0 clients are
 not guaranteed to read these new standalone/partial records; retain the new
@@ -265,15 +265,13 @@ or an id/iq lookup table (`idiq`), built on demand; a run's own exports stay as
 written when its solve completed.
 
 The release request policy accepts Magneto2D with MagnetoMesh meshes, or with
-the experimental Triangle stator. With
-`COILEM_ENABLE_ELMER` unset, it skips Elmer discovery, hides Elmer in the UI,
-and rejects direct Elmer requests. Setting `COILEM_ENABLE_ELMER=1` before
-startup enables development/testing discovery of a separately installed Elmer
-26.2 runtime; it does not expand the release claim. Likewise, setting
+the experimental Triangle stator. Magneto2D is the only motor solver: a request
+from before 0.8.0 that names Elmer is solved with it, and its result says so. Any
+other solver name is rejected. Setting
 `COILEM_EXPERIMENTAL_ROTORS=1` before startup lets the local app preview and
 solve experimental rotor families (HoleM50, for the ORNL 2004 Prius); the UI
-labels them experimental and they carry no qualification claim. The policy never
-substitutes solvers automatically. It rejects FEMM selection, non-native mesh
+labels them experimental and they carry no qualification claim. The policy
+rejects FEMM selection, non-native mesh
 sources, thermal flags on the electromagnetic solve request, and internal debug diagnostics.
 Explicit `/performance/thermal/*` requests support the experimental M1/M3 thermal
 estimates under entered cooling assumptions; they do not enable another field solver. The service binds to
@@ -298,8 +296,7 @@ returns the frame without the PM-only field, also as arrays: the Solve page
 shows it while the solve still runs. The
 composition route computes an exact Br=0 stator-current sweep for Magneto2D
 results; PM-only frames come from the normal Magneto2D solve's exact
-zero-current sweep. When the testing override is enabled, Elmer result
-visualization remains resultant-field only.
+zero-current sweep.
 
 Completed public motor solves are published to the local solve workspace only after
 the project, resolved request, material/build provenance, result, artifacts,
@@ -346,8 +343,6 @@ by the snapshot allowlist. The built-in material table is the reproducible
 BSD-attributed `materials/electrical-steel/M350-50A.csv` model. The frontend also
 includes an explicitly synthetic custom-steel CSV for demonstrating import;
 it is not measured supplier data.
-Elmer executable binaries and libraries are also excluded; the adapter invokes
-only a user-installed runtime through local subprocesses and files.
 
 Internal plans, sprint records, stories, roadmaps, and backlogs are not part of
 the public source snapshot. Published material assumptions and limitations are

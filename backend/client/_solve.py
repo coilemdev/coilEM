@@ -145,7 +145,7 @@ def losses_full_cycle(body: Mapping[str, Any]) -> dict[str, Any]:
 
     request = dict(body)
     options = dict(request.get("solve_options") or {})
-    if not options.get("losses_efficiency") or request.get("solver") == "elmer":
+    if not options.get("losses_efficiency"):
         return request
     params = dict(request.get("solve_params") or {})
     quality = params.get("solve_quality", "standard")
@@ -207,13 +207,8 @@ def prepared_config(body: Mapping[str, Any]) -> MotorConfig:
     )
 
     try:
-        config, _, solver_id = parse_public_solve_request(dict(body))
-        if solver_id != "magneto2d":
-            raise PublicConfigError(
-                "In-process solves use the built-in Magneto2D solver; pass server= to use the app's solver choice.",
-                field="solver",
-            )
-        support_error = public_config_support_error(config, require_solve_params=True, solver_id=solver_id)
+        config, _, _ = parse_public_solve_request(dict(body))
+        support_error = public_config_support_error(config, require_solve_params=True)
         if support_error is not None:
             raise support_error
     except PublicConfigError as exc:
@@ -496,7 +491,7 @@ def _solve_in_process(body: dict[str, Any], on_progress: ProgressCallback | None
     _raise_for_geometry(config)
     _use_script_solve_cache()
 
-    from backend.public_policy import mesher_note
+    from backend.public_policy import input_notes
     from backend.selected_analyses import solve_selected_analyses
     from backend.solver import Magneto2DSolver
 
@@ -515,8 +510,7 @@ def _solve_in_process(body: dict[str, Any], on_progress: ProgressCallback | None
 
     solver = Magneto2DSolver(launch_surface=True, visual_outputs=not _lean(config, fields))
     try:
-        note = mesher_note(body)
-        result = solve_selected_analyses(solver, config, on_progress=progress, input_notes=[note] if note else [])
+        result = solve_selected_analyses(solver, config, on_progress=progress, input_notes=input_notes(body))
     except KeyboardInterrupt:
         solver.cancel_active_solve()
         raise

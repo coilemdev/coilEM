@@ -166,10 +166,11 @@ motor. Which settings are solved:
 
 1. The setup named with `setup=`, applied to the design's saved settings.
    One that is missing, unreadable (for example saved by a newer coilEM),
-   made for another reference model or current-angle convention, or that
-   solves with Elmer, is refused with an `InputError` before anything is
-   solved (`error_code` `SETUP_NOT_FOUND`, `SETUP_UNREADABLE`,
-   `SETUP_INCOMPATIBLE` or `SETUP_SOLVER_UNAVAILABLE`).
+   or made for another reference model or current-angle convention, is
+   refused with an `InputError` before anything is solved (`error_code`
+   `SETUP_NOT_FOUND`, `SETUP_UNREADABLE` or `SETUP_INCOMPATIBLE`). A setup
+   saved for the Elmer solver of earlier versions is solved with Magneto2D,
+   and `result.setup["notes"]` says so.
 2. Otherwise the design's saved settings, as the app solves a reopened
    design file. When the design's active setup still describes them, the run
    is labelled with it; when they were edited after the setup was chosen,

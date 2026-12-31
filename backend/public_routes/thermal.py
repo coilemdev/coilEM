@@ -70,11 +70,9 @@ class ThermalRatingRequest(ThermalModel):
 
 def _config(request):
     try:
-        config, _, solver_id, _ = solve_routes._validated_solve_request(request, allow_elmer=False)
+        config, _ = solve_routes._validated_solve_request(request)
     except PublicConfigError as exc:
         raise solve_routes._public_config_http_error(exc) from exc
-    if solver_id != "magneto2d":
-        raise ValueError("Thermal estimates use the Magneto2D motor model")
     return config
 
 
@@ -264,7 +262,7 @@ async def running_point_stream(body: ThermalPointRequest):
         run_losses(config, summary)
     except (ValueError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
-    solver = solve_routes._create_public_solver("magneto2d")
+    solver = solve_routes._create_public_solver()
     solve_routes._claim_solve(solver)
 
     def work(progress, should_stop, closed):
@@ -299,7 +297,7 @@ async def thermal_stream(body: ThermalRatingRequest):
         limits = body.limits.for_connection(config.winding.connection)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    solver = solve_routes._create_public_solver("magneto2d")
+    solver = solve_routes._create_public_solver()
     solve_routes._claim_solve(solver)
 
     def work(progress, should_stop, closed):

@@ -218,9 +218,9 @@ saves it.
 1. With `--setup`, that saved setup applied to the design's saved settings, as
    the app's setup picker applies it. An operating-only setup leaves the
    design's accuracy, mesh and solver settings alone. A setup that is missing,
-   unreadable, made for another reference model or current-angle
-   convention, or that solves with Elmer is refused before anything is
-   solved.
+   unreadable, or made for another reference model or current-angle
+   convention is refused before anything is solved. A setup saved for the
+   Elmer solver of earlier versions is solved with Magneto2D, with a note.
 2. Without it, the design's saved settings, as the app solves a reopened
    design file. When the design's active setup still describes them, the run
    is labelled with it; when they were edited after the setup was chosen, the
@@ -314,8 +314,7 @@ It also prints the message on standard error.
 
 `coilem schema` lists every `error_code` with its meaning. Common ones:
 
-- `SETUP_NOT_FOUND`, `SETUP_UNREADABLE`, `SETUP_INCOMPATIBLE`,
-  `SETUP_SOLVER_UNAVAILABLE`;
+- `SETUP_NOT_FOUND`, `SETUP_UNREADABLE`, `SETUP_INCOMPATIBLE`;
 - `DESIGN_FILE_UNREADABLE`, `DESIGN_SCHEMA_UNSUPPORTED`;
 - `INVALID_INPUT`, `OUTSIDE_SOLVE_BOUNDARY`;
 - `NONLINEAR_CONVERGENCE_FAILED`, `OUT_OF_MEMORY`, `SOLVER_FAILED`,

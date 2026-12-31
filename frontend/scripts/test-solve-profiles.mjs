@@ -6,21 +6,21 @@ const profiles = await importTypeScriptModule(new URL('../src/public/solveProfil
 const { parseDesignFile, serializeDesignFile } = await importTypeScriptModule(new URL('../src/public/designFile.ts', import.meta.url));
 const { torqueSpeedSettings, designDcBusV, DEFAULT_DC_BUS_V } = await importTypeScriptModule(new URL('../src/public/torqueSpeedAnalysis.ts', import.meta.url));
 const { captureProfile, applyProfile, profileMatches, profileCompatible, profileProvenance, builtinProfiles,
-  newProfileDocument, saveProfile, parseProfileDocument, restoreActiveProfile, readProfileDocument, mergeProfileDocuments } = profiles;
+  newProfileDocument, saveProfile, parseProfileDocument, ELMER_SETUP_NOTICE, restoreActiveProfile, readProfileDocument, mergeProfileDocuments } = profiles;
 const original = cloneDefaultConfig();
 {
   const selected = structuredClone(original);
   selected.solve_options.losses_efficiency = true;
   selected.solve_options.rotor_iron_loss = true;
-  const saved = captureProfile(selected, 'Rotor losses', true, 'magneto2d', 'rotor-test');
+  const saved = captureProfile(selected, 'Rotor losses', true, 'rotor-test');
   assert.equal(saved.outputs.rotor_iron_loss, true);
   assert.equal(applyProfile(original, saved).solve_options.rotor_iron_loss, true);
-  assert.equal(profileMatches(saved, selected, 'magneto2d'), true);
+  assert.equal(profileMatches(saved, selected), true);
   const disabled = { ...saved, outputs: { ...saved.outputs, rotor_iron_loss: false } };
   const doc = { ...newProfileDocument('rotor-test'), profiles: [disabled] };
   assert.equal(parseProfileDocument(doc).profiles[0].outputs.rotor_iron_loss, undefined);
 }
-const oldLossProfile = { ...captureProfile(original, 'Old loss setup', true, 'magneto2d', 'old-loss'),
+const oldLossProfile = { ...captureProfile(original, 'Old loss setup', true, 'old-loss'),
   outputs: { ...original.solve_options, losses_efficiency: true } };
 const oldLossSnapshot = JSON.stringify(oldLossProfile);
 const appliedLosses = applyProfile(original, oldLossProfile);
@@ -28,11 +28,11 @@ for (const key of ['solve_quality', 'rotor_sweep_range_deg', 'rotor_step_deg', '
   assert.equal(appliedLosses.solve_params[key], original.solve_params[key], 'applying a loss setup keeps its plan');
 }
 assert.equal(JSON.stringify(oldLossProfile), oldLossSnapshot, 'old setup versions remain immutable');
-assert.equal(profileMatches(oldLossProfile, appliedLosses, 'magneto2d'), true, 'the full-cycle rule shapes requests, not saved setups');
-const recapturedLossProfile = captureProfile(appliedLosses, 'Old loss setup', true, 'magneto2d', 'old-loss', 2);
-assert.equal(profileMatches(recapturedLossProfile, appliedLosses, 'magneto2d'), true);
+assert.equal(profileMatches(oldLossProfile, appliedLosses), true, 'the full-cycle rule shapes requests, not saved setups');
+const recapturedLossProfile = captureProfile(appliedLosses, 'Old loss setup', true, 'old-loss', 2);
+assert.equal(profileMatches(recapturedLossProfile, appliedLosses), true);
 const physical = c => JSON.stringify([c.topology, c.rotor, c.stator, c.winding, c.materials]);
-const user = captureProfile(original, 'Rated speed', false, 'magneto2d', 'user-1');
+const user = captureProfile(original, 'Rated speed', false, 'user-1');
 const changed = structuredClone(original);
 changed.solve_params.rated_speed_rpm = 9000;
 changed.solve_params.current_amplitude_A = 80;
@@ -44,18 +44,18 @@ assert.equal(applied.solve_params.current_amplitude_A, original.solve_params.cur
 assert.equal(applied.solve_params.mesh_density, 'very_fine');
 assert.equal(applied.solve_params.solve_quality, 'fine');
 assert.equal(physical(applied), physical(changed));
-assert.ok(profileMatches(user, applied, 'magneto2d'), 'ordinary setups do not pin numerical quality');
-const exact = captureProfile(original, 'Exact grid', true, 'magneto2d', 'user-exact');
+assert.ok(profileMatches(user, applied), 'ordinary setups do not pin numerical quality');
+const exact = captureProfile(original, 'Exact grid', true, 'user-exact');
 assert.equal(applyProfile(changed, exact).solve_params.mesh_density, original.solve_params.mesh_density);
-assert.equal(profileMatches(exact, original, 'elmer'), false);
+assert.ok(profileMatches(exact, original));
 let doc = saveProfile(newProfileDocument('motor-1'), user);
-const oldMetadata = profileProvenance(user, original, 'magneto2d');
-doc = saveProfile(doc, captureProfile(changed, 'Rated speed', false, 'magneto2d', 'user-1', 2));
+const oldMetadata = profileProvenance(user, original);
+doc = saveProfile(doc, captureProfile(changed, 'Rated speed', false, 'user-1', 2));
 assert.equal(oldMetadata.version, 1);
 assert.equal(doc.profiles[0].version, 2);
 assert.throws(() => saveProfile(doc, user), /new version/);
-assert.throws(() => saveProfile(doc, captureProfile(original, 'Rated speed', false, 'magneto2d', 'different')), /name already exists/);
-assert.equal(profileProvenance(user, changed, 'magneto2d'), null, 'edited settings do not retain an unchanged setup identity');
+assert.throws(() => saveProfile(doc, captureProfile(original, 'Rated speed', false, 'different')), /name already exists/);
+assert.equal(profileProvenance(user, changed), null, 'edited settings do not retain an unchanged setup identity');
 const restored = restoreActiveProfile(original, doc);
 assert.equal(restored.config.solve_params.rated_speed_rpm, 9000);
 assert.equal(restored.config.solve_params.current_amplitude_A, 80);
@@ -65,7 +65,14 @@ assert.equal(restored.document.activeVersion, 2);
 assert.equal(restoreActiveProfile(original, { ...doc, activeVersion: 1 }).document.activeId, null, 'a stale version is not applied');
 assert.equal(restoreActiveProfile(original, { ...doc, activeId: 'missing' }).document.activeId, null);
 const exactRestored = restoreActiveProfile(changed, saveProfile(newProfileDocument(), exact));
-assert.equal(exactRestored.solver, 'magneto2d');
+assert.equal(exactRestored.notice, null);
+// A setup saved for Elmer, which coilEM no longer includes, keeps its settings, solves with Magneto2D and says so.
+const forElmer = { ...exact, id: 'user-elmer', name: 'Elmer', solver: 'elmer' };
+const elmerRestored = restoreActiveProfile(changed, parseProfileDocument(saveProfile(newProfileDocument(), forElmer)));
+assert.equal(elmerRestored.notice, ELMER_SETUP_NOTICE);
+assert.deepEqual(elmerRestored.config, exactRestored.config);
+assert.ok(profileMatches(forElmer, original));
+assert.equal(captureProfile(elmerRestored.config, 'Elmer', true, 'user-elmer', 2).solver, 'magneto2d', 'saving it again names the solver it uses');
 assert.equal(exactRestored.config.solve_params.mesh_density, original.solve_params.mesh_density);
 const reopened = parseDesignFile(serializeDesignFile(changed, 'Motor', doc));
 assert.deepEqual(reopened.runSetups, doc);
@@ -93,9 +100,9 @@ for (const [i, profile] of builtins.entries()) {
   assert.equal(result.solve_params.current_amplitude_convention, 'peak');
   assert.equal(result.solve_params.current_angle_deg, 140);
   assert.deepEqual(result.solve_options, configs[i].solve_options);
-  assert.ok(profileMatches(profile, result, 'magneto2d'));
+  assert.ok(profileMatches(profile, result));
   result.solve_params.current_amplitude_A += 1;
-  assert.equal(profileProvenance(profile, result, 'magneto2d'), null);
+  assert.equal(profileProvenance(profile, result), null);
   assert.equal(profileCompatible({ ...profile, referenceRevision: 'wrong' }, configs[i]), false);
   assert.equal(profileCompatible(profile, original), false);
   const differentGeometry = structuredClone(configs[i]); differentGeometry.stator.OD_mm += 1;
@@ -108,7 +115,7 @@ for (const [i, profile] of builtins.entries()) {
 const holeM50 = parseDesignFile(await readFile(new URL('../src/public/examples/ornl_prius_2004_holem50.coilem', import.meta.url), 'utf8')).config;
 const ferrite = structuredClone(original); ferrite.materials.magnet_grade = 'Ferrite_Y30';
 for (const config of [ferrite, holeM50]) {
-  const setup = captureProfile(config, 'Unset temperature', false, 'magneto2d', 'unset');
+  const setup = captureProfile(config, 'Unset temperature', false, 'unset');
   assert.equal(setup.parameters.magnet_temperature_C, null);
   const applied = applyProfile(config, setup);
   for (const key of ['magnet_temperature_C', 'winding_temperature_C', 'mechanical_loss_W']) {
@@ -117,47 +124,47 @@ for (const config of [ferrite, holeM50]) {
   // A setup stored with an explicit catalogue value still applies as unset and still matches.
   const explicit = { ...setup, parameters: { ...setup.parameters, magnet_temperature_C: 20, winding_temperature_C: 20, mechanical_loss_W: 0 } };
   assert.equal(applyProfile(config, explicit).solve_params.magnet_temperature_C, null);
-  assert.ok(profileMatches(explicit, applied, 'magneto2d'));
+  assert.ok(profileMatches(explicit, applied));
 }
 const heated = structuredClone(original); heated.solve_params.magnet_temperature_C = 80;
-assert.equal(applyProfile(original, captureProfile(heated, 'Hot', false, 'magneto2d', 'hot')).solve_params.magnet_temperature_C, 80);
+assert.equal(applyProfile(original, captureProfile(heated, 'Hot', false, 'hot')).solve_params.magnet_temperature_C, 80);
 for (const name of ['lrk-12s14p-fixed-current-v1', 'lrk-12s14p-six-step']) {
   const lrk = parseDesignFile(await readFile(new URL(`../src/public/examples/${name}.coilem`, import.meta.url), 'utf8')).config;
-  const applied = applyProfile(lrk, captureProfile(lrk, 'LRK point', true, 'magneto2d', 'lrk'));
+  const applied = applyProfile(lrk, captureProfile(lrk, 'LRK point', true, 'lrk'));
   assert.equal(parseDesignFile(serializeDesignFile(applied, 'LRK')).config.solve_params.magnet_temperature_C ?? null, null,
     'an LRK design saved after applying a setup reopens');
 }
 // Values without a starter default reopen as saved, so the file's active setup still matches.
 const tuned = structuredClone(original);
 Object.assign(tuned.solve_params, { magnet_temperature_C: 80, mechanical_loss_W: 15, max_nonlinear_iterations: 120 });
-const tunedSetup = captureProfile(tuned, 'Tuned', true, 'magneto2d', 'tuned');
+const tunedSetup = captureProfile(tuned, 'Tuned', true, 'tuned');
 const tunedFile = parseDesignFile(serializeDesignFile(tuned, 'Tuned', saveProfile(newProfileDocument('tuned'), tunedSetup))).config;
 for (const key of ['magnet_temperature_C', 'mechanical_loss_W', 'max_nonlinear_iterations']) {
   assert.equal(tunedFile.solve_params[key], tuned.solve_params[key], `${key} reopens as saved`);
 }
-assert.ok(profileMatches(tunedSetup, tunedFile, 'magneto2d'));
+assert.ok(profileMatches(tunedSetup, tunedFile));
 const variable = structuredClone(tuned);
 Object.assign(variable.solve_params, { mechanical_reference_speed_rpm: 3000, mechanical_air_drag_share: 0 });
-const variableSetup = captureProfile(variable, 'Variable', false, 'magneto2d', 'variable');
+const variableSetup = captureProfile(variable, 'Variable', false, 'variable');
 for (const setups of [undefined, saveProfile(newProfileDocument('variable'), variableSetup)]) {
   const reopened = parseDesignFile(serializeDesignFile(variable, 'Variable', setups)).config;
   assert.equal(reopened.solve_params.mechanical_reference_speed_rpm, 3000);
   assert.equal(reopened.solve_params.mechanical_air_drag_share, 0);
-  assert.ok(profileMatches(variableSetup, reopened, 'magneto2d'));
+  assert.ok(profileMatches(variableSetup, reopened));
 }
 const restoredVariable = applyProfile(original, variableSetup).solve_params;
 assert.equal(restoredVariable.mechanical_reference_speed_rpm, 3000);
 assert.equal(restoredVariable.mechanical_air_drag_share, 0);
 assert.equal(applyProfile(variable, tunedSetup).solve_params.mechanical_reference_speed_rpm, undefined);
 assert.equal(applyProfile(variable, tunedSetup).solve_params.mechanical_air_drag_share, undefined);
-// An unset iteration limit stays unset, so Elmer keeps its frozen limit.
-const defaultNumerics = captureProfile(original, 'Default numerics', true, 'elmer', 'numerics');
+// An unset iteration limit stays unset.
+const defaultNumerics = captureProfile(original, 'Default numerics', true, 'numerics');
 assert.equal(defaultNumerics.parameters.max_nonlinear_iterations, null);
 assert.equal('max_nonlinear_iterations' in applyProfile(tuned, defaultNumerics).solve_params, false);
-assert.ok(profileMatches(defaultNumerics, applyProfile(tuned, defaultNumerics), 'elmer'));
+assert.ok(profileMatches(defaultNumerics, applyProfile(tuned, defaultNumerics)));
 assert.equal(parseProfileDocument(saveProfile(newProfileDocument('n'), defaultNumerics)).profiles[0].parameters.max_nonlinear_iterations, null);
 // A setup captured with the map off leaves the design's drive limits in place.
-const mapOff = captureProfile(original, 'Map off', false, 'magneto2d', 'map-off');
+const mapOff = captureProfile(original, 'Map off', false, 'map-off');
 assert.equal(mapOff.map, null);
 const limited = structuredClone(original); limited.torque_speed_analysis = torqueSpeedSettings(original);
 // The map's DC bus is the design's supply voltage: one value, wherever it is shown (#274).
@@ -179,17 +186,15 @@ const limited = structuredClone(original); limited.torque_speed_analysis = torqu
   assert.equal(torqueSpeedSettings(older), older.torque_speed_analysis, 'settings already on the design bus are returned as stored');
 }
 assert.deepEqual(applyProfile(limited, mapOff).torque_speed_analysis, limited.torque_speed_analysis);
-assert.ok(profileMatches(mapOff, applyProfile(limited, mapOff), 'magneto2d'));
-// An operating-only setup records the design's analyses whichever solver is selected.
+assert.ok(profileMatches(mapOff, applyProfile(limited, mapOff)));
+// An operating-only setup records the design's analyses.
 const analyses = structuredClone(original); Object.assign(analyses.solve_options, { cogging_torque: true, losses_efficiency: true });
-const rated = captureProfile(analyses, 'Rated', false, 'elmer', 'rated');
+const rated = captureProfile(analyses, 'Rated', false, 'rated');
 assert.equal(rated.outputs.cogging_torque, true);
 assert.equal(rated.outputs.losses_efficiency, true);
-assert.ok(profileMatches(rated, analyses, 'magneto2d') && profileMatches(rated, analyses, 'elmer'), 'switching solver does not modify it');
-// Published references solve on Magneto2D, so an imported Elmer reference setup is not read.
+assert.ok(profileMatches(rated, analyses));
 const { builtin: _builtin, ...importedReference } = { ...structuredClone(builtins[0]), id: 'imported' };
 assert.equal(parseProfileDocument({ ...newProfileDocument('prius'), profiles: [importedReference] }).profiles.length, 1);
-assert.throws(() => parseProfileDocument({ ...newProfileDocument('prius'), profiles: [{ ...importedReference, solver: 'elmer' }] }), /invalid saved run setup/);
 // Setups this version cannot read are skipped with a notice; the motor and the rest still open.
 const future = structuredClone(doc);
 future.profiles.push({ ...structuredClone(future.profiles[0]), id: 'future', name: 'From a newer version',
@@ -207,20 +212,20 @@ assert.equal(readProfileDocument(withoutActive).document.activeId, null, 'a libr
 // Opening an older copy keeps setups and versions saved since; same-named setups are not duplicated.
 const olderCopy = saveProfile(newProfileDocument('motor-1'), user);
 const newerLibrary = saveProfile(saveProfile(newProfileDocument('motor-1'),
-  captureProfile(changed, 'Rated speed', false, 'magneto2d', 'user-1', 2)), captureProfile(original, 'Second', false, 'magneto2d', 'user-2'));
+  captureProfile(changed, 'Rated speed', false, 'user-1', 2)), captureProfile(original, 'Second', false, 'user-2'));
 for (const [local, incoming] of [[newerLibrary, olderCopy], [olderCopy, newerLibrary]]) {
   assert.deepEqual(mergeProfileDocuments(local, incoming).profiles.map(p => [p.id, p.version]), [['user-1', 2], ['user-2', 1]]);
 }
-const sameName = saveProfile(newProfileDocument('motor-1'), captureProfile(original, 'Second', false, 'magneto2d', 'user-3'));
+const sameName = saveProfile(newProfileDocument('motor-1'), captureProfile(original, 'Second', false, 'user-3'));
 assert.deepEqual(mergeProfileDocuments(sameName, newerLibrary).profiles.map(p => p.id).sort(), ['user-1', 'user-3'], 'identical settings are not copied');
 // Separately edited setups are added as renamed copies, never dropped silently.
-const mine = saveProfile(newProfileDocument('motor-1'), captureProfile(changed, 'Rated speed', false, 'magneto2d', 'user-1', 2));
-const theirs = { ...newProfileDocument('motor-1'), profiles: [captureProfile(heated, 'Rated speed', false, 'magneto2d', 'user-1', 2)] };
+const mine = saveProfile(newProfileDocument('motor-1'), captureProfile(changed, 'Rated speed', false, 'user-1', 2));
+const theirs = { ...newProfileDocument('motor-1'), profiles: [captureProfile(heated, 'Rated speed', false, 'user-1', 2)] };
 const merged = mergeProfileDocuments(mine, theirs);
 assert.deepEqual(merged.profiles.map(p => p.name), ['Rated speed', 'Rated speed (from file)']);
 assert.notEqual(merged.profiles[1].id, 'user-1', 'the copy has its own identity');
 assert.equal(mergeProfileDocuments(merged, theirs).profiles.length, 2, 'reopening the file adds no further copy');
-const otherSecond = { ...newProfileDocument('motor-1'), profiles: [captureProfile(heated, 'Second', false, 'magneto2d', 'user-9')] };
+const otherSecond = { ...newProfileDocument('motor-1'), profiles: [captureProfile(heated, 'Second', false, 'user-9')] };
 assert.deepEqual(mergeProfileDocuments(sameName, otherSecond).profiles.map(p => p.name), ['Second', 'Second (from file)']);
 // Browser storage keeps what it cannot read and leaves no entry for an empty library.
 const store = new Map();

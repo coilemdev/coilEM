@@ -1,4 +1,4 @@
-"""Launch-safe local Magneto2D and feature-gated Elmer solve routes."""
+"""Launch-safe local Magneto2D solve routes."""
 
 from __future__ import annotations
 
@@ -19,12 +19,6 @@ from starlette.types import Receive, Scope, Send
 
 from backend import crash_report, field_frame_codec, run_field_playback, solve_memory
 from backend.convergence_reporting import convergence_report
-from backend.elmer.capabilities import ElmerCapabilities, discover_elmer
-from backend.elmer.errors import (
-    ElmerError,
-    ElmerUnavailableError,
-    ElmerUnsupportedError,
-)
 from backend.field_artifacts import (
     keep_raw_solver_outputs,
     prune_raw_solver_outputs,
@@ -46,9 +40,8 @@ from backend.magneto2d_adapter import (
 from backend.public_field_playback import build_public_field_playback
 from backend.public_policy import (
     PublicConfigError,
-    PublicSolverId,
+    input_notes,
     meshed_by_magnetomesh,
-    mesher_note,
     normalize_public_mesh_preview_config,
     parse_public_solve_request,
     public_config_support_error,
@@ -656,16 +649,6 @@ def _stream_error_payload(exc: Exception) -> dict[str, Any]:
             "error_code": "UNSUPPORTED_LAUNCH_CONFIG",
             "message": "Configuration is outside the launch-supported Magneto2D solve boundary.",
         }
-    if isinstance(exc, ElmerUnavailableError):
-        return {
-            "error_code": "ELMER_UNAVAILABLE",
-            "message": str(exc) or "A qualified Elmer runtime is unavailable.",
-        }
-    if isinstance(exc, ElmerUnsupportedError):
-        return {
-            "error_code": "UNSUPPORTED_LAUNCH_CONFIG",
-            "message": str(exc) or "Configuration is outside the qualified Elmer solve boundary.",
-        }
     if isinstance(exc, GmshUnavailableError):
         return {
             "error_code": "GMSH_UNAVAILABLE",
@@ -687,11 +670,6 @@ def _stream_error_payload(exc: Exception) -> dict[str, Any]:
             "error_code": "INVALID_GEOMETRY",
             "message": str(exc),
         }
-    if isinstance(exc, ElmerError):
-        return {
-            "error_code": "SOLVE_FAILED",
-            "message": "Elmer solve failed. Review the retained local solver logs for details.",
-        }
     payload = {
         "error_code": "SOLVE_FAILED",
         "message": "The electromagnetic solve failed.",
@@ -705,106 +683,32 @@ def _stream_error_payload(exc: Exception) -> dict[str, Any]:
     return payload
 
 
-def _mesher_notes(body: dict[str, Any], solver_id: PublicSolverId) -> list[str]:
-    """The run's note when its design was made for another mesher. Elmer still meshes with Gmsh."""
-
-    note = mesher_note(body) if solver_id == "magneto2d" else None
-    return [note] if note else []
-
-
-def _validated_solve_request(
-    body: dict[str, Any],
-    *,
-    allow_elmer: bool = True,
-) -> tuple[Any, str | None, PublicSolverId, ElmerCapabilities | None]:
-    config, solve_mesh_key, solver_id = parse_public_solve_request(body)
-    if solver_id == "elmer" and not allow_elmer:
-        raise PublicConfigError(
-            "This field-composition route is available only for Magneto2D results.",
-            field="solver",
-        )
-    if (
-        solver_id == "elmer"
-        and config.solve_params is not None
-        and config.solve_params.excitation_mode == "ideal_six_step_120"
-    ):
-        raise PublicConfigError(
-            "Ideal six-step excitation uses the built-in Magneto2D solver in the MVP.",
-            field="solver",
-        )
-    support_error = public_config_support_error(
-        config,
-        require_solve_params=True,
-        solver_id=solver_id,
-    )
+def _validated_solve_request(body: dict[str, Any]) -> tuple[Any, str | None]:
+    config, solve_mesh_key, _ = parse_public_solve_request(body)
+    support_error = public_config_support_error(config, require_solve_params=True)
     if support_error is not None:
         raise support_error
     config = meshed_by_magnetomesh(normalize_public_mesh_preview_config(config))
     solve_params = config.solve_params
     assert solve_params is not None
-    elmer_capabilities: ElmerCapabilities | None = None
-    if solver_id == "elmer":
-        if solve_params.mesher == "triangle":
-            raise PublicConfigError("Triangle requires Magneto2D.", field="solve_params.mesher")
-        elmer_capabilities = discover_elmer()
-        if (
-            not elmer_capabilities.available
-            or not elmer_capabilities.qualified
-            or not elmer_capabilities.adapter_ready
-        ):
-            raise PublicConfigError(
-                elmer_capabilities.dependency_reason
-                or elmer_capabilities.reason
-                or "Install the qualified Elmer 26.2 runtime to enable this solver.",
-                field="solver",
-            )
-        solve_mesh_key = None
-        solve_params = solve_params.model_copy(
-            update={
-                "torque_method": "arkkio",
-                "mesh_source": "native",
-                "mesher": "gmsh",
-                "rotor_rotation_model": "remesh_per_step",
-                "stream_noload_field_lines": False,
-                # Elmer always runs its frozen Picard profile; Newton is a Magneto2D option.
-                "nonlinear_solver": "picard",
-                # The Elmer route writes and reads back a full-circle mesh.
-                "symmetry": "full",
-            }
+    if get_magneto2d_support_error(config) is not None:
+        raise PublicConfigError(
+            "Configuration is outside the launch-supported Magneto2D solve boundary.",
         )
-    else:
-        magneto2d_error = get_magneto2d_support_error(config)
-        if magneto2d_error is not None:
-            raise PublicConfigError(
-                "Configuration is outside the launch-supported Magneto2D solve boundary.",
-            )
     config = config.model_copy(
         update={
             "solve_params": solve_params.model_copy(
                 update={
-                    "stream_noload_field_lines": solver_id == "magneto2d",
+                    "stream_noload_field_lines": True,
                     "field_composition_source": "resultant",
                 }
             )
         }
     )
-    return config, solve_mesh_key, solver_id, elmer_capabilities
+    return config, solve_mesh_key
 
 
-def _create_public_solver(
-    solver_id: PublicSolverId,
-    elmer_capabilities: ElmerCapabilities | None = None,
-) -> Solver:
-    if solver_id == "elmer":
-        # Keep the optional solver implementation out of the default-off launch
-        # import graph. The public policy rejects this branch unless the feature
-        # was explicitly enabled before the API started.
-        from backend.elmer.adapter import ElmerSolver
-
-        return ElmerSolver(
-            capabilities=elmer_capabilities or discover_elmer(),
-            launch_surface=True,
-        )
+def _create_public_solver() -> Solver:
     return Magneto2DSolver(launch_surface=True)
 
 
@@ -989,10 +893,7 @@ async def solve_public_armature_field(body: dict[str, Any]) -> dict[str, Any]:
     """Compute an exact Br=0 stator-current field sweep on demand."""
 
     try:
-        config, solve_mesh_key, _, _ = _validated_solve_request(
-            body,
-            allow_elmer=False,
-        )
+        config, solve_mesh_key = _validated_solve_request(body)
     except PublicConfigError as exc:
         raise _public_config_http_error(exc) from exc
 
@@ -1085,10 +986,7 @@ async def stream_public_armature_field(body: dict[str, Any]) -> StreamingRespons
     """Stream exact Br=0 stator-current field frames as Magneto2D solves them."""
 
     try:
-        config, solve_mesh_key, _, _ = _validated_solve_request(
-            body,
-            allow_elmer=False,
-        )
+        config, solve_mesh_key = _validated_solve_request(body)
     except PublicConfigError as exc:
         config_error = {
             "error_code": "UNSUPPORTED_LAUNCH_CONFIG",
@@ -1216,17 +1114,16 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
     """Run a launch-supported local electromagnetic solve pipeline."""
 
     try:
-        config, solve_mesh_key, solver_id, elmer_capabilities = _validated_solve_request(body)
+        config, solve_mesh_key = _validated_solve_request(body)
     except PublicConfigError as exc:
         raise _public_config_http_error(exc) from exc
 
-    solver = _create_public_solver(solver_id, elmer_capabilities)
-    solver_label = "Elmer" if solver_id == "elmer" else "Magneto2D"
+    solver = _create_public_solver()
     # A map is a resumable batch, not a single operating-point solve. Match
     # the stream route's unbounded batch deadline; /solve/cancel and shutdown
     # still stop the worker and retain its completed points.
-    map_requested = solver_id == "magneto2d" and config.solve_options and config.solve_options.torque_speed_envelope
-    timeout_seconds = None if map_requested else (1800.0 if solver_id == "elmer" else 1200.0)
+    map_requested = config.solve_options and config.solve_options.torque_speed_envelope
+    timeout_seconds = None if map_requested else 1200.0
     try:
         workspace, run_writer = _claim_durable_solve(solver, body, config)
     except Exception as exc:
@@ -1244,8 +1141,7 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
     future = _run_solver_thread(
         solve_selected_analyses, solver, config, solve_mesh_key=solve_mesh_key,
         should_stop=lambda: bool(_ACTIVE_SOLVE["cancelled"]),
-        map_supported=solver_id == "magneto2d",
-        input_notes=_mesher_notes(body, solver_id),
+        input_notes=input_notes(body),
     )
     try:
         result = await _wait_for_worker(future, timeout=timeout_seconds)
@@ -1269,7 +1165,7 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
     except (asyncio.TimeoutError, TimeoutError) as exc:
         solver.cancel_active_solve()
         message = (
-            f"{solver_label} solve timed out after {timeout_seconds:.0f} seconds."
+            f"Magneto2D solve timed out after {timeout_seconds:.0f} seconds."
             if timeout_seconds is not None else "Map worker reported a timeout. Completed map points are retained for retry."
         )
         run_writer.fail(
@@ -1283,12 +1179,8 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
                 "message": message,
             },
         ) from exc
-    except (Magneto2DUnsupportedError, ElmerUnsupportedError) as exc:
-        unsupported_message = (
-            "Configuration is outside the qualified Elmer solve boundary."
-            if solver_id == "elmer"
-            else "Configuration is outside the launch-supported Magneto2D solve boundary."
-        )
+    except Magneto2DUnsupportedError as exc:
+        unsupported_message = "Configuration is outside the launch-supported Magneto2D solve boundary."
         run_writer.fail(
             error_code="UNSUPPORTED_LAUNCH_CONFIG",
             message=unsupported_message,
@@ -1317,20 +1209,6 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
                 if error_payload["error_code"] == _INSUFFICIENT_DISK_SPACE_CODE
                 else status.HTTP_500_INTERNAL_SERVER_ERROR
             ),
-            detail=error_payload,
-        ) from exc
-    except ElmerError as exc:
-        error_payload = _stream_error_payload(exc)
-        _fail_run_safely(run_writer, error_payload)
-        response_status = (
-            status.HTTP_507_INSUFFICIENT_STORAGE
-            if error_payload["error_code"] == _INSUFFICIENT_DISK_SPACE_CODE
-            else status.HTTP_503_SERVICE_UNAVAILABLE
-            if isinstance(exc, ElmerUnavailableError)
-            else status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-        raise HTTPException(
-            status_code=response_status,
             detail=error_payload,
         ) from exc
     except ValueError as exc:
@@ -1366,13 +1244,13 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=error_payload) from exc
         run_writer.fail(
             error_code="SOLVE_FAILED",
-            message=f"{solver_label} solve failed unexpectedly.",
+            message="Magneto2D solve failed unexpectedly.",
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
                 "error_code": "SOLVE_FAILED",
-                "message": f"{solver_label} solve failed unexpectedly.",
+                "message": "Magneto2D solve failed unexpectedly.",
             },
         ) from exc
     finally:
@@ -1386,7 +1264,7 @@ async def validate_solve(body: dict[str, Any]) -> dict[str, Any]:
     """Validate the launch-supported solve and return local estimates."""
 
     try:
-        config, solve_mesh_key, solver_id, _ = _validated_solve_request(body)
+        config, solve_mesh_key = _validated_solve_request(body)
     except PublicConfigError as exc:
         raise _public_config_http_error(exc) from exc
 
@@ -1405,7 +1283,6 @@ async def validate_solve(body: dict[str, Any]) -> dict[str, Any]:
     estimate = estimate_solve(
         config,
         mesh_elements=prepared_mesh_elements(solve_mesh_key, config),
-        solver_id=solver_id,
     )
     map_work = None
     map_seconds = map_low = map_high = 0.0
@@ -1444,7 +1321,7 @@ async def validate_solve(body: dict[str, Any]) -> dict[str, Any]:
         "valid": not error_list,
         "errors": error_list,
         "warnings": warnings,
-        "input_notes": [*_mesher_notes(body, solver_id), *geometry_input_advisories(config)],
+        "input_notes": [*input_notes(body), *geometry_input_advisories(config)],
         "estimated_solve_time_s": round(estimate.seconds + map_seconds, 1),
         "estimated_solve_time_range_s": [round(estimate.low_s + map_low), round(estimate.high_s + map_high)],
         "estimated_mesh_elements": estimate.mesh_elements,
@@ -1466,7 +1343,7 @@ async def validate_solve(body: dict[str, Any]) -> dict[str, Any]:
         "solver_lane": {
             "native_supported": True,
             "reason": None,
-            "lane": solver_id,
+            "lane": "magneto2d",
             "lane_unavailable_reason": None,
         },
     }
@@ -1477,7 +1354,7 @@ async def solve_stream(body: dict[str, Any]) -> StreamingResponse:
     """Stream launch-safe local solver progress and a scrubbed result over SSE."""
 
     try:
-        config, solve_mesh_key, solver_id, elmer_capabilities = _validated_solve_request(body)
+        config, solve_mesh_key = _validated_solve_request(body)
     except PublicConfigError as exc:
         config_error = {
             "error_code": "UNSUPPORTED_LAUNCH_CONFIG",
@@ -1493,7 +1370,7 @@ async def solve_stream(body: dict[str, Any]) -> StreamingResponse:
             media_type="text/event-stream",
         )
 
-    solver = _create_public_solver(solver_id, elmer_capabilities)
+    solver = _create_public_solver()
     try:
         workspace, run_writer = _claim_durable_solve(solver, body, config)
     except Exception as exc:
@@ -1595,8 +1472,7 @@ async def solve_stream(body: dict[str, Any]) -> StreamingResponse:
                 on_progress=on_progress,
                 solve_mesh_key=solve_mesh_key,
                 should_stop=lambda: bool(_ACTIVE_SOLVE["cancelled"]),
-                map_supported=solver_id == "magneto2d",
-                input_notes=_mesher_notes(body, solver_id),
+                input_notes=input_notes(body),
             )
             while not future.done():
                 _raise_if_server_stopping()

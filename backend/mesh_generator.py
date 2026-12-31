@@ -3,8 +3,8 @@
 MagnetoMesh meshes every design that names no mesher. It uses the native Rust
 ``magnetomesh`` engine (in-process via ctypes or embedded directly inside
 ``magneto2d``). The app and the Python client also give it the designs that name
-Gmsh (``backend/public_policy.py``), so only Elmer and a benchmark request that
-names Gmsh still get a Gmsh mesh. In a source checkout,
+Gmsh (``backend/public_policy.py``), so only a benchmark request that
+names Gmsh still gets a Gmsh mesh. In a source checkout,
 ``COILEM_MESHER=magnetomesh`` (aliases ``rust`` / ``native``) replaces it there
 too. An installed coilEM ignores that variable.
 
@@ -15,9 +15,7 @@ choice: chosen in the design, it is never overridden by ``COILEM_MESHER``.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
-from contextvars import ContextVar
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from backend.resources import source_checkout_root
@@ -33,18 +31,6 @@ _ALIASES: dict[str, MeshGenerator] = {
     "native": "magnetomesh",
     "magneto": "magnetomesh",
 }
-
-_REQUIRED: ContextVar[MeshGenerator | None] = ContextVar("coilem_required_mesh_generator", default=None)
-
-
-@contextmanager
-def required_mesh_generator(mesher: MeshGenerator) -> Iterator[None]:
-    """Mesh with ``mesher`` in this thread, whatever the design or ``COILEM_MESHER`` says."""
-    token = _REQUIRED.set(mesher)
-    try:
-        yield
-    finally:
-        _REQUIRED.reset(token)
 
 
 def mesher_from_environment() -> MeshGenerator:
@@ -80,9 +66,6 @@ def effective_mesh_generator(config: Any = None) -> MeshGenerator:
     are never overridden. For ``"gmsh"``, ``COILEM_MESHER`` can choose MagnetoMesh
     in a source checkout.
     """
-    required = _REQUIRED.get()
-    if required is not None:
-        return required
     cfg_mesher = _config_mesher(config)
     if cfg_mesher == "triangle":
         return "triangle"

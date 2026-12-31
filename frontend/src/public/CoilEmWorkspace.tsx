@@ -123,13 +123,11 @@ import type {
   MeshPreview,
   MotorConfig,
   PublicArmatureFieldComposition,
-  PublicElmerCapability,
   PublicExperimentalRotorCapability,
   PublicMotorComponentKind,
   PublicMotorComponentSelection,
   PublicQualification,
   PublicSavedRun,
-  PublicSolverId,
   RotorLayout,
   SolveResult,
   SolveValidation,
@@ -207,8 +205,6 @@ interface CoilEmWorkspaceProps {
   busy: PublicBusyAction;
   connectionStatus: PublicConnectionStatus;
   appVersion?: string | null;
-  selectedSolver: PublicSolverId;
-  elmerCapability: PublicElmerCapability;
   experimentalRotors?: PublicExperimentalRotorCapability;
   geometryStale: boolean;
   geometryBlocksSolve: boolean;
@@ -259,7 +255,6 @@ interface CoilEmWorkspaceProps {
   /** Changes which analyses are included in the next run. */
   onAnalysisChange: (key: AnalysisKey, enabled: boolean) => void;
   onTorqueSpeedChange: (settings: TorqueSpeedAnalysisSettings) => void;
-  onSolverChange: (solver: PublicSolverId) => void;
   onReset: () => void;
   onRefreshGeometry: () => void;
   onGenerateMesh: () => void;
@@ -4063,10 +4058,10 @@ function BackEMFHarmonicSpectrum({
   );
 }
 
-export type SolveSetupSection = 'solver' | 'operating' | 'analysis' | 'plan' | 'advanced';
+export type SolveSetupSection = 'operating' | 'analysis' | 'plan' | 'advanced';
 
-function SolveStage({ config, designName, runSetupControl, guidedActive, guidedSolveSection, materials, geometry, mesh, validation, validationChecking, validationError, result, armatureField, armatureFieldError, progress, liveCurves, busy, error, errorDetails, notice, progressPercent, meshElements, meshQuality, selectedSolver, elmerCapability, experimentalRotors, onBack, onOpenReport, onGenerateMesh, onStartSolve, onCancelSolve, cancellingSolve = false, onRequestArmatureField, onCancelArmatureField, onMeshSettingChange, onSolvePlanChange, onCustomSweepChange, onSolveSettingChange, onAnalysisChange, onTorqueSpeedChange, onSolverChange, onManageRuns }: Pick<CoilEmWorkspaceProps,
-  'experimentalRotors' | 'config' | 'designName' | 'runSetupControl' | 'guidedActive' | 'guidedSolveSection' | 'materials' | 'geometry' | 'mesh' | 'validation' | 'validationChecking' | 'validationError' | 'result' | 'armatureField' | 'armatureFieldError' | 'progress' | 'liveCurves' | 'busy' | 'error' | 'errorDetails' | 'notice' | 'progressPercent' | 'meshElements' | 'meshQuality' | 'selectedSolver' | 'elmerCapability' | 'onGenerateMesh' | 'onStartSolve' | 'onCancelSolve' | 'cancellingSolve' | 'onRequestArmatureField' | 'onCancelArmatureField' | 'onMeshSettingChange' | 'onSolvePlanChange' | 'onCustomSweepChange' | 'onSolveSettingChange' | 'onAnalysisChange' | 'onTorqueSpeedChange' | 'onSolverChange'
+function SolveStage({ config, designName, runSetupControl, guidedActive, guidedSolveSection, materials, geometry, mesh, validation, validationChecking, validationError, result, armatureField, armatureFieldError, progress, liveCurves, busy, error, errorDetails, notice, progressPercent, meshElements, meshQuality, experimentalRotors, onBack, onOpenReport, onGenerateMesh, onStartSolve, onCancelSolve, cancellingSolve = false, onRequestArmatureField, onCancelArmatureField, onMeshSettingChange, onSolvePlanChange, onCustomSweepChange, onSolveSettingChange, onAnalysisChange, onTorqueSpeedChange, onManageRuns }: Pick<CoilEmWorkspaceProps,
+  'experimentalRotors' | 'config' | 'designName' | 'runSetupControl' | 'guidedActive' | 'guidedSolveSection' | 'materials' | 'geometry' | 'mesh' | 'validation' | 'validationChecking' | 'validationError' | 'result' | 'armatureField' | 'armatureFieldError' | 'progress' | 'liveCurves' | 'busy' | 'error' | 'errorDetails' | 'notice' | 'progressPercent' | 'meshElements' | 'meshQuality' | 'onGenerateMesh' | 'onStartSolve' | 'onCancelSolve' | 'cancellingSolve' | 'onRequestArmatureField' | 'onCancelArmatureField' | 'onMeshSettingChange' | 'onSolvePlanChange' | 'onCustomSweepChange' | 'onSolveSettingChange' | 'onAnalysisChange' | 'onTorqueSpeedChange'
 > & { onBack: () => void; onOpenReport: () => void; onManageRuns?: () => void }) {
   const reference = publishedReference(config);
   // The setup sections open one at a time, as Design's do. The accuracy plan
@@ -4100,8 +4095,8 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   );
   // A custom step with losses always solves a full cycle; a preset is requested as one only when
   // it does not solve one already (ensureLossesFullCycle). The chosen plan itself is unchanged.
-  const lossesFullCycle = selectedSolver !== 'elmer' && config.solve_options.losses_efficiency;
-  const lossesSweep = ensureLossesFullCycle(config, selectedSolver);
+  const lossesFullCycle = config.solve_options.losses_efficiency;
+  const lossesSweep = ensureLossesFullCycle(config);
   // Coming back to Solve with the same mesh and result resumes the tab and
   // mesh display that were left (solveViewMemory); anything new opens on its default.
   const [resumeSolveView] = useState(() => (
@@ -4196,24 +4191,17 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
     { value: 'fine', label: 'High accuracy', meshLabel: 'Fine mesh', tradeoff: 'Finer detail' },
     { value: 'very_fine', label: 'Maximum accuracy', meshLabel: 'Very fine mesh', tradeoff: 'Cogging, convergence' },
   ];
-  const elmerAvailable = elmerCapability.available
-    && elmerCapability.qualified
-    && elmerCapability.adapter_ready;
-  const selectedSolverAvailable = selectedSolver === 'magneto2d' || elmerAvailable;
   const sixStepSelected = config.solve_params.excitation_mode === 'ideal_six_step_120';
   const deltaWinding = windingConnection(config) === 'delta';
-  const sixStepSupported = config.topology === 'SPM' && selectedSolver === 'magneto2d';
-  const solverLabel = selectedSolver === 'elmer' ? 'Elmer FEM' : 'Magneto2D';
+  const sixStepSupported = config.topology === 'SPM';
   const triangleStator = config.solve_params.mesher === 'triangle';
-  // The mesher that runs: MagnetoMesh for Magneto2D, also for a design made for Gmsh, and Gmsh for Elmer.
+  // The mesher that runs: MagnetoMesh, also for a design made for Gmsh.
   // A design saved with Triangle keeps showing it, so it can be switched back.
-  const activeMesher: MotorConfig['solve_params']['mesher'] = triangleStator ? 'triangle' : selectedSolver === 'elmer' ? 'gmsh' : 'magnetomesh';
+  const activeMesher = triangleStator ? 'triangle' : 'magnetomesh';
   const madeForGmsh = activeMesher === 'magnetomesh' && config.solve_params.mesher === 'gmsh';
   const veryFineHint = activeMesher === 'magnetomesh'
     ? 'Very fine typically uses about 3× as many elements as Medium.'
-    : activeMesher === 'gmsh'
-      ? 'Very fine typically uses 3–6× as many elements as Medium.'
-      : 'Very fine uses more elements than Medium.';
+    : 'Very fine uses more elements than Medium.';
   const densityChoices: Array<{ value: MotorConfig['solve_params']['mesh_density']; label: string; title?: string }> = [
     { value: 'coarse', label: MESH_DENSITY_LABELS.coarse },
     { value: 'normal', label: MESH_DENSITY_LABELS.normal },
@@ -4221,12 +4209,10 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
     { value: 'very_fine', label: MESH_DENSITY_LABELS.very_fine, title: `${veryFineHint} Use it to check cogging and mesh convergence.` },
   ];
   // Triangle is offered only where the backend has the Triangle package.
-  const triangleOffered = Boolean((config.topology === 'SPM' && !config.geometry_reference && selectedSolver !== 'elmer' && experimentalRotors?.triangleMesher) || triangleStator);
+  const triangleOffered = Boolean((config.topology === 'SPM' && !config.geometry_reference && experimentalRotors?.triangleMesher) || triangleStator);
   const magnetomeshChoiceLabel = 'MagnetoMesh';
   const mesherChoices: Array<{ value: MotorConfig['solve_params']['mesher']; label: string; title: string }> = [
-    selectedSolver === 'elmer'
-      ? { value: 'gmsh', label: 'Gmsh', title: 'Elmer meshes with Gmsh.' }
-      : { value: 'magnetomesh', label: magnetomeshChoiceLabel, title: 'The native Rust mesher for Magneto2D.' },
+    { value: 'magnetomesh', label: magnetomeshChoiceLabel, title: 'The native Rust mesher for Magneto2D.' },
     ...(triangleOffered ? [{ value: 'triangle' as const, label: 'Triangle (experimental)', title: 'Triangle meshes the stator and Gmsh the rotor, joined by a sliding air gap. Full-circle SPM designs only. Requires the optional Triangle package.' }] : []),
   ];
   const meshBuild = config.solve_params.mesh_build ?? 'precise';
@@ -4271,7 +4257,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
       : 'Estimate unavailable';
   const validationQualification = qualificationForDisplay(readQualification(validation?.qualification), config);
   const positionsText = validation
-    ? analysisPositions(config, validation, selectedSolver)
+    ? analysisPositions(config, validation)
     : validationChecking
       ? 'Calculating positions…'
       : 'Positions unavailable';
@@ -4280,31 +4266,25 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
     ...(config.solve_options.torque_sweep ? ['Torque sweep'] : []),
     ...(config.solve_options.back_emf ? ['Three-phase back EMF'] : []),
     'Flux-density field map',
-    ...(config.solve_options.cogging_torque && selectedSolver !== 'elmer' ? ['Cogging torque'] : []),
-    ...(config.solve_options.losses_efficiency && selectedSolver !== 'elmer' ? ['Losses & efficiency'] : []),
-    ...(config.solve_options.torque_speed_envelope && selectedSolver !== 'elmer' ? ['Torque–speed map'] : []),
+    ...(config.solve_options.cogging_torque ? ['Cogging torque'] : []),
+    ...(config.solve_options.losses_efficiency ? ['Losses & efficiency'] : []),
+    ...(config.solve_options.torque_speed_envelope ? ['Torque–speed map'] : []),
   ];
-  const torqueMethodLabel = selectedSolver === 'elmer'
-    ? 'Arkkio'
-    : config.solve_params.torque_method === 'weighted_stress'
+  const torqueMethodLabel = config.solve_params.torque_method === 'weighted_stress'
     ? 'WST'
     : config.solve_params.torque_method === 'contour'
       ? 'Contour MST'
       : 'Arkkio';
-  const nonlinearSolverLabel = selectedSolver === 'elmer'
-    ? 'Elmer nonlinear'
-    : config.solve_params.nonlinear_solver === 'picard' ? 'Picard' : 'Newton';
-  const linearSolverLabel = selectedSolver === 'elmer'
-    ? 'UMFPACK'
-    : config.solve_params.linear_solver_preconditioner === 'direct'
+  const nonlinearSolverLabel = config.solve_params.nonlinear_solver === 'picard' ? 'Picard' : 'Newton';
+  const linearSolverLabel = config.solve_params.linear_solver_preconditioner === 'direct'
     ? 'Direct'
     : config.solve_params.linear_solver_preconditioner === 'ic0'
       ? 'IC(0)'
       : 'Jacobi';
   const meshDensityLabel = densityChoices.find((choice) => choice.value === config.solve_params.mesh_density)?.label
     ?? config.solve_params.mesh_density.replace('_', ' ');
-  const currentEnabled = selectedAnalyses(config, selectedSolver).some((key) => key === 'torque_sweep' || key === 'losses_efficiency');
-  const mapEnabled = selectedSolver !== 'elmer' && config.solve_options.torque_speed_envelope;
+  const currentEnabled = selectedAnalyses(config).some((key) => key === 'torque_sweep' || key === 'losses_efficiency');
+  const mapEnabled = config.solve_options.torque_speed_envelope;
   const operatingSummary = currentEnabled ? [
     sixStepSelected ? 'Six-step 120°' : 'Sinusoidal',
     `${Number(config.solve_params.current_amplitude_A.toFixed(2))} A ${sixStepSelected ? 'plateau' : config.solve_params.current_amplitude_convention}`,
@@ -4316,7 +4296,6 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   const advancedSummary = `${torqueMethodLabel} · ${nonlinearSolverLabel} · ${linearSolverLabel} · ${meshDensityLabel}${activeMesher === 'magnetomesh' ? ' · MagnetoMesh' : meshBuild === 'fast' ? ' · Fast mesh' : ''} · ${symmetry === 'auto' ? sectorChoiceLabel : 'Full motor'}`;
   const runReady = Boolean(mesh)
     && Boolean(validation?.valid)
-    && selectedSolverAvailable
     && !validationChecking
     && !validationError
     && qualityPasses
@@ -4384,8 +4363,6 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
       ? finalizingResults
         ? 'The rotor sweep is complete. The solver is assembling waveforms, metrics, field plots, and the saved run.'
         : 'The local solver is active. Live position and waveform progress appears below.'
-      : !selectedSolverAvailable
-        ? elmerCapability.reason || 'Install the qualified Elmer 26.2 runtime to enable this solver.'
       : sixStepSelected && !sixStepSupported
         ? 'Ideal six-step excitation requires an inner-rotor SPM design and the built-in Magneto2D solver.'
       : runReady
@@ -4690,41 +4667,6 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
         <div className="public-solve-setup-scroll">
         <div className="public-setup-mode-body" hidden={setupMode !== 'em'}>
         {runSetupControl}
-        {elmerCapability.feature_enabled && <ParameterSectionBlock id="solver" label="Solver" summary={selectedSolver === 'elmer' ? 'Elmer FEM' : 'Magneto2D · built in'} active={openSetupSection === 'solver'} onToggle={toggleSetupSection} className="public-solver-section">
-          <div className="public-solver-selector" role="radiogroup" aria-label="Electromagnetic solver">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={selectedSolver === 'magneto2d'}
-              className={selectedSolver === 'magneto2d' ? 'active' : ''}
-              disabled={busy !== null}
-              onClick={() => onSolverChange('magneto2d')}
-            >
-              <span><strong>Magneto2D</strong><em>Built in</em></span>
-              <small>Fast native field solve</small>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={selectedSolver === 'elmer'}
-              aria-disabled={!elmerAvailable || busy !== null || sixStepSelected || Boolean(config.geometry_reference)}
-              className={selectedSolver === 'elmer' ? 'active' : ''}
-              disabled={!elmerAvailable || busy !== null || sixStepSelected || Boolean(config.geometry_reference)}
-              title={config.geometry_reference
-                ? 'The Pyleecan reference uses the native Magneto2D solver and its embedded steel curve.'
-                : sixStepSelected
-                ? 'Ideal six-step excitation uses Magneto2D in the MVP.'
-                : !elmerAvailable
-                  ? elmerCapability.reason || 'Qualified Elmer 26.2 runtime not detected.'
-                  : undefined}
-              onClick={() => onSolverChange('elmer')}
-            >
-              <span><strong>Elmer FEM</strong><em>{elmerAvailable ? 'Detected' : 'Not detected'}</em></span>
-              <small>{elmerAvailable ? `Version ${elmerCapability.solver_version || '26.2'}` : 'Install Elmer 26.2 to enable'}</small>
-            </button>
-          </div>
-          {!elmerAvailable && <p className="public-solver-diagnostic">{elmerCapability.reason || 'Qualified Elmer 26.2 runtime not detected.'}</p>}
-        </ParameterSectionBlock>}
         <ParameterSectionBlock id="operating" label="Operating point" summary={operatingSummary} active={openSetupSection === 'operating'} onToggle={toggleSetupSection} guide="solve-operating">
           {reference && <p className="public-design-notice">{reference.solveNotice(config)}</p>}
           {reference?.affiliationNotice && <p className="public-design-notice">{reference.affiliationNotice}</p>}
@@ -4816,8 +4758,8 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
           </div>
           {sixStepSelected && <div className="public-six-step-limitation" role="note"><strong>Phase connection: Wye (MVP)</strong><span>Ideal current excitation only — no PWM, switching ripple, Hall timing, dead time, or ESC dynamics.</span></div>}
         </ParameterSectionBlock>
-        <ParameterSectionBlock id="analysis" label="Analysis" summary={analysisSummary(config, selectedSolver)} active={openSetupSection === 'analysis'} attention={selectedAnalyses(config, selectedSolver).length === 0} onToggle={toggleSetupSection} guide="solve-analysis">
-          <AnalysisOptions config={config} solver={selectedSolver} busy={busy !== null} coggingPositions={validation?.cogging_positions_per_period} onChange={onAnalysisChange} onTorqueSpeedChange={onTorqueSpeedChange} />
+        <ParameterSectionBlock id="analysis" label="Analysis" summary={analysisSummary(config)} active={openSetupSection === 'analysis'} attention={selectedAnalyses(config).length === 0} onToggle={toggleSetupSection} guide="solve-analysis">
+          <AnalysisOptions config={config} busy={busy !== null} coggingPositions={validation?.cogging_positions_per_period} onChange={onAnalysisChange} onTorqueSpeedChange={onTorqueSpeedChange} />
         </ParameterSectionBlock>
         <ParameterSectionBlock id="plan" label="Accuracy plan" summary={planSummary} active={openSetupSection === 'plan'} onToggle={toggleSetupSection} guide="solve-plan">
           <div className="public-solve-plan-frame"><div className="public-choice-row public-solve-plan-choices">
@@ -4876,7 +4818,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
                 />
                 <div className="public-custom-sweep-estimate" aria-live="polite">
                   <strong>{validation
-                    ? analysisPositions(config, validation, selectedSolver)
+                    ? analysisPositions(config, validation)
                     : validationChecking
                       ? 'Calculating…'
                       : 'Unavailable'}</strong>
@@ -4900,7 +4842,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               <label className="public-check-row"><input type="checkbox" checked={config.solve_params.corner_refinement} disabled={busy !== null} onChange={(event) => onMeshSettingChange('corner_refinement', event.target.checked)} /> Corner refinement</label>
               <div className="public-mesh-build" role="group" aria-labelledby="public-mesher-label">
                 <span id="public-mesher-label">Mesher</span>
-                <div className="mesh-segmented-control">{mesherChoices.map((choice) => <button type="button" className={activeMesher === choice.value ? 'active' : ''} aria-pressed={activeMesher === choice.value} title={choice.title} disabled={busy !== null || selectedSolver === 'elmer'} onClick={() => onMeshSettingChange('mesher', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
+                <div className="mesh-segmented-control">{mesherChoices.map((choice) => <button type="button" className={activeMesher === choice.value ? 'active' : ''} aria-pressed={activeMesher === choice.value} title={choice.title} disabled={busy !== null} onClick={() => onMeshSettingChange('mesher', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               </div>
               {triangleStator && <p className="public-mesh-build-note">Triangle meshes the stator. Gmsh meshes the rotor. A sliding air gap connects them across the full motor. Requires the optional Triangle package.</p>}
               {madeForGmsh && <p className="public-mesh-build-note" role="note">This design was made for the Gmsh mesher. coilEM meshes it with MagnetoMesh instead, so its values can differ slightly from an earlier Gmsh run.</p>}
@@ -4909,43 +4851,34 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
                   <span id="public-mesh-build-label">Mesh build</span>
                   <div className="mesh-segmented-control">{meshBuildChoices.map((choice) => <button type="button" className={meshBuild === choice.value ? 'active' : ''} aria-pressed={meshBuild === choice.value} title={choice.title} disabled={busy !== null} onClick={() => onMeshSettingChange('mesh_build', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
                 </div>
-                {activeMesher === 'gmsh' && meshBuild === 'fast' && <p className="public-mesh-build-note">About 4× faster meshing. Results move at mesh-noise level and are marked experimental.</p>}
               </>}
               <div className="public-mesh-build" role="group" aria-labelledby="public-solve-symmetry-label">
                 <span id="public-solve-symmetry-label">Solved region</span>
-                <div className="mesh-segmented-control">{symmetryChoices.map((choice) => <button type="button" className={symmetry === choice.value ? 'active' : ''} aria-pressed={symmetry === choice.value} title={choice.title} disabled={busy !== null || selectedSolver === 'elmer' || triangleStator} onClick={() => onMeshSettingChange('symmetry', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
+                <div className="mesh-segmented-control">{symmetryChoices.map((choice) => <button type="button" className={symmetry === choice.value ? 'active' : ''} aria-pressed={symmetry === choice.value} title={choice.title} disabled={busy !== null || triangleStator} onClick={() => onMeshSettingChange('symmetry', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               </div>
               {meshSector && <p className="public-mesh-build-note">This motor repeats {meshSector.repeats} times: one sector of {Number(mesh?.mesh_info.num_triangles ?? 0).toLocaleString()} triangles is solved. In the Mesh view the solved sector is bright and its copies around the motor are dimmed. While the rotor turns the whole motor is drawn; stop it to see the sector solved at that angle.</p>}
               {symmetry === 'auto' && !meshSector && mesh && <p className="public-mesh-build-note">This motor is solved in full{typeof mesh.mesh_info.sector_fallback_reason === 'string' ? `: ${mesh.mesh_info.sector_fallback_reason}` : ''}.</p>}
               {symmetry === 'auto' && <p className="public-mesh-build-note">Shows the full motor after solving one repeating sector. Designs with no repeating sector use a full-motor solve. Release qualification covers full-motor solves.</p>}
-              {sectorCoggingNote(config, selectedSolver) && <p className="public-plan-advisory" role="note">{sectorCoggingNote(config, selectedSolver)}</p>}
+              {sectorCoggingNote(config) && <p className="public-plan-advisory" role="note">{sectorCoggingNote(config)}</p>}
             </section>
             <section className="public-advanced-section public-advanced-controls-section" aria-labelledby="public-electromagnetic-controls-heading">
               <span className="public-section-kicker" id="public-electromagnetic-controls-heading">Electromagnetic controls</span>
-              {selectedSolver === 'elmer' ? (
-                <div className="public-elmer-profile-note">
-                  <strong>Qualified Elmer 26.2 profile</strong>
-                  <span>Arkkio torque · nonlinear relaxation · direct UMFPACK · remesh per rotor position</span>
-                  <small>These numerical controls are fixed so Elmer and Magneto2D comparisons remain reproducible.</small>
-                </div>
-              ) : <>
-                <dl className="public-solver-settings" aria-label="Solver settings">
-                  <div><dt>Torque method</dt><dd>WST</dd></div>
-                  <div><dt>Linear solver</dt><dd>Direct Cholesky</dd></div>
-                </dl>
-                <div className="param-row public-param-row public-choice-row public-nonlinear-choice" role="group" aria-label="Nonlinear solver">
-                  <span className="param-label">Nonlinear solver</span>
-                  <span className="public-param-choices">
-                    <span className="public-recommended-choice">
-                      <small id="public-newton-recommendation">Recommended</small>
-                      <button type="button" ref={nonlinearSolverRef} aria-describedby="public-newton-recommendation" aria-pressed={config.solve_params.nonlinear_solver === 'newton'} disabled={busy !== null} onClick={() => { if (config.solve_params.nonlinear_solver !== 'newton') onSolveSettingChange('nonlinear_solver', 'newton'); }}>Newton</button>
-                    </span>
-                    <button type="button" aria-pressed={config.solve_params.nonlinear_solver === 'picard'} disabled={busy !== null} onClick={() => { if (config.solve_params.nonlinear_solver !== 'picard') onSolveSettingChange('nonlinear_solver', 'picard'); }}>Picard</button>
+              <dl className="public-solver-settings" aria-label="Solver settings">
+                <div><dt>Torque method</dt><dd>WST</dd></div>
+                <div><dt>Linear solver</dt><dd>Direct Cholesky</dd></div>
+              </dl>
+              <div className="param-row public-param-row public-choice-row public-nonlinear-choice" role="group" aria-label="Nonlinear solver">
+                <span className="param-label">Nonlinear solver</span>
+                <span className="public-param-choices">
+                  <span className="public-recommended-choice">
+                    <small id="public-newton-recommendation">Recommended</small>
+                    <button type="button" ref={nonlinearSolverRef} aria-describedby="public-newton-recommendation" aria-pressed={config.solve_params.nonlinear_solver === 'newton'} disabled={busy !== null} onClick={() => { if (config.solve_params.nonlinear_solver !== 'newton') onSolveSettingChange('nonlinear_solver', 'newton'); }}>Newton</button>
                   </span>
-                </div>
-                <NumberRow label="Maximum nonlinear iterations" value={config.solve_params.max_nonlinear_iterations ?? 200} min={1} max={200} step={1} disabled={busy !== null} onChange={value => onSolveSettingChange('max_nonlinear_iterations', value)} />
-                <p className="public-solver-help">Newton is the default and needs far fewer iterations. It falls back to Picard at any position where it doesn't converge.</p>
-              </>}
+                  <button type="button" aria-pressed={config.solve_params.nonlinear_solver === 'picard'} disabled={busy !== null} onClick={() => { if (config.solve_params.nonlinear_solver !== 'picard') onSolveSettingChange('nonlinear_solver', 'picard'); }}>Picard</button>
+                </span>
+              </div>
+              <NumberRow label="Maximum nonlinear iterations" value={config.solve_params.max_nonlinear_iterations ?? 200} min={1} max={200} step={1} disabled={busy !== null} onChange={value => onSolveSettingChange('max_nonlinear_iterations', value)} />
+              <p className="public-solver-help">Newton is the default and needs far fewer iterations. It falls back to Picard at any position where it doesn't converge.</p>
               {!sixStepSelected && <SelectRow label="Current convention" value={config.solve_params.current_amplitude_convention} disabled={busy !== null} choices={[{ value: 'rms', label: 'RMS' }, { value: 'peak', label: 'Peak' }]} onChange={(value) => onSolveSettingChange('current_amplitude_convention', value as MotorConfig['solve_params']['current_amplitude_convention'])} />}
               {!sixStepSelected && <NumberRow label={reference?.currentAngleLabel ?? "Current angle"} value={config.solve_params.current_angle_deg} unit="deg" min={-180} max={180} step={1} disabled={busy !== null} onChange={(value) => onSolveSettingChange('current_angle_deg', value)} />}
             </section>
@@ -5027,7 +4960,6 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               armature={armatureField}
               armatureBusy={busy === 'field'}
               armatureError={armatureFieldError}
-              magnetoCompositionAvailable={selectedSolver === 'magneto2d'}
               statorFieldUnavailableReason={statorFieldUnavailableReason(config)}
               positionLink={fieldPositionLink}
               onRequestArmature={onRequestArmatureField}
@@ -5127,10 +5059,10 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
             <ExcitationRunPlanPreview config={config} currentEnabled={currentEnabled} mapEnabled={mapEnabled} />
             {(busy === 'mesh' || busy === 'solve' || busy === 'field') && <LiveSolveMonitor positionLink={fieldPositionLink} config={config} busy={busy} progress={progress} liveCurves={liveCurves} progressPercent={progressPercent} />}
             <dl className="public-quality-list">
-              <div><dt>Solver</dt><dd>{solverLabel}</dd></div>
+              <div><dt>Solver</dt><dd>Magneto2D</dd></div>
               <div><dt>Accuracy plan</dt><dd>{planLabel}</dd></div>
               <div><dt>Mesh</dt><dd title={mesh ? 'The mesh prepared for the starting rotor position. Each position is meshed again when the run solves it, so its count can differ a little.' : undefined}>{mesh ? `${meshElements.toLocaleString()} elements` : busy === 'mesh' ? 'Meshing…' : 'Not prepared'}</dd></div>
-              <div><dt>Mesher</dt><dd>{activeMesher === 'magnetomesh' ? magnetomeshChoiceLabel : activeMesher === 'triangle' ? 'Triangle stator, Gmsh rotor' : 'Gmsh'}</dd></div>
+              <div><dt>Mesher</dt><dd>{activeMesher === 'magnetomesh' ? magnetomeshChoiceLabel : 'Triangle stator, Gmsh rotor'}</dd></div>
               <div><dt>Solved region</dt><dd>{solvedRegionLabel}</dd></div>
               <div className="public-minimum-quality-row">
                 <dt>Minimum quality</dt>
@@ -5264,6 +5196,9 @@ function ReportStage({
     tone: 'working' | 'success' | 'error';
     message: string;
   } | null>(null);
+  // The message is about the run it was made for, so opening another run clears it.
+  const savedRunKey = result.saved_run ? `${result.saved_run.project_slug}/${result.saved_run.run_id}` : null;
+  useEffect(() => { setExportState(null); }, [savedRunKey]);
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const moreActionsId = useId();
   const moreActionsRef = useRef<HTMLDivElement>(null);
@@ -5386,15 +5321,20 @@ function ReportStage({
     successMessage: string,
     operation: () => Promise<void>,
   ) => {
-    setExportState({ action, tone: 'working', message: workingMessage });
+    const working = { action, tone: 'working' as const, message: workingMessage };
+    // An action that ends after another run was opened leaves that run's message alone.
+    const finish = (tone: 'success' | 'error', message: string) => (
+      setExportState((current) => (current === working ? { action, tone, message } : current))
+    );
+    setExportState(working);
     try {
       await operation();
-      setExportState({ action, tone: 'success', message: successMessage });
+      finish('success', successMessage);
     } catch (actionError) {
       const message = actionError && typeof actionError === 'object' && 'message' in actionError
         ? String(actionError.message)
         : 'The stored run action could not be completed.';
-      setExportState({ action, tone: 'error', message });
+      finish('error', message);
     }
   };
   const exportBusy = exportState?.tone === 'working';
@@ -5730,7 +5670,7 @@ export function CoilEmWorkspace(props: CoilEmWorkspaceProps) {
               )}
             </div>
           )}
-          {props.activeStep === 'solve' && <NewDesignEntryContext.Provider value={null}><SolveStage experimentalRotors={props.experimentalRotors} config={props.config} designName={props.designName} runSetupControl={props.runSetupControl} guidedActive={props.guidedActive} guidedSolveSection={props.guidedSolveSection} materials={props.materials} geometry={props.geometry} mesh={props.mesh} validation={props.validation} validationChecking={props.validationChecking} validationError={props.validationError} result={props.result} armatureField={props.armatureField} armatureFieldError={props.armatureFieldError} progress={props.progress} liveCurves={props.liveCurves} busy={props.busy} error={props.error} errorDetails={props.errorDetails} notice={props.notice} progressPercent={props.progressPercent} meshElements={props.meshElements} meshQuality={props.meshQuality} selectedSolver={props.selectedSolver} elmerCapability={props.elmerCapability} onBack={() => props.onStepChange('design')} onOpenReport={() => props.onStepChange('report')} onGenerateMesh={props.onGenerateMesh} onStartSolve={props.onStartSolve} onCancelSolve={props.onCancelSolve} cancellingSolve={props.cancellingSolve} onRequestArmatureField={props.onRequestArmatureField} onCancelArmatureField={props.onCancelArmatureField} onMeshSettingChange={props.onMeshSettingChange} onSolvePlanChange={props.onSolvePlanChange} onCustomSweepChange={props.onCustomSweepChange} onSolveSettingChange={props.onSolveSettingChange} onAnalysisChange={props.onAnalysisChange} onTorqueSpeedChange={props.onTorqueSpeedChange} onSolverChange={props.onSolverChange} onManageRuns={needsRunStorageRecovery(props.error) ? () => setRunHistoryOpen(true) : undefined} /></NewDesignEntryContext.Provider>}
+          {props.activeStep === 'solve' && <NewDesignEntryContext.Provider value={null}><SolveStage experimentalRotors={props.experimentalRotors} config={props.config} designName={props.designName} runSetupControl={props.runSetupControl} guidedActive={props.guidedActive} guidedSolveSection={props.guidedSolveSection} materials={props.materials} geometry={props.geometry} mesh={props.mesh} validation={props.validation} validationChecking={props.validationChecking} validationError={props.validationError} result={props.result} armatureField={props.armatureField} armatureFieldError={props.armatureFieldError} progress={props.progress} liveCurves={props.liveCurves} busy={props.busy} error={props.error} errorDetails={props.errorDetails} notice={props.notice} progressPercent={props.progressPercent} meshElements={props.meshElements} meshQuality={props.meshQuality} onBack={() => props.onStepChange('design')} onOpenReport={() => props.onStepChange('report')} onGenerateMesh={props.onGenerateMesh} onStartSolve={props.onStartSolve} onCancelSolve={props.onCancelSolve} cancellingSolve={props.cancellingSolve} onRequestArmatureField={props.onRequestArmatureField} onCancelArmatureField={props.onCancelArmatureField} onMeshSettingChange={props.onMeshSettingChange} onSolvePlanChange={props.onSolvePlanChange} onCustomSweepChange={props.onCustomSweepChange} onSolveSettingChange={props.onSolveSettingChange} onAnalysisChange={props.onAnalysisChange} onTorqueSpeedChange={props.onTorqueSpeedChange} onManageRuns={needsRunStorageRecovery(props.error) ? () => setRunHistoryOpen(true) : undefined} /></NewDesignEntryContext.Provider>}
           {props.activeStep === 'report' && props.result && <ReportStage result={props.result} config={props.config} materials={props.materials} designName={props.designName ?? null} onBack={() => props.onStepChange('solve')} onOpenRunFolder={props.onOpenRunFolder} onDownloadRunExport={props.onDownloadRunExport} onOpenRunProject={props.onOpenRunProject} onRerun={props.onRerun} />}
         </div>
       </main>

@@ -25,7 +25,6 @@ def solve_selected_analyses(
     on_progress: ProgressCallback | None = None,
     solve_mesh_key: str | None = None,
     should_stop: Callable[[], bool] = lambda: False,
-    map_supported: bool = True,
     input_notes: Sequence[str] = (),
 ) -> SolveResult:
     started = time.perf_counter()
@@ -64,7 +63,7 @@ def solve_selected_analyses(
         result.summary.sizing = motor_sizing(config, result)
         result.warnings = list(dict.fromkeys([*result.warnings, *advisories]))
     settings = config.torque_speed_analysis
-    if settings is None or not map_supported or not options.torque_speed_envelope:
+    if settings is None or not options.torque_speed_envelope:
         return result
     with protect_result_cache(result):
         return _attach_map_analysis(solver, config, result, on_progress, should_stop, started)

@@ -13,10 +13,9 @@ let config = cloneDefaultConfig();
   const selected = setAnalysisOption(config, 'rotor_iron_loss', true);
   assert.equal(selected.solve_options.losses_efficiency, true, 'rotor selection includes its loss dependency');
   assert.equal(asPublicConfig(selected).solve_options.rotor_iron_loss, true);
-  assert.equal(asPublicConfig(selected, 'elmer').solve_options.rotor_iron_loss, undefined);
   assert.equal(setAnalysisOption(selected, 'losses_efficiency', false).solve_options.rotor_iron_loss, undefined);
   assert.equal(parseDesignFile(JSON.stringify(selected)).config.solve_options.rotor_iron_loss, true);
-  assert.match(analysisPositions(selected, { analysis_positions: { rotor_iron_loss: 385 } }, 'magneto2d'), /Rotor iron loss 385/);
+  assert.match(analysisPositions(selected, { analysis_positions: { rotor_iron_loss: 385 } }), /Rotor iron loss 385/);
 }
 {
   // Rotor iron loss is only offered, sent and listed for designs the backend can solve it for.
@@ -51,7 +50,6 @@ let config = cloneDefaultConfig();
   const flat = structuredClone(supported);
   flat.topology = 'IPM'; flat.rotor.ipm_topology = 'flat_buried';
   assert.equal(rotorIronLossUnavailableReason(flat), null);
-  assert.match(rotorIronLossUnavailableReason(supported, 'elmer'), /Magneto2D/);
 }
 assert.equal(analysisSummary(config), 'Torque · Back EMF');
 assert.equal(config.solve_options.cogging_torque, false);
@@ -66,7 +64,7 @@ assert.equal(analysisSummary(config), 'Cogging · Losses & efficiency');
 {
   // The map line counts only the solves a run will do: stored points are reused.
   const mapped = setAnalysisOption(setAnalysisOption(cloneDefaultConfig(), 'back_emf', false), 'torque_speed_envelope', true);
-  const positions = (map) => analysisPositions(mapped, { sweep_positions: 17, analysis_positions: { torque_sweep: 17 }, torque_speed_map: map }, 'magneto2d');
+  const positions = (map) => analysisPositions(mapped, { sweep_positions: 17, analysis_positions: { torque_sweep: 17 }, torque_speed_map: map });
   assert.equal(positions({ solves: 29, positions_per_point: 12 }), 'Torque 17 · Map 29 solves');
   assert.equal(positions({ solves: 29, solves_remaining: 29, positions_per_point: 12 }), 'Torque 17 · Map 29 solves');
   assert.equal(positions({ solves: 29, solves_remaining: 11, positions_per_point: 12 }), 'Torque 17 · Map 11 of 29 solves');
@@ -102,16 +100,12 @@ Object.assign(customLosses.solve_params, { solve_quality: 'custom', rotor_sweep_
 assert.deepEqual(lossPlan(asPublicConfig(customLosses)), ['custom', 360, 2, 'normal']);
 const request = asPublicConfig(config);
 assert.equal(ensureLossesFullCycle(request), request, 'already normalized settings remain stable');
-assert.deepEqual(lossPlan(asPublicConfig(config, 'elmer')), lossPlan(config), 'unsupported Elmer analyses do not promote its sweep');
 assert.deepEqual(lossPlan(parseDesignFile(JSON.stringify(config)).config), lossPlan(config), 'files open with the plan they were saved with');
 const disabled = setAnalysisOption(config, 'losses_efficiency', false);
 assert.deepEqual(lossPlan(asPublicConfig(disabled)), lossPlan(config));
 assert.equal(asPublicConfig(config).solve_options.thd_analysis, false);
 const fine = applyPublicSolvePreset(config, 'fine', { rotor_sweep_range_deg: 360, rotor_step_deg: 7.5 });
 assert.equal(fine.solve_options.thd_analysis, false, 'changing accuracy must not re-enable Back EMF');
-assert.equal(analysisSummary(config, 'elmer'), 'Select analyses');
-assert.equal(asPublicConfig(config, 'elmer').solve_options.losses_efficiency, false);
-assert.equal(asPublicConfig(config, 'elmer').solve_options.cogging_torque, false);
 
 // Save/import preserves standalone selections and opt-in analyses.
 const reopened = parseDesignFile(JSON.stringify({ ...config, name: 'Standalone analysis' })).config;
@@ -129,8 +123,6 @@ assert.equal(mapOnly.torque_speed_analysis.preset, 'preview');
 assert.equal(mapOnly.torque_speed_analysis.limits.peak_current_A, 60 * Math.SQRT2);
 assert.equal(asPublicConfig(mapOnly).solve_options.torque_sweep, false);
 assert.equal(asPublicConfig(mapOnly).solve_options.back_emf, false);
-assert.equal(asPublicConfig(mapOnly, 'elmer').solve_options.torque_speed_envelope, false);
-assert.equal(analysisSummary(mapOnly, 'elmer'), 'Select analyses');
 const reopenedMap = parseDesignFile(JSON.stringify(mapOnly)).config;
 assert.equal(reopenedMap.solve_options.torque_speed_envelope, true);
 assert.deepEqual(reopenedMap.torque_speed_analysis, mapOnly.torque_speed_analysis);

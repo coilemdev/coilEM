@@ -18,14 +18,13 @@ export function importPublicSteel(body: {
 
 export type PublicMotorConfig = Record<string, unknown>;
 export type PublicJson = Record<string, unknown>;
-export type PublicSolverId = 'magneto2d' | 'elmer';
 export type PublicSolveRequest = PublicMotorConfig | {
   config: PublicMotorConfig;
   project_name?: string;
   run_setup?: RunSetupProvenance | null;
   run_setups?: SolveProfileDocument;
   solve_mesh_key?: string;
-  solver?: PublicSolverId;
+  solver?: 'magneto2d';
 };
 
 export interface PublicApiError {

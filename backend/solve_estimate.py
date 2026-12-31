@@ -60,8 +60,6 @@ _RANGE = (0.7, 1.75)
 _DENSITY_ELEMENT_FACTOR = {"coarse": 1.0, "normal": 2.0, "fine": 2.1, "very_fine": 4.0}
 # The same for MagnetoMesh's own sizes: the geometric mean over 20 benchmark motors.
 _MAGNETOMESH_ELEMENT_FACTOR = {"coarse": 2.5, "normal": 4.5, "fine": 8.6, "very_fine": 20.0}
-# The Elmer lane remeshes and solves every position externally.
-_ELMER_FACTOR = 3.0
 # A torque-speed map solves its grid points one after another, each over half an
 # electrical cycle (backend.flux_linkage_map), with its meshes from the solve cache
 # after the first point. Each point costs a fixed part (setup, loss and d/q
@@ -92,7 +90,7 @@ def heuristic_mesh_elements(config: MotorConfig) -> int:
     return int(round(coarse * factors.get(density, factors["normal"])))
 
 
-def sector_repeats(config: MotorConfig, solver_id: str = "magneto2d") -> int:
+def sector_repeats(config: MotorConfig) -> int:
     """How many copies of the solved region make up the motor: 1 for a full-motor solve.
 
     The mesher's own check (``gmsh_solver._sector_ir_for_solve``) without meshing:
@@ -103,8 +101,7 @@ def sector_repeats(config: MotorConfig, solver_id: str = "magneto2d") -> int:
     """
 
     if (
-        solver_id != "magneto2d"
-        or config.solve_params is None
+        config.solve_params is None
         or config.solve_params.symmetry != "auto"
         or str(config.topology).upper() not in {"SPM", "IPM"}
     ):
@@ -192,24 +189,22 @@ def mesh_workers(mesh_jobs: int) -> int:
     return _gmsh_pipeline_worker_count("COILEM_MAGNETO2D_GMSH_PRODUCER_WORKERS", mesh_jobs, uses_process_pool=True)
 
 
-def estimate_solve(config: MotorConfig, *, mesh_elements: int | None = None, solver_id: str = "magneto2d") -> SolveEstimate:
+def estimate_solve(config: MotorConfig, *, mesh_elements: int | None = None) -> SolveEstimate:
     work = planned_work(config)
     source: Literal["prepared_mesh", "estimate"] = "prepared_mesh" if mesh_elements else "estimate"
-    elements = mesh_elements or max(1, round(heuristic_mesh_elements(config) / sector_repeats(config, solver_id)))
+    elements = mesh_elements or max(1, round(heuristic_mesh_elements(config) / sector_repeats(config)))
     kelements = elements / 1000.0
     workers = mesh_workers(work["mesh_jobs"])
     mesh_s = _MESH_S_PER_KELEMENT * work["base_meshes"] * kelements * min(_REFERENCE_MESH_WORKERS, work["mesh_jobs"]) / workers
-    if solver_id != "elmer" and is_magnetomesh_enabled(config):
+    if is_magnetomesh_enabled(config):
         mesh_s *= _MAGNETOMESH_FACTOR
     elif config.solve_params is not None and config.solve_params.mesh_build == "fast":
         mesh_s *= _FAST_MESH_FACTOR
     seconds = _FIXED_S + mesh_s + _FINALIZE_S_PER_KELEMENT * work["loaded"] * kelements
-    rotor_positions = work.get("rotor_iron_loss", 0) if solver_id != "elmer" else 0
+    rotor_positions = work.get("rotor_iron_loss", 0)
     if rotor_positions:
         rotor_workers = max(1, min(8, config.solve_params.magneto2d_workers or 4))
         seconds += _MESH_S_PER_KELEMENT*kelements + _ROTOR_S_PER_POSITION_KELEMENT*rotor_positions*kelements/rotor_workers
-    if solver_id == "elmer":
-        seconds *= _ELMER_FACTOR
     return SolveEstimate(
         seconds=seconds,
         low_s=seconds * _RANGE[0],

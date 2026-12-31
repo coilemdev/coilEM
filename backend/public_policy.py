@@ -5,13 +5,12 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Mapping
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
 from backend.magneto2d_adapter import get_magneto2d_winding_support_error
 from backend.models import MotorConfig
-from backend.rotor_layout import is_outer_rotor
 
 SUPPORTED_PUBLIC_IPM_TOPOLOGIES = frozenset({"flat_buried", "v_shape"})
 # Experimental rotor families: not public support and no qualification claim.
@@ -21,9 +20,9 @@ SUPPORTED_PUBLIC_IPM_TOPOLOGIES = frozenset({"flat_buried", "v_shape"})
 EXPERIMENTAL_IPM_TOPOLOGIES = frozenset({"pyleecan_holem50"})
 EXPERIMENTAL_ROTORS_FEATURE_ENV = "COILEM_EXPERIMENTAL_ROTORS"
 SUPPORTED_PUBLIC_STEELS = frozenset({"M350-50A"})
-PUBLIC_SOLVER_IDS = frozenset({"magneto2d", "elmer"})
-PublicSolverId = Literal["magneto2d", "elmer"]
-PUBLIC_ELMER_FEATURE_ENV = "COILEM_ENABLE_ELMER"
+PublicSolverId = Literal["magneto2d"]
+# "elmer" is in designs and requests of versions before 0.8.0. They are solved with Magneto2D (see ``solver_note``).
+_SOLVED_BY_MAGNETO2D = frozenset({"", "auto", "magneto2d", "elmer"})
 _TRUE_ENV_VALUES = frozenset({"1", "true", "yes", "on"})
 _MAX_VALIDATION_MESSAGE_CHARS = 300
 
@@ -36,24 +35,10 @@ class PublicConfigError(ValueError):
         self.field = field
 
 
-def public_elmer_enabled() -> bool:
-    """Return whether the optional Elmer surface was explicitly enabled."""
-
-    return os.environ.get(PUBLIC_ELMER_FEATURE_ENV, "").strip().lower() in _TRUE_ENV_VALUES
-
-
 def experimental_rotors_enabled() -> bool:
     """Return whether this launch opted in to experimental rotor families."""
 
     return os.environ.get(EXPERIMENTAL_ROTORS_FEATURE_ENV, "").strip().lower() in _TRUE_ENV_VALUES
-
-
-def _reject_disabled_elmer(requested_solver: str) -> None:
-    if requested_solver == "elmer" and not public_elmer_enabled():
-        raise PublicConfigError(
-            "Elmer is disabled for this build. Set COILEM_ENABLE_ELMER=1 before starting the local API to enable it.",
-            field="solver",
-        )
 
 
 def _validation_error(exc: ValidationError) -> PublicConfigError:
@@ -91,13 +76,8 @@ def parse_public_motor_config(
     if not isinstance(body, dict):
         raise PublicConfigError("Motor configuration must be a JSON object.")
 
-    requested_solver = str(body.get("solver") or "").strip().lower()
-    _reject_disabled_elmer(requested_solver)
-    if requested_solver and requested_solver not in {"auto", *PUBLIC_SOLVER_IDS}:
-        raise PublicConfigError(
-            "The public launch supports Magneto2D and a separately installed qualified Elmer runtime.",
-            field="solver",
-        )
+    if str(body.get("solver") or "").strip().lower() not in _SOLVED_BY_MAGNETO2D:
+        raise PublicConfigError("coilEM solves with Magneto2D only.", field="solver")
 
     solve_params = body.get("solve_params")
     if isinstance(solve_params, dict):
@@ -119,9 +99,9 @@ def parse_public_motor_config(
                 field="solve_params.mesh_source",
             )
         mesher = str(solve_params.get("mesher") or "magnetomesh").strip().lower()
-        if mesher not in {"gmsh", "triangle", "magnetomesh"} or (mesher == "triangle" and requested_solver == "elmer"):
+        if mesher not in {"gmsh", "triangle", "magnetomesh"}:
             raise PublicConfigError(
-                "Choose MagnetoMesh, or use experimental Triangle with Magneto2D.",
+                "Choose MagnetoMesh or the experimental Triangle.",
                 field="solve_params.mesher",
             )
         field_composition_source = str(
@@ -153,7 +133,6 @@ def parse_public_motor_config(
 
     support_error = public_config_support_error(
         config,
-        solver_id="elmer" if requested_solver == "elmer" else "magneto2d",
         allow_experimental_rotors=allow_experimental_rotors,
         allow_unfinished_winding=allow_unfinished_winding,
     )
@@ -233,10 +212,7 @@ def parse_public_solve_request(
                 )
             solve_mesh_key = raw_mesh_key.strip()
 
-    if requested_solver in {"", "auto"}:
-        requested_solver = "magneto2d"
-    _reject_disabled_elmer(requested_solver)
-    if requested_solver not in PUBLIC_SOLVER_IDS:
+    if requested_solver not in _SOLVED_BY_MAGNETO2D:
         raise PublicConfigError(
             "The requested electromagnetic solver is unavailable in the public application.",
             field="solver",
@@ -248,18 +224,13 @@ def parse_public_solve_request(
         options.torque_speed_envelope,
     )):
         raise PublicConfigError("Select at least one analysis.", field="solve_options")
-    return (
-        config,
-        solve_mesh_key,
-        cast(PublicSolverId, requested_solver),
-    )
+    return config, solve_mesh_key, "magneto2d"
 
 
 def public_config_support_error(
     config: MotorConfig,
     *,
     require_solve_params: bool = False,
-    solver_id: PublicSolverId = "magneto2d",
     allow_experimental_rotors: bool = False,
     allow_unfinished_winding: bool = False,
 ) -> PublicConfigError | None:
@@ -281,10 +252,7 @@ def public_config_support_error(
         ("stator", config.materials.stator_steel),
         ("rotor", config.materials.rotor_steel),
     ):
-        if grade in config.materials.custom_steels:
-            if solver_id != "magneto2d":
-                return PublicConfigError("Custom steel currently requires Magneto2D.", field=f"materials.{component}_steel")
-        elif grade not in SUPPORTED_PUBLIC_STEELS:
+        if grade not in config.materials.custom_steels and grade not in SUPPORTED_PUBLIC_STEELS:
             return PublicConfigError(
                 "Choose the bundled M350-50A model or import a custom B-H curve for this steel.",
                 field=f"materials.{component}_steel",
@@ -314,19 +282,7 @@ def public_config_support_error(
         except ValueError as exc:
             return PublicConfigError(str(exc), field="solve_params.mesher")
 
-    if is_outer_rotor(config) and solver_id == "elmer":
-        # Elmer builds its own air-gap layering around an inner rotor.
-        return PublicConfigError("Outer-rotor designs use the built-in Magneto2D solver.", field="solver")
-
-    if solver_id == "elmer" and config.solve_options is not None and config.solve_options.cogging_torque:
-        return PublicConfigError(
-            "Cogging torque is solved by Magneto2D only.",
-            field="solve_options.cogging_torque",
-        )
-
     if config.solve_options is not None and config.solve_options.torque_speed_envelope:
-        if solver_id == "elmer":
-            return PublicConfigError("Torque–speed maps use Magneto2D.", field="solve_options.torque_speed_envelope")
         if config.torque_speed_analysis is None:
             return PublicConfigError("Set the torque–speed map limits and grid.", field="torque_speed_analysis")
         if config.solve_params is not None and config.solve_params.rated_speed_rpm <= 0:
@@ -334,14 +290,11 @@ def public_config_support_error(
 
     winding_error = None if allow_unfinished_winding else get_magneto2d_winding_support_error(config)
     if winding_error is not None:
-        solver_label = "Elmer" if solver_id == "elmer" else "Magneto2D"
         if "FEMM" in winding_error:
             winding_error = (
-                f"This winding is outside the launch-supported {solver_label} winding boundary. "
+                "This winding is outside the launch-supported Magneto2D winding boundary. "
                 "Use a supported single-layer concentrated or balanced distributed winding."
             )
-        elif solver_id == "elmer":
-            winding_error = winding_error.replace("Magneto2D", "Elmer")
         return PublicConfigError(winding_error, field="winding")
 
     return None
@@ -350,6 +303,10 @@ def public_config_support_error(
 GMSH_DESIGN_NOTE = (
     "This design was made for the Gmsh mesher. coilEM meshes it with MagnetoMesh instead, "
     "so its values can differ slightly from an earlier Gmsh run."
+)
+ELMER_NOTE = (
+    "This design was set up for the Elmer solver, which coilEM no longer includes. It is solved with Magneto2D instead, "
+    "so its values can differ slightly from an earlier Elmer run."
 )
 NO_MESHER_NOTE = (
     "This request names no mesher. coilEM meshes it with MagnetoMesh. Before version 0.8.0 it used Gmsh, "
@@ -380,6 +337,20 @@ def mesher_note(body: Mapping[str, Any]) -> str | None:
         return None
     mesher = str(solve_params.get("mesher") or "").strip().lower()
     return {"": NO_MESHER_NOTE, "gmsh": GMSH_DESIGN_NOTE}.get(mesher)
+
+
+def solver_note(body: Mapping[str, Any]) -> str | None:
+    """What a run says when its request, or the design in it, named the Elmer solver; ``None`` otherwise."""
+
+    wrapped = body.get("config")
+    named = (body.get("solver"), wrapped.get("solver") if isinstance(wrapped, Mapping) else None)
+    return ELMER_NOTE if any(str(value or "").strip().lower() == "elmer" for value in named) else None
+
+
+def input_notes(body: Mapping[str, Any]) -> list[str]:
+    """Everything a run says about how its request is solved in another way than it asks for."""
+
+    return [note for note in (solver_note(body), mesher_note(body)) if note]
 
 
 def normalize_public_mesh_preview_config(config: MotorConfig) -> MotorConfig:

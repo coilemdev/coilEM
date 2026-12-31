@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { MotorConfig, PublicSolverId } from './model';
+import type { MotorConfig } from './model';
 import { InfoTip } from './Popover';
 import { RunSetupMenu, type RunSetupOption } from './RunSetupMenu';
 import { applyProfile, captureProfile, profileCompatible, profileMatches, saveProfile,
@@ -14,10 +14,10 @@ function SetupIcon({ kind }: { kind: 'save' | 'delete' | 'cancel' }) {
   </svg>;
 }
 
-export function RunSetupControl({ config, solver, document, builtins, disabled, onChange, onApply }: {
-  config: MotorConfig; solver: PublicSolverId; document: SolveProfileDocument; builtins: SolveProfile[];
+export function RunSetupControl({ config, document, builtins, disabled, onChange, onApply }: {
+  config: MotorConfig; document: SolveProfileDocument; builtins: SolveProfile[];
   disabled: boolean; onChange: (next: SolveProfileDocument) => void;
-  onApply: (config: MotorConfig, solver?: PublicSolverId) => boolean;
+  onApply: (config: MotorConfig, profile: SolveProfile) => void;
 }) {
   const nameId = useId(), numericalId = useId(), hintId = useId();
   const nameInput = useRef<HTMLInputElement>(null);
@@ -34,12 +34,12 @@ export function RunSetupControl({ config, solver, document, builtins, disabled, 
   const compatibleIds = useMemo(() => new Set(all.filter(p => profileCompatible(p, config)).map(p => p.id)), [all, config]);
   const active = all.find(p => p.id === document.activeId);
   const compatible = Boolean(active && compatibleIds.has(active.id));
-  const unchanged = useMemo(() => Boolean(active && active.version === document.activeVersion && profileMatches(active, config, solver)),
-    [active, document.activeVersion, config, solver]);
+  const unchanged = useMemo(() => Boolean(active && active.version === document.activeVersion && profileMatches(active, config)),
+    [active, document.activeVersion, config]);
   const nameChanged = editing === 'rename' && Boolean(active && name.trim() !== active.name);
   const saveDisabled = disabled || Boolean(editing !== 'new' && active && unchanged && !nameChanged);
   useEffect(() => { setEditing(null); setDeleting(false); setError(null); setFeedback(null); }, [document.scope]);
-  useEffect(() => { setFeedback(null); }, [config, solver]);
+  useEffect(() => { setFeedback(null); }, [config]);
   useEffect(() => {
     if (typedName.current) { typedName.current = false; return; }
     if (editing) { nameInput.current?.focus(); nameInput.current?.select(); }
@@ -74,14 +74,14 @@ export function RunSetupControl({ config, solver, document, builtins, disabled, 
   };
   const save = () => change(() => {
     if (editing === 'new') {
-      const profile = captureProfile(config, validName(), includeNumerics, solver);
+      const profile = captureProfile(config, validName(), includeNumerics);
       onChange(saveProfile(document, profile)); setEditing(null); setFeedback(`Saved new setup “${profile.name}”.`);
       return;
     }
     if (!active || active.builtin || !compatible) { beginNew(); return; }
     const nextName = editing === 'rename' ? validName() : active.name;
     if (unchanged && nextName === active.name) return;
-    onChange(saveProfile(document, captureProfile(config, nextName, active.includesNumerics, solver, active.id, active.version + 1)));
+    onChange(saveProfile(document, captureProfile(config, nextName, active.includesNumerics, active.id, active.version + 1)));
     setEditing(null); setFeedback(`Updated setup “${nextName}”.`);
   });
   const select = (id: string, focusName = true) => change(() => {
@@ -90,9 +90,8 @@ export function RunSetupControl({ config, solver, document, builtins, disabled, 
     const profile = all.find(p => p.id === id);
     if (!profile) throw new Error('This setup is no longer available.');
     const next = applyProfile(config, profile);
-    if (onApply(next, profile.includesNumerics ? profile.solver : undefined)) {
-      onChange({ ...document, activeId: id, activeVersion: profile.version });
-    }
+    onApply(next, profile);
+    onChange({ ...document, activeId: id, activeVersion: profile.version });
   });
   const hint = editing === 'new' ? 'Enter a name, then Save. Escape or Cancel discards the name.'
     : active?.builtin ? 'Published references are read-only. Change settings, then Save a personal copy. Choose New setup… to copy the current values.'

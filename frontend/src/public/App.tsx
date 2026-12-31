@@ -1,7 +1,7 @@
 import { RunSetupControl } from './RunSetupControl';
 import { windingConnection } from './windingConnection';
 import { BUILTIN_SOLVE_PROFILES } from './builtinSolveProfiles';
-import { mergeProfileDocuments, physicalModel, profileMatches, profileProvenance, restoreActiveProfile, type SolveProfileDocument } from './solveProfiles';
+import { ELMER_SETUP_NOTICE, madeForElmer, mergeProfileDocuments, physicalModel, profileProvenance, restoreActiveProfile, type SolveProfileDocument } from './solveProfiles';
 import { keepProfileScope, loadProfileDocument, newSessionProfileDocument, profileScopeForFile, profileStorageKey, readStoredProfileDocument,
   STARTER_SETUP_SCOPE, storeProfileDocument } from './profileStorage';
 import { savedResultPlayback } from './savedRunPlayback';
@@ -86,10 +86,8 @@ import {
   type PublicArmatureFieldComposition,
   type PublicFieldFrameDescriptor,
   type PublicMotorComponentKind,
-  type PublicElmerCapability,
   type PublicExperimentalRotorCapability,
   type PublicSavedRun,
-  type PublicSolverId,
   type RotorLayout,
   type SolveResult,
   type SolveValidation,
@@ -111,44 +109,6 @@ const FALLBACK_MATERIALS: MaterialCatalog = {
   magnet_grades: ['N42'],
   conductors: ['copper'],
 };
-
-const ELMER_CHECKING: PublicElmerCapability = {
-  feature_enabled: false,
-  available: false,
-  qualified: false,
-  adapter_ready: false,
-  reason: 'Checking this workstation for Elmer 26.2…',
-};
-
-const ELMER_API_UNAVAILABLE: PublicElmerCapability = {
-  feature_enabled: false,
-  available: false,
-  qualified: false,
-  adapter_ready: false,
-  reason: 'The local API is unavailable, so Elmer could not be detected.',
-};
-
-function elmerCapabilityIsReady(capability: PublicElmerCapability): boolean {
-  return capability.feature_enabled
-    && capability.available
-    && capability.qualified
-    && capability.adapter_ready;
-}
-
-function sameElmerCapability(
-  current: PublicElmerCapability,
-  next: PublicElmerCapability,
-): boolean {
-  return current.feature_enabled === next.feature_enabled
-    && current.available === next.available
-    && current.qualified === next.qualified
-    && current.adapter_ready === next.adapter_ready
-    && current.gmsh_available === next.gmsh_available
-    && current.meshio_available === next.meshio_available
-    && current.solver_version === next.solver_version
-    && current.grid_version === next.grid_version
-    && current.reason === next.reason;
-}
 
 const EXPERIMENTAL_ROTORS_OFF: PublicExperimentalRotorCapability = {
   enabled: false,
@@ -173,29 +133,6 @@ function experimentalRotorsFromHealth(health: PublicJson): PublicExperimentalRot
       ? data.families.filter((family): family is 'pyleecan_holem50' => family === 'pyleecan_holem50')
       : [],
     switch: typeof data.switch === 'string' ? data.switch : EXPERIMENTAL_ROTORS_OFF.switch,
-  };
-}
-
-function elmerCapabilityFromHealth(health: PublicJson): PublicElmerCapability {
-  const capabilities = health.capabilities;
-  if (!capabilities || typeof capabilities !== 'object') {
-    return { feature_enabled: false, available: false, qualified: false, adapter_ready: false, reason: 'Elmer capability was not reported by the local API.' };
-  }
-  const elmer = (capabilities as PublicJson).elmer;
-  if (!elmer || typeof elmer !== 'object') {
-    return { feature_enabled: false, available: false, qualified: false, adapter_ready: false, reason: 'Elmer capability was not reported by the local API.' };
-  }
-  const payload = elmer as PublicJson;
-  return {
-    feature_enabled: payload.feature_enabled === true,
-    available: payload.available === true,
-    qualified: payload.qualified === true,
-    adapter_ready: payload.adapter_ready === true,
-    gmsh_available: payload.gmsh_available === true,
-    meshio_available: payload.meshio_available === true,
-    solver_version: typeof payload.solver_version === 'string' ? payload.solver_version : null,
-    grid_version: typeof payload.grid_version === 'string' ? payload.grid_version : null,
-    reason: typeof payload.reason === 'string' ? payload.reason : null,
   };
 }
 
@@ -485,8 +422,6 @@ export function App({ initialNewDesign = false, initialExample }: {
   const [cancellingSolve, setCancellingSolve] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<PublicConnectionStatus>('checking');
   const [appVersion, setAppVersion] = useState<string | null>(null);
-  const [selectedSolver, setSelectedSolver] = useState<PublicSolverId>(initialSetup.solver ?? 'magneto2d');
-  const [elmerCapability, setElmerCapability] = useState<PublicElmerCapability>(ELMER_CHECKING);
   const [experimentalRotors, setExperimentalRotors] = useState<PublicExperimentalRotorCapability>(EXPERIMENTAL_ROTORS_OFF);
   const [geometryStale, setGeometryStale] = useState(!initialNewDesign);
   const [previewNetworkFailed, setPreviewNetworkFailed] = useState(false);
@@ -501,7 +436,7 @@ export function App({ initialNewDesign = false, initialExample }: {
       : value);
   }, []);
   const [notice, setNotice] = useState<string | null>(initialNewDesign
-    ? 'Choose the rotor arrangement and topology, then build the motor from outside inward.' : null);
+    ? 'Choose the rotor arrangement and topology, then build the motor from outside inward.' : initialSetup.notice);
   const runSetupsRef = useRef(runSetups);
   runSetupsRef.current = runSetups;
   const adoptedRunSetups = useRef<SolveProfileDocument | null>(null);
@@ -544,8 +479,8 @@ export function App({ initialNewDesign = false, initialExample }: {
     [...BUILTIN_SOLVE_PROFILES, ...runSetups.profiles].find(
       p => p.id === runSetups.activeId && p.version === runSetups.activeVersion,
     ),
-    config, selectedSolver,
-  ), [config, runSetups, selectedSolver]);
+    config,
+  ), [config, runSetups]);
 
   const [editFeedback, setEditFeedback] = useState<DesignEditState | null>(null);
   const solveController = useRef<AbortController | null>(null);
@@ -907,7 +842,6 @@ export function App({ initialNewDesign = false, initialExample }: {
     }
     validationRequestId.current += 1;
     if (field === 'excitation_mode' && value === 'ideal_six_step_120') {
-      setSelectedSolver('magneto2d');
     }
     setConfig((current) => {
       if (field === 'excitation_mode') {
@@ -982,48 +916,6 @@ export function App({ initialNewDesign = false, initialExample }: {
     setError(null);
     setNotice('Map settings changed. Updating the run estimate.');
   }, []);
-
-  const selectSolver = useCallback((solver: PublicSolverId) => {
-    if (solver === 'elmer' && !elmerCapabilityIsReady(elmerCapability)) {
-      setNotice(elmerCapability.reason || 'Install the qualified Elmer 26.2 runtime to enable this solver.');
-      return;
-    }
-    validationRequestId.current += 1;
-    if (solver === 'elmer' && config.solve_params.mesher === 'triangle') {
-      setNotice('Select MagnetoMesh in Advanced options before switching to Elmer.');
-      return;
-    }
-    setSelectedSolver(solver);
-    setValidation(null);
-    setValidationChecking(false);
-    setValidationError(null);
-    setResult(null);
-    setProgress(null);
-    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
-    setError(null);
-    setNotice(solver === 'elmer'
-      ? `Elmer FEM ${elmerCapability.solver_version || '26.2'} selected. The displayed mesh is a preview; Elmer remeshes each rotor position.`
-      : 'Magneto2D selected. Updating the run estimate.');
-  }, [elmerCapability, config.solve_params.mesher]);
-
-  useEffect(() => {
-    // Also covers a restored setup or project that selected Elmer before its availability was known.
-    // A preview can bring the app online before the health check reports Elmer, so wait for it.
-    if (connectionStatus !== 'online' || elmerCapability === ELMER_CHECKING
-      || elmerCapabilityIsReady(elmerCapability) || selectedSolver !== 'elmer') return;
-    validationRequestId.current += 1;
-    setSelectedSolver('magneto2d');
-    setValidation(null);
-    setValidationChecking(false);
-    setValidationError(null);
-    setResult(null);
-    setProgress(null);
-    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
-    setError(null);
-    setNotice(elmerCapability.feature_enabled
-      ? 'Elmer is not available on this workstation. Magneto2D is selected.'
-      : 'Elmer is disabled for this launch. Magneto2D is selected.');
-  }, [connectionStatus, elmerCapability, selectedSolver]);
 
   const updateSolvePlan = useCallback((solvePlan: PublicSolvePlanChoice) => {
     validationRequestId.current += 1;
@@ -1105,13 +997,13 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     try {
       const request: PublicSolveRequest = {
-        config: asPublicConfig(nextConfig, selectedSolver),
-        solver: selectedSolver,
+        config: asPublicConfig(nextConfig),
+        solver: 'magneto2d',
         project_name: designName
           ?? `coilEM-${nextConfig.topology.toLowerCase()}-${nextConfig.rotor.pole_count}p${nextConfig.stator.slot_count}s`,
         // The prepared mesh lets the run-time estimate use its real element count
         // instead of a guess from the slot and pole counts (#333).
-        ...(selectedSolver === 'magneto2d' && solveMeshKey ? { solve_mesh_key: solveMeshKey } : {}),
+        ...(solveMeshKey ? { solve_mesh_key: solveMeshKey } : {}),
       };
       const checked = await validatePublicSolve(request) as unknown as SolveValidation;
       if (requestId !== validationRequestId.current) return;
@@ -1125,7 +1017,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     } finally {
       if (requestId === validationRequestId.current) setValidationChecking(false);
     }
-  }, [designName, selectedSolver]);
+  }, [designName]);
 
   useEffect(() => {
     let active = true;
@@ -1161,12 +1053,8 @@ export function App({ initialNewDesign = false, initialExample }: {
             return;
           }
         }
-        const nextElmerCapability = elmerCapabilityFromHealth(health);
         setConnectionStatus('online');
         setAppVersion(typeof health.version === 'string' && health.version.trim() ? health.version.trim() : null);
-        setElmerCapability((current) => (
-          sameElmerCapability(current, nextElmerCapability) ? current : nextElmerCapability
-        ));
         const nextExperimentalRotors = experimentalRotorsFromHealth(health);
         setExperimentalRotors((current) => (
           current.enabled === nextExperimentalRotors.enabled && current.slotShapes === nextExperimentalRotors.slotShapes
@@ -1180,7 +1068,6 @@ export function App({ initialNewDesign = false, initialExample }: {
       },
       onOffline: () => {
         setConnectionStatus('offline');
-        setElmerCapability(ELMER_API_UNAVAILABLE);
         setExperimentalRotors(EXPERIMENTAL_ROTORS_OFF);
       },
       onReconnect: () => setBackendRecovery((current) => current + 1),
@@ -1257,13 +1144,13 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     try {
       const solveRequest: PublicSolveRequest = {
-        config: asPublicConfig(config, selectedSolver),
-        solver: selectedSolver,
+        config: asPublicConfig(config),
+        solver: 'magneto2d',
         run_setup: runSetupMetadata,
         run_setups: runSetups,
         project_name: designName
           ?? `coilEM-${config.topology.toLowerCase()}-${config.rotor.pole_count}p${config.stator.slot_count}s`,
-        ...(selectedSolver === 'magneto2d' && preparedMesh.solve_mesh_key
+        ...(preparedMesh.solve_mesh_key
           ? { solve_mesh_key: preparedMesh.solve_mesh_key }
           : {}),
       };
@@ -1447,8 +1334,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     rememberPresetSweep(starter.config);
     setConfig(starter.config);
     setRunSetups(starter.document);
-    // An Elmer setup on a workstation without Elmer falls back through the capability effect.
-    if (starter.solver) setSelectedSolver(starter.solver);
+    if (starter.notice) setNotice(starter.notice);
   };
 
   const reset = () => {
@@ -1520,19 +1406,11 @@ export function App({ initialNewDesign = false, initialExample }: {
       // A portable file owns its exact settings, including edits made after saving
       // a setup. Only a browser-only library needs its active setup reapplied.
       const nextConfig = parsed.runSetups ? parsed.config : restored.config;
-      // Likewise, a portable file selects its setup's solver only where that setup still
-      // describes the file's settings; otherwise they could be paired with another solver.
-      const activeSetup = [...BUILTIN_SOLVE_PROFILES, ...restored.document.profiles]
-        .find(p => p.id === restored.document.activeId && p.version === restored.document.activeVersion);
-      const setupSolver = !parsed.runSetups ? restored.solver
-        : restored.solver && activeSetup && profileMatches(activeSetup, nextConfig, restored.solver) ? restored.solver : undefined;
       setRunSetups(restored.document);
       setNewDesignParts(null);
       setDesignInputErrors({});
       rememberPresetSweep(nextConfig);
       setConfig(nextConfig);
-      const unavailableElmer = setupSolver === 'elmer' && !elmerCapabilityIsReady(elmerCapability);
-      setSelectedSolver(unavailableElmer ? 'magneto2d' : setupSolver ?? (nextConfig.geometry_reference ? 'magneto2d' : selectedSolver));
       setGeometry(null);
       setEditFeedback(null);
       setDesignName(parsed.name ?? designFileBaseName(file.name));
@@ -1544,8 +1422,7 @@ export function App({ initialNewDesign = false, initialExample }: {
       const loadedNotice = parsed.fromFuture
         ? `Loaded ${file.name} — saved by a newer schema, unrecognized settings were ignored.`
         : `Loaded design file ${file.name}.`;
-      setNotice([loadedNotice, parsed.solverSettingsNotice, parsed.runSetupsNotice, unavailableElmer
-        ? 'The saved setup uses Elmer, which is not available. Its settings are loaded with Magneto2D selected; review before solving.' : null].filter(Boolean).join(' '));
+      setNotice([loadedNotice, parsed.solverSettingsNotice, parsed.runSetupsNotice, restored.notice].filter(Boolean).join(' '));
     } catch (error) {
       setNotice(`Could not open design file — ${error instanceof Error ? error.message : 'unrecognized format'}.`);
     }
@@ -1582,14 +1459,12 @@ export function App({ initialNewDesign = false, initialExample }: {
     // Returning to the previous design of a layout retains its unsaved operating edits and its own
     // setup library; a gallery example restores its library's active setup.
     const restoredSetup = restored
-      ? { config: restored.config, document: restored.runSetups, solver: undefined }
+      ? { config: restored.config, document: restored.runSetups, notice: null }
       : restoreActiveProfile(example.config, loadProfileDocument(`example:${exampleId}`), BUILTIN_SOLVE_PROFILES);
     const nextConfig = restoredSetup.config;
     setRunSetups(restoredSetup.document);
     rememberPresetSweep(nextConfig);
     setConfig(nextConfig);
-    const unavailableElmer = restoredSetup.solver === 'elmer' && !elmerCapabilityIsReady(elmerCapability);
-    setSelectedSolver(unavailableElmer ? 'magneto2d' : restoredSetup.solver ?? (nextConfig.geometry_reference ? 'magneto2d' : selectedSolver));
     setGeometry(null);
     setEditFeedback(null);
     setDesignName(example.name);
@@ -1602,7 +1477,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setShowLanding(false);
     setTutorialsView(null);
     setView('design');
-    setNotice(`Loaded ${example.name ?? 'the previous design'}.${unavailableElmer ? ' The saved setup uses Elmer, which is not available. Review the restored settings with Magneto2D selected.' : ''}`);
+    setNotice([`Loaded ${example.name ?? 'the previous design'}.`, restoredSetup.notice].filter(Boolean).join(' '));
     if (typeof window !== 'undefined' && window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
     }
@@ -1615,7 +1490,6 @@ export function App({ initialNewDesign = false, initialExample }: {
     setRunSetups(newSessionProfileDocument());
     rememberPresetSweep(tutorialConfig);
     setConfig(tutorialConfig);
-    setSelectedSolver('magneto2d');
     setGeometry(null);
     setEditFeedback(null);
     setDesignName(name ?? `Tutorial ${tutorialConfig.topology} ${tutorialConfig.rotor.pole_count}p/${tutorialConfig.stator.slot_count}s`);
@@ -1640,7 +1514,6 @@ export function App({ initialNewDesign = false, initialExample }: {
       config,
       designName ?? `coilem-${config.topology.toLowerCase()}-${config.rotor.pole_count}p${config.stator.slot_count}s`,
       library,
-      selectedSolver,
     ).then((saved) => {
       if (!saved) return;
       // The saved file can reopen this library, so this browser keeps it from now on.
@@ -1699,10 +1572,6 @@ export function App({ initialNewDesign = false, initialExample }: {
       const parsed = parseDesignFile(JSON.stringify(project));
       setNewDesignParts(null);
       setDesignInputErrors({});
-      const requestPayload = payload.request;
-      const submittedRequest = requestPayload && typeof requestPayload === 'object'
-        ? (requestPayload as PublicJson).submitted
-        : null;
       // The run keeps a snapshot of its setup library as provenance. This browser's current
       // library for that design stays authoritative, selection included, so viewing an older
       // run never replaces setups saved since or the setup restored next time; the snapshot is
@@ -1712,19 +1581,13 @@ export function App({ initialNewDesign = false, initialExample }: {
       setRunSetups(!snapshot ? newSessionProfileDocument()
         : live && (live.profiles.length || live.activeId) ? live
           : restoreActiveProfile(parsed.config, snapshot, BUILTIN_SOLVE_PROFILES).document);
-      const storedSolver = submittedRequest && typeof submittedRequest === 'object'
-        ? (submittedRequest as PublicJson).solver
-        : null;
-      const replaySolver: PublicSolverId = storedSolver === 'elmer' && !parsed.config.geometry_reference ? 'elmer' : 'magneto2d';
+      const solvedWith = (payload.result as { solve_metadata?: { solver_name?: unknown } } | undefined)?.solve_metadata?.solver_name;
+      const elmerRunNotice = String(solvedWith ?? '').toLowerCase().startsWith('elmer')
+        ? 'This run was solved with Elmer, which coilEM no longer includes. A new run uses Magneto2D.' : null;
       rememberPresetSweep(parsed.config);
       slotMemory.current = {};
       setConfig(parsed.config);
       setGeometry(null);
-      setSelectedSolver(
-        replaySolver === 'elmer' && elmerCapabilityIsReady(elmerCapability)
-          ? 'elmer'
-          : 'magneto2d',
-      );
       setEditFeedback(null);
       setDesignName(parsed.name);
       setBlankDesign(false);
@@ -1751,6 +1614,7 @@ export function App({ initialNewDesign = false, initialExample }: {
         setNotice([
           `Showing the saved result${completedAt ? ` from ${completedAt}` : ''}. It is stored evidence for these inputs; solve again for a current result.`,
           playback?.available === false ? 'Its field playback was removed to save disk space.' : null,
+          elmerRunNotice,
           parsed.solverSettingsNotice,
           parsed.runSetupsNotice,
         ].filter(Boolean).join(' '));
@@ -1760,11 +1624,9 @@ export function App({ initialNewDesign = false, initialExample }: {
       // Rerun settings lands in Solve as Continue to Solve does: with the mesh being prepared.
       if (destination === 'solve' && !guidedActive) void prepareMesh(parsed.config);
       const restoredNotice = destination === 'solve'
-        ? replaySolver === 'elmer' && !elmerCapabilityIsReady(elmerCapability)
-          ? 'Saved Elmer settings restored, but Elmer is not currently available. Magneto2D remains selected.'
-          : `Saved ${replaySolver === 'elmer' ? 'Elmer' : 'Magneto2D'} settings restored. Review them, then explicitly start a new analysis.`
+        ? 'Saved settings restored. Review them, then explicitly start a new analysis.'
         : 'Saved project opened. Its stored result remains immutable; edit or solve explicitly.';
-      setNotice([restoredNotice, parsed.solverSettingsNotice, parsed.runSetupsNotice].filter(Boolean).join(' '));
+      setNotice([restoredNotice, elmerRunNotice, parsed.solverSettingsNotice, parsed.runSetupsNotice].filter(Boolean).join(' '));
       return null;
     } catch (requestError) {
       const message = errorMessage(requestError);
@@ -1966,25 +1828,14 @@ export function App({ initialNewDesign = false, initialExample }: {
     <>
     {/* Replace the whole workspace on New Design, including panel and viewport state. */}
     <CoilEmWorkspace
-      runSetupControl={<RunSetupControl config={config} solver={selectedSolver} document={runSetups}
+      runSetupControl={<RunSetupControl config={config} document={runSetups}
         builtins={BUILTIN_SOLVE_PROFILES} disabled={busy !== null} onChange={(next) => setRunSetups(ownRunSetups(next, config))}
-        onApply={(next, nextSolver) => {
-          // An operating-only setup keeps the design's Magneto2D analyses, which Elmer requests
-          // leave out; only a setup that selects Elmer itself must not ask for them.
-          if (nextSolver === 'elmer' && (next.solve_options.cogging_torque || next.solve_options.losses_efficiency || next.solve_options.torque_speed_envelope)) {
-            setNotice('This setup requests analyses that require Magneto2D. Select Magneto2D before applying it.'); return false;
-          }
-          if ((nextSolver ?? selectedSolver) === 'elmer' && next.solve_params.excitation_mode === 'ideal_six_step_120') {
-            setNotice('Six-step setups require Magneto2D. Select Magneto2D before applying this setup.'); return false;
-          }
-          if (nextSolver === 'elmer' && !elmerCapabilityIsReady(elmerCapability)) {
-            setNotice('This setup requires the qualified Elmer runtime, which is not available.'); return false;
-          }
+        onApply={(next, profile) => {
           rememberPresetSweep(next);
-          setConfig(next); if (nextSolver) setSelectedSolver(nextSolver);
+          setConfig(next);
           resetComputedState(); void prepareMesh(next);
-          setNotice('Run setup applied. Review the values below before solving.');
-          return true;
+          setNotice(['Run setup applied. Review the values below before solving.',
+            madeForElmer(profile) ? ELMER_SETUP_NOTICE : null].filter(Boolean).join(' '));
         }} />}
       key={designSession}
       appVersion={appVersion}
@@ -2025,8 +1876,6 @@ export function App({ initialNewDesign = false, initialExample }: {
       /> : null}
       busy={busy}
       connectionStatus={connectionStatus}
-      selectedSolver={selectedSolver}
-      elmerCapability={elmerCapability}
       experimentalRotors={experimentalRotors}
       geometryStale={geometryStale}
       geometryBlocksSolve={geometryBlocksSolve}
@@ -2069,7 +1918,6 @@ export function App({ initialNewDesign = false, initialExample }: {
       onSolveSettingChange={updateSolveSetting}
       onAnalysisChange={updateAnalysis}
       onTorqueSpeedChange={updateTorqueSpeed}
-      onSolverChange={selectSolver}
       onReset={guidedActive ? () => beginNewDesign(true) : reset}
       onRefreshGeometry={() => void refreshGeometry(config)}
       onGenerateMesh={() => void generateMesh()}

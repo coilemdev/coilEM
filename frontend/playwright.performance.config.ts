@@ -37,7 +37,7 @@ export default defineConfig({
     cwd: resolve(root, '..'), url: 'http://127.0.0.1:58010/health',
     reuseExistingServer: false, timeout: 120_000,
     env: {
-      COILEM_USER_DATA_ROOT: join(runtime, 'user-data'), COILEM_ENABLE_ELMER: '0',
+      COILEM_USER_DATA_ROOT: join(runtime, 'user-data'),
       COILEM_BUILD_COMMIT: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: resolve(root, '..'), encoding: 'utf8' }).trim(),
       COILEM_SOLVE_CACHE_MAX_BYTES: '200000000', PYTHONUNBUFFERED: '1',
       COILEM_MAGNETO2D_GMSH_PRODUCER_WORKERS: '1',

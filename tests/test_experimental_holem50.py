@@ -216,7 +216,7 @@ def test_research_tool_solves_with_magneto2d_only(monkeypatch):
 
     monkeypatch.setattr(solver_module.Magneto2DSolver, "solve", lambda *a, **k: pytest.fail("must not solve"))
     body = ornl_design()
-    body["solver"] = "elmer"
+    body["solver"] = "femm"
     with pytest.raises(PublicConfigError, match="Magneto2D only"):
         experimental_solve.solve(body)
 

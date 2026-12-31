@@ -157,9 +157,9 @@ def test_setups_lists_the_designs_setups(capsys, design) -> None:
     assert code == 0 and document["schema"] == "coilem.cli.setups/v1"
     assert document["active"] == {"id": "user-high-speed", "version": 3}
     assert [(row["name"], row["usable"]) for row in document["setups"]] == [
-        ("High Speed", True), ("Hot operating point", True), ("Map, operating point only", True), ("Elmer numerics", False),
+        ("High Speed", True), ("Hot operating point", True), ("Map, operating point only", True), ("Elmer numerics", True),
     ]
-    assert "elmer" in document["setups"][3]["reason"] and document["notes"] == []
+    assert document["setups"][3]["reason"] is None and document["notes"] == []
 
 
 def test_check_schema_and_setups_do_no_solver_work(capsys, design, monkeypatch) -> None:
@@ -254,7 +254,6 @@ def test_solve_progress_goes_to_stderr_only(capsys, design, monkeypatch) -> None
         (["check", "{missing}"], 3, "DESIGN_FILE_UNREADABLE", "design"),
         (["check", "{garbage}"], 3, "DESIGN_FILE_UNREADABLE", None),
         (["check", "{design}", "--setup", "Nope"], 3, "SETUP_NOT_FOUND", "setup"),
-        (["check", "{design}", "--profile", "Elmer numerics"], 3, "SETUP_SOLVER_UNAVAILABLE", "setup"),
         (["check", "{design}", "--setup", "Prius · loaded torque reference"], 3, "SETUP_INCOMPATIBLE", "setup"),
         (["check", "{design}", "--set", "no_such_setting=1"], 3, "INVALID_INPUT", "solve_params.no_such_setting"),
         (["check", "{design}", "--set", "current_amplitude_A=-5"], 3, "INVALID_INPUT", "solve_params.current_amplitude_A"),

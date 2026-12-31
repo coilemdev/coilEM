@@ -107,9 +107,8 @@ REFERENCE_CASES: dict[str, tuple[str | None, ...]] = {
     "prius_gen4_energies_2024": (None,),
 }
 REFERENCE_REVISION = "prius-2004-v1"
+# The solvers a saved setup may name. "elmer" is from versions before 0.8.0; such a setup solves with Magneto2D.
 SOLVERS: tuple[str, ...] = ("magneto2d", "elmer")
-# The only solver scripted and command-line solves use.
-SCRIPT_SOLVER = "magneto2d"
 
 
 class _Absent:
@@ -253,7 +252,6 @@ def parse_setup(raw: Any) -> RunSetup:
         or "referenceModel" not in raw
         or raw["referenceModel"] not in (None, *REFERENCE_CASES)
         or (includes_numerics and raw.get("solver") not in SOLVERS)
-        or (raw["referenceModel"] is not None and raw.get("solver") == "elmer")
     ):
         raise SetupFormatError("This file has an invalid saved run setup.")
     allowed = {*OPERATING_KEYS, *(NUMERICAL_KEYS if includes_numerics else ())}
@@ -520,27 +518,25 @@ def apply_setup(body: Mapping[str, Any], setup: RunSetup) -> dict[str, Any]:
     return result
 
 
-def _captured(body: Mapping[str, Any], includes_numerics: bool, solver: str) -> dict[str, Any]:
+def _captured(body: Mapping[str, Any], includes_numerics: bool) -> dict[str, Any]:
     """What capturing a setup from a design would record (``captureProfile``), for comparison."""
 
-    target = solver if includes_numerics else SCRIPT_SOLVER
-    elmer = target == "elmer"
     params = {**(body.get("solve_params") or {}), **PUBLIC_MAGNETO2D_SETTINGS}
     saved_options = dict(body.get("solve_options") or {})
     options = {
         **saved_options,
-        "cogging_torque": not elmer and bool(saved_options.get("cogging_torque")),
-        "losses_efficiency": not elmer and bool(saved_options.get("losses_efficiency")),
-        "torque_speed_envelope": not elmer and bool(saved_options.get("torque_speed_envelope")),
+        "cogging_torque": bool(saved_options.get("cogging_torque")),
+        "losses_efficiency": bool(saved_options.get("losses_efficiency")),
+        "torque_speed_envelope": bool(saved_options.get("torque_speed_envelope")),
     }
-    if elmer or not options["losses_efficiency"] or not options.get("rotor_iron_loss"):
+    if not options["losses_efficiency"] or not options.get("rotor_iron_loss"):
         options.pop("rotor_iron_loss", None)
     if "back_emf" in saved_options:
         options["thd_analysis"] = _thd(saved_options["back_emf"], params.get("solve_quality"))
     else:
         options.pop("thd_analysis", None)
     torque_speed: Any = None
-    if not elmer and saved_options.get("torque_speed_envelope"):
+    if saved_options.get("torque_speed_envelope"):
         # The app fills in default drive limits for a design saved without map settings;
         # this client does not, so such a design never counts as matching a setup.
         torque_speed = body.get("torque_speed_analysis") or ABSENT
@@ -564,12 +560,12 @@ def _comparable_map(value: Any, includes_numerics: bool) -> Any:
     return {**value, "preset": None} if not includes_numerics else value
 
 
-def setup_matches(setup: RunSetup, body: Mapping[str, Any], solver: str = SCRIPT_SOLVER) -> bool:
+def setup_matches(setup: RunSetup, body: Mapping[str, Any]) -> bool:
     """Whether a design's settings are exactly this setup (``profileMatches``)."""
 
     if incompatibility(setup, body) is not None:
         return False
-    actual = _captured(body, setup.includes_numerics, solver)
+    actual = _captured(body, setup.includes_numerics)
     if actual["map"] is ABSENT:
         return False
     actual_case, setup_case = actual["reference_case"], setup.reference_case
@@ -577,7 +573,6 @@ def setup_matches(setup: RunSetup, body: Mapping[str, Any], solver: str = SCRIPT
         same(actual["parameters"], _with_unset_defaults(setup.parameters, body))
         and same(actual["outputs"], setup.outputs)
         and same(_comparable_map(actual["map"], setup.includes_numerics), _comparable_map(setup.map, setup.includes_numerics))
-        and (not setup.includes_numerics or setup.solver == solver)
         and (actual_case is ABSENT) == (setup_case is ABSENT)
         and (actual_case is ABSENT or same(actual_case, setup_case))
     )
@@ -630,6 +625,15 @@ def _library_notes(library: SetupLibrary) -> list[str]:
         many = library.skipped != 1
         return [f"{library.skipped} saved run setup{'s' if many else ''} could not be read and {'were' if many else 'was'} skipped."]
     return []
+
+
+def _elmer_note(setup: RunSetup) -> list[str]:
+    if setup.solver != "elmer":
+        return []
+    return [
+        f"The run setup {setup.name!r} was saved for the Elmer solver, which coilEM no longer includes. "
+        "It is solved with Magneto2D instead, so its values can differ slightly from an earlier Elmer run."
+    ]
 
 
 def available_setups(body: Mapping[str, Any]) -> tuple[RunSetup, ...]:
@@ -689,14 +693,8 @@ def resolve_setup(body: Mapping[str, Any], requested: str | None) -> tuple[dict[
     notes = _library_notes(library)
     if requested is not None:
         setup = find_setup(body, requested)
-        if setup.includes_numerics and setup.solver != SCRIPT_SOLVER:
-            raise InputError(
-                f"The run setup {setup.name!r} solves with {setup.solver}, which scripted and command-line solves do not support.",
-                field="setup",
-                error_code="SETUP_SOLVER_UNAVAILABLE",
-                suggestion="Choose a setup that uses Magneto2D, or an operating-only setup.",
-            )
         applied = apply_setup(body, setup)
+        notes += _elmer_note(setup)
         label = setup.label() if setup_matches(setup, applied) else None
         return applied, SetupUse("requested", setup, label, notes=tuple(notes))
     if library.active_id is None:
@@ -707,14 +705,13 @@ def resolve_setup(body: Mapping[str, Any], requested: str | None) -> tuple[dict[
     )
     if active is None:
         notes.append("The design's active run setup could not be read, so its saved settings are used.")
-    elif active.includes_numerics and active.solver != SCRIPT_SOLVER:
-        notes.append(f"The design's active run setup {active.name!r} uses {active.solver}; its saved settings are solved with Magneto2D.")
     elif not setup_matches(active, body):
         notes.append(
             f"The design's saved settings differ from its active run setup {active.name!r} "
             "(they were edited after it was chosen), so the saved settings are used without that setup's label."
         )
     else:
+        notes += _elmer_note(active)
         return copy.deepcopy(dict(body)), SetupUse("active", active, active.label(), notes=tuple(notes))
     return copy.deepcopy(dict(body)), SetupUse("design", notes=tuple(notes))
 
@@ -761,8 +758,6 @@ def setup_statuses(body: Mapping[str, Any]) -> tuple[list[SetupStatus], SetupLib
         reason = incompatibility(setup, body)
         if setup.builtin and reason is not None:
             continue  # Reference setups are listed only for their own published motor.
-        if reason is None and setup.includes_numerics and setup.solver != SCRIPT_SOLVER:
-            reason = f"it solves with {setup.solver}, which scripted and command-line solves do not support"
         active = setup.id == library.active_id and setup.version == library.active_version
         statuses.append(SetupStatus(setup, active, reason is None, reason, reason is None and setup_matches(setup, body)))
     return statuses, library

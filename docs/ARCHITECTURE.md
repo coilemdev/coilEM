@@ -7,7 +7,7 @@ The diagram below describes motor solves and their durable run storage;
 Halbach reports follow the separate session-based path described below.
 
 For solver command lines and physics boundaries, see
-[Magneto2D](MAGNETO2D.md) and [Elmer FEM](ELMER.md). The solve-ready non-motor JSON interface is
+[Magneto2D](MAGNETO2D.md). The solve-ready non-motor JSON interface is
 documented separately in
 [Generic magnetostatic field solver](GENERIC_MAGNETOSTATIC.md). To run the
 application and complete an example analysis, see
@@ -38,10 +38,6 @@ flowchart LR
         M2D["Magneto2D<br/>assemble / solve / postprocess"]
     end
 
-    subgraph External["Optional user-installed process"]
-        Elmer["ElmerGrid + ElmerSolver<br/>convert / solve / postprocess"]
-    end
-
     User --> UI
     UI -->|"HTTP JSON + SSE"| API
     API --> Policy
@@ -49,9 +45,7 @@ flowchart LR
     Policy --> Mesh
     Mesh -->|"SolveMeshArtifact JSON"| Orchestrator
     Orchestrator -->|"config + per-angle mesh artifacts"| M2D
-    Orchestrator -.->|"development opt-in + explicit Elmer selection"| Elmer
     M2D -->|"enveloped JSON reports"| Mapper
-    Elmer -.->|"result files"| Mapper
     Mapper --> UI
     Mapper --> Reports
     Reports --> Workspace
@@ -67,10 +61,8 @@ loopback.
 The frontend does not run finite-element code. The Python service owns input
 validation, geometry, meshing, process control, and durable storage.
 Magneto2D owns its magnetostatic finite-element assembly, nonlinear solve, and
-electromagnetic postprocessing. With `COILEM_ENABLE_ELMER=1` and explicit selection, the optional Elmer
-adapter produces Elmer cases, launches separately installed executables, and
-maps their result files into the same public result contract. Elmer is disabled,
-hidden, and not probed by default; it is a development lane outside the release claim.
+electromagnetic postprocessing. It is the only motor solver. A design, run setup
+or request from before 0.8.0 that names Elmer is solved with Magneto2D, and says so.
 
 ## Component responsibilities
 
@@ -80,12 +72,11 @@ hidden, and not probed by default; it is a development lane outside the release 
 | `coilem` launcher | Starts the service, serves the built UI from the same process, opens the browser, and runs `coilem benchmark`. |
 | Public FastAPI service | Exposes the loopback API, validates requests, enforces the launch boundary, coordinates work, and sanitizes responses. |
 | Geometry and mesh layer | Converts the motor definition into solver geometry, generates triangular meshes with MagnetoMesh, tags physical regions, and rejects meshes that fail QA. |
-| Python solver orchestration | Selects the rotor-angle plan, routes the explicit solver choice, produces mesh artifacts, runs rotor positions on a pool of worker processes, handles progress/cancellation, and maps raw reports into the application result. |
+| Python solver orchestration | Selects the rotor-angle plan, produces mesh artifacts, runs rotor positions on a pool of worker processes, handles progress/cancellation, and maps raw reports into the application result. |
 | Analyses and performance | Turns solver reports into the selected outputs: cogging torque, loaded d/q flux linkage, winding resistance, copper and iron loss, magnet-temperature derating, and the flux-linkage map behind the torque–speed and efficiency maps. |
 | Qualification status | Rates each combination of rotor, winding and excitation as qualified or experimental from the registered benchmark report. Design Health, Results, the PDF and the CSV all read that one rating. |
 | Reference models | Pinned published motor geometry (the Pyleecan Prius, an LRK outrunner) that the pipeline loads through one hook instead of testing for a reference by name. |
 | Magneto2D | Assembles and solves the 2D magnetostatic FEM system, iterates nonlinear steel, and computes torque, flux linkage, Back-EMF, and field outputs. |
-| Optional Elmer adapter | With the development opt-in, detects qualified user-installed executables, remeshes each rotor position, converts Gmsh meshes with ElmerGrid, runs ElmerSolver, and maps results without bundling or linking Elmer. |
 | Solve workspace | Publishes a completed run atomically with inputs, provenance, immutable results, retained artifacts, PDF, CSV, and replay package. Keeps one compact field frame per rotor position; playback images are drawn from them on demand into a disposable cache. |
 
 ## A Halbach solve from end to end
@@ -150,9 +141,6 @@ can carry several analyses: the loaded sweep, a no-load sweep for Back-EMF, a
 no-current cogging sweep, and an optional flux-linkage map over current and
 current angle. The map runs through `/performance/map/stream` and can be
 resumed.
-The optional Elmer development lane uses a fixed profile with remesh-per-position
-motion, Arkkio torque, and direct UMFPACK. Solver selection is explicit;
-disabled or unavailable Elmer requests are rejected before a solve starts.
 
 ### 4. Result mapping and report
 
@@ -242,8 +230,6 @@ hashes. Downloads are served from this stored run and do not start a solver.
   allowlist.
 - The launch configuration policy accepts Magneto2D with MagnetoMesh meshes, or
   with the experimental Triangle stator.
-  Elmer discovery and selection require `COILEM_ENABLE_ELMER=1` and a qualified
-  user-installed runtime; this development opt-in does not expand the release claim.
 - The `coilem` launcher asks coilem.com once a day whether a newer version is
   released (`backend/update_check.py`). The request carries the coilEM version,
   the operating system and whether it is the first check this week or month
@@ -303,7 +289,6 @@ backend/rotor_layout.py       Inner-rotor and outer-rotor facts shared by the pi
 backend/gmsh_solver.py        Motor mesh production, with MagnetoMesh or Gmsh, and mesh QA
 backend/sweep_planning.py     Rotor-angle plans for loaded, no-load and cogging sweeps
 backend/halbach/              Non-motor geometry, mesh lowering, solve adapter, metrics, and exports
-backend/elmer/                Optional external Elmer discovery, case generation, execution, and result mapping
 backend/solver/               Python solve orchestration, worker pool, and result mapping
 backend/selected_analyses.py  Runs the selected analyses and the resumable drive map
 backend/flux_linkage_map.py   Flux-linkage map over current and current angle

@@ -34,7 +34,7 @@ const flushPromises = async () => {
     probe: async () => {
       probeCount += 1;
       if (probeCount === 1) throw new TypeError('backend not started');
-      return { elmer: 'ready' };
+      return { halbach: 'ready' };
     },
     onOnline: (payload) => onlinePayloads.push(payload),
     onOffline: (error) => offlineErrors.push(error),
@@ -63,7 +63,7 @@ const flushPromises = async () => {
   retry();
   await flushPromises();
 
-  assert.deepEqual(onlinePayloads, [{ elmer: 'ready' }]);
+  assert.deepEqual(onlinePayloads, [{ halbach: 'ready' }]);
   assert.equal(reconnectCount, 1, 'offline startup must trigger recovery when the backend appears');
   assert.equal(scheduled.size, 1, 'an online probe must keep monitoring reconnects');
 
@@ -97,7 +97,7 @@ const flushPromises = async () => {
     cancel: () => {},
   });
   stop();
-  resolveProbe({ elmer: 'ready' });
+  resolveProbe({ halbach: 'ready' });
   await flushPromises();
 
   assert.equal(onlineCount, 0, 'cleanup must suppress an in-flight probe result');

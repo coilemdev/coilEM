@@ -128,7 +128,12 @@ magnifier.
   do the same: a request that names no mesher used Gmsh before. Saved runs keep
   their results and still show the mesher they used. **Efficiency at running
   temperature** says so when the run as solved and its warmed-up values come from
-  different meshers. Elmer still meshes with Gmsh.
+  different meshers.
+- **The optional Elmer solver is gone.** Only installs with `COILEM_ENABLE_ELMER=1`
+  offered it. A design, run setup or request that names Elmer still opens and
+  solves: Magneto2D solves it, and the run or the app says so. Its values can differ
+  slightly from an earlier Elmer run. Saved Elmer runs keep their results. The
+  `COILEM_ELMER_` settings no longer do anything.
 - **MagnetoMesh is no longer called experimental.** The Experimental label stays on
   Triangle meshes, one-sector solves and the experimental shapes. Cogging torque
   below about 2% of the loaded torque, and torque ripple, still need the Very

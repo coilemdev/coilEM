@@ -67,12 +67,9 @@ const mismatch = reused.noise.find((item) => item.key === 'end-mismatch');
 assert.equal(mismatch.value, '—');
 assert.match(mismatch.hint, /Unavailable.*share a mesh or solution/);
 
-// An imported design may carry cogging while Elmer is selected. Both request
-// paths must omit it, without losing the user's choice when returning to Magneto2D.
 const config = cloneDefaultConfig();
 config.solve_options.cogging_torque = true;
-assert.equal(asPublicConfig(config, 'magneto2d').solve_options.cogging_torque, true);
-assert.equal(asPublicConfig(config, 'elmer').solve_options.cogging_torque, false);
+assert.equal(asPublicConfig(config).solve_options.cogging_torque, true);
 assert.equal(config.solve_options.cogging_torque, true);
 
 assert.deepEqual(coggingPeriod(12, 8), { elecDeg: 60, mechDeg: 15, order: 24 });
@@ -95,7 +92,6 @@ for (const mesh of ['coarse', 'normal', 'fine']) assert.equal(sectorCoggingNote(
 assert.equal(sectorCoggingNote(sectorRequest('auto', 'very_fine')), null);
 assert.equal(sectorCoggingNote(sectorRequest('full', 'normal')), null);
 assert.equal(sectorCoggingNote(sectorRequest('auto', 'normal', false)), null);
-assert.equal(sectorCoggingNote(sectorRequest('auto', 'normal'), 'elmer'), null);
 assert.match(SECTOR_COGGING_NOTE, /In the cogging cases tested.*Very fine mesh.*full-motor solve/);
 assert.doesNotMatch(coggingPlanNote(12, 8, 24), /can miss peaks/);
 assert.doesNotMatch(coggingPlanNote(12, 8, 48), /can miss peaks/);

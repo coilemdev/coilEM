@@ -7,7 +7,7 @@ adapter repository, historical checkout, or `C:/bench` directory is required.
 
 This is optional benchmark tooling, run from a source checkout on Windows.
 Install FEMM 4.2 separately and register its COM server. The application wheel
-continues to use Magneto2D/Elmer; installing coilEM does not install FEMM.
+continues to use Magneto2D; installing coilEM does not install FEMM.
 
 ## Setup and commands
 

@@ -581,3 +581,27 @@ test('run setup menu matches the app and supports keyboard selection, cancellati
   await expect(name).toHaveValue(''); await expect(name).toHaveAttribute('placeholder', 'Setup name'); await expect(name).toBeFocused();
   await expect(current).toHaveValue('45'); // New setup preserves the current settings.
 });
+
+test('a run setup saved for Elmer opens, says that Magneto2D solves it, and runs', async ({ page }, info) => {
+  await start(page);
+  await saveSetup(page, 'From Elmer');
+  const file = await saveFile(page, info.outputPath('elmer.coilem'));
+  expect(file.run_setups.profiles[0].solver).toBe('magneto2d');
+  // The same file as a version before 0.8.0 wrote it, with cogging, which Elmer refused.
+  file.run_setups.scope += '-elmer';
+  file.run_setups.profiles[0].solver = 'elmer';
+  file.run_setups.profiles[0].outputs.cogging_torque = true;
+  file.solve_options.cogging_torque = true;
+  await page.locator('input[type="file"][accept*=".coilem"]').setInputFiles({ name: 'elmer.coilem', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.getByText(/saved for Elmer, which coilEM no longer includes\. It solves with Magneto2D now/)).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Run setup', exact: true })).toContainText('From Elmer');
+  await expect(page.getByRole('radiogroup', { name: 'Electromagnetic solver', exact: true })).toHaveCount(0);
+  await page.route('**/solve/stream', route => route.fulfill({ contentType: 'text/event-stream', body: 'event: error\ndata: {"error_code":"PROBE_STOP","message":"Request captured"}\n\n' }));
+  const request = page.waitForRequest('**/solve/stream');
+  await expect(page.getByRole('button', { name: /Run analysis/ })).toBeEnabled();
+  await page.getByRole('button', { name: /Run analysis/ }).click();
+  const submitted = (await request).postDataJSON();
+  expect(submitted.solver).toBe('magneto2d');
+  expect(submitted.config.solve_options.cogging_torque).toBe(true);
+});

@@ -18,14 +18,13 @@ from pydantic import ValidationError
 
 from backend import __version__, crash_report, self_upgrade, update_check
 from backend.custom_materials import SteelImportRequest, import_steel
-from backend.elmer.capabilities import discover_elmer
 from backend.mesh_generator import mesher_from_environment
 from backend.platform_info import get_platform_info
 from backend.public_material_catalog import (
     PublicMaterialCatalogResponse,
     build_public_material_catalog,
 )
-from backend.public_policy import EXPERIMENTAL_IPM_TOPOLOGIES, experimental_rotors_enabled, public_elmer_enabled
+from backend.public_policy import EXPERIMENTAL_IPM_TOPOLOGIES, experimental_rotors_enabled
 from backend.public_routes.halbach import (
     halbach_capability_payload,
 )
@@ -191,24 +190,9 @@ async def guard_public_requests(request: Request, call_next):
 
 @system_router.get("/health", tags=["system"])
 async def health_check() -> dict[str, Any]:
-    """Return local runtime facts and safe optional-solver availability."""
+    """Return local runtime facts and what this installation can do."""
 
     platform_info = get_platform_info()
-    elmer_enabled = public_elmer_enabled()
-    elmer = (
-        {
-            "feature_enabled": True,
-            **(await asyncio.to_thread(discover_elmer)).safe_health_payload(),
-        }
-        if elmer_enabled
-        else {
-            "feature_enabled": False,
-            "available": False,
-            "qualified": False,
-            "adapter_ready": False,
-            "reason": "Elmer is disabled for this launch.",
-        }
-    )
     reload_token = ui_reload_token()
     return {
         **({"ui_reload_token": reload_token} if reload_token is not None else {}),
@@ -224,7 +208,6 @@ async def health_check() -> dict[str, Any]:
         "user_data_root_id": user_data_root_id(),
         "build": build_identity(),
         "capabilities": {
-            "elmer": elmer,
             "halbach_array_2d": halbach_capability_payload(),
             "experimental_slot_shapes": os.getenv("COILEM_EXPERIMENTAL_SHAPES") == "1",
             "experimental_surface_magnets": os.getenv("COILEM_EXPERIMENTAL_SHAPES") == "1",
@@ -398,7 +381,7 @@ def create_app(*, bound_port: int | None = None, ui_bundle: Path | None = None) 
     mesher_from_environment()
     application = FastAPI(
         title="coilEM Local API",
-        description="Local Magneto2D API with feature-gated Elmer testing support.",
+        description="Local Magneto2D API.",
         version=__version__,
         docs_url=None,
         redoc_url=None,
