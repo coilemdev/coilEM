@@ -125,6 +125,34 @@ def test_tag_driven_sizing_policy_has_no_segment_index_keys() -> None:
     assert mesh.mesh_info["corner_size_mm"] < mesh.mesh_info["interface_size_mm"]
 
 
+def edge_lengths_at_magnet_corners(mesh, corners: set[tuple[float, float]]) -> list[float]:
+    """The triangle edges that meet at a magnet's corner."""
+    at = {index for index, (x, y) in enumerate(mesh.nodes_mm) if (round(x, 6), round(y, 6)) in corners}
+    assert len(at) == len(corners)
+    edges = {tuple(sorted((a, b))) for one in mesh.triangles for a, b in ((one[0], one[1]), (one[1], one[2]), (one[2], one[0]))}
+    return [math.dist(mesh.nodes_mm[a], mesh.nodes_mm[b]) for a, b in edges if a in at or b in at]
+
+
+def test_corner_refinement_reaches_the_mesh() -> None:
+    """The mesher once ignored the corner size, because it was sent under a name it does not read."""
+    found = {}
+    for refined in (True, False):
+        payload = copy.deepcopy(EXAMPLE)
+        payload["solve"]["quality"] = "custom"
+        payload["solve"]["mesh"]["corner_refinement"] = refined
+        _config, _material, geometry, mesh, _problem, _hash = _lower(payload)
+        corners = {
+            (round(radius * math.cos(math.radians(angle)), 6), round(radius * math.sin(math.radians(angle)), 6))
+            for region in geometry.regions if region.kind == "permanent_magnet"
+            for radius in (geometry.inner_radius_mm, geometry.outer_radius_mm)
+            for angle in (region.start_angle_deg, region.end_angle_deg)
+        }
+        lengths = edge_lengths_at_magnet_corners(mesh, corners)
+        found[refined] = sum(lengths) / len(lengths)
+        assert found[refined] == pytest.approx(mesh.mesh_info["corner_size_mm"], rel=0.2)
+    assert found[True] < 0.85 * found[False]
+
+
 def test_missing_or_unknown_region_mapping_fails_closed() -> None:
     config, material, geometry, mesh, _problem, _hash = _lower(
         copy.deepcopy(EXAMPLE)

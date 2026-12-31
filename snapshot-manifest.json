@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+  "source_commit": "424dcfdcd59b2d9d121e6157510c2d3d2626b6a9",
   "history_transferred": false,
   "files": [
     {
@@ -8050,8 +8050,8 @@
     },
     {
       "path": "tests/test_halbach_mesh.py",
-      "bytes": 6762,
-      "sha256": "edd4cec31edec705d85866840f051d2297579645a8eb76c5a669c825bf015788"
+      "bytes": 8348,
+      "sha256": "e00312655ae454ba5a1f27261df75e39071f9adc97ae139c99ac38f9a88a5035"
     },
     {
       "path": "tests/test_halbach_solver.py",
@@ -8110,8 +8110,8 @@
     },
     {
       "path": "tests/test_linear_halbach_mesh.py",
-      "bytes": 4131,
-      "sha256": "b9015ae339650ad7c7d9aa01871f5497a569dbd93acb3635bb8eb4a9435c58df"
+      "bytes": 4499,
+      "sha256": "6ff9d26f647113fc741d7c5462c653e7202d2b52e8d2e4af1b986703b3a588b5"
     },
     {
       "path": "tests/test_linear_halbach_solver.py",
@@ -22870,13 +22870,13 @@
     },
     {
       "path": "backend/halbach/mesh.py",
-      "bytes": 20800,
-      "sha256": "9ba9212af8373e26f3bc49a02f0b6ed8dd97e4e920a43904ebfb9da73ae70347"
+      "bytes": 20973,
+      "sha256": "26e800224c2a4f43398354a4415b7c261f1361b6599043223a7d63b03bd19732"
     },
     {
       "path": "tests/test_halbach_default_magnet.py",
-      "bytes": 2273,
-      "sha256": "7e4032b7b8c192c0152625cd953fb318918d50441317b6a3a6d6aef8cce1dc74"
+      "bytes": 2839,
+      "sha256": "dca3e716a07f94972f6d37e3759c71594ad38c74ab303e920d6b37f5517d2f13"
     }
   ],
   "public_patches": [
@@ -65379,112 +65379,136 @@
       "reason": "Halbach arrays with MagnetoMesh on the reviewed lessons"
     },
     {
+      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "path": "tests/test_halbach_mesh.py",
+      "source_sha256": "edd4cec31edec705d85866840f051d2297579645a8eb76c5a669c825bf015788",
+      "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
+    },
+    {
+      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "path": "tests/test_linear_halbach_mesh.py",
+      "source_sha256": "b9015ae339650ad7c7d9aa01871f5497a569dbd93acb3635bb8eb4a9435c58df",
+      "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
+    },
+    {
+      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "path": "backend/halbach/mesh.py",
+      "source_sha256": "9ba9212af8373e26f3bc49a02f0b6ed8dd97e4e920a43904ebfb9da73ae70347",
+      "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
+    },
+    {
+      "base_commit": "44404db95bf99269c111123a8b70200d18c7ff88",
+      "path": "tests/test_halbach_default_magnet.py",
+      "source_sha256": "7e4032b7b8c192c0152625cd953fb318918d50441317b6a3a6d6aef8cce1dc74",
+      "reason": "Halbach meshes apply the corner refinement they report; the magnets' reverse field in linear arrays moves up to 8 %."
+    },
+    {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "RELEASE_NOTES.md",
       "source_sha256": "f4b04598155f9d07f1f500182afc5d2766689af7c406959197ffd2101fec9361",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/__init__.py",
       "source_sha256": "4589f3c4384db0bc139c83db732036e87ccdbe9f7d7e1e98f67b20a5806d7d69",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/geometry.py",
       "source_sha256": "980f8092b696faefc22be7cccf60fb76c7d69bdd51f9d0a961c83358e52beb3a",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/linear_postprocess.py",
       "source_sha256": "7c6707110fbbe5f61e715d69cbdec15d393bf5daac2905f154d9129ba6486469",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/linear_solver.py",
       "source_sha256": "0d979f3bc5a3c28fa7dc495087f23eee6b8b6c9497bf10557859a01f5914ecba",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/postprocess.py",
       "source_sha256": "5222ee6dd5673a6d5884ae58d0a18cc88a1eace82dbfb36f71ac41dee3317d7a",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/halbach/solver.py",
       "source_sha256": "74f7984e5c33d544fe3a1fd09078d08363d82f157e4f22f8f392e3089d442965",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "backend/public_routes/halbach.py",
       "source_sha256": "ede0ab04eacd57f6f790d027cfbc2109b8e357bb7a2a15b05dacb535c50b4b81",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "docs/HALBACH_ARRAY.md",
       "source_sha256": "31e075b03e973d6b388c1fe97d15ad2f9f666f05a6df4b3d09dcd3ecdd686241",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "frontend/src/public/halbach/Halbach2DViewport.tsx",
       "source_sha256": "967f07b5436b3b9c8cafad84819a5cbfc6ae9330c0213ed02b32f5fe75fc2356",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "frontend/src/public/halbach/HalbachWorkspace.tsx",
       "source_sha256": "c7d7337bf00e104e7b29ff19939b30d8b8bb8721855e36504997074992ad27ba",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "frontend/src/public/halbach/LinearHalbachWorkspace.tsx",
       "source_sha256": "c9fabbb402066dfc65491813e834464c1353579258b1c8ef11d030fc75f216e3",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_halbach_api.py",
       "source_sha256": "c121c79c2bb017d8601c611ca0217059d0061dae30e9d0525f1b24c49f70a9d4",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_halbach_mesh.py",
       "source_sha256": "e07c0618458429a6f3226046cb2cc1fc252580d8eaa747171eca740d2b1c7c8f",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_halbach_solver.py",
       "source_sha256": "64b28adb0a7efab93553282800df146b9213110dc31ad06c78759f5b80b39a67",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_linear_halbach_api.py",
       "source_sha256": "be7277e74480ffba615630435d871cb447eebcb3cb3832bdeb8134f3e8cdc931",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_linear_halbach_mesh.py",
       "source_sha256": "e57e38627e721fa94061d0bc8d9f780f618b76ff1e1c9bc46b2645355bd3a4b2",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     },
     {
       "base_commit": "582b4eff48f03e7c2f45f05508e8da4681a0d2a5",
       "path": "tests/test_linear_halbach_solver.py",
       "source_sha256": "1898ba2de6e96a98de61e2924bb558290c78b7284be73f82de191331366b512f",
-      "reason": "coilEM 0.8.0 public export of private commit 44404db95bf99269c111123a8b70200d18c7ff88; generated benchmark evidence is kept in the private repository."
+      "reason": "coilEM 0.8.0 public export of private commit 424dcfdcd59b2d9d121e6157510c2d3d2626b6a9; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

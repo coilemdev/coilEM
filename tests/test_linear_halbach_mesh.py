@@ -114,3 +114,13 @@ def test_a_gap_that_is_only_a_rounding_error_is_refused() -> None:
     config.geometry.block_gap = 1.0e-7
     with pytest.raises(ValueError, match="numerical sliver"):
         _lower(config)
+
+
+def test_corner_refinement_reaches_the_mesh() -> None:
+    triangles = {}
+    for refined in (True, False):
+        config = _quick_config()
+        config.solve.mesh.corner_refinement = refined
+        _material, _geometry, mesh, _problem, _hash = _lower(config)
+        triangles[refined] = len(mesh.triangles)
+    assert triangles[True] > 1.15 * triangles[False]
