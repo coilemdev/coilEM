@@ -5,7 +5,7 @@ import { solveViewMemory } from './solveViewMemory';
 import { useWorkflowStepsCentre } from './useWorkflowStepsCentre';
 import { useTurningRotorAngle } from './useTurningRotorAngle';
 import { useLayerMenu } from './useLayerMenu';
-import { useFirstSolvedField } from './useFirstSolvedField';
+import { useRunningSolveField } from './useRunningSolveField';
 import { designViewMemory } from './designViewMemory';
 import { NewDesignEntryContext, GuidedDesignProgressContext, DesignSectionContext, useNewDesignEntry, useEntryField, entryKey, hasEntry, entrySectionComplete, enteredDesignParts, type NewDesignEntrySnapshot } from './newDesignEntry';
 import { DESIGN_PARTS, buildIssues, designPartsOrder, designSectionOrder, designPartsComplete, magnetSeatGuide, maximumShoeOverhangMm, progressiveGeometry, shoeOverhangLimitNotice, signedBuildAirgap, withEnteredRotor, type BuiltParts, type DesignIssue } from './progressiveDesign';
@@ -60,7 +60,7 @@ import {
   shownWidthMm,
   type DimensionId,
 } from './dimensionAnnotations';
-import { FIELD_FIT_LIKE_MOTOR_CANVAS, FieldResultPlot } from './FieldResultPlot';
+import { FieldResultPlot } from './FieldResultPlot';
 import { statorSteelSaturationTicks } from './fluxColorScale';
 import {
   MaterialAssignmentStrip,
@@ -162,8 +162,10 @@ import {
   isPublicSolveFinalizing,
   projectedPublicSolveElapsedSeconds,
   nextPublicSolveRotorTurn,
+  publicSolveMeshFraction,
   type PublicSolveRotorTurn,
 } from './solveProgress';
+import { liveSamplesAreNeighbors, type LiveSolveCurves } from './liveSolveCurves';
 import { formatTorqueNm } from './numberFormat';
 
 export type PublicWorkflowStep = 'design' | 'solve' | 'report';
@@ -195,7 +197,7 @@ interface CoilEmWorkspaceProps {
   armatureField: PublicArmatureFieldComposition | null;
   armatureFieldError: string | null;
   progress: PublicSolveProgress | null;
-  liveSamples: PublicSolveProgress[];
+  liveCurves: LiveSolveCurves;
   activeStep: PublicWorkflowStep;
   guidedActive?: boolean;
   guidedDesignSection?: PublicParameterSection | null;
@@ -2175,12 +2177,6 @@ const VIEWPORT_DOCK_MIN_HEIGHT = 48;
 const VIEWPORT_DOCK_MAX_FRACTION = 0.45;
 const VIEWPORT_DOCK_STEP = 16;
 
-/**
- * Whether the first solved field replaces the turning motor part-way through a
- * solve. Off: the motor keeps turning until the solve is complete, and the
- * field is first seen in the finished view.
- */
-const SHOW_FIRST_SOLVED_FIELD = false as boolean;
 /** The mesh edges while the field is solved: light orange, so the pulsing mesh reads as warm. */
 const SOLVING_MESH_EDGE_COLOR = 'rgba(253, 186, 116, 0.6)';
 
@@ -2214,7 +2210,6 @@ function ViewportChrome({
   solveRotorAngleDeg = null,
   solveRotorCaption = null,
   solvePulse = false,
-  solveFieldPreview = null,
   partialDesign = false,
 }: Pick<CoilEmWorkspaceProps, 'config' | 'designName' | 'materials' | 'geometry' | 'mesh' | 'geometryStale' | 'busy' | 'meshElements' | 'meshQuality'> & {
   /** While a solve sweeps: the rotor turn to draw in place of the preview's own, and a line saying what it is. */
@@ -2223,7 +2218,6 @@ function ViewportChrome({
   /** While the field is being solved: a slow glow on the 2D view. */
   solvePulse?: boolean;
   /** A solved field to show in place of the drawing while the rest of the sweep runs. */
-  solveFieldPreview?: ReactNode;
   /** Shown on a strip at the top of the bottom section (the Solve page's view tabs). */
   dockStrip?: ReactNode;
   mode: 'geometry' | 'mesh';
@@ -2648,8 +2642,6 @@ function ViewportChrome({
             />
           ) : showWindingLayout ? (
             <WindingLayoutView config={config} geometry={geometry ?? null} navigationSlot={navigationSlot} controlsSlot={dockLayoutSlot} />
-          ) : solveFieldPreview ? (
-            solveFieldPreview
           ) : (
             <MotorCanvas
               geometry={geometry}
@@ -3491,6 +3483,8 @@ function solveStageLabel(progress: PublicSolveProgress | null, busy: PublicBusyA
   if (busy === 'mesh') return 'Meshing';
   const stage = progress?.stage;
   if (!stage) return 'Starting analysis';
+  // Meshes and solves are reported side by side: one name for the whole of it, so that the heading does not flicker.
+  if ((publicSolveMeshFraction(progress) ?? 1) < 1) return progress?.solved_position ? 'Meshing and solving' : 'Meshing rotor positions';
   const labels: Record<string, string> = {
     Validating: 'Validating setup',
     starting: 'Starting solver',
@@ -3527,6 +3521,9 @@ function CompactLiveChart({
   emptyStatus = '0 samples',
   emptyMessage = 'Waiting for samples',
   emptyWorking = false,
+  sweepPositions,
+  axisDeg,
+  newestAngleDeg = null,
   positionLink,
 }: {
   label: string;
@@ -3537,7 +3534,13 @@ function CompactLiveChart({
   emptyStatus?: string;
   emptyMessage?: string;
   emptyWorking?: boolean;
-  /** Links a completed plot to the field view: hovering moves the field, playback shows here. */
+  /** Number of each sample in the sweep. The curve has a gap where numbers are missing: those positions are still to come. */
+  sweepPositions?: (number | null)[];
+  /** First and last angle of the axis, when the samples do not reach that far yet. */
+  axisDeg?: [number, number] | null;
+  /** The sample solved last, which a running curve marks. A single trace also shows its value. */
+  newestAngleDeg?: number | null;
+  /** Links the plot to the field view: the position it shows is marked here. In a completed plot, hovering moves the field. */
   positionLink?: FieldPositionLink;
 }) {
   const plottedSeries = series.filter((item) => item.values.length === angles.length);
@@ -3545,8 +3548,8 @@ function CompactLiveChart({
   const width = 272;
   const height = 92;
   const padding = { top: 10, right: 8, bottom: 12, left: 38 };
-  const minX = hasSamples ? Math.min(...angles) : 0;
-  const maxX = hasSamples ? Math.max(...angles) : 0;
+  const minX = axisDeg ? axisDeg[0] : hasSamples ? Math.min(...angles) : 0;
+  const maxX = axisDeg ? axisDeg[1] : hasSamples ? Math.max(...angles) : 0;
   // Hover reads a solved position, as on the Results plots: a mouse hover
   // previews one, a click keeps it, and arrow keys step when the plot has focus.
   const readoutSeries: WaveformReadoutSeries[] = plottedSeries.map((item) => ({
@@ -3566,8 +3569,8 @@ function CompactLiveChart({
   // shows as a playhead on the curve.
   const requestedAngle = readout.shownAngle;
   useEffect(() => {
-    if (requestedAngle !== null) positionLink?.requestAngle(requestedAngle);
-  }, [positionLink, requestedAngle]);
+    if (requestedAngle !== null && state === 'complete') positionLink?.requestAngle(requestedAngle);
+  }, [positionLink, requestedAngle, state]);
   const playheadAngle = useSyncExternalStore(
     positionLink?.subscribePlayhead ?? subscribeToNothing,
     positionLink?.getPlayhead ?? noPlayhead,
@@ -3590,12 +3593,17 @@ function CompactLiveChart({
   const ySpan = maxY - minY;
   const yMiddle = minY < 0 && maxY > 0 ? 0 : (maxY + minY) / 2;
   const yTickValues = [maxY, yMiddle, minY];
-  const x = (value: number) => angles.length === 1
+  const x = (value: number) => maxX <= minX
     ? width / 2
     : padding.left + ((value - minX) / Math.max(maxX - minX, 1)) * (width - padding.left - padding.right);
   const y = (value: number) => padding.top + ((maxY - value) / ySpan) * (height - padding.top - padding.bottom);
   const pathFor = (values: number[]) => values
-    .map((value, index) => `${index === 0 ? 'M' : 'L'} ${x(angles[index]).toFixed(2)} ${y(value).toFixed(2)}`)
+    .map((value, index) => {
+      const point = `${x(angles[index]).toFixed(2)} ${y(value).toFixed(2)}`;
+      if (index > 0 && liveSamplesAreNeighbors(sweepPositions?.[index - 1], sweepPositions?.[index])) return `L ${point}`;
+      // A position without a solved neighbor shows as a dot: a line to itself, with round ends.
+      return `M ${point} L ${point}`;
+    })
     .join(' ');
   const shownAngle = readout.shownAngle;
   const readoutValues = shownAngle === null ? [] : waveformReadoutValues(readoutSeries, shownAngle);
@@ -3604,9 +3612,13 @@ function CompactLiveChart({
   const playheadIndex = playheadAngle === null || playheadAngle < minX - 1e-6 || playheadAngle > maxX + 1e-6
     ? -1
     : nearestWaveformReadoutIndex(readoutAngles, playheadAngle);
-  const playheadOnCurve = playheadIndex >= 0 && readoutAngles[playheadIndex] !== shownAngle
+  // A curve that is still being solved is marked only where it has the shown position itself.
+  const playheadSolved = !axisDeg || (playheadIndex >= 0 && Math.abs(readoutAngles[playheadIndex] - playheadAngle!) < 1e-3);
+  const playheadOnCurve = playheadIndex >= 0 && playheadSolved && readoutAngles[playheadIndex] !== shownAngle
     ? readoutAngles[playheadIndex]
     : null;
+  const newestIndex = newestAngleDeg === null ? -1 : angles.indexOf(newestAngleDeg);
+  const markedIndex = newestIndex < 0 ? angles.length - 1 : newestIndex;
   const playheadValues = playheadOnCurve === null ? [] : waveformReadoutValues(readoutSeries, playheadOnCurve);
 
   return (
@@ -3621,7 +3633,9 @@ function CompactLiveChart({
           aria-live={shownAngle === null ? 'off' : 'polite'}
         >
           {shownAngle === null
-            ? `${angles.length} ${angles.length === 1 ? 'sample' : 'samples'}`
+            ? newestIndex >= 0 && plottedSeries.length === 1
+              ? <span className="public-live-chart-readout is-newest">{formatWaveformReadoutAngle(angles[newestIndex])} elec · <b>{formatWaveformReadoutValue(plottedSeries[0].values[newestIndex], unit)}</b></span>
+              : `${angles.length} ${angles.length === 1 ? 'sample' : 'samples'}`
             : <>{formatWaveformReadoutAngle(shownAngle)} elec{plottedSeries.length === 1 && readoutValues[0] ? <> · <b>{readoutText(readoutValues[0].value)}</b></> : null}</>}
         </span>
       </div>
@@ -3633,7 +3647,7 @@ function CompactLiveChart({
         className="public-waveform-plot public-live-chart-plot"
         role="group"
         aria-label={`${label} plot`}
-        title={positionLink ? 'Move along the curve to show that position in the field view; click to keep it' : undefined}
+        title={positionLink && state === 'complete' ? 'Move along the curve to show that position in the field view; click to keep it' : undefined}
         {...readout.plotProps}
       >
       <svg ref={readout.svgRef} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${state === 'live' ? 'Live' : 'Completed'} ${label} curve from ${angles.length} solver samples`}>
@@ -3643,10 +3657,9 @@ function CompactLiveChart({
             <text className="public-live-chart-y-value" x={padding.left - 5} y={y(tickValue) + 2.5} textAnchor="end">{formatCompactAxisValue(tickValue, ySpan)}</text>
           </g>
         ))}
-        {plottedSeries.map((item) => {
-          const lastIndex = item.values.length - 1;
-          return <g key={item.label}><path d={pathFor(item.values)} fill="none" stroke={item.color} /><circle cx={x(angles[lastIndex])} cy={y(item.values[lastIndex])} r="2.5" fill={item.color} /></g>;
-        })}
+        {plottedSeries.map((item) => (
+          <g key={item.label}><path d={pathFor(item.values)} fill="none" stroke={item.color} /><circle cx={x(angles[markedIndex])} cy={y(item.values[markedIndex])} r="2.5" fill={item.color} /></g>
+        ))}
         <text x={padding.left} y={height - 2}>{formatNumber(minX, 0)}°</text>
         <text x={width - padding.right} y={height - 2} textAnchor="end">{formatNumber(maxX, 0)}° · {unit}</text>
         {playheadOnCurve !== null && (
@@ -3670,13 +3683,9 @@ function CompactLiveChart({
   );
 }
 
-function LiveSolveMonitor({ config, busy, progress, liveSamples, progressPercent }: Pick<CoilEmWorkspaceProps, 'config' | 'busy' | 'progress' | 'liveSamples' | 'progressPercent'>) {
+function LiveSolveMonitor({ config, busy, progress, liveCurves, progressPercent, positionLink }: Pick<CoilEmWorkspaceProps, 'config' | 'busy' | 'progress' | 'liveCurves' | 'progressPercent'> & { positionLink?: FieldPositionLink }) {
   const [displayElapsedSeconds, setDisplayElapsedSeconds] = useState(progress?.elapsed_s ?? 0);
-  const torqueSamples = liveSamples.filter((sample) => typeof sample.angle_deg === 'number' && typeof sample.torque_Nm === 'number');
-  const backEmfSamples = liveSamples.filter((sample) => typeof sample.angle_deg === 'number'
-    && typeof sample.phase_a_V === 'number'
-    && typeof sample.phase_b_V === 'number'
-    && typeof sample.phase_c_V === 'number');
+  const { torque, backEmf } = liveCurves;
   const currentPosition = progress?.position ?? 0;
   const totalPositions = progress?.total ?? 0;
   // Selecting Stator runs a magnets-off sweep (busy 'field'); it reports here
@@ -3743,21 +3752,26 @@ function LiveSolveMonitor({ config, busy, progress, liveSamples, progressPercent
       {config.solve_options.torque_sweep && <CompactLiveChart
         label="Torque"
         unit="N·m"
-        angles={torqueSamples.map((sample) => sample.angle_deg as number)}
-        series={[{ label: 'Torque', values: torqueSamples.map((sample) => sample.torque_Nm as number), color: '#f59e0b' }]}
+        angles={torque.samples.map((sample) => sample.angleDeg)}
+        series={[{ label: 'Torque', values: torque.samples.map((sample) => sample.values[0]), color: '#f59e0b' }]}
+        sweepPositions={torque.samples.map((sample) => sample.position)}
+        axisDeg={torque.axisDeg}
+        newestAngleDeg={torque.newest?.angleDeg}
+        positionLink={positionLink}
       />}
       {config.solve_options.back_emf && <CompactLiveChart
         label="Three-phase back EMF"
         unit="V"
-        angles={backEmfSamples.map((sample) => sample.angle_deg as number)}
-        series={[
-          { label: 'A', values: backEmfSamples.map((sample) => sample.phase_a_V as number), color: '#f87171' },
-          { label: 'B', values: backEmfSamples.map((sample) => sample.phase_b_V as number), color: '#4ade80' },
-          { label: 'C', values: backEmfSamples.map((sample) => sample.phase_c_V as number), color: '#60a5fa' },
-        ]}
-        // The back-EMF waveform is built from the solved fields at the end, so there is nothing to wait for before then (#348).
-        emptyStatus={finalizing ? 'Post-processing' : 'After the sweep'}
-        emptyMessage={finalizing ? 'Building waveform from solved fields' : 'Built when the sweep finishes'}
+        angles={backEmf.samples.map((sample) => sample.angleDeg)}
+        series={(['A', 'B', 'C'] as const).map((phase, index) => ({
+          label: phase, values: backEmf.samples.map((sample) => sample.values[index]), color: ['#f87171', '#4ade80', '#60a5fa'][index],
+        }))}
+        sweepPositions={backEmf.samples.map((sample) => sample.position)}
+        axisDeg={backEmf.axisDeg}
+        newestAngleDeg={backEmf.newest?.angleDeg}
+        // A value needs the solved positions on both sides of it.
+        emptyStatus={finalizing ? 'Post-processing' : '0 samples'}
+        emptyMessage={finalizing ? 'Building waveform from solved fields' : 'Starts when neighboring positions are solved'}
         emptyWorking={finalizing}
       />}
       </>}
@@ -4051,8 +4065,8 @@ function BackEMFHarmonicSpectrum({
 
 export type SolveSetupSection = 'solver' | 'operating' | 'analysis' | 'plan' | 'advanced';
 
-function SolveStage({ config, designName, runSetupControl, guidedActive, guidedSolveSection, materials, geometry, mesh, validation, validationChecking, validationError, result, armatureField, armatureFieldError, progress, liveSamples, busy, error, errorDetails, notice, progressPercent, meshElements, meshQuality, selectedSolver, elmerCapability, experimentalRotors, onBack, onOpenReport, onGenerateMesh, onStartSolve, onCancelSolve, cancellingSolve = false, onRequestArmatureField, onCancelArmatureField, onMeshSettingChange, onSolvePlanChange, onCustomSweepChange, onSolveSettingChange, onAnalysisChange, onTorqueSpeedChange, onSolverChange, onManageRuns }: Pick<CoilEmWorkspaceProps,
-  'experimentalRotors' | 'config' | 'designName' | 'runSetupControl' | 'guidedActive' | 'guidedSolveSection' | 'materials' | 'geometry' | 'mesh' | 'validation' | 'validationChecking' | 'validationError' | 'result' | 'armatureField' | 'armatureFieldError' | 'progress' | 'liveSamples' | 'busy' | 'error' | 'errorDetails' | 'notice' | 'progressPercent' | 'meshElements' | 'meshQuality' | 'selectedSolver' | 'elmerCapability' | 'onGenerateMesh' | 'onStartSolve' | 'onCancelSolve' | 'cancellingSolve' | 'onRequestArmatureField' | 'onCancelArmatureField' | 'onMeshSettingChange' | 'onSolvePlanChange' | 'onCustomSweepChange' | 'onSolveSettingChange' | 'onAnalysisChange' | 'onTorqueSpeedChange' | 'onSolverChange'
+function SolveStage({ config, designName, runSetupControl, guidedActive, guidedSolveSection, materials, geometry, mesh, validation, validationChecking, validationError, result, armatureField, armatureFieldError, progress, liveCurves, busy, error, errorDetails, notice, progressPercent, meshElements, meshQuality, selectedSolver, elmerCapability, experimentalRotors, onBack, onOpenReport, onGenerateMesh, onStartSolve, onCancelSolve, cancellingSolve = false, onRequestArmatureField, onCancelArmatureField, onMeshSettingChange, onSolvePlanChange, onCustomSweepChange, onSolveSettingChange, onAnalysisChange, onTorqueSpeedChange, onSolverChange, onManageRuns }: Pick<CoilEmWorkspaceProps,
+  'experimentalRotors' | 'config' | 'designName' | 'runSetupControl' | 'guidedActive' | 'guidedSolveSection' | 'materials' | 'geometry' | 'mesh' | 'validation' | 'validationChecking' | 'validationError' | 'result' | 'armatureField' | 'armatureFieldError' | 'progress' | 'liveCurves' | 'busy' | 'error' | 'errorDetails' | 'notice' | 'progressPercent' | 'meshElements' | 'meshQuality' | 'selectedSolver' | 'elmerCapability' | 'onGenerateMesh' | 'onStartSolve' | 'onCancelSolve' | 'cancellingSolve' | 'onRequestArmatureField' | 'onCancelArmatureField' | 'onMeshSettingChange' | 'onSolvePlanChange' | 'onCustomSweepChange' | 'onSolveSettingChange' | 'onAnalysisChange' | 'onTorqueSpeedChange' | 'onSolverChange'
 > & { onBack: () => void; onOpenReport: () => void; onManageRuns?: () => void }) {
   const reference = publishedReference(config);
   // The setup sections open one at a time, as Design's do. The accuracy plan
@@ -4128,27 +4142,33 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   // reset the view only when one of them is replaced, not on a resumed mount.
   const viewedMeshRef = useRef<unknown>(resumeSolveView ? mesh : undefined);
   const viewedResultRef = useRef<unknown>(resumeSolveView ? result : undefined);
-  // As soon as the first position is solved its field is shown: a real result
-  // to look at while the rest of the sweep runs. It is read once.
-  const firstSolvedField = useFirstSolvedField(SHOW_FIRST_SOLVED_FIELD && busy === 'solve', progress);
-  // It stays up while the result is put together, and for the one render
-  // between the result arriving and the view switching to it, so the mesh
-  // does not flash back in between.
-  const resultNotYetViewed = Boolean(result) && viewedResultRef.current !== result;
-  const shownSolvedField = busy === 'solve' || resultNotYetViewed ? firstSolvedField : null;
-  const previewShowedMeshRef = useRef(false);
-  previewShowedMeshRef.current = Boolean(shownSolvedField) && solveView === 'mesh';
-  const solveRotorCaption = shownSolvedField
-    ? 'A solved rotor position · finishing the rest'
-    : !shownRotorTurn || solveRotorAngleDeg === null
-      ? null
-      : shownRotorTurn.finished
-        ? 'Putting the results together'
-        : solvingField
+  // As soon as the first position is solved its field opens, with its torque, and follows the sweep. Someone who
+  // opens Geometry or Mesh after Run stays there, also when the solve completes.
+  const [stayOnView, setStayOnView] = useState(() => busy === 'solve' && resumeSolveView && solveViewMemory.stage.stayOnView);
+  const openSolveView = (next: 'geometry' | 'mesh' | 'field') => {
+    if (busy === 'solve') setStayOnView(next !== 'field');
+    setSolveView(next);
+  };
+  const solveStarting = busy === 'solve' && progress?.stage === 'Validating';
+  useEffect(() => { if (solveStarting) setStayOnView(false); }, [solveStarting]);
+  const solvingForField = busy === 'solve' && !cancellingSolve && !result;
+  const runningField = useRunningSolveField(solvingForField, progress, solveView === 'field' || !stayOnView);
+  const fieldViewAvailable = Boolean(result?.field_line_plot) || (solvingForField && Boolean(progress?.solved_position));
+  useLayoutEffect(() => {
+    if (runningField && !stayOnView) setSolveView('field');
+  }, [runningField, stayOnView]);
+  // A solve that was canceled or failed leaves no field to look at.
+  const noFieldToShow = solveView === 'field' && !result && !solvingForField;
+  useLayoutEffect(() => { if (noFieldToShow) setSolveView(mesh ? 'mesh' : 'geometry'); }, [mesh, noFieldToShow]);
+  const solveRotorCaption = !shownRotorTurn || solveRotorAngleDeg === null
+    ? null
+    : shownRotorTurn.finished
+      ? 'Putting the results together'
+      : solvingField
         ? 'Solving the field at each rotor position'
-        : 'Meshing the rotor positions';
+        : progress?.solved_position ? 'Meshing and solving the rotor positions' : 'Meshing the rotor positions';
   useEffect(() => {
-    solveViewMemory.stage = { result, mesh, solveView, meshDisplayMode, showMeshEdges };
+    solveViewMemory.stage = { result, mesh, solveView, meshDisplayMode, showMeshEdges, stayOnView };
   });
   const [focusedMeshElementIndex, setFocusedMeshElementIndex] = useState<number | null>(null);
   const [transientNotice, setTransientNotice] = useState<string | null>(null);
@@ -4451,11 +4471,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
       setMeshDisplayMode('geometry');
     }
     if (!result && mesh) setSolveView('mesh');
-    if (resultChanged && result) {
-      // The finished field opens the way the in-run field was showing: with the mesh if it had it.
-      if (previewShowedMeshRef.current) solveViewMemory.field.showMesh = true;
-      setSolveView('field');
-    }
+    if (resultChanged && result && !stayOnView) setSolveView('field');
   }, [mesh, result]);
 
   useEffect(() => {
@@ -4627,9 +4643,9 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
 
   const solveViewportSwitch = (
     <div className="public-solve-view-switch" role="group" aria-label="Solve viewport">
-      <button type="button" aria-pressed={solveView === 'geometry'} onClick={() => setSolveView('geometry')}>Geometry</button>
-      <button type="button" aria-pressed={solveView === 'mesh'} disabled={!mesh} onClick={() => setSolveView('mesh')}>Mesh</button>
-      <button type="button" aria-label="Field solution" aria-pressed={solveView === 'field'} disabled={!result?.field_line_plot} onClick={() => setSolveView('field')}><span className="public-solve-tab-long">Field solution</span><span className="public-solve-tab-short" aria-hidden="true">Field</span></button>
+      <button type="button" aria-pressed={solveView === 'geometry'} onClick={() => openSolveView('geometry')}>Geometry</button>
+      <button type="button" aria-pressed={solveView === 'mesh'} disabled={!mesh} onClick={() => openSolveView('mesh')}>Mesh</button>
+      <button type="button" aria-label="Field solution" aria-pressed={solveView === 'field'} disabled={!fieldViewAvailable} onClick={() => openSolveView('field')}><span className="public-solve-tab-long">Field solution</span><span className="public-solve-tab-short" aria-hidden="true">Field</span></button>
     </div>
   );
 
@@ -4989,7 +5005,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
         </div>
       </aside>
       <div className="public-live-stage">
-        {solveView === 'field' && result
+        {solveView === 'field' && (result || runningField)
           ? (
             <SolvedFieldViewer
               materials={materials}
@@ -5006,6 +5022,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               config={config}
               geometry={geometry}
               result={result}
+              running={result ? null : runningField}
               armature={armatureField}
               armatureBusy={busy === 'field'}
               armatureError={armatureFieldError}
@@ -5033,20 +5050,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               magnifierSlot={solveViewportExpanded ? null : magnifierSlot}
               solveRotorAngleDeg={solveRotorAngleDeg}
               solveRotorCaption={solveRotorCaption}
-              solvePulse={solvingField || Boolean(shownSolvedField)}
-              solveFieldPreview={shownSolvedField && (
-                <FieldResultPlot
-                  plot={shownSolvedField}
-                  ring={outerRotorRing(config)}
-                  saturationTicks={statorSteelSaturationTicks(config, materials)}
-                  showMesh={solveView === 'mesh'}
-                  showHeading={false}
-                  showStatistics={false}
-                  showControls={false}
-                  fitScale={FIELD_FIT_LIKE_MOTOR_CANVAS}
-                  rotorMarkDeg={(shownSolvedField.angle_deg ?? 0) / Math.max(1, config.rotor.pole_count / 2)}
-                />
-              )}
+              solvePulse={solvingField}
               dockStrip={solveViewportSwitch}
               isExpanded={solveViewportExpanded}
               onExpandToggle={() => setSolveViewportExpanded((expanded) => !expanded)}
@@ -5120,7 +5124,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               {onManageRuns && <button type="button" onClick={onManageRuns}>Manage previous runs</button>}
             </div>}
             <ExcitationRunPlanPreview config={config} currentEnabled={currentEnabled} mapEnabled={mapEnabled} />
-            {(busy === 'mesh' || busy === 'solve' || busy === 'field') && <LiveSolveMonitor config={config} busy={busy} progress={progress} liveSamples={liveSamples} progressPercent={progressPercent} />}
+            {(busy === 'mesh' || busy === 'solve' || busy === 'field') && <LiveSolveMonitor positionLink={fieldPositionLink} config={config} busy={busy} progress={progress} liveCurves={liveCurves} progressPercent={progressPercent} />}
             <dl className="public-quality-list">
               <div><dt>Solver</dt><dd>{solverLabel}</dd></div>
               <div><dt>Accuracy plan</dt><dd>{planLabel}</dd></div>
@@ -5725,7 +5729,7 @@ export function CoilEmWorkspace(props: CoilEmWorkspaceProps) {
               )}
             </div>
           )}
-          {props.activeStep === 'solve' && <NewDesignEntryContext.Provider value={null}><SolveStage experimentalRotors={props.experimentalRotors} config={props.config} designName={props.designName} runSetupControl={props.runSetupControl} guidedActive={props.guidedActive} guidedSolveSection={props.guidedSolveSection} materials={props.materials} geometry={props.geometry} mesh={props.mesh} validation={props.validation} validationChecking={props.validationChecking} validationError={props.validationError} result={props.result} armatureField={props.armatureField} armatureFieldError={props.armatureFieldError} progress={props.progress} liveSamples={props.liveSamples} busy={props.busy} error={props.error} errorDetails={props.errorDetails} notice={props.notice} progressPercent={props.progressPercent} meshElements={props.meshElements} meshQuality={props.meshQuality} selectedSolver={props.selectedSolver} elmerCapability={props.elmerCapability} onBack={() => props.onStepChange('design')} onOpenReport={() => props.onStepChange('report')} onGenerateMesh={props.onGenerateMesh} onStartSolve={props.onStartSolve} onCancelSolve={props.onCancelSolve} cancellingSolve={props.cancellingSolve} onRequestArmatureField={props.onRequestArmatureField} onCancelArmatureField={props.onCancelArmatureField} onMeshSettingChange={props.onMeshSettingChange} onSolvePlanChange={props.onSolvePlanChange} onCustomSweepChange={props.onCustomSweepChange} onSolveSettingChange={props.onSolveSettingChange} onAnalysisChange={props.onAnalysisChange} onTorqueSpeedChange={props.onTorqueSpeedChange} onSolverChange={props.onSolverChange} onManageRuns={needsRunStorageRecovery(props.error) ? () => setRunHistoryOpen(true) : undefined} /></NewDesignEntryContext.Provider>}
+          {props.activeStep === 'solve' && <NewDesignEntryContext.Provider value={null}><SolveStage experimentalRotors={props.experimentalRotors} config={props.config} designName={props.designName} runSetupControl={props.runSetupControl} guidedActive={props.guidedActive} guidedSolveSection={props.guidedSolveSection} materials={props.materials} geometry={props.geometry} mesh={props.mesh} validation={props.validation} validationChecking={props.validationChecking} validationError={props.validationError} result={props.result} armatureField={props.armatureField} armatureFieldError={props.armatureFieldError} progress={props.progress} liveCurves={props.liveCurves} busy={props.busy} error={props.error} errorDetails={props.errorDetails} notice={props.notice} progressPercent={props.progressPercent} meshElements={props.meshElements} meshQuality={props.meshQuality} selectedSolver={props.selectedSolver} elmerCapability={props.elmerCapability} onBack={() => props.onStepChange('design')} onOpenReport={() => props.onStepChange('report')} onGenerateMesh={props.onGenerateMesh} onStartSolve={props.onStartSolve} onCancelSolve={props.onCancelSolve} cancellingSolve={props.cancellingSolve} onRequestArmatureField={props.onRequestArmatureField} onCancelArmatureField={props.onCancelArmatureField} onMeshSettingChange={props.onMeshSettingChange} onSolvePlanChange={props.onSolvePlanChange} onCustomSweepChange={props.onCustomSweepChange} onSolveSettingChange={props.onSolveSettingChange} onAnalysisChange={props.onAnalysisChange} onTorqueSpeedChange={props.onTorqueSpeedChange} onSolverChange={props.onSolverChange} onManageRuns={needsRunStorageRecovery(props.error) ? () => setRunHistoryOpen(true) : undefined} /></NewDesignEntryContext.Provider>}
           {props.activeStep === 'report' && props.result && <ReportStage result={props.result} config={props.config} materials={props.materials} designName={props.designName ?? null} onBack={() => props.onStepChange('solve')} onOpenRunFolder={props.onOpenRunFolder} onDownloadRunExport={props.onDownloadRunExport} onOpenRunProject={props.onOpenRunProject} onRerun={props.onRerun} />}
         </div>
       </main>

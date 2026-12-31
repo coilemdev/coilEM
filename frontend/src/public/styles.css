@@ -1706,6 +1706,9 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-live-chart-readout b,
 .public-live-chart-legend b { margin-left: 3px; color: var(--text-primary); font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; }
 .public-live-chart-readout.is-preview b { color: var(--text-secondary); }
+/* The newest torque of a running solve is the first number of the run, so it is larger than a hovered one. */
+.public-live-chart-heading .public-live-chart-readout.is-newest { color: var(--text-secondary); font-size: 9px; }
+.public-live-chart-readout.is-newest b { font-size: 12px; }
 /* The field view's shown position, as a playhead on the completed curves. */
 .public-live-chart .public-live-chart-playhead line { stroke: var(--accent-primary); stroke-opacity: .6; stroke-width: 1; }
 .public-live-chart .public-live-chart-playhead circle { stroke: var(--bg-surface-1); stroke-width: 1; }
@@ -2321,6 +2324,9 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-viewport-stage-2d > .public-field-result .public-field-result-canvas > canvas { position: absolute; inset: 0; }
 .public-viewport-stage-2d > .public-field-result .public-field-result-canvas canvas,
 .public-viewport-stage-2d > .public-field-result .public-field-result-canvas svg { width: 100%; height: 100%; max-height: none; }
+/* The position a running solve shows, with its torque: over the field, out of the way of the pointer. */
+.public-running-field-caption { position: absolute; z-index: 3; left: 50%; bottom: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; max-width: calc(100% - 24px); padding: 5px 12px; border: 1px solid var(--border-subtle); border-radius: 999px; background: rgba(11, 13, 18, 0.82); color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; transform: translateX(-50%); pointer-events: none; white-space: nowrap; }
+.public-running-field-caption strong { color: var(--text-primary); font-weight: 600; }
 .public-solved-field-canvas .public-field-result { position: relative; display: flex; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; border: 0; background: transparent; }
 .public-solved-field-canvas .public-field-result-canvas { flex: 1 1 auto; min-height: 0; border: 0; background: transparent; }
 .public-solved-field-canvas .public-field-result-canvas > canvas { position: absolute; inset: 0; }

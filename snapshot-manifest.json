@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "2376b58466fb29f26d0415ec7f4c5efbbf890ecc",
+  "source_commit": "c99ad40453ed7c19103098038d46dd6fb2111569",
   "history_transferred": false,
   "files": [
     {
@@ -70,8 +70,8 @@
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 81579,
-      "sha256": "2763dd67b59f99a1e91dab54c1ed138a8fc5e050698d4aa789b1b3d758794acf"
+      "bytes": 82613,
+      "sha256": "aedaae0414371528461c62889b8672a9bfb1c72279ddff1ee43e56f62017a1fd"
     },
     {
       "path": "SECURITY.md",
@@ -275,8 +275,8 @@
     },
     {
       "path": "backend/field_artifacts.py",
-      "bytes": 19797,
-      "sha256": "829a6f9b93643a0cbcdb6568ca1dbff7bd85d30764d1096281c7b1a589bde4ea"
+      "bytes": 21030,
+      "sha256": "987335de6bcaf7e97ea186fa85424a2bab8670d322863b99f9c26a44ff7917d3"
     },
     {
       "path": "backend/field_composition.py",
@@ -540,8 +540,8 @@
     },
     {
       "path": "backend/public_main.py",
-      "bytes": 18143,
-      "sha256": "2e2658e1d4bbd16b708efa167357d8dd284cca349679f6a5f1312808b725c890"
+      "bytes": 18194,
+      "sha256": "9e028139925ddad51bcd6d08ce99e2f2ab81e15364169414d6728aecefc26d9a"
     },
     {
       "path": "backend/public_material_catalog.py",
@@ -585,8 +585,8 @@
     },
     {
       "path": "backend/public_routes/solve.py",
-      "bytes": 65692,
-      "sha256": "6810ebd8570107db58d52de91cd0bf31e6810e3254589d4cc617f855a696afe9"
+      "bytes": 66493,
+      "sha256": "a482cf2eacf3a1793804caa047625036247f37756c815f5edfef2642e1c8ae99"
     },
     {
       "path": "backend/public_routes/tutorials.py",
@@ -645,13 +645,13 @@
     },
     {
       "path": "backend/solver/__init__.py",
-      "bytes": 212249,
-      "sha256": "a3406209c9eb1030795cb3ec127b1cff7203001d420921185cf7c96f6830cb3f"
+      "bytes": 218921,
+      "sha256": "b1c91f163a12293cab690ba085cbab35b909cda5c067c72e858f07459dd53d18"
     },
     {
       "path": "backend/solver/_helpers.py",
-      "bytes": 64450,
-      "sha256": "23180d87427c68d37d64c4874ec4ad351dd7b7e46fcdaf217c6379576eeb484e"
+      "bytes": 66796,
+      "sha256": "9b49df5acc9b1b0108b9b794ff808389b2f9ef1c67d2d2ad055580d63c907e9c"
     },
     {
       "path": "backend/solver/_mesh_pool.py",
@@ -6030,8 +6030,8 @@
     },
     {
       "path": "docs/PUBLIC_BOUNDARY.md",
-      "bytes": 21928,
-      "sha256": "084a3c1e0eeef9ab6eb435075f5226cfbb87f75e448b9e07da3d5d9ac82a10fb"
+      "bytes": 22109,
+      "sha256": "537a41e6b55d0b7b622b84398e6831c806953c1c7160fe8d8f27a2f35df4f942"
     },
     {
       "path": "docs/RELEASE_0_4_0.md",
@@ -6420,8 +6420,8 @@
     },
     {
       "path": "frontend/package.json",
-      "bytes": 6271,
-      "sha256": "ed57ab009e431a2f83d5f6664da3f88b869108ed603652681928d5cc59e6405c"
+      "bytes": 6359,
+      "sha256": "b1fecdde7d5dadd09f39714a1c80b00609603784341d72c607862babe73d7d86"
     },
     {
       "path": "frontend/playwright.public.config.ts",
@@ -6590,8 +6590,8 @@
     },
     {
       "path": "frontend/scripts/test-public-ui-contract.mjs",
-      "bytes": 206757,
-      "sha256": "d1d3dcbd21435fd587233a8f0dfc3d29209954f505462d2ee0426cc2eae7900c"
+      "bytes": 206970,
+      "sha256": "cd41d865ccd6fb8dc90f7acbe68e0dbe5d5fbd67020064e579f5140c2363ab8a"
     },
     {
       "path": "frontend/scripts/test-result-summary.mjs",
@@ -6600,8 +6600,8 @@
     },
     {
       "path": "frontend/scripts/test-solve-progress.mjs",
-      "bytes": 9604,
-      "sha256": "79a539b97571eaf7d46aeed494ef6eabf399c567f1c21f6e70218876ed95f9d0"
+      "bytes": 11176,
+      "sha256": "b991c8fe2f1dae9f3b214bcf0584fd21ac344844fc8d74c655e3b8f8609c4006"
     },
     {
       "path": "frontend/scripts/test-tooth-coil-repair.mjs",
@@ -6990,8 +6990,8 @@
     },
     {
       "path": "frontend/src/public/App.tsx",
-      "bytes": 94138,
-      "sha256": "a10272b708be46f30c0865735f0978adb3633c791db0b2aabeee4b6687be7ae9"
+      "bytes": 93781,
+      "sha256": "d21024cf9a91861e659d11c0ec47ec0edaa646d7c91edecd9972fd1f5a94340d"
     },
     {
       "path": "frontend/src/public/BldcTorqueCurrentChart.tsx",
@@ -7005,8 +7005,8 @@
     },
     {
       "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "bytes": 343115,
-      "sha256": "ab1cc6608927bf08dc0f3a14d7286fae0f9c5354e74e8518205ebe3c4d485e0a"
+      "bytes": 344231,
+      "sha256": "7f95f930c0ee00712da0fc0ef9988c370a5f80d473ea05514152c6a7b3630c36"
     },
     {
       "path": "frontend/src/public/CustomSteelImport.tsx",
@@ -7105,8 +7105,8 @@
     },
     {
       "path": "frontend/src/public/SolvedFieldViewer.tsx",
-      "bytes": 75654,
-      "sha256": "25f402d3e1824f441abbe7b9e78ca65e6d00f51b0e026728e57d5634e3a594fd"
+      "bytes": 78574,
+      "sha256": "6bcba47af60e367e3e33749f3d6c864f455ce859507867b74539b2ecb47eac5d"
     },
     {
       "path": "frontend/src/public/ViewportNavigation.tsx",
@@ -7130,8 +7130,8 @@
     },
     {
       "path": "frontend/src/public/api.ts",
-      "bytes": 20560,
-      "sha256": "5d317269d2019863ce7f87be25c342baf8e544c978c645d19302e6353b102c5a"
+      "bytes": 21362,
+      "sha256": "f13a35cd8e21bba882fc856e733cb7a2b278d22d18fca2a3b9b4d35cc52e90dc"
     },
     {
       "path": "frontend/src/public/backendMonitor.ts",
@@ -7195,8 +7195,8 @@
     },
     {
       "path": "frontend/src/public/solveViewMemory.ts",
-      "bytes": 1482,
-      "sha256": "11914194c97711d961f190931405611d4bcb21f8283afc0bdc82a908e6aa8002"
+      "bytes": 1603,
+      "sha256": "00e042a5b5dfae3cb141bb23e83cf22cf3a8e3fec56f56df3a9d1bf617d7f47a"
     },
     {
       "path": "frontend/src/public/dimensionAnnotations.ts",
@@ -7505,13 +7505,13 @@
     },
     {
       "path": "frontend/src/public/solveProgress.ts",
-      "bytes": 7664,
-      "sha256": "a570ee1b23a82d6b373c42ac3ce7502a52eefaa763857b7c066bf0fcad0d3265"
+      "bytes": 9253,
+      "sha256": "4287a30be72da27dc1b10e338cfe34531b4683f85af344a7c4e76db52124eb0e"
     },
     {
       "path": "frontend/src/public/styles.css",
-      "bytes": 380282,
-      "sha256": "fcb91d3414381eca5c2194e315cd42951891704a6fc0b93d94a3d3bc85ddd0d6"
+      "bytes": 381225,
+      "sha256": "5f6efe2a20640514378af74639a97a8a03057836a7d4d99b8f27f9cffd71e911"
     },
     {
       "path": "frontend/src/public/toothCoils.ts",
@@ -7575,8 +7575,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 225082,
-      "sha256": "3a20f2f1288b0764cc3e9157a94a13cadf2e6cb33070f547f7a7ca520383b340"
+      "bytes": 248913,
+      "sha256": "b14f38bc83e8b76678f22e223329f4ae5af8042baf5fbe305dcb8c4ade83c51e"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -8030,8 +8030,8 @@
     },
     {
       "path": "tests/test_field_frame_storage.py",
-      "bytes": 5390,
-      "sha256": "6c6ffddd56a6bf855b07ffc193de57a6017d8e72de9ada6c476fd48e928d46d6"
+      "bytes": 6578,
+      "sha256": "f7b2942eadfc46da16edbefaa2497334cdb684f77152101fb79a6755a5ea5daa"
     },
     {
       "path": "tests/test_field_lines_numpy.py",
@@ -12955,8 +12955,8 @@
     },
     {
       "path": "backend/field_frame_codec.py",
-      "bytes": 9646,
-      "sha256": "a89edd0f2b437b5f001a0f7c2469c54df703efec5652077fa851ebf562d9524f"
+      "bytes": 10393,
+      "sha256": "4db028ca86a1d03e269baeb35e48d7b96c699134c419ebce43cb79c50487e76e"
     },
     {
       "path": "backend/reference_models/lrk.py",
@@ -13140,8 +13140,8 @@
     },
     {
       "path": "tests/test_compact_run_storage.py",
-      "bytes": 35433,
-      "sha256": "bea035098c3d79bb2c0205a77a23d295c6449f3b97d08b4463fb9d3e8544fb56"
+      "bytes": 37174,
+      "sha256": "9d763ff1e59a9f16866499996ef115ed851d23d3fee49bf8173b9e74f38d8c5c"
     },
     {
       "path": "tests/test_lrk_reference.py",
@@ -13855,8 +13855,8 @@
     },
     {
       "path": "tests/test_field_frame_pipeline.py",
-      "bytes": 15094,
-      "sha256": "5e190ab9c09384e7549f3147f70761b70794d513f9af6f8088aa5fba1d0e97e1"
+      "bytes": 22532,
+      "sha256": "91dd589fd692f2556fe7d726cd14ab07122f12a2a091f6d7d741dbfc26e2592a"
     },
     {
       "path": "docs/benchmarks/field-processing-locality-windows-20261108.md",
@@ -17712,11 +17712,6 @@
       "path": "frontend/src/public/solveTime.ts",
       "bytes": 4485,
       "sha256": "083ea48d534adb54c81160587691a3eeca47696725b64a3e1e658cd776e836a7"
-    },
-    {
-      "path": "frontend/src/public/useFirstSolvedField.ts",
-      "bytes": 1627,
-      "sha256": "0331fc392988e752bbbf9a965cd9943a78bcf23b0f30bd8670f9823ba9dbdc71"
     },
     {
       "path": "frontend/src/public/useLayerMenu.ts",
@@ -22330,8 +22325,8 @@
     },
     {
       "path": "tests/test_packed_mesh.py",
-      "bytes": 14170,
-      "sha256": "f46b2421262bb862a3e3a1dccef1c8a412ea1372b4e3f5761fdae560550b9dd0"
+      "bytes": 14150,
+      "sha256": "e019816fded25164b31fbea26042e4fd8a6bbbfaa026b1e95ee5600a7998313e"
     },
     {
       "path": "backend/reference_models/prius_gen4.py",
@@ -22510,8 +22505,8 @@
     },
     {
       "path": "tests/test_solve_memory.py",
-      "bytes": 23389,
-      "sha256": "86b0190fd181bcc1ce61a1cdb49f9fb01e9275b35b5b9f1e93bb41b29f5a23fd"
+      "bytes": 25845,
+      "sha256": "c3117fa3da61fb7e15f9d57e1d27b5cba52973c382f3762780e3f44d132f40c9"
     },
     {
       "path": "backend/models/losses.py",
@@ -22832,6 +22827,41 @@
       "path": "tools/ci_test_times.json",
       "bytes": 13892,
       "sha256": "d996c08ba704911342ae57f3378e56747056df41d0d89f4a993b7956a7cd9d4a"
+    },
+    {
+      "path": "frontend/scripts/compact-field-frame.json",
+      "bytes": 3385,
+      "sha256": "c8c9dfc1a74f0897138514be612a4be6d03514576aa229c13a757518e908b55d"
+    },
+    {
+      "path": "frontend/scripts/test-compact-field-frame.mjs",
+      "bytes": 1148,
+      "sha256": "edb5405f488c410d3c092a799616cb6c257c5dbf981f85229b0f945cef2590ea"
+    },
+    {
+      "path": "frontend/scripts/test-live-solve-curves.mjs",
+      "bytes": 3558,
+      "sha256": "da76c45e59ca9158c368d50509dc6751280b251b8e09f564aabf277fe62c500d"
+    },
+    {
+      "path": "frontend/src/public/compactFieldFrame.ts",
+      "bytes": 3165,
+      "sha256": "a71ad12ae26f326bb6a6a1d36a7b748f924a53af2f34604f191eb72d8ac5e4ca"
+    },
+    {
+      "path": "frontend/src/public/liveSolveCurves.ts",
+      "bytes": 4249,
+      "sha256": "b3efe07df7e614c2e59eeee1752c59c1d414a3962a506984bf7d8486bc643c19"
+    },
+    {
+      "path": "frontend/src/public/useRunningSolveField.ts",
+      "bytes": 3655,
+      "sha256": "d2e693bf3128dd50ee974cf2ecc7203cce602942eaaac32c226dc3c25b78f48d"
+    },
+    {
+      "path": "tests/test_live_curves.py",
+      "bytes": 4588,
+      "sha256": "ae25a4aff0c0cd8c8c39ff9624aa64d1da0291546e1fde521e0f1fe01bcf039b"
     }
   ],
   "public_patches": [
@@ -64242,22 +64272,292 @@
       "reason": "Order the frame failure test and give the thread tests time"
     },
     {
-      "base_commit": "bb6b63b22ccdf4ed694f70ade0a41c40d9528b6a",
-      "path": "tests/test_launcher_shutdown.py",
-      "source_sha256": "a358dc686db4793f9163e1d1ab98f6bc7773f98cf6da13fb0fce0231480b3bdc",
-      "reason": "coilEM 0.7.1 public export of private commit 2376b58466fb29f26d0415ec7f4c5efbbf890ecc; generated benchmark evidence is kept in the private repository."
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "2763dd67b59f99a1e91dab54c1ed138a8fc5e050698d4aa789b1b3d758794acf",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
     },
     {
-      "base_commit": "bb6b63b22ccdf4ed694f70ade0a41c40d9528b6a",
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "backend/field_artifacts.py",
+      "source_sha256": "829a6f9b93643a0cbcdb6568ca1dbff7bd85d30764d1096281c7b1a589bde4ea",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "backend/public_main.py",
+      "source_sha256": "2e2658e1d4bbd16b708efa167357d8dd284cca349679f6a5f1312808b725c890",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "6810ebd8570107db58d52de91cd0bf31e6810e3254589d4cc617f855a696afe9",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "a3406209c9eb1030795cb3ec127b1cff7203001d420921185cf7c96f6830cb3f",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "backend/solver/_helpers.py",
+      "source_sha256": "23180d87427c68d37d64c4874ec4ad351dd7b7e46fcdaf217c6379576eeb484e",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "084a3c1e0eeef9ab6eb435075f5226cfbb87f75e448b9e07da3d5d9ac82a10fb",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/package.json",
+      "source_sha256": "ed57ab009e431a2f83d5f6664da3f88b869108ed603652681928d5cc59e6405c",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "d1d3dcbd21435fd587233a8f0dfc3d29209954f505462d2ee0426cc2eae7900c",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/scripts/test-solve-progress.mjs",
+      "source_sha256": "79a539b97571eaf7d46aeed494ef6eabf399c567f1c21f6e70218876ed95f9d0",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "a10272b708be46f30c0865735f0978adb3633c791db0b2aabeee4b6687be7ae9",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "ab1cc6608927bf08dc0f3a14d7286fae0f9c5354e74e8518205ebe3c4d485e0a",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/src/public/SolvedFieldViewer.tsx",
+      "source_sha256": "25f402d3e1824f441abbe7b9e78ca65e6d00f51b0e026728e57d5634e3a594fd",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/src/public/api.ts",
+      "source_sha256": "5d317269d2019863ce7f87be25c342baf8e544c978c645d19302e6353b102c5a",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/src/public/solveViewMemory.ts",
+      "source_sha256": "11914194c97711d961f190931405611d4bcb21f8283afc0bdc82a908e6aa8002",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/src/public/solveProgress.ts",
+      "source_sha256": "a570ee1b23a82d6b373c42ac3ce7502a52eefaa763857b7c066bf0fcad0d3265",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "fcb91d3414381eca5c2194e315cd42951891704a6fc0b93d94a3d3bc85ddd0d6",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "3a20f2f1288b0764cc3e9157a94a13cadf2e6cb33070f547f7a7ca520383b340",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "tests/test_field_frame_storage.py",
+      "source_sha256": "6c6ffddd56a6bf855b07ffc193de57a6017d8e72de9ada6c476fd48e928d46d6",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "backend/field_frame_codec.py",
+      "source_sha256": "a89edd0f2b437b5f001a0f7c2469c54df703efec5652077fa851ebf562d9524f",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "tests/test_compact_run_storage.py",
+      "source_sha256": "bea035098c3d79bb2c0205a77a23d295c6449f3b97d08b4463fb9d3e8544fb56",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
       "path": "tests/test_field_frame_pipeline.py",
-      "source_sha256": "e900d03973b4849ab4b5c7209f29c76e1b0b8eb5c756610472bffd25d315acf0",
-      "reason": "coilEM 0.7.1 public export of private commit 2376b58466fb29f26d0415ec7f4c5efbbf890ecc; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "5e190ab9c09384e7549f3147f70761b70794d513f9af6f8088aa5fba1d0e97e1",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
     },
     {
-      "base_commit": "bb6b63b22ccdf4ed694f70ade0a41c40d9528b6a",
-      "path": "tests/test_parallel_fallback_solves.py",
-      "source_sha256": "2b77a24632d2bec7b5264220795d78ddb713c8b0fc085c3a3da1b8cb822ddf8b",
-      "reason": "coilEM 0.7.1 public export of private commit 2376b58466fb29f26d0415ec7f4c5efbbf890ecc; generated benchmark evidence is kept in the private repository."
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "tests/test_packed_mesh.py",
+      "source_sha256": "f46b2421262bb862a3e3a1dccef1c8a412ea1372b4e3f5761fdae560550b9dd0",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "path": "tests/test_solve_memory.py",
+      "source_sha256": "86b0190fd181bcc1ce61a1cdb49f9fb01e9275b35b5b9f1e93bb41b29f5a23fd",
+      "reason": "Show the field, torque and back EMF while a motor is solved"
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "2763dd67b59f99a1e91dab54c1ed138a8fc5e050698d4aa789b1b3d758794acf",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "backend/field_artifacts.py",
+      "source_sha256": "829a6f9b93643a0cbcdb6568ca1dbff7bd85d30764d1096281c7b1a589bde4ea",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "backend/public_main.py",
+      "source_sha256": "2e2658e1d4bbd16b708efa167357d8dd284cca349679f6a5f1312808b725c890",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "6810ebd8570107db58d52de91cd0bf31e6810e3254589d4cc617f855a696afe9",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "a3406209c9eb1030795cb3ec127b1cff7203001d420921185cf7c96f6830cb3f",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "backend/solver/_helpers.py",
+      "source_sha256": "23180d87427c68d37d64c4874ec4ad351dd7b7e46fcdaf217c6379576eeb484e",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "084a3c1e0eeef9ab6eb435075f5226cfbb87f75e448b9e07da3d5d9ac82a10fb",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/package.json",
+      "source_sha256": "ed57ab009e431a2f83d5f6664da3f88b869108ed603652681928d5cc59e6405c",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/scripts/test-public-ui-contract.mjs",
+      "source_sha256": "d1d3dcbd21435fd587233a8f0dfc3d29209954f505462d2ee0426cc2eae7900c",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/scripts/test-solve-progress.mjs",
+      "source_sha256": "79a539b97571eaf7d46aeed494ef6eabf399c567f1c21f6e70218876ed95f9d0",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "a10272b708be46f30c0865735f0978adb3633c791db0b2aabeee4b6687be7ae9",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "ab1cc6608927bf08dc0f3a14d7286fae0f9c5354e74e8518205ebe3c4d485e0a",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/src/public/SolvedFieldViewer.tsx",
+      "source_sha256": "25f402d3e1824f441abbe7b9e78ca65e6d00f51b0e026728e57d5634e3a594fd",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/src/public/api.ts",
+      "source_sha256": "5d317269d2019863ce7f87be25c342baf8e544c978c645d19302e6353b102c5a",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/src/public/solveViewMemory.ts",
+      "source_sha256": "11914194c97711d961f190931405611d4bcb21f8283afc0bdc82a908e6aa8002",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/src/public/solveProgress.ts",
+      "source_sha256": "a570ee1b23a82d6b373c42ac3ce7502a52eefaa763857b7c066bf0fcad0d3265",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "fcb91d3414381eca5c2194e315cd42951891704a6fc0b93d94a3d3bc85ddd0d6",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "3a20f2f1288b0764cc3e9157a94a13cadf2e6cb33070f547f7a7ca520383b340",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "tests/test_field_frame_storage.py",
+      "source_sha256": "6c6ffddd56a6bf855b07ffc193de57a6017d8e72de9ada6c476fd48e928d46d6",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "backend/field_frame_codec.py",
+      "source_sha256": "a89edd0f2b437b5f001a0f7c2469c54df703efec5652077fa851ebf562d9524f",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "tests/test_compact_run_storage.py",
+      "source_sha256": "bea035098c3d79bb2c0205a77a23d295c6449f3b97d08b4463fb9d3e8544fb56",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "tests/test_field_frame_pipeline.py",
+      "source_sha256": "5e190ab9c09384e7549f3147f70761b70794d513f9af6f8088aa5fba1d0e97e1",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "tests/test_packed_mesh.py",
+      "source_sha256": "f46b2421262bb862a3e3a1dccef1c8a412ea1372b4e3f5761fdae560550b9dd0",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "874fc7257480bf1698dd08118c082ba4d00dd1e0",
+      "path": "tests/test_solve_memory.py",
+      "source_sha256": "86b0190fd181bcc1ce61a1cdb49f9fb01e9275b35b5b9f1e93bb41b29f5a23fd",
+      "reason": "coilEM 0.7.1 public export of private commit c99ad40453ed7c19103098038d46dd6fb2111569; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

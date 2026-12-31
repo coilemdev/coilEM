@@ -7,8 +7,8 @@ const {
   PUBLIC_SOLVE_MESH_SHARE,
   nextPublicSolveProgressBar,
   nextPublicSolveRotorTurn,
-  publicProgressFieldFrameId,
-  withFirstPublicSolveFieldFrame,
+  publicProgressSolvedPosition,
+  withCarriedPublicSolveState,
   publicSolveMeshFraction,
   publicSolvePositionFraction,
 } = await importTypeScriptModule(new URL('../src/public/solveProgress.ts', import.meta.url));
@@ -119,28 +119,54 @@ console.log('solve progress checks passed (monotonic bar across meshing, solving
   assert.deepEqual(nextPublicSolveRotorTurn(null, meshed(4, 4), 60, 14), { turnDeg: 60 / 7, phase: 'meshing', finished: false }, 'the span is the electrical range over the pole pairs');
 }
 
-// A progress event names the stored field of a solved position; the Solve page shows the first.
+// Positions are solved while later meshes are still being made. Only the latest event of a burst is kept, so what the
+// others said is carried along: how far meshing has got, and the newest solved position.
 {
-  assert.equal(publicProgressFieldFrameId(null), null);
-  assert.equal(publicProgressFieldFrameId(event('magneto2d_sweep', 1, 48)), null, 'most events name no frame');
-  assert.equal(publicProgressFieldFrameId({ ...event('magneto2d_sweep', 1, 48), field_frame: { angle_deg: 0, field_frame_artifact: { artifact_id: 'abc' } } }), 'abc');
-  assert.equal(publicProgressFieldFrameId({ ...event('magneto2d_sweep', 1, 48), field_frame: { field_frame_artifact: { artifact_id: '' } } }), null, 'an empty id is no frame');
-  assert.equal(publicProgressFieldFrameId({ ...event('magneto2d_sweep', 1, 48), field_frame: { field_frame_artifact: {} } }), null);
-  assert.equal(publicProgressFieldFrameId({ ...event('magneto2d_sweep', 1, 48), field_line_frame: { angle_deg: 285, field_frame_artifact: { artifact_id: 'slim' }, full_field_frame_artifact: { artifact_id: 'full' } } }), 'full', 'the solve stream names it on the frame it sends');
+  const mesh = (ready, solved) => event('gmsh_mesh', solved, 97, { mesh_completed: ready, mesh_total: 48 });
+  const mixed = [event('Validating', 0, 1), event('starting', 0, 0)];
+  let solved = 0;
+  for (let ready = 1; ready <= 48; ready += 1) {
+    mixed.push(mesh(ready, solved));
+    if (ready > 3) for (const stage of ['magneto2d_sweep', 'noload_sweep']) mixed.push(event(stage, solved += 1, 97));
+  }
+  while (solved < 96) mixed.push(event('magneto2d_sweep', solved += 1, 97));
+  let kept = null;
+  const carried = mixed.map((progress) => { kept = withCarriedPublicSolveState(kept, progress); return kept; });
+  const bar = replay(carried);
+  assertMonotonic(bar, 'meshes and solves side by side');
+  const atMesh = (ready) => bar[mixed.findIndex((progress) => progress.solver_detail?.mesh_completed === ready)];
+  assert.ok(atMesh(4) < 8, 'the first solved positions do not fill the mesh share');
+  assert.ok(atMesh(25) > 45 && atMesh(25) < 55, 'half of the meshes and solves is half of the bar');
+  assert.ok(atMesh(48) > 90 && atMesh(48) < 100, 'solves reported during meshing count too');
+
+  let rotor = null;
+  const phases = carried.map((progress) => { rotor = nextPublicSolveRotorTurn(rotor, progress, 360, 8); return rotor?.phase; });
+  const lastMesh = mixed.findIndex((progress) => progress.solver_detail?.mesh_completed === 48);
+  assert.deepEqual([...new Set(phases.slice(1, lastMesh + 1).slice(0, -1))], ['meshing'], 'the rotor turns on until the last mesh, without a stop for every solve');
+  assert.equal(phases.at(-1), 'solving');
 }
 
-// Only the latest event is kept, so the first frame a solve names is carried along with it.
+// A progress event names the stored field of a solved position, with the angle, torque and number of the same position.
 {
-  const named = (id) => ({ ...event('magneto2d_sweep', 1, 48), field_frame: { angle_deg: 0, field_frame_artifact: { artifact_id: id } } });
-  const plain = event('noload_sweep', 2, 48);
-  assert.equal(withFirstPublicSolveFieldFrame(null, plain), plain, 'nothing to carry at the start');
-  const first = withFirstPublicSolveFieldFrame(plain, named('first'));
-  assert.equal(publicProgressFieldFrameId(first), 'first', 'an event that names a frame keeps it');
-  const later = withFirstPublicSolveFieldFrame(first, plain);
-  assert.equal(publicProgressFieldFrameId(later), 'first', 'later events carry it');
+  assert.equal(publicProgressSolvedPosition(null), null);
+  assert.equal(publicProgressSolvedPosition(event('magneto2d_sweep', 1, 48)), null, 'most events name no field');
+  const named = (id, detail) => ({ ...event('magneto2d_sweep', 9, 97, detail), angle_deg: 30, field_line_frame: { angle_deg: 30, field_frame_artifact: { artifact_id: id } } });
+  assert.deepEqual(
+    publicProgressSolvedPosition(named('abc', { stream_field_line_frame: true, field_position: 5, field_positions: 48, field_torque_Nm: 10.6 })),
+    { artifactId: 'abc', angleDeg: 30, torqueNm: 10.6, position: 5, positions: 48 },
+  );
+  assert.equal(publicProgressSolvedPosition(named('abc', { field_position: 5, field_positions: 48 })).torqueNm, null, 'a run without torque shows none');
+  assert.equal(publicProgressSolvedPosition(named('')), null, 'an empty id is no field');
+  assert.equal(publicProgressSolvedPosition({ ...event('magneto2d_sweep', 1, 48), field_frame: { field_frame_artifact: {} } }), null);
+  assert.equal(publicProgressSolvedPosition({ ...named('slim'), field_line_frame: { angle_deg: 285, field_frame_artifact: { artifact_id: 'slim' }, full_field_frame_artifact: { artifact_id: 'full' } } }).artifactId, 'full', 'the full field is the one to show');
+
+  const plain = event('noload_sweep', 2, 97);
+  assert.equal(withCarriedPublicSolveState(null, plain), plain, 'nothing to carry at the start');
+  const first = withCarriedPublicSolveState(plain, named('first', { field_torque_Nm: 1 }));
+  const later = withCarriedPublicSolveState(first, plain);
+  assert.equal(later.solved_position.artifactId, 'first', 'later events carry it');
   assert.equal(later.stage, 'noload_sweep', 'and are otherwise themselves');
-  assert.equal(publicProgressFieldFrameId(withFirstPublicSolveFieldFrame(later, named('second'))), 'first', 'the first frame stays the one shown');
-  assert.equal(publicProgressFieldFrameId(withFirstPublicSolveFieldFrame(later, event('Validating', 0, 0))), null, 'a new solve starts clean');
-  const fromStream = withFirstPublicSolveFieldFrame(plain, { ...plain, field_line_frame: { field_frame_artifact: { artifact_id: 'streamed' } } });
-  assert.equal(publicProgressFieldFrameId(withFirstPublicSolveFieldFrame(fromStream, plain)), 'streamed', 'a frame named by the solve stream is carried too');
+  const second = withCarriedPublicSolveState(later, named('second', { field_torque_Nm: 2 }));
+  assert.deepEqual([second.solved_position.artifactId, second.solved_position.torqueNm], ['second', 2], 'the newest takes its place, with its own torque');
+  assert.equal(withCarriedPublicSolveState(second, event('Validating', 0, 0)).solved_position, undefined, 'a new solve starts clean');
 }

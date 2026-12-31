@@ -38,11 +38,12 @@ def frame_pipeline(monkeypatch, tmp_path):
     config.solve_params.stream_noload_field_lines = True
     config.solve_params.current_amplitude_A = 10.0
     state = SimpleNamespace(
-        config=config, persist=True, native_hook=None, frame_calls=[], aggregate=None,
+        config=config, persist=True, native_hook=None, mesh_hook=None, first_picture_hook=None,
+        frame_calls=[], named=[], first_pictures=[], aggregate=None,
         frame_started={index: threading.Event() for index in range(2)},
         native_returned=set(),
         accepted={(lane, angle): threading.Event() for lane in ("loaded", "noload") for angle in (0.0, 60.0)},
-        lock=threading.Lock(),
+        lock=threading.Lock(), first_named=threading.Event(),
     )
     for switch in (
         "COILEM_MAGNETO2D_ALLOW_PY_PROCESS_POOL", "COILEM_MAGNETO2D_ALLOW_MESH_PROCESS_POOL",
@@ -56,6 +57,8 @@ def frame_pipeline(monkeypatch, tmp_path):
 
         @staticmethod
         def build(config, angle):
+            if state.mesh_hook is not None:
+                state.mesh_hook(angle * (config.rotor.pole_count // 2))
             return {"angle": angle}, 0
 
     def native(config, **kwargs):
@@ -85,8 +88,18 @@ def frame_pipeline(monkeypatch, tmp_path):
         with state.lock:
             state.frame_calls.append((index, loaded, noload))
         state.frame_started[index].set()
-        value = {"frame_index": index, "angle": angle}
+        value = {"frame_index": index, "angle": angle, "angle_deg": angle, "field_frame_artifact": {"artifact_id": f"stored-{index}"}}
         return index, value, value if live else None, None, None, None
+
+    def first_frame(loaded, angle, cache):
+        report = solver._read_field_frame_report(loaded)
+        assert report["lane"] == "loaded" and report["angle"] == angle
+        assert cache == str(tmp_path / "solve_cache" / "pipeline")
+        with state.lock:
+            state.first_pictures.append(angle)
+        if state.first_picture_hook is not None:
+            state.first_picture_hook()
+        return {"angle_deg": angle, "field_frame_artifact": {"artifact_id": f"first-{angle:g}"}}
 
     def aggregate(*args, **kwargs):
         state.aggregate = kwargs
@@ -94,6 +107,9 @@ def frame_pipeline(monkeypatch, tmp_path):
 
     def progress(*args):
         detail = args[9] if len(args) > 9 and isinstance(args[9], dict) else {}
+        if len(args) > 8 and args[8] is not None:
+            state.named.append((args[4], args[8], detail))
+            state.first_named.set()
         kind = detail.get("solve_kind")
         lane = "noload" if kind == "no_load" else kind
         key = (lane, float(args[4])) if kind in ("loaded", "no_load") else None
@@ -120,11 +136,15 @@ def frame_pipeline(monkeypatch, tmp_path):
     monkeypatch.setattr(solver, "_iron_loss_record", lambda *args: (None, None))
     monkeypatch.setattr(solver, "run_magneto2d_report", native)
     monkeypatch.setattr(solver, "_aggregate_per_angle_mesh_sweep", aggregate)
+    monkeypatch.setattr(solver, "_draw_first_field_frame", first_frame)
     monkeypatch.setattr(solver, "_build_field_line_frame_in_subprocess", frame)
     monkeypatch.setattr(solver, "_build_field_line_frame_from_sources_in_subprocess", frame)
     monkeypatch.setattr(solver, "cancellable_process_pool", frame_pool)
     state.run = lambda: solver._solve_with_per_angle_producer_meshes(
         config, Producer(), solve_cache_dir=tmp_path / "solve_cache" / "pipeline", on_progress=progress,
+    )
+    state.run_unwatched = lambda: solver._solve_with_per_angle_producer_meshes(
+        config, Producer(), solve_cache_dir=tmp_path / "solve_cache" / "pipeline",
     )
     return state
 
@@ -326,3 +346,128 @@ def test_field_pictures_leave_memory_once_the_report_files_hold_them(frame_pipel
     assert "field_plot" in single_report, "the result shows the first position's picture"
     from_files = persist and parallel
     assert kept == {"loaded": [True, not from_files], "noload": [not from_files, not from_files]}
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+def test_the_first_picture_is_named_while_a_later_mesh_is_still_being_built(frame_pipeline, monkeypatch, parallel):
+    state = frame_pipeline
+    if not parallel:
+        monkeypatch.setenv("COILEM_MAGNETO2D_FIELD_PREVIEW_WORKERS", "1")
+    release_mesh, first_solved = threading.Event(), threading.Event()
+
+    def native_hook(lane, angle):
+        first_solved.set()
+
+    def mesh_hook(angle):
+        # The second mesh starts when the first position is solved, and is built until the test has seen its picture.
+        if angle != 0.0:
+            assert first_solved.wait(10)
+            for _ in range(200):
+                if release_mesh.wait(0.05):
+                    return
+            raise AssertionError("the mesh was never released")
+
+    # One mesh worker thread, so that the loop which hands out the meshes keeps running while the second is built.
+    monkeypatch.setattr(solver, "_gmsh_pipeline_worker_count", lambda name, *args, **kwargs: 2 if kwargs.get("uses_process_pool") else 4)
+
+    def prepare(config_payload, angle, lanes, derived, cached=None, **kwargs):
+        mesh_hook(angle * (state.config.rotor.pole_count // 2))
+        return {"artifact": {"angle": angle}, "generation_time_ms": 0, "derived": [], "evidence": ({}, {}), "noload_artifact": {"angle": angle}}
+
+    @contextmanager
+    def mesh_pool(workers):
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            yield pool
+
+    monkeypatch.setattr(solver, "_prepare_packed_mesh_group_in_subprocess", prepare)
+    monkeypatch.setattr(solver, "gmsh_mesh_process_pool", mesh_pool)
+    monkeypatch.setattr(solver, "_gmsh_mesh_process_pool_enabled", lambda: True)
+    state.native_hook = native_hook
+    thread, result = _start_pipeline(state)
+    try:
+        _wait_for(state.first_named, result, "the first picture waited for the last mesh")
+        assert not release_mesh.is_set() and ("loaded", 60.0) not in state.native_returned
+    finally:
+        release_mesh.set()
+        thread.join(timeout=15)
+
+    assert not thread.is_alive()
+    report, _ = result.result(timeout=0)
+    assert [frame["frame_index"] for frame in report["field_line_frames"]] == [0, 1]
+    assert Counter(index for index, _, _ in state.frame_calls) == {0: 1, 1: 1}, "every picture is drawn once"
+
+
+def test_the_first_picture_goes_ahead_of_all_others_and_needs_no_partner(frame_pipeline):
+    state = frame_pipeline
+    release_partner, release_first_picture = threading.Event(), threading.Event()
+
+    def native_hook(lane, angle):
+        if (lane, angle) != ("loaded", 60.0):
+            assert release_partner.wait(10), "the other solves were never released"
+
+    state.native_hook = native_hook
+    state.first_picture_hook = lambda: release_first_picture.wait(10)
+    thread, result = _start_pipeline(state)
+    try:
+        _wait_for(state.accepted["loaded", 60.0], result, "the first solved position was not handled")
+        release_partner.set()
+        _wait_for(state.accepted["noload", 0.0], result, "the other solves were not handled")
+        assert state.first_pictures == [60.0] and not state.frame_calls, "a picture started beside the first"
+        release_first_picture.set()
+    finally:
+        release_partner.set()
+        release_first_picture.set()
+        thread.join(timeout=15)
+
+    report, _ = result.result(timeout=0)
+    assert state.first_pictures == [60.0], "only one position is drawn ahead"
+    assert Counter(index for index, _, _ in state.frame_calls) == {0: 1, 1: 1}, "every picture of the result is drawn as before"
+    assert [frame["frame_index"] for frame in report["field_line_frames"]] == [0, 1]
+    # The second position was solved first. A view that follows the sweep does not turn back to the first one.
+    (angle, frame, detail), = state.named
+    assert angle == 60.0 and frame == {"angle_deg": 60.0, "field_frame_artifact": {"artifact_id": "first-60"}}
+    assert detail == {"stream_field_line_frame": True, "field_position": 2, "field_positions": 2, "field_torque_Nm": 60.0}
+
+
+@pytest.mark.parametrize("own_worker", [False, True])
+@pytest.mark.parametrize("stuck", [False, True])
+def test_no_solve_starts_while_the_first_picture_is_drawn_unless_that_takes_too_long(frame_pipeline, monkeypatch, stuck, own_worker):
+    state = frame_pipeline
+    monkeypatch.setattr(solver, "_gmsh_pipeline_worker_count", lambda *args, **kwargs: 1)
+    monkeypatch.setattr(solver, "_field_preview_worker_count", lambda *args: 2 if own_worker else 1)
+    monkeypatch.setattr(solver, "FIRST_PICTURE_WAIT_S", 0.2 if stuck else 10.0)
+    started, drawing, next_started, seen = [], threading.Event(), threading.Event(), []
+
+    def native_hook(lane, angle):
+        started.append((lane, angle))
+        if drawing.is_set():
+            next_started.set()
+
+    def first_picture_hook():
+        drawing.set()
+        seen.append(next_started.wait(5 if stuck else 0.3))
+
+    state.native_hook, state.first_picture_hook = native_hook, first_picture_hook
+    report, _ = state.run()
+    assert seen == [stuck]
+    assert len(started) == 4 and len(report["field_line_frames"]) == 2
+
+
+def test_later_pictures_are_named_in_sweep_order_with_their_own_torque(frame_pipeline):
+    state = frame_pipeline
+    first_named = state.first_named
+    state.native_hook = lambda lane, angle: angle == 0.0 or first_named.wait(10)
+    thread, result = _start_pipeline(state)
+    thread.join(timeout=15)
+    result.result(timeout=0)
+    assert [(angle, frame["field_frame_artifact"]["artifact_id"], detail["field_position"], detail["field_torque_Nm"])
+            for angle, frame, detail in state.named] == [(0.0, "first-0", 1, 0.0), (60.0, "stored-1", 2, 60.0)]
+    assert all(set(frame) == {"angle_deg", "field_frame_artifact"} for _, frame, _ in state.named), "a stored picture is named, not sent"
+
+
+def test_a_solve_that_nobody_watches_names_no_pictures_and_starts_no_worker_early(frame_pipeline, monkeypatch):
+    state, early = frame_pipeline, []
+    monkeypatch.setattr(solver, "_field_worker_ready", lambda: early.append(1))
+    state.run_unwatched()
+    assert not early and not state.named and not state.first_pictures
+    assert Counter(index for index, _, _ in state.frame_calls) == {0: 1, 1: 1}

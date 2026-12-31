@@ -102,7 +102,9 @@ import {
   type PublicSolvePlanChoice,
   type PublicSweepSampling,
 } from './solvePlan';
-import { EMPTY_PUBLIC_SOLVE_PROGRESS_BAR, nextPublicSolveProgressBar, withFirstPublicSolveFieldFrame } from './solveProgress';
+import { EMPTY_LIVE_SOLVE_CURVES, withLiveSolveProgress, type LiveSolveCurves } from './liveSolveCurves';
+import { solveViewMemory } from './solveViewMemory';
+import { EMPTY_PUBLIC_SOLVE_PROGRESS_BAR, nextPublicSolveProgressBar, withCarriedPublicSolveState } from './solveProgress';
 
 const FALLBACK_MATERIALS: MaterialCatalog = {
   steels: ['M350-50A'],
@@ -470,7 +472,7 @@ export function App({ initialNewDesign = false, initialExample }: {
   const [armatureField, setArmatureField] = useState<PublicArmatureFieldComposition | null>(null);
   const [armatureFieldError, setArmatureFieldError] = useState<string | null>(null);
   const [progress, setProgress] = useState<PublicSolveProgress | null>(null);
-  const [liveSamples, setLiveSamples] = useState<PublicSolveProgress[]>([]);
+  const [liveCurves, setLiveCurves] = useState<LiveSolveCurves>(EMPTY_LIVE_SOLVE_CURVES);
   const [view, setView] = useState<PublicWorkflowStep>('design');
   const [guidedActive, setGuidedActive] = useState(false);
   const [guidedDesignSection, setGuidedDesignSection] = useState<PublicParameterSection | null>(null);
@@ -609,7 +611,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setResult(null);
     clearArmatureField();
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice(null);
     setView('design');
@@ -632,7 +634,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     const requestId = ++meshRequestId.current;
     setBusy('mesh');
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice(null);
     setView('solve');
@@ -880,7 +882,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     // A mesh setting takes effect at once: mesh again right after the change, so a run is
     // never left waiting on a mesh nobody asked for (#333).
@@ -942,7 +944,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice('Analysis settings changed. Updating the run estimate.');
   }, [config, prepareMesh, resetComputedState]);
@@ -955,7 +957,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice('Analysis settings changed. Updating the run estimate.');
   }, []);
@@ -973,7 +975,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice('Map settings changed. Updating the run estimate.');
   }, []);
@@ -994,7 +996,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice(solver === 'elmer'
       ? `Elmer FEM ${elmerCapability.solver_version || '26.2'} selected. The displayed mesh is a preview; Elmer remeshes each rotor position.`
@@ -1013,7 +1015,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice(elmerCapability.feature_enabled
       ? 'Elmer is not available on this workstation. Magneto2D is selected.'
@@ -1034,7 +1036,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     void prepareMesh(nextConfig);
   }, [config, prepareMesh]);
@@ -1050,7 +1052,7 @@ export function App({ initialNewDesign = false, initialExample }: {
     setValidationError(null);
     setResult(null);
     setProgress(null);
-    setLiveSamples([]);
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setError(null);
     setNotice('Custom full-cycle sweep selected. Updating the run estimate.');
   }, [config]);
@@ -1225,24 +1227,9 @@ export function App({ initialNewDesign = false, initialExample }: {
   const generateMesh = (): Promise<MeshPreview | null> => prepareMesh(config);
 
   const handleSolveProgress = useCallback((nextProgress: PublicSolveProgress) => {
-    // The first solved field a run names stays on the progress for the Solve page to show.
-    setProgress((previous) => withFirstPublicSolveFieldFrame(previous, nextProgress));
-    const hasAngle = typeof nextProgress.angle_deg === 'number' && Number.isFinite(nextProgress.angle_deg);
-    const hasTorque = typeof nextProgress.torque_Nm === 'number' && Number.isFinite(nextProgress.torque_Nm);
-    const hasBackEmf = [nextProgress.phase_a_V, nextProgress.phase_b_V, nextProgress.phase_c_V]
-      .every((value) => typeof value === 'number' && Number.isFinite(value));
-    const isLoadedSweepSample = ['magneto2d_sweep', 'torque_sweep'].includes(nextProgress.stage)
-      && hasAngle
-      && (hasTorque || hasBackEmf);
-    if (!isLoadedSweepSample) return;
-
-    setLiveSamples((current) => {
-      const matchingIndex = current.findIndex((sample) => sample.angle_deg === nextProgress.angle_deg);
-      if (matchingIndex < 0) return [...current, nextProgress].sort((left, right) => (left.angle_deg ?? 0) - (right.angle_deg ?? 0));
-      const updated = [...current];
-      updated[matchingIndex] = { ...updated[matchingIndex], ...nextProgress };
-      return updated;
-    });
+    // The newest solved position a run names stays on the progress for the Solve page to show.
+    setProgress((previous) => withCarriedPublicSolveState(previous, nextProgress));
+    setLiveCurves((current) => withLiveSolveProgress(current, nextProgress));
   }, []);
 
   const startSolve = async () => {
@@ -1257,7 +1244,9 @@ export function App({ initialNewDesign = false, initialExample }: {
     setBusy('solve');
     setView('solve');
     setResult(null);
-    setLiveSamples([]);
+    // The field of a new solve opens without the magnifier. Turned on while it runs, it stays on.
+    solveViewMemory.field = { ...solveViewMemory.field, magnifier: false };
+    setLiveCurves(EMPTY_LIVE_SOLVE_CURVES);
     setProgress({ position: 0, total: 1, elapsed_s: 0, stage: 'Validating' });
     setError(null);
     setNotice(null);
@@ -2007,7 +1996,7 @@ export function App({ initialNewDesign = false, initialExample }: {
       armatureField={armatureField}
       armatureFieldError={armatureFieldError}
       progress={progress}
-      liveSamples={liveSamples}
+      liveCurves={liveCurves}
       activeStep={view}
       guidedActive={guidedActive}
       guidedDesignSection={guidedDesignSection}

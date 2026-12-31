@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import gzip
 import hashlib
 import json
@@ -349,6 +350,37 @@ def test_the_field_drawing_route_serves_the_frames_arrays(data_root: Path) -> No
 
     assert client.get(f"{url}/drawing", params={"composition": "other"}).status_code == 422
     assert client.get("/solve/field-frame/not-an-id/drawing").status_code in {400, 404}
+
+
+def test_the_loaded_field_route_serves_the_frame_without_its_pm_only_field(data_root: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from backend.public_main import app
+
+    location = _save(SolveWorkspace(data_root), _cached_run_result("a", {}))
+    ref = SolveWorkspace(data_root).load_run(location.project_slug, location.run_id)["result"]["field_line_frames"][0]["field_frame_artifact"]
+    client = TestClient(app, base_url="http://127.0.0.1")
+    url = f"/solve/field-frame/{ref['artifact_id']}"
+    frame = client.get(url).json()["field_line_frame"]
+    assert frame.pop("noload_plot")
+    frame.pop("az_nodal", None)
+
+    response = client.get(f"{url}/loaded")
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == field_frame_codec.PLAIN_MEDIA_TYPE
+    assert response.content.startswith(field_frame_codec.PLAIN_MAGIC)
+    assert field_frame_codec.decode_compact_field_frame(response.content) == frame
+    assert client.get("/solve/field-frame/not-an-id/loaded").status_code in {400, 404}
+
+
+def test_the_page_reads_the_form_that_is_written() -> None:
+    """The bytes that frontend/scripts/test-compact-field-frame.mjs reads are those of today's encoder."""
+
+    example = json.loads((Path(__file__).parents[1] / "frontend/scripts/compact-field-frame.json").read_text(encoding="utf-8"))
+    raw = field_frame_codec.encode_compact_field_frame(example["frame"], compressed=False)
+    assert base64.b64encode(raw).decode("ascii") == example["base64"]
+    again = field_frame_codec.decode_compact_field_frame(raw, arrays=True)
+    assert field_frame_codec.encode_compact_field_frame(again, compressed=False) == raw, "arrays are written as the lists were"
 
 
 def test_a_stored_frame_reads_the_same_as_arrays(data_root: Path) -> None:

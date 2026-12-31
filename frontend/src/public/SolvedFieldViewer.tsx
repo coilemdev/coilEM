@@ -56,6 +56,8 @@ import { describeFieldProbe } from './fieldProbeRegion';
 import { isSteppedCycle, phaseCurrentsAt, phaseCycleFromFrames, type FieldPhaseView } from './fieldPhases';
 import { slotCurrents, toothPoles, type PhaseDrive } from './phaseDrive';
 import type { FieldPositionLink } from './fieldPositionLink';
+import { formatWaveformReadoutValue } from './chartReadout';
+import type { RunningSolveField } from './useRunningSolveField';
 import { FieldDrawingStore, fieldDrawingKey, type FieldDrawingRef } from './fieldDrawingStore';
 import { magnifierMotor } from './magnifierView';
 import { magneticAirgapMm, rotorAirgapBoundaryRadiusMm } from './motorAirgap';
@@ -170,7 +172,10 @@ interface SolvedFieldViewerProps {
   /** The material catalog, for the stator steel's knee and saturation ticks. */
   materials?: MaterialCatalog | null;
   geometry: GeometryPreview | null;
-  result: SolveResult;
+  /** The completed result, or null while the solve still runs. */
+  result: SolveResult | null;
+  /** The newest solved position of a solve that still runs. The view stays the same when its result arrives. */
+  running?: RunningSolveField | null;
   armature: PublicArmatureFieldComposition | null;
   armatureBusy: boolean;
   armatureError: string | null;
@@ -232,6 +237,12 @@ function playbackDescriptors(
   });
 }
 
+const AFTER_THE_SOLVE = 'Available when the solve is complete';
+
+function resultSoFar(running: RunningSolveField | null): SolveResult {
+  return { field_line_frames: [], field_line_plot: running?.plot ?? null } as unknown as SolveResult;
+}
+
 export function SolvedFieldViewer({
   magnifierSlot = null,
   probeSlot = null,
@@ -240,15 +251,20 @@ export function SolvedFieldViewer({
   config,
   materials = null,
   geometry,
-  result,
-  armature,
+  result: completedResult,
+  running = null,
+  armature: completedArmature,
   armatureBusy,
   armatureError,
   magnetoCompositionAvailable: solverSupportsComposition,
-  statorFieldUnavailableReason = null,
+  statorFieldUnavailableReason: completedStatorFieldUnavailableReason = null,
   onRequestArmature,
   positionLink,
 }: SolvedFieldViewerProps) {
+  // A running solve is a result with one position so far and nothing to play.
+  const result = useMemo(() => completedResult ?? resultSoFar(running), [completedResult, running]);
+  const armature = running ? null : completedArmature;
+  const statorFieldUnavailableReason = running ? AFTER_THE_SOLVE : completedStatorFieldUnavailableReason;
   const playbackUnavailableReason = result.field_playback_unavailable_reason;
   const resultantFrames = useMemo(
     () => playbackUnavailableReason ? [] : playbackDescriptors(result.field_playback, result.field_line_frames ?? []),
@@ -889,7 +905,27 @@ export function SolvedFieldViewer({
     if (scrubIdleTimerRef.current !== null) window.clearTimeout(scrubIdleTimerRef.current);
   }, []);
 
+  // The result of the solve that was on screen: the view stays at the position it showed, with that picture until the
+  // finished one is loaded. It is set while rendering, so that no other position shows in between.
+  const [lastRunning, setLastRunning] = useState(running);
+  if (running !== lastRunning) {
+    setLastRunning(running);
+    if (!running && lastRunning && completedResult) {
+      const { angleDeg } = lastRunning.position;
+      const nearest = nearestFrame(resultantFrames, angleDeg);
+      setFrameIndex(nearest ? Math.max(0, angleFrames.indexOf(nearest)) : 0);
+      setRetainedPlot({ source: 'resultant', plot: lastRunning.plot, angleDeg });
+    }
+  }
+  const followsRunningRef = useRef(false);
   useEffect(() => {
+    if (!completedResult) {
+      // Only the picture of a running solve changed: the layers, the zoom and the colour range stay.
+      followsRunningRef.current = true;
+      return;
+    }
+    const followsRunning = followsRunningRef.current;
+    followsRunningRef.current = false;
     frameGenerationRef.current += 1;
     Object.values(rasterCacheRef.current).forEach(retireRaster);
     frameCacheRef.current = {};
@@ -899,23 +935,25 @@ export function SolvedFieldViewer({
     failedRasterKeysRef.current.clear();
     setView('resultant');
     setHeldOverlayRaster(null);
-    setFrameIndex(0);
-    frameIndexRef.current = 0;
-    playbackElectricalAngleRef.current = 0;
+    if (!followsRunning) {
+      setFrameIndex(0);
+      frameIndexRef.current = 0;
+      playbackElectricalAngleRef.current = 0;
+      setRetainedPlot(null);
+      setFieldViewportScale(1);
+      setColorRangeMode('fixed');
+    }
     setPlaying(false);
     setPlaybackWaiting(false);
     setFrameCache({});
     setRasterCache({});
     setHeldRaster(null);
     frameLoaderRef.current.clear();
-    setRetainedPlot(null);
-    setFieldViewportScale(1);
-    setColorRangeMode('fixed');
     setDetailPlot(null);
     replaceDetailRaster(null);
     detailRequestRef.current += 1;
     setFrameError(null);
-  }, [replaceDetailRaster, result, retireRaster]);
+  }, [completedResult, replaceDetailRaster, retireRaster]);
 
   useEffect(() => {
     frameIndexRef.current = boundedIndex;
@@ -1295,8 +1333,8 @@ export function SolvedFieldViewer({
   useEffect(() => positionLink?.subscribeRequests((angleDeg) => scrubToAngleRef.current(angleDeg)), [positionLink]);
   // The curves mark the shown position.
   useEffect(() => {
-    positionLink?.setPlayhead(angleFrames.length > 0 ? electricalAngleDeg : null);
-  }, [angleFrames.length, electricalAngleDeg, positionLink]);
+    positionLink?.setPlayhead(running ? running.position.angleDeg : angleFrames.length > 0 ? electricalAngleDeg : null);
+  }, [angleFrames.length, electricalAngleDeg, positionLink, running]);
   useEffect(() => () => positionLink?.setPlayhead(null), [positionLink]);
 
   const sourceLabel = overlayActive
@@ -1405,7 +1443,7 @@ export function SolvedFieldViewer({
   };
 
   return (
-    <section className="public-solved-field-viewer" aria-label="Completed field solution">
+    <section className="public-solved-field-viewer" aria-label={running ? 'Field solution of the running solve' : 'Completed field solution'}>
       <div className="public-solved-field-canvas">
         {(visibleRaster || visiblePlot) && (
           <>
@@ -1414,7 +1452,8 @@ export function SolvedFieldViewer({
               plot={visiblePlot}
               raster={visibleRaster}
               highResolutionPlot={highResolutionPlot}
-              probeEnabled={Boolean(highResolutionPlot) && !overlayActive}
+              // Beside the motor, the field data belongs to the magnifier and goes with it.
+              probeEnabled={Boolean(highResolutionPlot) && !overlayActive && (magnifier || !probeSlot)}
               geometry={geometry}
               magnetRotationDeg={mechanicalAngleDeg}
               showMagnets={showMagnets}
@@ -1462,6 +1501,13 @@ export function SolvedFieldViewer({
             />
           </>
         )}
+        {running && <div className="public-running-field-caption" role="status" aria-live="off">
+          <strong>{running.position.position !== null && running.position.positions !== null
+            ? `Position ${running.position.position} of ${running.position.positions}`
+            : 'Solved position'}</strong>
+          <span>{running.position.angleDeg.toFixed(1)}° elec</span>
+          {running.position.torqueNm !== null && <span>{formatWaveformReadoutValue(running.position.torqueNm, 'N·m')}</span>}
+        </div>}
         {!visibleRaster && !visiblePlot && <div className="public-field-loading" role="status">
           <strong>{loadingTitle}</strong>
           {loadingDetail && <span>{loadingDetail}</span>}
@@ -1509,7 +1555,7 @@ export function SolvedFieldViewer({
             <div className="public-field-source-controls" role="group" aria-label="Field composition">
               <button type="button" aria-label="Resultant field, permanent magnets plus stator current" title="Permanent magnets plus stator current" aria-pressed={view === 'resultant'} onClick={() => selectSource('resultant')}><strong>Resultant</strong></button>
               <span className={`public-field-source-pair${overlayActive ? ' is-both' : ''}`} role="group" aria-label="Separate fields: PM, Stator, or both together" title="Pick PM, Stator, or both to draw their field arrows together">
-                <button type="button" className="is-pm" aria-label="PM-only field, zero current" title="Exact zero-current Magneto2D field" aria-pressed={pmShown} disabled={!pmAvailable} onClick={() => toggleSeparateField('pm')}><strong>PM</strong></button>
+                <button type="button" className="is-pm" aria-label="PM-only field, zero current" title={running ? AFTER_THE_SOLVE : 'Exact zero-current Magneto2D field'} aria-pressed={pmShown} disabled={!pmAvailable} onClick={() => toggleSeparateField('pm')}><strong>PM</strong></button>
                 <button type="button" className="is-stator" aria-label="Stator-current-only field, permanent-magnet remanence disabled" title={magnetoCompositionAvailable ? 'Exact zero-remanence Magneto2D field' : statorFieldUnavailableReason ?? 'Stator-only composition is available for Magneto2D results'} aria-pressed={statorShown} disabled={!magnetoCompositionAvailable} onClick={() => toggleSeparateField('armature')}><strong>Stator</strong></button>
               </span>
             </div>
@@ -1534,7 +1580,7 @@ export function SolvedFieldViewer({
                 type="button"
                 aria-pressed={showPhases && Boolean(phaseCycle)}
                 disabled={!phaseCycle}
-                title={phaseCycle
+                title={running ? AFTER_THE_SOLVE : phaseCycle
                   ? 'Coils by phase, which way their current flows at this position, and the A / B / C currents the solver applied'
                   : 'This run did not record the phase currents it applied: solve it again to show them'}
                 onClick={() => setShowPhases((value) => !value)}
@@ -1555,7 +1601,7 @@ export function SolvedFieldViewer({
             className="public-field-transport-play"
             type="button"
             aria-label={playing ? 'Pause clockwise field playback' : 'Play field clockwise'}
-            title={playbackUnavailableReason || (playbackPreparing
+            title={running ? AFTER_THE_SOLVE : playbackUnavailableReason || (playbackPreparing
               ? `${playbackPreparingLabel}: Play starts once every position is drawn.`
               : colorRangeMode === 'viewport'
                 ? 'Switch the flux-density range to Fixed to animate.'

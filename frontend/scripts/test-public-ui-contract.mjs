@@ -1158,7 +1158,7 @@ for (const lessonFile of [
 // Solve resumes its tab and mesh display for the same mesh and result, and the
 // field view starts from the layer choices it was left with.
 assert.match(workspaceSource, /solveViewMemory\.stage\.mesh === mesh && solveViewMemory\.stage\.result === result/);
-assert.match(workspaceSource, /solveViewMemory\.stage = \{ result, mesh, solveView, meshDisplayMode, showMeshEdges \};/);
+assert.match(workspaceSource, /solveViewMemory\.stage = \{ result, mesh, solveView, meshDisplayMode, showMeshEdges, stayOnView \};/);
 assert.match(solvedFieldSource, /useState\(solveViewMemory\.field\.showMesh\)/);
 assert.match(solvedFieldSource, /solveViewMemory\.field = \{ showHeatmap, showMesh, magnifier, showFieldLines, showFluxLines, showMagnets, showAirgap, showPoleLabels, showToothPoles, showPhases, showCoilColors, fieldLineDensity, playbackRpm \};/);
 // Phases sits in Show after the arrow density: the coils by phase, which way
@@ -1283,11 +1283,11 @@ assert.match(solvedFieldSource, /\{playbackPreparing && !playbackUnavailableReas
 assert.match(apiSource, /\/solve\/playback-status\/\$\{encodeURIComponent\(artifactId\)\}\?\$\{query\}/);
 assert.match(solvedFieldSource, /const stopPlayback = \(\) => \{[\s\S]*?setFrameIndex\(0\);\s*\};/);
 assert.match(solvedFieldSource, /positionLink\?\.subscribeRequests\(\(angleDeg\) => scrubToAngleRef\.current\(angleDeg\)\)/);
-assert.match(solvedFieldSource, /positionLink\?\.setPlayhead\(angleFrames\.length > 0 \? electricalAngleDeg : null\)/);
+assert.match(solvedFieldSource, /positionLink\?\.setPlayhead\(running \? running\.position\.angleDeg : angleFrames\.length > 0 \? electricalAngleDeg : null\)/);
 assert.match(workspaceSource, /const fieldPositionLink = useMemo\(createFieldPositionLink, \[\]\);/);
 assert.match(workspaceSource, /positionLink=\{fieldPositionLink\}\s*onRequestArmature=\{onRequestArmatureField\}/);
 assert.match(workspaceSource, /<CompletedResultMonitor result=\{result\} onOpenReport=\{onOpenReport\} positionLink=\{fieldPositionLink\} \/>/);
-assert.match(workspaceSource, /if \(requestedAngle !== null\) positionLink\?\.requestAngle\(requestedAngle\);/);
+assert.match(workspaceSource, /if \(requestedAngle !== null && state === 'complete'\) positionLink\?\.requestAngle\(requestedAngle\);/);
 assert.match(workspaceSource, /<g className="public-live-chart-playhead" aria-hidden="true">/);
 assert.match(workspaceSource, /Move along a curve to show that position in the field view; click to keep it\./);
 assert.match(styleSource, /\.public-live-chart \.public-live-chart-playhead line \{ stroke: var\(--accent-primary\);/);
@@ -1365,7 +1365,7 @@ assert.match(fieldResultSource, /Waiting for samples|Completed Magneto2D solutio
 assert.match(fieldResultSource, /visibleLayerLabel/);
 assert.match(fieldResultSource, /probeEnabled\?: boolean/);
 assert.match(fieldResultSource, /\|\| !probeEnabled/);
-assert.match(solvedFieldSource, /probeEnabled=\{Boolean\(highResolutionPlot\) && !overlayActive\}/);
+assert.match(solvedFieldSource, /probeEnabled=\{Boolean\(highResolutionPlot\) && !overlayActive && \(magnifier \|\| !probeSlot\)\}/);
 assert.match(solvedFieldSource, /disabled=\{!densityAdjustable\}/);
 assert.match(solvedFieldSource, /Playback uses medium arrow density/);
 assert.match(materialWorkspaceSource, /<MaterialCurveChart key=\{model\.id\} model=\{model\}/);
@@ -1881,8 +1881,8 @@ assert.match(styleSource, /\.public-run-plan-resizer/);
 assert.match(styleSource, /cursor: col-resize/);
 assert.match(styleSource, /\.public-run-plan \{[\s\S]*?width \.32s cubic-bezier/);
 assert.match(styleSource, /\.public-solve-workspace\.is-run-plan-focused \.public-run-plan/);
-assert.match(appSource, /\['magneto2d_sweep', 'torque_sweep'\]\.includes\(nextProgress\.stage\)/);
-assert.match(appSource, /setLiveSamples/);
+assert.match(appSource, /setLiveCurves\(\(current\) => withLiveSolveProgress\(current, nextProgress\)\)/);
+assert.match(appSource, /setBusy\('solve'\);[\s\S]{0,260}solveViewMemory\.field = \{ \.\.\.solveViewMemory\.field, magnifier: false \}/);
 assert.match(appSource, /const solveRequestId = useRef\(0\)/);
 assert.match(appSource, /const solveResultBeforeRun = useRef<\{ value: SolveResult \| null \} \| null>\(null\)/);
 assert.match(appSource, /solveResultBeforeRun\.current = \{ value: result \}/);

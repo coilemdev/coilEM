@@ -15,9 +15,9 @@ export function isPublicSolveFinalizing(progress: PublicSolveProgress | null): b
 }
 
 /**
- * Share of the live-solve bar that the Gmsh mesh stage fills when a solve
- * reports one. Field solves run while meshing and are reported right after
- * it, so meshing is most of the wall time; solve positions fill the rest.
+ * Share of the live-solve bar that the mesh stage fills when a solve reports
+ * one. Meshes and field solves run side by side and are reported as they
+ * finish; meshing is most of the wall time, and solve positions fill the rest.
  */
 export const PUBLIC_SOLVE_MESH_SHARE = 0.7;
 
@@ -38,12 +38,13 @@ function clampUnit(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-/** Fraction of meshes ready (0..1) a mesh-stage event reports, or null. */
+/** Fraction of meshes ready (0..1) an event reports or carries from an earlier one, or null. */
 export function publicSolveMeshFraction(progress: PublicSolveProgress | null): number | null {
   const detail = (progress?.solver_detail ?? {}) as Record<string, unknown>;
   const completed = finiteNumber(detail.mesh_completed);
   const total = finiteNumber(detail.mesh_total);
-  return completed !== null && total !== null && total > 0 ? clampUnit(completed / total) : null;
+  if (completed !== null && total !== null && total > 0) return clampUnit(completed / total);
+  return progress?.mesh_fraction ?? null;
 }
 
 /** Fraction of field solves done (0..1) a sweep event reports, or null. */
@@ -68,10 +69,12 @@ export function nextPublicSolveProgressBar(
   if (analysisFraction !== null) return { percent: Math.max(previous.percent, clampUnit(analysisFraction) * 100), meshStage: false };
   if (isPublicSolveFinalizing(progress)) return { ...previous, percent: 100 };
   const meshFraction = publicSolveMeshFraction(progress);
-  if (meshFraction !== null) {
-    return { percent: Math.max(previous.percent, PUBLIC_SOLVE_MESH_SHARE * meshFraction * 100), meshStage: true };
-  }
   const positionFraction = publicSolvePositionFraction(progress);
+  if (meshFraction !== null) {
+    // Positions are solved while later meshes are still being made, so both shares fill at the same time.
+    const percent = (PUBLIC_SOLVE_MESH_SHARE * meshFraction + (1 - PUBLIC_SOLVE_MESH_SHARE) * (positionFraction ?? 0)) * 100;
+    return { percent: Math.max(previous.percent, percent), meshStage: true };
+  }
   if (positionFraction === null) return previous;
   const solveStart = previous.meshStage ? PUBLIC_SOLVE_MESH_SHARE : 0;
   const percent = (solveStart + (1 - solveStart) * positionFraction) * 100;
@@ -115,7 +118,9 @@ export function nextPublicSolveRotorTurn(
   const meshFraction = publicSolveMeshFraction(progress);
   if (meshFraction !== null) {
     const turnDeg = (sweepRangeElectricalDeg / polePairs) * meshFraction;
-    return { turnDeg: Math.max(previous?.turnDeg ?? 0, turnDeg), phase: 'meshing', finished: false };
+    // Solves are reported between meshes: the rotor turns until the last mesh is ready.
+    const solving = meshFraction >= 1 && publicSolvePositionFraction(progress) !== null;
+    return { turnDeg: Math.max(previous?.turnDeg ?? 0, turnDeg), phase: solving ? 'solving' : 'meshing', finished: false };
   }
   if (publicSolvePositionFraction(progress) !== null) {
     return { turnDeg: previous?.turnDeg ?? 0, phase: 'solving', finished: false };
@@ -136,28 +141,52 @@ function namedFieldFrameId(frame: unknown): string | null {
   return typeof artifactId === 'string' && artifactId ? artifactId : null;
 }
 
-/**
- * The id of the stored field frame a progress event names, or null. The solve
- * stream names it on the frame it sends; the stator-field stream on a descriptor.
- */
-export function publicProgressFieldFrameId(progress: PublicSolveProgress | null): string | null {
-  return namedFieldFrameId(progress?.field_frame) ?? namedFieldFrameId(progress?.field_line_frame);
+/** A solved rotor position whose stored field can be read, with the angle and torque of the same position. */
+export interface PublicSolvedPosition {
+  artifactId: string;
+  /** Electrical degrees. */
+  angleDeg: number;
+  /** As the torque chart shows it, or null in a run without a torque sweep. */
+  torqueNm: number | null;
+  /** Its number in the sweep, from 1, and how many positions the sweep has. */
+  position: number | null;
+  positions: number | null;
+}
+
+/** The solved position a progress event names, or null: most events name none. */
+export function publicProgressSolvedPosition(progress: PublicSolveProgress | null): PublicSolvedPosition | null {
+  const artifactId = namedFieldFrameId(progress?.field_frame) ?? namedFieldFrameId(progress?.field_line_frame);
+  if (!progress || artifactId === null) return null;
+  const frame = (progress.field_frame ?? progress.field_line_frame) as Record<string, unknown>;
+  const detail = progress.solver_detail ?? {};
+  return {
+    artifactId,
+    angleDeg: finiteNumber(progress.angle_deg) ?? finiteNumber(frame.angle_deg) ?? 0,
+    torqueNm: finiteNumber(detail.field_torque_Nm),
+    position: finiteNumber(detail.field_position),
+    positions: finiteNumber(detail.field_positions),
+  };
 }
 
 /**
- * The progress to keep after an event, with the first stored field frame the
- * solve named carried along as `field_frame`. Events arrive in bursts and only
- * the latest is kept, so without this the one event that names a frame is
- * usually replaced before anything can read it.
+ * The progress to keep after an event. Events arrive in bursts and only the
+ * latest is kept, so the newest solved position the solve named and how far
+ * meshing has got are carried along: without this, the events that say so are
+ * usually replaced before anything can read them.
  */
-export function withFirstPublicSolveFieldFrame(
+export function withCarriedPublicSolveState(
   previous: PublicSolveProgress | null,
   next: PublicSolveProgress,
 ): PublicSolveProgress {
   if (next.stage === 'Validating') return next;
-  const carriedId = publicProgressFieldFrameId(previous);
-  if (carriedId === null) return next;
-  return { ...next, field_frame: { field_frame_artifact: { artifact_id: carriedId } } };
+  const solvedPosition = publicProgressSolvedPosition(next) ?? previous?.solved_position;
+  const meshFraction = publicSolveMeshFraction(next) ?? previous?.mesh_fraction;
+  if (solvedPosition === undefined && meshFraction === undefined) return next;
+  return {
+    ...next,
+    ...(solvedPosition === undefined ? {} : { solved_position: solvedPosition }),
+    ...(meshFraction === undefined ? {} : { mesh_fraction: meshFraction }),
+  };
 }
 
 export function projectedPublicSolveElapsedSeconds(

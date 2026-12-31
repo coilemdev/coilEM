@@ -453,6 +453,58 @@ def _back_emf_from_flux_linkage(
     ]
 
 
+def _per_angle_grid_key(angle_deg: float) -> int:
+    return int(round(float(angle_deg) * 1_000_000.0))
+
+
+def _live_curve_grid(angles_elec_deg: list[float]) -> dict[str, Any]:
+    """The angle axis of a finished curve, which a running solve draws from its first position."""
+
+    return {
+        "positions": len(angles_elec_deg),
+        "first_angle_deg": float(angles_elec_deg[0]),
+        "last_angle_deg": float(angles_elec_deg[-1]),
+    }
+
+
+class _LiveBackEmf:
+    """The back EMF of a running solve, position by position, as the finished waveform will have it.
+
+    The waveform is the slope of the flux linkage between the two neighbors of a position. A value is therefore final
+    as soon as both neighbors are solved, and there is none before.
+    """
+
+    def __init__(self, full_cycle_angles_elec_deg: list[float], omega_elec_rad_s: float) -> None:
+        self._angles = [float(angle) for angle in full_cycle_angles_elec_deg]
+        self._index = {_per_angle_grid_key(angle): index for index, angle in enumerate(self._angles)}
+        self._omega = omega_elec_rad_s
+        self._flux: dict[int, list[float]] = {}
+
+    def progress_detail(self, angle_elec_deg: float, report: dict[str, Any]) -> dict[str, Any]:
+        """What the progress of a solved no-load position adds: the values that it completes."""
+
+        count = len(self._angles)
+        index = self._index.get(_per_angle_grid_key(angle_elec_deg))
+        if index is None or count < 3:
+            return {}
+        self._flux[index] = [_result_float(report, f"flux_linkage_{phase}_wb") for phase in "abc"]
+        step = math.radians(self._angles[1] - self._angles[0])
+        samples = []
+        for middle in ((index - 1) % count, (index + 1) % count):
+            before, after = self._flux.get((middle - 1) % count), self._flux.get((middle + 1) % count)
+            if before is None or after is None:
+                continue
+            samples.append({
+                "index": middle,
+                "angle_deg": self._angles[middle],
+                "phase_V": [
+                    _back_emf_from_flux_linkage([first, 0.0, last], step, self._omega, periodic=False)[1]
+                    for first, last in zip(before, after)
+                ],
+            })
+        return {"back_emf_curve": {**_live_curve_grid(self._angles), "samples": samples}}
+
+
 def _waveform_mean(values: list[float]) -> float:
     return sum(values) / len(values) if values else 0.0
 

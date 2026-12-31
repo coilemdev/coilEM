@@ -3392,3 +3392,428 @@ test('Multi-run Compare: failed and stale loads recover without replacing the pi
   await expect(dialog.getByRole('combobox', { name: 'Run B · baseline', exact: true })).toHaveValue('');
   await expect(dialog.getByRole('combobox', { name: 'Run A · candidate', exact: true })).toHaveValue('multi/r0');
 });
+
+/** A solve the test feeds event by event, with a stored field for every position it names. */
+async function openSteppedSolve(page: Page) {
+  await page.addInitScript(() => {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
+      if (url.pathname !== '/solve/stream') return realFetch(input, init);
+      const encoder = new TextEncoder();
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          (window as any).solveStream = {
+            send: (events: [string, unknown][]) => controller.enqueue(encoder.encode(events.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join(''))),
+            close: () => controller.close(),
+          };
+          init?.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')));
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }));
+    };
+  });
+  const result = JSON.parse(execFileSync(process.env.COILEM_TEST_PYTHON || 'python', ['-c', `
+import json
+from backend.convergence_reporting import convergence_report
+from tests.test_convergence_reporting import mixed_result
+r = mixed_result()
+r['solver_convergence'] = convergence_report(r)
+print(json.dumps(r))
+`], { cwd: fileURLToPath(new URL('../..', import.meta.url)), encoding: 'utf8' }));
+  const angles = Array.from({ length: 48 }, (_, index) => index * 7.5);
+  const torque = (index: number) => 10 + index / 100;
+  const phases = (index: number) => [0, 120, 240].map(shift => 100 * Math.sin(((angles[index] - shift) * Math.PI) / 180));
+  const grid = { positions: 48, first_angle_deg: 0, last_angle_deg: 352.5 };
+  const frame = (index: number) => ({ angle_deg: angles[index], field_frame_artifact: { artifact_id: `position-${index}` } });
+  const read: number[] = [];
+  const held = new Map<number, Promise<void>>();
+  await page.route('**/solve/field-frame/position-**', async route => {
+    const [, digits, loaded] = /position-(\d+)(\/loaded)?$/.exec(new URL(route.request().url()).pathname)!;
+    const index = Number(digits);
+    const { field_line_frame: { noload_plot, ...field } } = comparisonFieldFixture(0, angles[index]);
+    if (!loaded) return route.fulfill({ json: { field_line_frame: { ...field, noload_plot } } });
+    read.push(index);
+    await held.get(index);
+    // The running view gets the loaded field alone, in the form of backend/field_frame_codec.py.
+    const header = Buffer.from(JSON.stringify({ schema_version: 'coilem.compact_field_frame.v1', arrays: [], value: field }));
+    const length = Buffer.alloc(8);
+    length.writeBigUInt64LE(BigInt(header.length));
+    // An aborted read has no page left to answer.
+    await route.fulfill({ contentType: 'application/x-coilem-field-frame', body: Buffer.concat([Buffer.from('COILEMF0'), length, header]) }).catch(() => undefined);
+  });
+  const send = (events: [string, unknown][]) => page.evaluate(sent => (window as any).solveStream.send(sent), events);
+  let solved = 0;
+  const progress = (stage: string, extra: object) => ['progress', { position: solved, total: 97, elapsed_s: 1, stage, ...extra }] as [string, unknown];
+  const mesh = (ready: number) => progress('gmsh_mesh', { solver_detail: { mesh_completed: ready, mesh_total: 48 } });
+  /** The torque of a position, then its picture, as the solver reports them. */
+  const position = (index: number) => {
+    solved += 1;
+    return [
+      progress('magneto2d_sweep', { angle_deg: angles[index], torque_Nm: torque(index), solver_detail: { solve_kind: 'loaded', torque_curve: { ...grid, index } } }),
+      progress('magneto2d_sweep', { angle_deg: angles[index], field_line_frame: frame(index),
+        solver_detail: { stream_field_line_frame: true, field_position: index + 1, field_positions: 48, field_torque_Nm: torque(index) } }),
+    ];
+  };
+  /** A position solved without current, with the back EMF of the neighbors that it completes. */
+  let withoutCurrent = new Set<number>();
+  const noLoad = (index: number) => {
+    solved += 1;
+    withoutCurrent.add(index);
+    const samples = [(index + 47) % 48, (index + 1) % 48]
+      .filter(middle => withoutCurrent.has((middle + 47) % 48) && withoutCurrent.has((middle + 1) % 48))
+      .map(middle => ({ index: middle, angle_deg: angles[middle], phase_V: phases(middle) }));
+    return progress('noload_sweep', { angle_deg: angles[index], torque_Nm: 0, solver_detail: { solve_kind: 'no_load', back_emf_curve: { ...grid, samples } } });
+  };
+  const complete = ['complete', { ...result,
+    torque_waveform: { electrical_angle_deg: angles, torque_Nm: angles.map((_, index) => torque(index)) },
+    back_emf_waveform: { electrical_angle_deg: angles, ...Object.fromEntries(['a', 'b', 'c'].map((phase, at) => [`phase_${phase}_V`, angles.map((_, index) => phases(index)[at])])) },
+    field_line_plot: comparisonFieldFixture(0).field_line_frame, field_line_frames: angles.map((_, index) => ({ ...frame(index), has_pm_only: true })),
+  }] as [string, unknown];
+  await page.goto('/');
+  await openSpmExample(page);
+  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+  // The button of a design that has a result.
+  const run = page.getByRole('button', { name: /^(▶ Run analysis|Run again)$/ });
+  const start = async () => {
+    await expect(run).toBeEnabled({ timeout: 120_000 });
+    await page.evaluate(() => { (window as any).solveStream = null; });
+    solved = 0;
+    withoutCurrent = new Set();
+    await run.click();
+    await page.waitForFunction(() => Boolean((window as any).solveStream), undefined, { timeout: 60_000 });
+  };
+  const views = page.getByRole('group', { name: 'Solve viewport', exact: true });
+  return {
+    send, mesh, position, noLoad, complete, start, read, held, run,
+    tab: (name: string) => views.getByRole('button', { name, exact: true }),
+    caption: page.locator('.public-running-field-caption'),
+    monitor: page.getByRole('region', { name: 'Live solve status', exact: true }),
+  };
+}
+
+test('a running solve shows the field of the newest solved position with its torque, and the result keeps the view', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const solve = await openSteppedSolve(page);
+  await solve.start();
+  await solve.send([solve.mesh(1)]);
+  await expect(solve.monitor.locator('.public-live-monitor-heading strong')).toHaveText('Meshing rotor positions');
+  await expect(solve.tab('Field solution')).toBeDisabled();
+
+  // The first solved position opens the field while 47 meshes are still to come.
+  await solve.send(solve.position(0));
+  await expect(solve.tab('Field solution')).toHaveAttribute('aria-pressed', 'true');
+  await expect(solve.caption).toHaveText('Position 1 of 480.0° elec10.00 N·m');
+  await expect(solve.monitor.locator('.public-live-monitor-heading strong')).toHaveText('Meshing and solving');
+  await expect(solve.monitor).toContainText('Starts when neighboring positions are solved');
+
+  // The layers, the zoom and the drawing itself are those of the finished view.
+  const viewer = page.locator('.public-solved-field-viewer');
+  const canvas = viewer.locator('.public-field-result-canvas > canvas').first();
+  await canvas.evaluate(element => { element.dataset.kept = 'yes'; });
+  await viewer.getByRole('button', { name: 'Field lines', exact: true }).click();
+  await viewer.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  const zoom = await viewer.locator('.public-field-zoom-slot').innerText();
+  await expect(viewer.getByRole('button', { name: 'Play field clockwise', exact: true })).toBeDisabled();
+
+  // Positions that finish while one picture is read are skipped, not queued.
+  let release!: () => void;
+  solve.held.set(3, new Promise<void>(resolve => { release = resolve; }));
+  await solve.send([solve.mesh(5), ...solve.position(3)]);
+  await expect.poll(() => solve.read).toContain(3);
+  for (const index of [4, 5, 6, 9]) await solve.send([solve.mesh(index + 3), ...solve.position(index)]);
+  await expect(solve.caption).toContainText('Position 1 of 48');
+  release();
+  await expect(solve.caption).toHaveText('Position 10 of 4867.5° elec10.09 N·m');
+  expect(solve.read).toEqual([0, 3, 9]);
+  await expect(viewer.locator('.public-dock-strip-end')).toContainText('67.5° elec');
+  // The torque chart marks the position of the picture.
+  const marker = solve.monitor.locator('.public-live-chart-playhead circle');
+  await expect(marker).toHaveCount(1);
+  // On an axis that is the whole sweep from the start: 67.5° of 352.5°, between 38 and 264.
+  expect(Number(await marker.getAttribute('cx'))).toBeCloseTo(38 + (67.5 / 352.5) * 226, 1);
+
+  // The finished result takes over at the same position, in the same view.
+  await solve.send([solve.complete]);
+  await expect(solve.caption).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Completed field solution', exact: true })).toBeVisible();
+  await expect(viewer.locator('.public-dock-strip-end')).toContainText('67.5° elec');
+  await expect(viewer.getByRole('button', { name: 'Field lines', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(await viewer.locator('.public-field-zoom-slot').innerText()).toBe(zoom);
+  await expect(canvas).toHaveAttribute('data-kept', 'yes');
+  await expect(viewer.getByRole('button', { name: 'Play field clockwise', exact: true })).toBeEnabled();
+
+  // The next solve starts without the last picture.
+  await solve.start();
+  await solve.send([solve.mesh(1)]);
+  await expect(solve.tab('Field solution')).toBeDisabled();
+  await expect(viewer).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a position solved while a picture is drawn does not stop the pictures', async ({ page }) => {
+  test.setTimeout(240_000);
+  // Holds the timers without a delay, which the page runs only after a picture is drawn.
+  await page.addInitScript(() => {
+    const [set, clear] = [window.setTimeout.bind(window), window.clearTimeout.bind(window)];
+    const held = new Map<number, () => void>();
+    let drawing = false;
+    window.setTimeout = ((run: () => void, delay?: number, ...rest: unknown[]) => {
+      if (!drawing || delay) return set(run, delay, ...rest);
+      const id = set(() => undefined, 0);
+      held.set(id, run);
+      return id;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = (id) => { held.delete(id as number); clear(id); };
+    (window as any).drawing = (on: boolean) => {
+      drawing = on;
+      if (on) return;
+      const runs = [...held.values()];
+      held.clear();
+      runs.forEach(run => run());
+    };
+  });
+  const solve = await openSteppedSolve(page);
+  await solve.start();
+  await page.evaluate(() => (window as any).drawing(true));
+  await solve.send([solve.mesh(1), ...solve.position(0)]);
+  await expect(solve.caption).toContainText('Position 1 of 48');
+  await solve.send([solve.mesh(2), ...solve.position(1)]);
+  await expect(solve.monitor).toContainText('2 / 97');
+  await page.evaluate(() => (window as any).drawing(false));
+  await expect(solve.caption).toContainText('Position 2 of 48');
+  await solve.send([solve.mesh(3), ...solve.position(2)]);
+  await expect(solve.caption).toContainText('Position 3 of 48');
+});
+
+test('Geometry or Mesh opened during a solve stays, and a canceled or failed solve leaves no field', async ({ page }) => {
+  test.setTimeout(240_000);
+  const solve = await openSteppedSolve(page);
+  let canceled!: () => void;
+  await page.route('**/solve/cancel', async route => {
+    await new Promise<void>(resolve => { canceled = resolve; });
+    await route.fulfill({ json: { status: 'cancelled' } });
+  });
+  await solve.start();
+  await solve.send([solve.mesh(1), ...solve.position(0)]);
+  await expect(solve.caption).toBeVisible();
+  await page.getByRole('button', { name: /Cancel/ }).click();
+  // Gone at once, although the solver takes a while to stop.
+  await expect(solve.caption).toHaveCount(0);
+  await expect(solve.tab('Field solution')).toHaveAttribute('aria-pressed', 'false');
+  canceled();
+
+  await solve.start();
+  await solve.send([solve.mesh(1), ...solve.position(0)]);
+  await expect(solve.caption).toBeVisible();
+  await solve.send([['error', { message: 'The solver stopped.' }]]);
+  await expect(solve.caption).toHaveCount(0);
+  await expect(solve.tab('Field solution')).toBeDisabled();
+
+  await solve.start();
+  await solve.send([solve.mesh(1)]);
+  await solve.tab('Geometry').click();
+  const before = solve.read.length;
+  await solve.send([...solve.position(0), solve.mesh(2), ...solve.position(1)]);
+  await expect(solve.tab('Field solution')).toBeEnabled();
+  await expect(solve.tab('Geometry')).toHaveAttribute('aria-pressed', 'true');
+  expect(solve.read.length, 'a field nobody looks at is not read').toBe(before);
+  // Opening it shows the newest position and follows the solve again.
+  await solve.tab('Field solution').click();
+  await expect(solve.caption).toContainText('Position 2 of 48');
+  await solve.send(solve.position(2));
+  await expect(solve.caption).toContainText('Position 3 of 48');
+  await solve.tab('Mesh').click();
+  await solve.send([solve.complete]);
+  await expect(page.getByRole('button', { name: 'Full results →', exact: true })).toBeVisible();
+  await expect(solve.tab('Mesh')).toHaveAttribute('aria-pressed', 'true');
+  await expect(solve.tab('Field solution')).toBeEnabled();
+});
+
+test('a running solve fills in its torque and back EMF, and the finished curves are the same', async ({ page }) => {
+  test.setTimeout(240_000);
+  const solve = await openSteppedSolve(page);
+  await solve.start();
+  const chart = (name: string) => page.locator('.public-live-chart').filter({ has: page.getByRole('group', { name: `${name} plot`, exact: true }) });
+  const torque = chart('Torque');
+  const backEmf = chart('Three-phase back EMF');
+  /** The angles where each unbroken piece of a curve begins and ends, read from its drawing. */
+  const pieces = (curve: typeof torque) => curve.locator('svg path').first().evaluate(path => path.getAttribute('d')!.split('M ').slice(1).map(piece => {
+    const at = piece.split('L ').map(point => Math.round((((Number(point.split(' ')[0]) - 38) / 226) * 352.5) / 7.5));
+    return [at[0], at[at.length - 1]];
+  }));
+
+  // Positions 0, 1 and 3 are solved: a line, a gap and a dot, on the axis of the whole sweep.
+  await solve.send([solve.mesh(4), ...solve.position(0), ...solve.position(3), ...solve.position(1)]);
+  await expect(torque.locator('.public-live-chart-heading')).toHaveText('Torque7.5° elec · 10.01 N·m');
+  expect(await pieces(torque)).toEqual([[0, 1], [3, 3]]);
+  await expect(torque.locator('svg > text').last()).toHaveText('353° · N·m');
+  await solve.send(solve.position(2));
+  await expect(torque.locator('.public-live-chart-heading')).toHaveText('Torque15° elec · 10.02 N·m');
+  expect(await pieces(torque)).toEqual([[0, 3]]);
+
+  // The back EMF of a position needs the positions on both sides of it.
+  await expect(solve.monitor).toContainText('Starts when neighboring positions are solved');
+  await solve.send([solve.noLoad(0), solve.noLoad(1)]);
+  await expect(backEmf).toHaveCount(0);
+  await solve.send([solve.noLoad(2)]);
+  await expect(backEmf.locator('.public-live-chart-heading')).toHaveText('Three-phase back EMF1 sample');
+  expect(await pieces(backEmf)).toEqual([[1, 1]]);
+  await expect(backEmf.locator('svg path')).toHaveCount(3);
+  await solve.send([solve.noLoad(3), solve.noLoad(6), solve.noLoad(8)]);
+  await expect(backEmf.locator('.public-live-chart-heading')).toContainText('3 samples');
+  expect(await pieces(backEmf)).toEqual([[1, 2], [7, 7]]);
+  // These solves report 0 N·m, which is no torque of this motor.
+  await expect(torque.locator('.public-live-chart-heading')).toContainText('10.02 N·m');
+
+  // With every position in, the curves are those of the result, point by point.
+  const rest = Array.from({ length: 48 }, (_, index) => index);
+  await solve.send([...rest.slice(4).flatMap(solve.position), ...rest.filter(index => ![0, 1, 2, 3, 6, 8].includes(index)).map(solve.noLoad)]);
+  await expect(backEmf.locator('.public-live-chart-heading')).toContainText('48 samples');
+  const drawn = (curve: typeof torque) => curve.locator('svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
+  const running = [await drawn(torque), await drawn(backEmf)];
+  expect(running.map(paths => paths.length)).toEqual([1, 3]);
+  await solve.send([solve.complete]);
+  await expect(page.getByRole('img', { name: 'Completed Torque curve from 48 solver samples' })).toBeVisible();
+  expect(await drawn(torque)).toEqual(running[0]);
+  await page.getByRole('tab', { name: 'Back EMF', exact: true }).click();
+  await expect(page.getByRole('img', { name: 'Completed Three-phase back EMF curve from 48 solver samples' })).toBeVisible();
+  expect(await drawn(backEmf)).toEqual(running[1]);
+});
+
+test('a new solve shows its field without the magnifier, and the field data goes with it', async ({ page }) => {
+  test.setTimeout(240_000);
+  const solve = await openSteppedSolve(page);
+  const viewer = page.locator('.public-solved-field-viewer');
+  const loupe = page.locator('.public-run-magnifier-slot .public-field-loupe');
+  const fieldData = page.locator('.public-run-field-data-slot .public-field-probe');
+  const toggle = async (pressed: 'true' | 'false') => {
+    await viewer.locator('.public-field-layer-menu summary').click();
+    const button = viewer.getByRole('button', { name: 'Magnifier', exact: true });
+    await expect(button).toHaveAttribute('aria-pressed', pressed === 'true' ? 'false' : 'true');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', pressed);
+    await page.keyboard.press('Escape');
+  };
+  const overMotor = async (share: number) => {
+    const box = (await viewer.locator('.public-field-result-canvas > canvas').first().boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2 + box.height * share, box.y + box.height / 2);
+  };
+
+  await solve.start();
+  await solve.send([solve.mesh(1), ...solve.position(0)]);
+  await expect(solve.caption).toContainText('Position 1 of 48');
+  await overMotor(0.2);
+  await overMotor(0.21);
+  await expect(loupe).toHaveCount(0);
+  await expect(fieldData).toHaveCount(0);
+
+  // Turned on while the motor is solved, it stays on through the next positions and in the result.
+  await toggle('true');
+  await expect(loupe).toBeVisible();
+  await expect(fieldData).toBeVisible();
+  await solve.send(solve.position(1));
+  await expect(solve.caption).toContainText('Position 2 of 48');
+  await expect(loupe).toBeVisible();
+  await solve.send([solve.complete]);
+  await expect(solve.caption).toHaveCount(0);
+  await expect(loupe).toBeVisible();
+  await expect(fieldData).toBeVisible();
+
+  // The next solve starts without it again.
+  await solve.start();
+  await solve.send([solve.mesh(1), ...solve.position(0)]);
+  await expect(solve.caption).toContainText('Position 1 of 48');
+  await expect(loupe).toHaveCount(0);
+  await expect(fieldData).toHaveCount(0);
+  await solve.send([solve.complete]);
+  await expect(solve.caption).toHaveCount(0);
+  await expect(fieldData).toHaveCount(0);
+  await toggle('true');
+  await expect(fieldData).toBeVisible();
+  await toggle('false');
+  await expect(loupe).toHaveCount(0);
+  await expect(fieldData).toHaveCount(0);
+});
+
+test('the field of a running solve fits a phone and reduced motion', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const solve = await openSteppedSolve(page);
+  await solve.start();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await solve.send([solve.mesh(1), ...solve.position(0)]);
+  await expect(solve.caption).toBeVisible();
+  const box = (await solve.caption.boundingBox())!;
+  const canvas = (await page.locator('.public-solved-field-canvas').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(canvas.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(canvas.x + canvas.width + 0.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  // Both live curves, with their gaps, stay inside the card.
+  await solve.send([...solve.position(1), ...solve.position(5), ...[0, 1, 2, 3, 6, 8].map(solve.noLoad)]);
+  const curves = solve.monitor.locator('.public-live-chart');
+  await expect(curves).toHaveCount(2);
+  for (const curve of await curves.all()) {
+    await curve.scrollIntoViewIfNeeded();
+    expect(await curve.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    const { x, width } = (await curve.boundingBox())!;
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(390);
+  }
+  const capture = info.outputPath('running-field-phone.png');
+  await page.screenshot({ path: capture });
+  await info.attach('running-field-phone', { path: capture, contentType: 'image/png' });
+});
+
+test('a page reload during a solve leaves nothing of its field, and the next solve starts clean', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const solve = await openSteppedSolve(page);
+  await solve.start();
+  await solve.send([solve.mesh(1), ...solve.position(0), ...solve.position(1)]);
+  await expect(solve.caption).toBeVisible();
+  await page.reload();
+  await openSpmExample(page);
+  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+  await expect(solve.run).toBeEnabled({ timeout: 120_000 });
+  await expect(solve.caption).toHaveCount(0);
+  await expect(solve.tab('Field solution')).toBeDisabled();
+  await solve.start();
+  await solve.send([solve.mesh(1), ...solve.position(4)]);
+  await expect(solve.caption).toHaveText('Position 5 of 4830.0° elec10.04 N·m');
+  expect(errors).toEqual([]);
+});
+
+test.describe('with the 3D motor', () => {
+  test.use({ motor3D: 'drawn' });
+
+  test('the 3D view opened during a solve works, and the field is there on return', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const solve = await openSteppedSolve(page);
+    await solve.start();
+    await solve.send([solve.mesh(1), ...solve.position(0)]);
+    await expect(solve.caption).toContainText('Position 1 of 48');
+    await page.getByRole('button', { name: '← Back to Design', exact: true }).click();
+    const view3d = page.getByRole('button', { name: 'Show 3D motor view', exact: true });
+    await view3d.click();
+    const motor = page.locator('.public-motor-3d-stage canvas').first();
+    await expect(motor).toBeVisible();
+    const before = solve.read.length;
+    for (const index of [1, 2, 3]) await solve.send([solve.mesh(index + 1), ...solve.position(index)]);
+    await expect(view3d).toHaveAttribute('aria-pressed', 'true');
+    await expect(motor).toBeVisible();
+    expect(solve.read.length, 'a field nobody looks at is not read').toBe(before);
+    await page.getByRole('navigation', { name: 'Motor workflow', exact: true }).getByRole('button', { name: '2 Solve', exact: true }).click();
+    await expect(solve.tab('Field solution')).toHaveAttribute('aria-pressed', 'true');
+    await expect(solve.caption).toHaveText('Position 4 of 4822.5° elec10.03 N·m');
+    await solve.send([solve.complete]);
+    await expect(solve.caption).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Completed field solution', exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

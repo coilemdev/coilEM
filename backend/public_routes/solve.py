@@ -865,6 +865,24 @@ def get_public_field_frame(artifact_id: str) -> dict[str, Any]:
     }
 
 
+@router.get("/solve/field-frame/{artifact_id}/loaded", tags=["solve"])
+def get_public_loaded_field(artifact_id: str) -> Response:
+    """Return one field frame without its PM-only field, in the uncompressed compact form.
+
+    What a running solve shows. As JSON it would be four times as large, and writing it would hold up the solve.
+    Sync for the same reason as the frame itself.
+    """
+
+    loaded = {
+        key: value for key, value in _read_public_field_frame(artifact_id, arrays=True).items() if key not in ("noload_plot", "az_nodal")
+    }
+    return Response(
+        field_frame_codec.encode_compact_field_frame(loaded, compressed=False),
+        media_type=field_frame_codec.PLAIN_MEDIA_TYPE,
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.get("/solve/field-frame/{artifact_id}/drawing", tags=["solve"])
 def get_public_field_drawing(artifact_id: str, composition: Literal["frame", "pm"] = "frame") -> Response:
     """Return one field frame, or its PM-only field, as the arrays a zoomed view and the magnifier play.
