@@ -70,6 +70,37 @@ def test_other_rotors_keep_the_signature_they_had():
     assert set(holem50) == set(HOLEM50_DIMENSIONS)
 
 
+@pytest.mark.parametrize("fixture, gap, iron_gap, magnets", [
+    ("benchmarks/h-v1.0/fixtures/joint_outrunner_36s40p.json", 0.5, 2.3, 40.5),
+    ("benchmarks/abcd-v1.5/fixtures/spm_8p12s_example_shoed.json", 1.0, None, None),
+])
+def test_the_recorded_air_gap_is_the_real_one_with_the_rotor_inside_or_outside(fixture, gap, iron_gap, magnets):
+    """An outer rotor used the formula of an inner one, which recorded -14.55 mm for the 0.5 mm of the joint motor."""
+    body = json.loads((ROOT / fixture).read_text(encoding="utf-8"))
+    config = MotorConfig.model_validate(body.get("config", body))
+    derived = build_mesh_signature_payload(config)["topology_provenance"]["geometry"]["derived"]
+    assert derived["spm_airgap_mm"] == pytest.approx(gap)
+    if config.rotor_layout == "outer":
+        assert derived["rotor_to_stator_radial_gap_mm"] == pytest.approx(iron_gap)
+        assert derived["spm_magnet_outer_radius_mm"] == pytest.approx(magnets)
+    # A thinner magnet leaves a wider gap, and its mesh is not shared.
+    thinner = config.model_copy(update={"rotor": config.rotor.model_copy(
+        update={"magnet_thickness_mm": config.rotor.magnet_thickness_mm - 0.1})})
+    changed = build_mesh_signature_payload(thinner)["topology_provenance"]["geometry"]["derived"]
+    assert changed["spm_airgap_mm"] == pytest.approx(gap + 0.1)
+    assert _all_differ(config, thinner)
+
+
+def test_a_shaped_magnet_on_an_outer_rotor_records_the_same_kind_of_gap(monkeypatch):
+    monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
+    body = json.loads((ROOT / "frontend/src/public/surfaceExamples/outer-bread_loaf.coilem").read_text(encoding="utf-8"))
+    config = MotorConfig.model_validate(body.get("config", body))
+    derived = build_mesh_signature_payload(config)["topology_provenance"]["geometry"]["derived"]
+    iron_gap = (config.rotor.ID_mm - config.stator.OD_mm) / 2
+    assert derived["rotor_to_stator_radial_gap_mm"] == pytest.approx(iron_gap)
+    assert 0 < derived["spm_airgap_mm"] < iron_gap
+
+
 def _registered_motors() -> dict[str, MotorConfig]:
     """One request for each distinct drawing in the registered A-F suite, and the HoleM50 rotor."""
 

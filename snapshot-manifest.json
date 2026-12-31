@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "fc482f84decdcadbac4cf71c0cfc32297a0f80ee",
+  "source_commit": "8eb8a523ebc238e4a98676b2055a06dbb71a7636",
   "history_transferred": false,
   "files": [
     {
@@ -70,8 +70,8 @@
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 87369,
-      "sha256": "32df02af98ef1bb50b0cbef283c8c397b507edd5d0f489fc18487033df14a003"
+      "bytes": 87753,
+      "sha256": "7054b5299bcf5af41691bd712f90e42454f6a2992544156fac10874b70da1881"
     },
     {
       "path": "SECURITY.md",
@@ -630,8 +630,8 @@
     },
     {
       "path": "backend/topology_provenance.py",
-      "bytes": 14979,
-      "sha256": "e0198847f047031debcfc2654a0f575d1b7287bbd23093aba3cff14f41dd83b5"
+      "bytes": 15653,
+      "sha256": "dbce12d0bfd80bcc616b41d0b53e6ca9c823c564747526867b2c4f112e6d2b0a"
     },
     {
       "path": "backend/torque_metrics.py",
@@ -7440,8 +7440,8 @@
     },
     {
       "path": "frontend/src/public/styles.css",
-      "bytes": 383207,
-      "sha256": "19a54b7c466f86b0009ea1b10b4212ed050bb816f4b7e20baff5fdfbd06d3e8d"
+      "bytes": 384699,
+      "sha256": "d8c790d035c7ef9198f22f5171ca9a57f959dfe38ddd1d0bdd21210979567af8"
     },
     {
       "path": "frontend/src/public/toothCoils.ts",
@@ -7505,8 +7505,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 251893,
-      "sha256": "d9cd0b7cfdf4250d8d9129163cd188e3d2445a74b2ee5c99d2fc1d5959b41904"
+      "bytes": 252729,
+      "sha256": "ffd1b4097ab4b9102ac426150a7b875ee75f6f3ee618e2f9e5f8cf9032b62f0e"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -22280,8 +22280,8 @@
     },
     {
       "path": "tests/test_mesh_signature_geometry_fields.py",
-      "bytes": 6467,
-      "sha256": "b17898e744813896a316c56cc09f75d2878152f994763cbca9133cdc6cce240b"
+      "bytes": 8473,
+      "sha256": "04f3b71e15380940bb1680ba1da90e7482241baefc03c36da0359311ad7664bc"
     },
     {
       "path": "tools/release/audit_exceptions.json",
@@ -69047,34 +69047,76 @@
       "reason": "Browser tests are shared out by time in four groups instead of five by number"
     },
     {
-      "base_commit": "d271537c65cde99c07cbe280553b9e300dfbc9a2",
-      "path": "docs/CI.md",
-      "source_sha256": "e02ff4403bfa57411801ec61ab2505ba06651894729cf604afaf56c3bcc39a5f",
-      "reason": "coilEM 0.8.0 public export of private commit fc482f84decdcadbac4cf71c0cfc32297a0f80ee; generated benchmark evidence is kept in the private repository."
+      "base_commit": "fc482f84decdcadbac4cf71c0cfc32297a0f80ee",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "32df02af98ef1bb50b0cbef283c8c397b507edd5d0f489fc18487033df14a003",
+      "reason": "Air gap of outer-rotor motors in the geometry record; the 3D controls fit a laptop"
     },
     {
-      "base_commit": "d271537c65cde99c07cbe280553b9e300dfbc9a2",
-      "path": "tests/test_ci_plan.py",
-      "source_sha256": "64c5a3c9975d1c96e05351d09c96c96609dc34eeb1aca070a07f5a519aece214",
-      "reason": "coilEM 0.8.0 public export of private commit fc482f84decdcadbac4cf71c0cfc32297a0f80ee; generated benchmark evidence is kept in the private repository."
+      "base_commit": "fc482f84decdcadbac4cf71c0cfc32297a0f80ee",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "e0198847f047031debcfc2654a0f575d1b7287bbd23093aba3cff14f41dd83b5",
+      "reason": "Air gap of outer-rotor motors in the geometry record; the 3D controls fit a laptop"
     },
     {
-      "base_commit": "d271537c65cde99c07cbe280553b9e300dfbc9a2",
-      "path": "tools/ci_plan.py",
-      "source_sha256": "00b618e6ec9426575c3c287c56a3dd993b69797ee24f692b6f9281cf19a68571",
-      "reason": "coilEM 0.8.0 public export of private commit fc482f84decdcadbac4cf71c0cfc32297a0f80ee; generated benchmark evidence is kept in the private repository."
+      "base_commit": "fc482f84decdcadbac4cf71c0cfc32297a0f80ee",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "19a54b7c466f86b0009ea1b10b4212ed050bb816f4b7e20baff5fdfbd06d3e8d",
+      "reason": "Air gap of outer-rotor motors in the geometry record; the 3D controls fit a laptop"
     },
     {
-      "base_commit": "d271537c65cde99c07cbe280553b9e300dfbc9a2",
-      "path": "tests/test_ci_test_groups.py",
-      "source_sha256": "9df15d1c446999b8e0519c7e217513394c51dd35dfae92325da491f2c160d87c",
-      "reason": "coilEM 0.8.0 public export of private commit fc482f84decdcadbac4cf71c0cfc32297a0f80ee; generated benchmark evidence is kept in the private repository."
+      "base_commit": "fc482f84decdcadbac4cf71c0cfc32297a0f80ee",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "d9cd0b7cfdf4250d8d9129163cd188e3d2445a74b2ee5c99d2fc1d5959b41904",
+      "reason": "Air gap of outer-rotor motors in the geometry record; the 3D controls fit a laptop"
     },
     {
-      "base_commit": "d271537c65cde99c07cbe280553b9e300dfbc9a2",
-      "path": "tools/ci_test_groups.py",
-      "source_sha256": "c015a11b4cb3e65dccbb84f19ba31d91a37ffbe93d180c602376544b257f0866",
-      "reason": "coilEM 0.8.0 public export of private commit fc482f84decdcadbac4cf71c0cfc32297a0f80ee; generated benchmark evidence is kept in the private repository."
+      "base_commit": "fc482f84decdcadbac4cf71c0cfc32297a0f80ee",
+      "path": "tests/test_mesh_signature_geometry_fields.py",
+      "source_sha256": "b17898e744813896a316c56cc09f75d2878152f994763cbca9133cdc6cce240b",
+      "reason": "Air gap of outer-rotor motors in the geometry record; the 3D controls fit a laptop"
+    },
+    {
+      "base_commit": "dd9a0eba82e060425d103755ce5b5b1af23a3981",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "2ee52f04f46fb7cdf415666b125865afa0238edb31c105af2c7211661ce14a27",
+      "reason": "The 3D controls use the whole width of their bar"
+    },
+    {
+      "base_commit": "dd9a0eba82e060425d103755ce5b5b1af23a3981",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "5093924b1f4bcc13e31f0506645926d68e457231def3dc76580fc88bd353faf8",
+      "reason": "The 3D controls use the whole width of their bar"
+    },
+    {
+      "base_commit": "f5979fa93460a60342b1f952f56c3f474a2ee387",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "32df02af98ef1bb50b0cbef283c8c397b507edd5d0f489fc18487033df14a003",
+      "reason": "coilEM 0.8.0 public export of private commit 8eb8a523ebc238e4a98676b2055a06dbb71a7636; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f5979fa93460a60342b1f952f56c3f474a2ee387",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "e0198847f047031debcfc2654a0f575d1b7287bbd23093aba3cff14f41dd83b5",
+      "reason": "coilEM 0.8.0 public export of private commit 8eb8a523ebc238e4a98676b2055a06dbb71a7636; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f5979fa93460a60342b1f952f56c3f474a2ee387",
+      "path": "frontend/src/public/styles.css",
+      "source_sha256": "19a54b7c466f86b0009ea1b10b4212ed050bb816f4b7e20baff5fdfbd06d3e8d",
+      "reason": "coilEM 0.8.0 public export of private commit 8eb8a523ebc238e4a98676b2055a06dbb71a7636; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f5979fa93460a60342b1f952f56c3f474a2ee387",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "d9cd0b7cfdf4250d8d9129163cd188e3d2445a74b2ee5c99d2fc1d5959b41904",
+      "reason": "coilEM 0.8.0 public export of private commit 8eb8a523ebc238e4a98676b2055a06dbb71a7636; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "f5979fa93460a60342b1f952f56c3f474a2ee387",
+      "path": "tests/test_mesh_signature_geometry_fields.py",
+      "source_sha256": "b17898e744813896a316c56cc09f75d2878152f994763cbca9133cdc6cce240b",
+      "reason": "coilEM 0.8.0 public export of private commit 8eb8a523ebc238e4a98676b2055a06dbb71a7636; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

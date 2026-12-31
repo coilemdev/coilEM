@@ -5524,7 +5524,7 @@ button.performance-tag { cursor: help; }
 /* The mesh dock's More menu, styled as the field dock's. */
 /* 3D: two columns. Overlay, Show and Spin on the left where 2D has them; Explode, the
    peel slider and the part list on the right, so nothing sits over the motor. */
-.public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d { display: grid; grid-template-columns: max-content max-content; justify-content: start; align-items: center; column-gap: 40px; row-gap: 3px; }
+.public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d { display: grid; max-width: 100%; grid-template-columns: max-content max-content; justify-content: start; align-items: center; column-gap: 40px; row-gap: 3px; }
 .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d > .public-dock-row-break { display: none; }
 .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d > *,
 .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d > .public-dock-3d-slot > * { margin-top: 0; }
@@ -5574,6 +5574,22 @@ button.performance-tag { cursor: help; }
 .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d .public-explode-controls > .public-dock-group-label:first-child { min-width: 84px; }
 .public-dock-peel > input { width: 132px; accent-color: #fbbf24; cursor: pointer; }
 .public-dock-peel > output { min-width: 64px; color: var(--text-primary); font-size: 13px; }
+/* Both columns fit on a laptop: first closer together, then without the names that the
+   buttons beside them already say. The peel slider keeps its name and the part it shows. */
+@container (max-width: 830px) {
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d { column-gap: 16px; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d button.public-dock-toggle { padding: 0 10px; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d .public-explode-controls input { width: 60px; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d .public-dock-peel > input { width: 104px; }
+}
+@container (max-width: 760px) {
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d { column-gap: 12px; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d button.public-dock-toggle { padding: 0 8px; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d > .vc-group > .public-dock-group-label:first-child,
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d .public-dock-parts > .public-dock-group-label:first-child { display: none; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d .public-dock-peel > .public-dock-group-label:first-child { min-width: 0; }
+  .public-motor-viewport .viewport-bottom-bar .viewport-controls-cad.is-3d .public-dock-peel > input { width: 60px; }
+}
 .public-dock-more > summary { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 8px; font: 600 13px var(--font-mono); cursor: pointer; list-style: none; }
 .public-dock-more > summary::after { color: var(--text-muted); content: '▾'; font-size: 10px; }
 .public-dock-more > summary em { color: var(--text-accent); font-size: 11px; font-style: normal; }

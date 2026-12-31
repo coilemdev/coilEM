@@ -65,22 +65,44 @@ def build_topology_geometry_provenance(
     rotor = _section(config, "rotor")
     winding = _section(config, "winding")
 
+    # An outer rotor is a ring around the stator: its inside faces the gap, and the magnets sit on it.
+    outer = _value(config, "rotor_layout", "inner") == "outer"
+
     stator_id_mm = _float_or_none(_value(stator, "ID_mm"))
     rotor_od_mm = _float_or_none(_value(rotor, "OD_mm"))
     magnet_thickness_mm = _float_or_none(_value(rotor, "magnet_thickness_mm"))
 
     stator_inner_radius_mm = stator_id_mm / 2.0 if stator_id_mm is not None else None
     rotor_outer_radius_mm = rotor_od_mm / 2.0 if rotor_od_mm is not None else None
-    magnet_outer_radius_mm = (
-        rotor_outer_radius_mm + magnet_thickness_mm
-        if rotor_outer_radius_mm is not None and magnet_thickness_mm is not None
-        else None
-    )
+    if outer:
+        rotor_id_mm, stator_od_mm = _float_or_none(_value(rotor, "ID_mm")), _float_or_none(_value(stator, "OD_mm"))
+        magnet_outer_radius_mm = rotor_id_mm / 2.0 if rotor_id_mm is not None else None
+        iron_gap_mm = (
+            magnet_outer_radius_mm - stator_od_mm / 2.0
+            if magnet_outer_radius_mm is not None and stator_od_mm is not None
+            else None
+        )
+        airgap_mm = iron_gap_mm - magnet_thickness_mm if iron_gap_mm is not None and magnet_thickness_mm is not None else None
+    else:
+        magnet_outer_radius_mm = (
+            rotor_outer_radius_mm + magnet_thickness_mm
+            if rotor_outer_radius_mm is not None and magnet_thickness_mm is not None
+            else None
+        )
+        iron_gap_mm = (
+            stator_inner_radius_mm - rotor_outer_radius_mm
+            if stator_inner_radius_mm is not None and rotor_outer_radius_mm is not None
+            else None
+        )
+        airgap_mm = (
+            stator_inner_radius_mm - magnet_outer_radius_mm
+            if stator_inner_radius_mm is not None and magnet_outer_radius_mm is not None
+            else None
+        )
     block = {}
     if _value(rotor, "magnet_shape", "arc") != "arc":
         from backend.geometry_shapes import surface_profile
 
-        outer = _value(config, "rotor_layout", "inner") == "outer"
         profile = surface_profile(
             outer=outer, radius=_value(rotor, "ID_mm" if outer else "OD_mm") / 2,
             poles=_value(rotor, "pole_count"), width=_value(rotor, "magnet_width_mm"),
@@ -94,7 +116,7 @@ def build_topology_geometry_provenance(
         if not outer or block["magnet_shape"] == "bread_loaf":
             block["slot_corner_mesh_version"] = 2
         magnet_outer_radius_mm = profile.iron_radius if outer else profile.envelope
-        block_gap = profile.envelope - _value(stator, "OD_mm") / 2 if outer else stator_inner_radius_mm - profile.envelope
+        airgap_mm = profile.envelope - _value(stator, "OD_mm") / 2 if outer else stator_inner_radius_mm - profile.envelope
     # Steel instead of air between the magnets: a different mesh from the same dimensions.
     mounting = {"magnet_mounting": "inset"} if _value(rotor, "magnet_mounting", "surface") == "inset" else {}
     # A radial field in the magnets: the same outline, other directions in the mesh's magnet elements.
@@ -171,17 +193,9 @@ def build_topology_geometry_provenance(
         "derived": {
             "rotor_outer_radius_mm": rotor_outer_radius_mm,
             "stator_inner_radius_mm": stator_inner_radius_mm,
-            "rotor_to_stator_radial_gap_mm": (
-                stator_inner_radius_mm - rotor_outer_radius_mm
-                if stator_inner_radius_mm is not None and rotor_outer_radius_mm is not None
-                else None
-            ),
+            "rotor_to_stator_radial_gap_mm": iron_gap_mm,
             "spm_magnet_outer_radius_mm": magnet_outer_radius_mm,
-            "spm_airgap_mm": block_gap if block else (
-                stator_inner_radius_mm - magnet_outer_radius_mm
-                if stator_inner_radius_mm is not None and magnet_outer_radius_mm is not None
-                else None
-            ),
+            "spm_airgap_mm": airgap_mm,
         },
     }
 
