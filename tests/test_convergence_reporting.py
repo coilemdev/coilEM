@@ -208,6 +208,7 @@ def test_native_serialized_field_evidence_reaches_the_public_convergence_report(
     config.solve_params.solve_quality = "custom"
     config.solve_params.rotor_sweep_range_deg = 2
     config.solve_params.rotor_step_deg = 2
+    config.solve_params.mesher = "magnetomesh"
     config.solve_params.mesh_density = "coarse"
     config.solve_params.nonlinear_solver = method
     config.solve_params.magneto2d_workers = 1

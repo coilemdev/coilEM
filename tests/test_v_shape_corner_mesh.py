@@ -9,6 +9,7 @@ BASE_LC = 1.87
 
 
 def _threshold_calls(monkeypatch, topology: str, ipm_topology: str | None, corner_refinement: bool) -> list[dict]:
+    pytest.importorskip("gmsh")
     calls: list[dict] = []
 
     def record(**kwargs):

@@ -1176,15 +1176,17 @@ for (const scenario of [{ layout: 'Inrunner', topology: 'SPM' }, { layout: 'Inru
     await configureSection(page, stops[2]);
     await next.click();
     await expect(title).toHaveText('Define the winding');
+    let drawingArrives = () => {};
+    if (outer) {
+      const drawing = new Promise<void>(resolve => { drawingArrives = resolve; });
+      await page.route(/\/preview(\?|$)/, async route => { await drawing; await route.fallback(); });
+    }
     await configureSection(page, 'winding');
     // The existing sidebar Continue button advances the same guide.
     await page.getByRole('button', { name: /^Continue Setup: Materials/ }).click();
     await expect(title).toHaveText('Assign materials');
     if (outer) {
-      // The last material redraws an outrunner. Until that drawing is there, neither button leads to Solve.
-      let drawingArrives = () => {};
-      const drawing = new Promise<void>(resolve => { drawingArrives = resolve; });
-      await page.route(/\/preview(\?|$)/, async route => { await drawing; await route.fallback(); });
+      // The winding redrew the motor. Until that drawing is there, neither button leads to Solve.
       await configureSection(page, 'materials');
       await expect(next).toBeDisabled();
       await expect(page.getByRole('button', { name: 'Continue to Solve', exact: true })).toBeDisabled();

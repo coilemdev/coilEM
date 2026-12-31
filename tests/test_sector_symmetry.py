@@ -48,7 +48,8 @@ def _raw(fixture: str, **solve_params) -> dict:
             raw.pop(key, None)
     else:
         raw = json.loads((FIXTURES / fixture).read_text(encoding="utf-8"))
-    raw["solve_params"].update(solve_params)
+    # The registered requests name Gmsh; a new design gets MagnetoMesh.
+    raw["solve_params"].update({"mesher": "magnetomesh", **solve_params})
     return raw
 
 
@@ -612,7 +613,6 @@ def test_the_mesh_preview_says_where_the_solver_cuts_at_every_rotor_angle(fixtur
     give the cuts a mesh built at any angle gets: sweep positions (which often fall exactly where
     the cut steps) and angles where the cuts are so close that the rotor is cut at the tooth."""
 
-    from backend.gmsh_solver import _base_lc_mm, _sector_ir_for_solve
     from backend.magneto2d_adapter import run_magneto2d_mesh_preview
 
     config = _config(fixture, symmetry="auto", mesh_density="coarse")
@@ -638,18 +638,14 @@ def test_the_mesh_preview_says_where_the_solver_cuts_at_every_rotor_angle(fixtur
     for turn in turns:
         reached = turn % 360.0
         entry = max((cut for cut in cuts if cut["turn_from_deg"] <= reached + 1e-6), key=lambda cut: cut["turn_from_deg"])
-        geom = compute_geometry(config)
-        _rotate_magnets_in_place(geom, math.radians(turn))
-        ir = build_geometry_ir(config, geom=geom, rotor_angle_deg=turn)
-        sector, reason = _sector_ir_for_solve(config, ir, _base_lc_mm(config, "coarse"))
-        assert sector is not None, reason
+        sector = run_magneto2d_mesh_preview(config, rotor_angle_deg=turn)["mesh_info"]["sector"]
         if entry.get("rotor_on_stator_cut"):
             stator_cut = rotor_cut = entry["stator_cut_deg"]
         else:
             rotor_cut = entry["rotor_cut_deg"] + turn
             stator_cut = rotor_cut if entry.get("stator_on_rotor_cut") else entry["stator_cut_deg"]
-        assert wrapped(math.degrees(sector.stator_start_rad) - stator_cut) == pytest.approx(0.0, abs=1e-6), turn
-        assert wrapped(math.degrees(sector.rotor_start_rad) - rotor_cut) == pytest.approx(0.0, abs=1e-6), turn
+        assert wrapped(sector["stator_start_deg"] - stator_cut) == pytest.approx(0.0, abs=1e-6), turn
+        assert wrapped(sector["rotor_start_deg"] - rotor_cut) == pytest.approx(0.0, abs=1e-6), turn
 
 
 @pytest.mark.parametrize(
@@ -716,6 +712,8 @@ def test_every_position_meshes_the_stator_iron_the_same_way(fixture, mesher) -> 
     stator iron mesh (it made outrunner yoke iron loss read up to 69% high). Gmsh places copied
     arc nodes through its own parametrisation, so corners agree to about 1e-5 mm, not exactly."""
 
+    if mesher == "gmsh":
+        pytest.importorskip("gmsh")
     from backend.iron_loss import _locate, _stator_elements
     from backend.magneto2d_adapter import run_magneto2d_mesh_preview
 

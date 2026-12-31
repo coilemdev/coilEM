@@ -20,7 +20,7 @@ LIMITS = {"dc_bus_V": 48, "peak_current_A": 20, "continuous_current_A": 10, "max
 
 
 def _config(*, with_map: bool, sweep: bool = True):
-    config = config_from(SPM, rotor_step_deg=15.0, rotor_sweep_range_deg=165.0)
+    config = config_from(SPM, mesher="magnetomesh", rotor_step_deg=15.0, rotor_sweep_range_deg=165.0)
     options = config.solve_options
     options.thd_analysis = options.cogging_torque = options.back_emf = False
     options.torque_sweep = options.losses_efficiency = sweep
@@ -103,7 +103,8 @@ def test_a_map_point_is_the_same_with_and_without_the_pictures(monkeypatch, runs
     monkeypatch.setattr(rotor_loss_solver, "POSITIONS", 32)  # enough to compare two solves
     config = MotorConfig.model_validate(RAW)
     # The rotor loss needs the whole motor.
-    config.solve_params = config.solve_params.model_copy(update={"mesh_density": "coarse", "symmetry": "full" if rotor_loss else "auto"})
+    symmetry = "full" if rotor_loss else "auto"
+    config.solve_params = config.solve_params.model_copy(update={"mesher": "magnetomesh", "mesh_density": "coarse", "symmetry": symmetry})
     config.solve_options = SolveOptionsConfig(torque_speed_envelope=True, rotor_iron_loss=True)
 
     def point(run) -> dict:

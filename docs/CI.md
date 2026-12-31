@@ -102,13 +102,17 @@ a merge that changes the solver, pull requests build it themselves until the nig
 The Python tests run in up to 3 groups on Linux, 5 on Windows and 4 on macOS, about two minutes of
 tests each when fewer are selected, and the long tests in up to 2 more. GitHub runs 20 of our jobs at a
 time. With more groups than that a pull request takes longer, because the last ones wait for a computer
-and then still install everything. A test file is not split, but for its long tests. Each group stores its test times. To
-balance the groups with them, download the `python-times-…` files of a full run and record them, those
-of Linux as the common times and those of another system under its own name:
+and then still install everything. A test file is not split, but for its long tests. A group starts its longest files first, so that the last
+ones to finish are short.
+
+Each group prints the time of every test file at the end of its log. To balance the groups with them,
+save the logs of the `runtime` jobs, and record those of Linux as the common times and those of another
+system under its own name. The same tests can take half as long again on another of GitHub's computers, so
+take the logs of several runs; a test counts with its mean time:
 
 ```bash
-python -m tools.ci_test_groups record --junit times/python-times-ubuntu*/python-times.xml
-python -m tools.ci_test_groups record --system windows-latest --junit times/python-times-windows*/python-times.xml
+python -m tools.ci_test_groups record --logs logs/ubuntu-*.log
+python -m tools.ci_test_groups record --system windows-latest --logs logs/windows-*.log
 ```
 
 A record replaces the times of the tests it ran and keeps the others. Where a system has no time for a

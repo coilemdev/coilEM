@@ -17,7 +17,7 @@ def runs(monkeypatch, tmp_path):
 
 
 def _record(sweep_deg: float, **changes):
-    config = config_from(SPM, rotor_step_deg=30.0, rotor_sweep_range_deg=sweep_deg, **changes)
+    config = config_from(SPM, mesher="magnetomesh", rotor_step_deg=30.0, rotor_sweep_range_deg=sweep_deg, **changes)
     options = config.solve_options
     options.thd_analysis = options.cogging_torque = options.back_emf = options.losses_efficiency = False
     options.torque_sweep = True

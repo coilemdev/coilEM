@@ -157,13 +157,13 @@ def test_a_sector_solve_is_estimated_from_the_sector_without_a_prepared_mesh() -
 def test_a_prepared_sector_mesh_counts_the_solved_sector_not_the_drawn_motor() -> None:
     from backend.magneto2d_adapter import run_magneto2d_mesh_preview
 
-    config = _fixture(SPM_4P12S, mesh_density="coarse", symmetry="auto")
+    config = _fixture(SPM_4P12S, mesher="magnetomesh", mesh_density="coarse", symmetry="auto")
     preview = run_magneto2d_mesh_preview(config, rotor_angle_deg=0.0)
     solved = preview["mesh_info"]["num_triangles"]
     assert len(preview["triangles"]) == 4 * solved
     assert prepared_mesh_elements(preview["solve_mesh_key"], config) == solved
     # The full-motor request does not pick up the sector mesh.
-    assert prepared_mesh_elements(preview["solve_mesh_key"], _fixture(SPM_4P12S, mesh_density="coarse")) is None
+    assert prepared_mesh_elements(preview["solve_mesh_key"], _fixture(SPM_4P12S, mesher="magnetomesh", mesh_density="coarse")) is None
 
 
 def test_validate_returns_a_range() -> None:

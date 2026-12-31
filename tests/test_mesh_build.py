@@ -37,6 +37,7 @@ def test_precise_is_the_default_and_other_values_are_rejected() -> None:
 
 @pytest.mark.parametrize(("mesh_build", "precision"), [("precise", 1e-9), ("fast", 1e-6)])
 def test_gmsh_integrates_mesh_sizes_to_the_chosen_precision(monkeypatch, mesh_build, precision) -> None:
+    pytest.importorskip("gmsh")
     calls: list[float] = []
     set_number = gmsh_solver.gmsh.option.setNumber
 

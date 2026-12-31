@@ -178,6 +178,7 @@ def _joint_motor(**stator) -> dict:
     raw["stator"].update(stator)
     raw["rotor"].update(ID_mm=81.0, OD_mm=84.0, magnet_thickness_mm=1.8, magnet_width_mm=5.53, pole_count=40)
     raw["winding"].update(type="concentrated", layers=2)
+    raw["solve_params"]["mesher"] = "magnetomesh"
     return raw
 
 

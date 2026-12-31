@@ -107,7 +107,7 @@ def test_the_meshes_of_turned_copies_count() -> None:
 def test_a_position_comes_with_the_meshes_of_its_copies(mode, meshes) -> None:
     """36 positions, 12 of them meshed: two copies each, which only six-step mode solves with and without current."""
 
-    config = config_from(SPM, rotor_step_deg=10.0, rotor_sweep_range_deg=360.0, excitation_mode=mode)
+    config = config_from(SPM, mesher="magnetomesh", rotor_step_deg=10.0, rotor_sweep_range_deg=360.0, excitation_mode=mode)
     config.solve_options.cogging_torque = False
     config.solve_options.torque_sweep = config.solve_options.back_emf = True
     assert solver._meshes_with_each_position(config, planned_work(config)) == pytest.approx(meshes)
@@ -276,7 +276,7 @@ def test_the_note_says_where_the_limit_came_from(monkeypatch) -> None:
 
 
 def _small_solve(*, losses: bool = False, step_deg: float = 30.0, range_deg: float = 360.0):
-    config = config_from(SPM, rotor_step_deg=step_deg, rotor_sweep_range_deg=range_deg)
+    config = config_from(SPM, mesher="magnetomesh", rotor_step_deg=step_deg, rotor_sweep_range_deg=range_deg)
     for option in ("thd_analysis", "cogging_torque"):
         setattr(config.solve_options, option, False)
     config.solve_options.losses_efficiency = losses
