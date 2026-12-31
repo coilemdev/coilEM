@@ -87,6 +87,7 @@ def test_coilem_starts_and_solves_without_gmsh(tmp_path: Path, environment: dict
         assert status == 200, array
 
         design["solve_params"]["mesher"] = "triangle"
+        design["solve_options"] = {"torque_sweep": True, "back_emf": False, "flux_density": False, "losses_efficiency": False}
         status, older = _post(f"{base}/solve", design)
         assert status == 200, older
         assert older["solve_metadata"]["mesher"] == "magnetomesh"

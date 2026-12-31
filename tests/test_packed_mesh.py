@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import solver
+from backend import solver, sweep_planning
 from backend.magneto2d_adapter import (
     Magneto2DUnsupportedError,
     _validate_non_spm_imported_physics_artifact,
@@ -188,6 +188,7 @@ def test_sweep_repeats_from_the_packed_cache(monkeypatch):
 @pytest.mark.parametrize(("cogging_only", "positions"), [(False, 2), (True, 2), (False, 1)])
 def test_a_solve_that_saves_memory_gives_the_same_numbers(monkeypatch, cogging_only, positions):
     """The benchmark's very fine solves: few positions at once and nothing kept that no later step reads."""
+    monkeypatch.setitem(sweep_planning.COGGING_POSITIONS_PER_PERIOD, "custom", 8)
     config = config_from(SPM, rotor_step_deg=30.0, rotor_sweep_range_deg=360.0)
     for option in ("losses_efficiency", "thd_analysis", "flux_density"):
         setattr(config.solve_options, option, False)

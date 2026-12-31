@@ -539,13 +539,20 @@ def _high_pole_cogging(monkeypatch: pytest.MonkeyPatch, mesh_density: str) -> fl
     cfg.solve_params.current_amplitude_A = 0.0
     cfg.solve_params.nonlinear_solver = "newton"
     cfg.solve_options = cfg.solve_options.model_copy(
-        update={"torque_sweep": False, "back_emf": False, "thd_analysis": False, "cogging_torque": True}
+        # With the losses on, this would also solve 96 loaded positions.
+        update={"torque_sweep": False, "back_emf": False, "thd_analysis": False, "losses_efficiency": False, "cogging_torque": True}
     )
-    return Magneto2DSolver().solve(cfg).summary.cogging.peak_to_peak_Nm
+    # Drawing the field of every position takes longer than solving them all.
+    return Magneto2DSolver(visual_outputs=False).solve(cfg).summary.cogging.peak_to_peak_Nm
 
 
-# All 14 poles used to share one offset to the mid-gap circle, which overstated the cogging torque at Normal. Each mesh
-# level has a test of its own, so that CI can run them side by side. Their limits keep the two within 15 % of each other.
+# All 14 poles used to share one offset to the mid-gap circle, which overstated the cogging torque. The finer meshes
+# hardly show that any more; at Coarse it still adds 16 %. Each mesh level has a test of its own, so that CI can run
+# them side by side. Their limits keep any two within 15 % of each other.
+def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_coarse(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _high_pole_cogging(monkeypatch, "coarse") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
+
+
 @pytest.mark.weekly
 def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_normal(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _high_pole_cogging(monkeypatch, "normal") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)

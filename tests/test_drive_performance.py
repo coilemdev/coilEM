@@ -227,5 +227,12 @@ def test_looking_up_some_values_gives_the_same_numbers_as_looking_up_all():
         some = model.sample_points(currents, gammas, only=names)
         assert set(some) == set(names) and all(np.array_equal(some[name], everything[name]) for name in names)
     assert everything["magnet"].min() == 0.0
+    # One point without arrays, and a whole grid, give the same bits. The points include both ends and values beyond them.
+    amps, angles = np.array([-5.0, 0.0, 10.0, 17.3, 40.0, 50.0]), np.array([-30.0, -15.0, 0.0, 45.0, 61.7, 75.0, 90.0])
+    grid, paired = model.sample(amps, angles), model.sample_points(*np.meshgrid(amps, angles, indexing="ij"))
+    assert set(grid) == set(paired) and all(np.array_equal(grid[name], paired[name]) for name in grid)
+    for row, amp in enumerate(amps.tolist()):
+        for column, angle in enumerate(angles.tolist()):
+            assert model.torque_and_flux(amp, angle) == tuple(paired[name][row, column] for name in ("torque", "lambda_d", "lambda_q"))
     # On a solved point the look-up returns that point's own value.
     assert model.sample_points(np.array(30.0), np.array(45.0))["torque"] == pytest.approx(grids["torque_Nm"][3, 4], rel=1e-12)

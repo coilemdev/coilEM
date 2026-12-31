@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from tools import ci_test_groups
@@ -29,13 +30,14 @@ FULL_ENVIRONMENTS = [*QUICK_ENVIRONMENTS, (MACOS, '3.11'), (LINUX, '3.15')]
 DOC_FILES = {'LICENSE', 'CITATION.cff', '.gitattributes', '.gitignore', 'snapshot-manifest.json'}
 
 # All Python tests took 23 and 34 minutes on Linux and Windows in the public run of 30 December 2026, and 17 on
-# macOS three days earlier, with two workers in one job. The groups aim at this many minutes of tests each. With
-# the browser groups, the most groups per environment keep a pull request within the 20 jobs that GitHub runs at a time.
+# macOS three days earlier, with two workers in one job. The groups aim at this many minutes of tests each.
 SUITE_MINUTES = {LINUX: 22.7, WINDOWS: 34.3, MACOS: 17.1}
 GROUP_MINUTES = 2.0
-MOST_GROUPS = {LINUX: 4, WINDOWS: 6, MACOS: 4}
-# A fourth group of long tests would take a computer from the Windows groups, which then end last.
-MOST_LONG_GROUPS = 3
+# GitHub runs this many of our jobs at a time, and the others wait. With these most groups, the browser groups and
+# the single jobs of a pull request, none has to: one group more would make each group shorter and the whole longer.
+JOBS_AT_A_TIME = 20
+MOST_GROUPS = {LINUX: 3, WINDOWS: 5, MACOS: 4}
+MOST_LONG_GROUPS = 2
 
 # These run a second time on the Python of the original invalid-handle failure (#234).
 CANCELLATION_TESTS = (
@@ -73,14 +75,19 @@ QUICK_BROWSER_GROUPS[2]['command'] += ' && npx playwright test --config playwrig
 BROWSER_GROUPS = [*QUICK_BROWSER_GROUPS, {'suite': 'speed-map', 'command': f'{_PLAYWRIGHT} --grep "{_MAP}"'}]
 
 
+@functools.lru_cache(maxsize=None)
+def _opened(text: str) -> frozenset[str]:
+    """What one frontend file opens outside frontend/. Kept by its text, so a changed file is searched again."""
+    return frozenset(re.findall(r'''(?:\.\./)+((?:backend|coilem|docs|tools|tests/fixtures)/[\w./-]+)''', text))
+
+
 def _frontend_reads(root: Path) -> set[str]:
     """Files outside frontend/ that its scripts, tests or sources open."""
     found: set[str] = set()
     for folder in ('scripts', 'tests', 'src'):
         for path in (root / 'frontend' / folder).rglob('*'):
             if path.suffix in {'.mjs', '.js', '.ts', '.tsx'}:
-                found.update(re.findall(r'''(?:\.\./)+((?:backend|coilem|docs|tools|tests/fixtures)/[\w./-]+)''',
-                                        path.read_text(encoding='utf-8', errors='replace')))
+                found.update(_opened(path.read_text(encoding='utf-8', errors='replace')))
     return found
 
 
@@ -237,6 +244,12 @@ def plan(event_name: str, event: dict, root: Path = ROOT) -> dict:
     return select(changed_paths(root, base, head.get('sha', ''), pull_request=True), root=root)
 
 
+def without_a_time(root: Path = ROOT) -> list[str]:
+    """The test files and long tests with no recorded time. The groups count each as an average one."""
+    files = [file for file in ci_test_groups.test_files(root) if file.count('/') == 1]  # only these are recorded
+    return sorted({*files, *ci_test_groups.long_tests(files, root)} - ci_test_groups.read_times(root).keys())
+
+
 def main() -> None:
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
     result = plan(os.environ['GITHUB_EVENT_NAME'], event)
@@ -244,6 +257,9 @@ def main() -> None:
     with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as output:
         output.write(''.join(f'{key}={value}\n' for key, value in values.items()))
     print(json.dumps(result, indent=2))
+    if missing := without_a_time():
+        print(f'::warning file={ci_test_groups.TIMES_FILE}::No recorded time, so the groups may be uneven: {", ".join(missing)}',
+              file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -28,6 +28,8 @@ each speed (backend/winding_ac_loss.py).
 
 from __future__ import annotations
 
+import bisect
+import functools
 import math
 from dataclasses import dataclass, field
 
@@ -225,17 +227,39 @@ class MapModel:
         return winding_ac_grid(self.winding_strands, self.slot_orders, slot_field_squared_t2, currents_A,
                                electrical_frequency_hz=speed_rpm * self.pole_pairs / 60, winding_temperature_C=winding_temperature_C)
 
-    def sample(self, currents_A: np.ndarray, gammas_deg: np.ndarray) -> dict[str, np.ndarray]:
-        """Interpolated values on the outer grid currents × angles, clamped to the map."""
+    def sample(self, currents_A: np.ndarray, gammas_deg: np.ndarray, *, only: tuple[str, ...] | None = None) -> dict[str, np.ndarray]:
+        """Interpolated values on the outer grid currents × angles, clamped to the map. ``only`` names the values to look up."""
 
-        currents = np.asarray(currents_A, dtype=float)[:, None]
-        gammas = np.asarray(gammas_deg, dtype=float)[None, :]
-        shape = np.broadcast_shapes(currents.shape, gammas.shape)
-        return self.sample_points(np.broadcast_to(currents, shape), np.broadcast_to(gammas, shape))
+        currents, gammas = np.asarray(currents_A, dtype=float), np.asarray(gammas_deg, dtype=float)
+        return self._values(_grid_nodes(self.currents_A, self.gammas_deg, currents, gammas), only)
 
     def sample_points(self, currents_A: np.ndarray, gammas_deg: np.ndarray, *, only: tuple[str, ...] | None = None) -> dict[str, np.ndarray]:
         """Interpolated values at paired (current, angle) points of any matching shape. ``only`` names the values to look up."""
 
+        currents, gammas = np.asarray(currents_A, dtype=float), np.asarray(gammas_deg, dtype=float)
+        return self._values(_nodes(self.currents_A, self.gammas_deg, currents, gammas), only)
+
+    @functools.cached_property
+    def _as_lists(self) -> tuple[list, ...]:
+        """Both axes, then the padded torque and flux grids, for ``torque_and_flux``."""
+
+        grids = {"torque": self.torque_Nm, "lambda_d": self.lambda_d_Wb, "lambda_q": self.lambda_q_Wb}
+        return self.currents_A.tolist(), self.gammas_deg.tolist(), *(self._padded(name, grid).tolist() for name, grid in grids.items())
+
+    def torque_and_flux(self, current_A: float, gamma_deg: float) -> tuple[float, float, float]:
+        """Torque and both flux linkages at one point: the numbers of ``sample_points``, without arrays.
+
+        A torque-speed curve asks for thousands of single points, one after the other.
+        """
+
+        currents, gammas, *padded = self._as_lists
+        row, row_weights = _point_weights(currents, current_A)
+        column, column_weights = _point_weights(gammas, gamma_deg)
+        nodes = [(row + a, column + b, row_weights[a] * column_weights[b]) for a in range(4) for b in range(4)]
+        torque, lambda_d, lambda_q = (_point_value(grid, nodes) for grid in padded)
+        return torque, lambda_d, lambda_q
+
+    def _values(self, nodes: list[tuple[np.ndarray, np.ndarray, np.ndarray]], only: tuple[str, ...] | None) -> dict[str, np.ndarray]:
         grids = {
             "torque": self.torque_Nm, "lambda_d": self.lambda_d_Wb, "lambda_q": self.lambda_q_Wb,
             "iron_h": self.iron_hysteresis_W, "iron_e": self.iron_eddy_W,
@@ -244,7 +268,6 @@ class MapModel:
             grids.update(rotor_h=self.rotor_hysteresis_W, rotor_e=self.rotor_eddy_W, stator_h=self.stator_hysteresis_W, stator_e=self.stator_eddy_W)
         if self.magnet_loss_recorded:
             grids["magnet"] = self.magnet_W
-        nodes = _nodes(self.currents_A, self.gammas_deg, np.asarray(currents_A, dtype=float), np.asarray(gammas_deg, dtype=float))
         out = {name: _interpolate(self._padded(name, grids[name]), nodes) for name in only or grids}
         if "magnet" in out:
             # The curve through the points can dip below zero beside a point with almost no loss.
@@ -274,6 +297,23 @@ def _cubic_weights(axis: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, np
     return np.stack([base, base + 1, base + 2, base + 3]), weights
 
 
+def _point_weights(axis: list[float], value: float) -> tuple[int, tuple[float, float, float, float]]:
+    """``_cubic_weights`` for one value: the first of the four node indices, and the weights."""
+
+    clipped = min(max(value, axis[0]), axis[-1])
+    base = min(max(bisect.bisect_right(axis, clipped) - 1, 0), len(axis) - 2)
+    t = (clipped - axis[base]) / (axis[base + 1] - axis[base])
+    t2, t3 = t * t, t * t * t
+    return base, ((-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2)
+
+
+def _point_value(padded: list[list[float]], nodes: list[tuple[int, int, float]]) -> float:
+    value = 0.0
+    for row, column, weight in nodes:
+        value += weight * padded[row][column]
+    return value
+
+
 def _padded(grid: np.ndarray, *, squares: bool = False) -> np.ndarray:
     """The grid with an extrapolated ghost node on each side, so straight lines stay exact at the edges.
 
@@ -296,6 +336,14 @@ def _nodes(x_axis: np.ndarray, y_axis: np.ndarray, x: np.ndarray, y: np.ndarray)
     return [(xi[a], yi[b], xw[a] * yw[b]) for a in range(4) for b in range(4)]
 
 
+def _grid_nodes(x_axis: np.ndarray, y_axis: np.ndarray, x: np.ndarray, y: np.ndarray) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """``_nodes`` for every x with every y. The weights of a row or a column are worked out once."""
+
+    xi, xw = _cubic_weights(x_axis, x)
+    yi, yw = _cubic_weights(y_axis, y)
+    return [(xi[a][:, None], yi[b][None, :], xw[a][:, None] * yw[b][None, :]) for a in range(4) for b in range(4)]
+
+
 def _interpolate(padded: np.ndarray, nodes: list[tuple[np.ndarray, np.ndarray, np.ndarray]]) -> np.ndarray:
     out = np.zeros(np.shape(nodes[0][2]))
     for row, column, weight in nodes:
@@ -314,7 +362,7 @@ class _Plane:
     values: dict[str, np.ndarray]
 
 
-def _plane(model: MapModel, current_limit_A: float, angle_step_deg: float, current_samples: int) -> _Plane:
+def _plane(model: MapModel, current_limit_A: float, angle_step_deg: float, current_samples: int, only: tuple[str, ...]) -> _Plane:
     # Rays beyond ±90° only lose torque; keep the map's angles inside them.
     low = max(float(model.gammas_deg[0]), -90.0)
     high = min(float(model.gammas_deg[-1]), 90.0)
@@ -326,7 +374,7 @@ def _plane(model: MapModel, current_limit_A: float, angle_step_deg: float, curre
         gammas=gammas,
         i_d=-currents[:, None] * np.sin(radians),
         i_q=currents[:, None] * np.cos(radians),
-        values=model.sample(currents, gammas),
+        values=model.sample(currents, gammas, only=only),
     )
 
 
@@ -382,10 +430,9 @@ def _best_point(model: MapModel, plane: _Plane, resistance_ohm: float, rpm: floa
     amps_limit = float(plane.currents[-1])
 
     def at(amps: float, gamma: float) -> tuple[float, float]:
-        values = model.sample_points(np.array(amps), np.array(gamma), only=("torque", "lambda_d", "lambda_q"))
+        torque, lambda_d, lambda_q = model.torque_and_flux(amps, gamma)
         i_d, i_q = -amps * math.sin(math.radians(gamma)), amps * math.cos(math.radians(gamma))
-        volts = math.hypot(resistance_ohm * i_d - omega_e * float(values["lambda_q"]), resistance_ohm * i_q + omega_e * float(values["lambda_d"]))
-        return float(values["torque"]), volts
+        return torque, math.hypot(resistance_ohm * i_d - omega_e * lambda_q, resistance_ohm * i_q + omega_e * lambda_d)
 
     circle_torque = -math.inf
     if math.isfinite(circle[best_circle]):
@@ -430,7 +477,7 @@ def _boundary_speed(predicate, low: float, high: float, iterations: int = 40) ->
 
 
 def _curve(model: MapModel, limits: DriveLimits, resistance_ohm: float, current_limit_A: float, label: str, samples: int) -> TorqueSpeedCurve:
-    plane = _plane(model, current_limit_A, _ANGLE_STEP_DEG, _CURRENT_SAMPLES)
+    plane = _plane(model, current_limit_A, _ANGLE_STEP_DEG, _CURRENT_SAMPLES, ("torque", "lambda_d", "lambda_q"))
     v_max = limits.winding_voltage_limit_peak_V
     top = limits.max_speed_rpm
 
@@ -573,7 +620,7 @@ def efficiency_map(
         raise ValueError("the envelope has no motoring region to map")
     speeds = np.linspace(top_speed / speed_points, top_speed, speed_points)
     torques = np.linspace(top_torque / torque_points, top_torque, torque_points)
-    plane = _plane(model, current_limit, _MAP_ANGLE_STEP_DEG, _MAP_CURRENT_SAMPLES)
+    plane = _plane(model, current_limit, _MAP_ANGLE_STEP_DEG, _MAP_CURRENT_SAMPLES, ("torque",))
     v_max = limits.winding_voltage_limit_peak_V
     shape = (torques.size, speeds.size)
     efficiency = np.full(shape, np.nan)

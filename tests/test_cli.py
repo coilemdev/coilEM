@@ -362,8 +362,10 @@ def test_python_cli_and_the_solve_route_solve_the_same_request_to_the_same_numbe
     from backend.public_main import create_app
 
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path / "data"))
+    saved = json.loads(json.dumps(PARITY["designs"]["high_speed_saved"]))
+    saved["solve_params"]["symmetry"] = "auto"  # half of this motor, solved three times
     design = tmp_path / "motor.coilem"
-    design.write_text(json.dumps(PARITY["designs"]["high_speed_saved"]), encoding="utf-8")
+    design.write_text(json.dumps(saved), encoding="utf-8")
     options = ["--setup", "Hot operating point", "--analyses", "torque,back_emf", "--quality", "quick", "--mesh", "coarse"]
     python = coilem.solve(
         coilem.Motor.load(design), setup="Hot operating point", analyses=["torque", "back_emf"], quality="quick", mesh="coarse"

@@ -63,6 +63,13 @@ def solved():
     return solve_halbach(json.loads((ROOT / "schemas/v1/examples/halbach_array_16_segment.json").read_text(encoding="utf-8")))
 
 
+def _short(value: Any) -> Any:
+    """The document with at most 50 entries in every list: jsonschema takes seconds for the whole mesh."""
+    if isinstance(value, dict):
+        return {name: _short(entry) for name, entry in value.items()}
+    return [_short(entry) for entry in value[:50]] if isinstance(value, list) else value
+
+
 def _changed(document: dict[str, Any], change: tuple[Any, ...]) -> dict[str, Any]:
     *path, name, value = change
     document = place = copy.copy(document)
@@ -82,7 +89,7 @@ def _errors(validator: Any, document: dict[str, Any]) -> list[tuple[Any, ...]]:
 
 @pytest.mark.parametrize("change", [*WRONG, *RIGHT])
 def test_a_changed_report_gets_the_same_errors(change: str, solved) -> None:
-    document = _changed(solved.halbach_report, {**WRONG, **RIGHT}[change])
+    document = _changed(_short(solved.halbach_report), {**WRONG, **RIGHT}[change])
     errors = _errors(SchemaCheck(HALBACH_REPORT_SCHEMA, registry=HALBACH_SCHEMA_REGISTRY), document)
     assert errors == _errors(Draft202012Validator(HALBACH_REPORT_SCHEMA, registry=PLAIN_REGISTRY), document)
     assert bool(errors) == (change in WRONG)
@@ -90,7 +97,7 @@ def test_a_changed_report_gets_the_same_errors(change: str, solved) -> None:
 
 @pytest.mark.parametrize("field", [{"bx": 1.0, "by": 2.0}, {"bx": 1.0, "by": 2.0, "b_mag": "2"}, [1.0, 2.0, 2.2]])
 def test_a_wrong_field_value_is_found(field: Any, solved) -> None:
-    document = _changed(solved.generic_field_report, ("solution", "element_fields", 9, field))
+    document = _changed(_short(solved.generic_field_report), ("solution", "element_fields", 9, field))
     errors = _errors(SchemaCheck(FIELD_REPORT_SCHEMA), document)
     assert errors and errors == _errors(Draft202012Validator(FIELD_REPORT_SCHEMA), document)
 
