@@ -8,13 +8,15 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
 
 from backend.geometry_ir import build_geometry_ir
+from backend.loss_breakdown import phase_current_rms_a
 from backend.magnet_temperature import GRADE_TEMPERATURE
-from backend.models import IronLoss, LossBreakdown, MotorConfig, WindingResistance
+from backend.models import IronLoss, LossBreakdown, LossTable, MotorConfig, WindingResistance
 from backend.models.thermal import (
     CORE_REASON,
     ROTOR_IRON_REASON,
@@ -118,6 +120,7 @@ def solve_network(network: ThermalNetwork) -> tuple[dict[str, float], float, flo
 
 def solve_copper_feedback(
     reference_network: ThermalNetwork, coefficient_per_K: float, copper_nodes: tuple[str, ...],
+    *, slot_ac_W: float = 0.0,
 ) -> tuple[ThermalNetwork, dict[str, float], float, float, float, float]:
     """Exact equilibrium Q_i(T_i)=Q20_i*[1+alpha*(T_i-20)] at fixed current.
 
@@ -132,6 +135,11 @@ def solve_copper_feedback(
     index = {node: i for i, node in enumerate(unknown)}
     if not copper_nodes or len(set(copper_nodes)) != len(copper_nodes) or any(n not in index for n in copper_nodes):
         raise ValueError("Copper feedback needs distinct unknown-temperature nodes")
+    # Only DC winding heat follows R(T). The supplied AC watts belong to the stack.
+    if slot_ac_W:
+        if not math.isfinite(slot_ac_W) or slot_ac_W < 0 or "winding" not in copper_nodes:
+            raise ValueError("Invalid slot winding AC heat")
+        rhs[index["winding"]] += slot_ac_W
     slope = np.array([coefficient_per_K * reference_network.heat_W.get(n, 0) if n in copper_nodes else 0 for n in unknown])
     try:
         root = np.sqrt(slope)
@@ -150,6 +158,8 @@ def solve_copper_feedback(
         if not math.isfinite(factor) or factor <= 0:
             raise ValueError("Copper-temperature equilibrium gives nonphysical conductor resistance")
         heat[node] = reference_network.heat_W.get(node, 0) * factor
+    if slot_ac_W:
+        heat["winding"] += slot_ac_W
     resolved = ThermalNetwork.model_validate({**reference_network.model_dump(), "heat_W": heat})
     checked, rejection, error = solve_network(resolved)
     residual = max(abs(checked[n] - temperatures[n]) for n in unknown)
@@ -240,27 +250,67 @@ def square_bundle_resistance(side: float, full_surface_area: float, conductivity
     return _square_robin_factor(biot) * side / (conductivity * full_surface_area)
 
 
-def build_network(
-    config: MotorConfig, inputs: ThermalInputs, winding: WindingResistance,
-    losses: LossBreakdown, iron: IronLoss,
-) -> ThermalNetwork:
-    """Reduce exact IR areas to documented rectangular/annular heat paths."""
+@dataclass(frozen=True)
+class ThermalLoads:
+    """Watts for one thermal step, independent of the electrical efficiency result."""
 
-    if config.stator.slot_shape != "parallel_tooth":
-        raise ValueError("The thermal network does not support experimental slot shapes.")
-    if config.rotor.magnet_shape != "arc":
-        raise ValueError("The thermal network requires concentric arc magnets for SPM heat paths.")
+    phase_current_rms_A: float
+    copper_active_loss_W: float
+    copper_end_winding_loss_W: float
+    winding_ac_loss_W: float | None
+    iron_loss_W: float
+    iron_teeth_loss_W: float | None
+    iron_yoke_loss_W: float | None
+    rotor_iron_loss_W: float | None
+    magnet_loss_W: float | None
+    mechanical_loss_W: float
+
+    @classmethod
+    def from_table(cls, config: MotorConfig, table: LossTable) -> ThermalLoads:
+        stack, ends = table.part("copper_stack"), table.part("copper_end_turns")
+        stator = table.part("stator_iron")
+        if stack.loss_W is None or ends.loss_W is None:
+            raise ValueError("Thermal estimates require both stack and end-turn DC copper losses.")
+        if stator.loss_W is None:
+            raise ValueError("Thermal estimates require stator iron loss.")
+        mechanical = table.part("mechanical")
+        if mechanical.loss_W is None and mechanical.status != "not_entered":
+            raise ValueError("The mechanical heat is unavailable.")
+        return cls(phase_current_rms_A=phase_current_rms_a(config), copper_active_loss_W=stack.loss_W,
+                   copper_end_winding_loss_W=ends.loss_W, winding_ac_loss_W=table.part("winding_ac").loss_W,
+                   iron_loss_W=stator.loss_W, iron_teeth_loss_W=stator.locations_W.get("teeth"),
+                   iron_yoke_loss_W=stator.locations_W.get("yoke"), rotor_iron_loss_W=table.part("rotor_iron").loss_W,
+                   magnet_loss_W=table.part("magnets").loss_W, mechanical_loss_W=mechanical.loss_W or 0.0)
+
+
+@dataclass(frozen=True)
+class _Paths:
+    nodes: list[str]
+    links: list[ThermalLink]
+    slabs: list[ThermalSlab]
+    teeth_area: float
+    yoke_area: float
+    stator_support: str
+
+
+class ThermalPathCache:
+    """One entry owned by one curve or map. Heat inputs are never cached."""
+
+    def __init__(self):
+        self._entry = None
+
+    def paths(self, config: MotorConfig, inputs: ThermalInputs, winding: WindingResistance) -> _Paths:
+        # Only the operating point varies between samples. Snapshot the other
+        # inputs by value so edits to a nested model cannot reuse stale paths.
+        key = (config.model_dump_json(exclude={"solve_params", "solve_options"}),
+               inputs.model_dump_json(), winding.copper_fill, winding.end_turn_length_mm)
+        if self._entry is None or self._entry[0] != key:
+            self._entry = key, _build_paths(config, inputs, winding)
+        return self._entry[1]
+
+
+def _build_paths(config: MotorConfig, inputs: ThermalInputs, winding: WindingResistance) -> _Paths:
     outer_layout = is_outer_rotor(config)
-    if outer_layout and inputs.mount_to_ambient_K_W is None:
-        raise ValueError("An outer-rotor estimate needs the mount-to-surroundings resistance")
-    if iron.status == "unavailable" or iron.iron_loss_W is None or losses.iron_loss_W is None:
-        raise ValueError("Thermal estimate requires an available stator iron loss; missing heat is not zero")
-    if not math.isclose(iron.iron_loss_W, losses.iron_loss_W, rel_tol=1e-8, abs_tol=1e-8):
-        raise ValueError("Iron-loss record and loss breakdown disagree")
-    if losses.mechanical_loss_W > 0 and inputs.mechanical_split is None:
-        raise ValueError("Mechanical loss needs an explicit destination split")
-    if config.materials.conductor == "aluminum" and "conductor_k_W_mK" not in inputs.model_fields_set:
-        raise ValueError("Aluminium thermal estimates need an explicit conductor conductivity")
     areas = defaultdict(float)
     for region in build_geometry_ir(config).regions:
         areas[region.kind] += region.area_mm2 * 1e-6
@@ -374,39 +424,85 @@ def build_network(
     link("rotor", "bearings", inputs.rotor_to_bearing_K_W, "User-entered shaft/bearing thermal path")
     link("bearings", stator_support, inputs.bearing_to_housing_K_W, f"User-entered bearing-to-{stator_support} thermal path")
 
+    nodes = ["winding", "end_winding", "teeth", "yoke", stator_support, "rotor", "magnets", "airgap", "end_air", "bearings", "ambient",
+             "stator_bore", "tooth_yoke_interface", "stator_back" if outer_layout else "stator_outer"]
+    return _Paths(nodes, links, slabs, teeth_area, yoke_area, stator_support)
+
+
+def build_network(
+    config: MotorConfig, inputs: ThermalInputs, winding: WindingResistance,
+    losses: LossBreakdown | ThermalLoads, iron: IronLoss | None, *, path_cache: ThermalPathCache | None = None,
+) -> ThermalNetwork:
+    """Reduce exact IR areas to documented rectangular/annular heat paths."""
+
+    if config.stator.slot_shape != "parallel_tooth":
+        raise ValueError("The thermal network does not support experimental slot shapes.")
+    if config.rotor.magnet_shape != "arc":
+        raise ValueError("The thermal network requires concentric arc magnets for SPM heat paths.")
+    outer_layout = is_outer_rotor(config)
+    if outer_layout and inputs.mount_to_ambient_K_W is None:
+        raise ValueError("An outer-rotor estimate needs the mount-to-surroundings resistance")
+    if isinstance(losses, ThermalLoads):
+        iron = losses
+    if (iron is None or (isinstance(iron, IronLoss) and iron.status == "unavailable")
+            or iron.iron_loss_W is None or losses.iron_loss_W is None):
+        raise ValueError("Thermal estimate requires an available stator iron loss; missing heat is not zero")
+    if not math.isclose(iron.iron_loss_W, losses.iron_loss_W, rel_tol=1e-8, abs_tol=1e-8):
+        raise ValueError("Iron-loss record and loss breakdown disagree")
+    if losses.mechanical_loss_W > 0 and inputs.mechanical_split is None:
+        raise ValueError("Mechanical loss needs an explicit destination split")
+    if config.materials.conductor == "aluminum" and "conductor_k_W_mK" not in inputs.model_fields_set:
+        raise ValueError("Aluminium thermal estimates need an explicit conductor conductivity")
+    paths = (path_cache.paths(config, inputs, winding) if path_cache is not None
+             else _build_paths(config, inputs, winding))
+    teeth_area, yoke_area = paths.teeth_area, paths.yoke_area
+    stator_support = paths.stator_support
     tooth_heat, yoke_heat = iron.iron_teeth_loss_W, iron.iron_yoke_loss_W
     if tooth_heat is None or yoke_heat is None:
         tooth_heat = iron.iron_loss_W * teeth_area / (teeth_area + yoke_area)
         yoke_heat = iron.iron_loss_W - tooth_heat
     if not math.isclose(tooth_heat + yoke_heat, iron.iron_loss_W, rel_tol=1e-8, abs_tol=1e-8):
         raise ValueError("Tooth/yoke heat must sum to total stator iron loss")
-    heat = dict(winding=losses.copper_active_loss_W, end_winding=losses.copper_end_winding_loss_W,
+    heat = dict(winding=losses.copper_active_loss_W + (losses.winding_ac_loss_W or 0.0),
+                end_winding=losses.copper_end_winding_loss_W,
                 teeth=tooth_heat, yoke=yoke_heat,
                 # A rotor iron loss the electromagnetic run calculated heats the rotor steel.
                 rotor=(inputs.extra_rotor_heat_W * (1 - inputs.extra_rotor_heat_to_magnets_fraction)
                        + (losses.rotor_iron_loss_W or 0.0)),
-                magnets=inputs.extra_rotor_heat_W * inputs.extra_rotor_heat_to_magnets_fraction)
+                magnets=inputs.extra_rotor_heat_W * inputs.extra_rotor_heat_to_magnets_fraction
+                + (losses.magnet_loss_W or 0.0))
     if inputs.mechanical_split is not None:
         for node, fraction in inputs.mechanical_split.model_dump().items():
             # The split's housing share is the stator support's: the mount of an outer-rotor motor.
             node = stator_support if node == "housing" else node
             heat[node] = heat.get(node, 0) + losses.mechanical_loss_W * fraction
-    nodes = ["winding", "end_winding", "teeth", "yoke", stator_support, "rotor", "magnets", "airgap", "end_air", "bearings", "ambient",
-             "stator_bore", "tooth_yoke_interface", "stator_back" if outer_layout else "stator_outer"]
-    return ThermalNetwork(nodes=nodes, links=links, slabs=slabs, fixed_C={"ambient": inputs.ambient_C}, heat_W=heat)
+    # Each result owns its links and slabs, even if a caller edits a previous result.
+    return ThermalNetwork(nodes=paths.nodes, fixed_C={"ambient": inputs.ambient_C}, heat_W=heat,
+                          links=[link.model_copy() for link in paths.links] if path_cache else paths.links,
+                          slabs=[slab.model_copy() for slab in paths.slabs] if path_cache else paths.slabs)
 
 
 def thermal_estimate(
     config: MotorConfig, inputs: ThermalInputs, winding: WindingResistance,
-    losses: LossBreakdown, iron: IronLoss, *, with_copper_feedback: bool = False,
+    losses: LossBreakdown | LossTable | ThermalLoads, iron: IronLoss | None = None, *, with_copper_feedback: bool = False,
+    path_cache: ThermalPathCache | None = None,
 ) -> ThermalResult:
     """Unqualified node averages and an extra-rotor-heat sensitivity, with balance."""
 
+    if isinstance(losses, LossTable):
+        try:
+            losses = ThermalLoads.from_table(config, losses)
+        except ValueError as exc:
+            return ThermalResult(status="unavailable", status_reason=str(exc), inputs=inputs,
+                                 omitted_losses=list(losses.left_out))
     feedback = None
     baseline = None
     copper_nodes = ("winding", "end_winding")
+    slot_ac = losses.winding_ac_loss_W or 0.0
+    omitted = [key for key, watts in (("winding_ac", losses.winding_ac_loss_W), ("rotor_iron", losses.rotor_iron_loss_W),
+                                       ("magnets", losses.magnet_loss_W)) if watts is None]
     try:
-        reference = build_network(config, inputs, winding, losses, iron)
+        reference = build_network(config, inputs, winding, losses, iron, path_cache=path_cache)
         if with_copper_feedback:
             # Always normalise to R20, regardless of the supplied EM run's
             # configured winding temperature; do not apply the correction twice.
@@ -416,7 +512,7 @@ def thermal_estimate(
                 **reference.heat_W, "winding": active, "end_winding": reference_copper - active,
             }})
             network, temperatures, rejection, error, gain, residual = solve_copper_feedback(
-                reference, winding.temperature_coefficient_per_K, copper_nodes)
+                reference, winding.temperature_coefficient_per_K, copper_nodes, slot_ac_W=slot_ac)
             # The existing resistance record supports -50..250 C. A stable
             # algebraic root outside that domain is not an actionable prediction.
             if any(not -50 <= temperatures[n] <= 250 for n in copper_nodes):
@@ -430,8 +526,8 @@ def thermal_estimate(
                 phase_resistance_20C_ohm=winding.phase_resistance_20C_ohm,
                 phase_resistance_ohm=winding.phase_resistance_20C_ohm * effective_factor,
                 reference_copper_loss_W=reference_copper,
-                copper_active_loss_W=network.heat_W["winding"], copper_end_winding_loss_W=network.heat_W["end_winding"],
-                copper_loss_W=sum(network.heat_W[n] for n in copper_nodes),
+                copper_active_loss_W=network.heat_W["winding"] - slot_ac, copper_end_winding_loss_W=network.heat_W["end_winding"],
+                copper_loss_W=sum(network.heat_W[n] for n in copper_nodes) - slot_ac,
                 loop_gain=gain, temperature_residual_K=residual, wire_source=winding.wire_source,
             )
         else:
@@ -443,24 +539,46 @@ def thermal_estimate(
             heat["magnets"] -= inputs.extra_rotor_heat_W * inputs.extra_rotor_heat_to_magnets_fraction
             baseline_network = reference.model_copy(update={"heat_W": heat})
             if with_copper_feedback:
-                _, baseline, _, _, _, _ = solve_copper_feedback(baseline_network, winding.temperature_coefficient_per_K, copper_nodes)
+                _, baseline, _, _, _, _ = solve_copper_feedback(
+                    baseline_network, winding.temperature_coefficient_per_K, copper_nodes, slot_ac_W=slot_ac)
             else:
                 baseline, _, _ = solve_network(baseline_network)
     except ValueError as exc:
-        return ThermalResult(status="unavailable", status_reason=str(exc), inputs=inputs)
+        return ThermalResult(status="unavailable", status_reason=str(exc), inputs=inputs, omitted_losses=omitted)
     grade = GRADE_TEMPERATURE.get(config.materials.magnet_grade)
     nodes = {}
     mechanical_rotor = losses.mechanical_loss_W * inputs.mechanical_split.rotor if inputs.mechanical_split else 0
     rotor_iron = losses.rotor_iron_loss_W
     rotor_reason = ROTOR_REASON if rotor_iron is None else ROTOR_IRON_REASON
+    magnet = losses.magnet_loss_W
+    internal = "not_modelled" if rotor_iron is None else "rotor_iron_only"
+    if magnet is not None:
+        internal = "magnet_only" if rotor_iron is None else "rotor_iron_and_magnet"
+        rotor_reason = (f"Includes {magnet:.4g} W of eddy-current heat in the magnets. "
+                        + ("Rotor iron heat is unknown." if rotor_iron is None else
+                           f"Includes {rotor_iron:.4g} W of iron loss in the rotor steel.")
+                        + " No bench qualification.")
     rotor_heating = RotorHeating(
-        basis=("heat_transfer_plus_rotor_iron_loss" if rotor_iron is not None else
+        basis=("heat_transfer_plus_magnet_loss" if magnet is not None else
+               "heat_transfer_plus_rotor_iron_loss" if rotor_iron is not None else
                "heat_transfer_plus_supplied_heat" if inputs.extra_rotor_heat_W + mechanical_rotor > 0 else "heat_transfer_only"),
         additional_heat_W=inputs.extra_rotor_heat_W, mechanical_heat_to_rotor_W=mechanical_rotor,
         rotor_iron_loss_W=rotor_iron or 0.0,
-        internal_loss_status="not_modelled" if rotor_iron is None else "rotor_iron_only",
+        magnet_loss_W=magnet, internal_loss_status=internal,
         status_reason=rotor_reason,
     )
+    heat_notes = []
+    if losses.winding_ac_loss_W is not None:
+        heat_notes.append(f"AC winding loss adds {slot_ac:.4g} W in the slots only. These AC watts stay fixed during DC copper feedback.")
+    if magnet is not None:
+        heat_notes.append(f"Magnet eddy-current loss adds {magnet:.4g} W in the magnets.")
+    if inputs.extra_rotor_heat_W and (rotor_iron is not None or magnet is not None):
+        heat_notes.append("Check the additional rotor heat. It may overlap with the calculated rotor or magnet loss. "
+                          "The full amount you entered is included.")
+    omitted_names = {"winding_ac": "AC winding loss", "rotor_iron": "rotor steel loss", "magnets": "magnet eddy-current loss"}
+    if omitted:
+        heat_notes.append("This estimate omits the heat from uncalculated losses including "
+                          + ", ".join(omitted_names[k] for k in omitted) + ".")
     calibrated = inputs.calibration_source is not None
     estimate_reason = "Calibrated estimate against the recorded measurement. No independent bench qualification." if calibrated else CORE_REASON
     for name, temperature in temperatures.items():
@@ -494,6 +612,7 @@ def thermal_estimate(
         hottest_node=max((n for n in nodes if n in MATERIAL_NODES and nodes[n].temperature_C is not None),
                          key=lambda n: nodes[n].temperature_C),
         calibrated=calibrated, copper_feedback=feedback, rotor_heating=rotor_heating,
+        winding_ac_loss_W=losses.winding_ac_loss_W, omitted_losses=omitted,
         notes=[("Material nodes are lumped representative temperatures, not hotspots. Outer rotor: heat leaves through the "
                 "entered mount resistance and from the rotor shell's outer face; the shell is taken as closed, with no "
                 "air exchange through its openings. " if is_outer_rotor(config) else
@@ -502,9 +621,8 @@ def thermal_estimate(
                "Tooth/yoke paths distinguish planar slab means and surface temperatures; "
                "winding-side heat remains a distributed tooth-mean approximation.",
                "One calibration multiplier cannot identify several uncertain heat paths.",
-               ("Magnet eddy-current, AC copper and inverter losses are not calculated. " if rotor_iron is not None else
-                "Rotor/magnet eddy-current, AC copper and inverter losses are not calculated. ")
-               + "Zero additional heat is an omission, not evidence of zero loss.",
+               *heat_notes,
+               "Inverter losses are outside the motor heat balance.",
                "Temperatures and margins apply only to the entered heat scenario; omitted losses can affect all nodes. "
                "They are not safe operating limits.",
                "The legacy declared magnet/rotor frequency limit is ignored; no universal frequency validity threshold is established.",

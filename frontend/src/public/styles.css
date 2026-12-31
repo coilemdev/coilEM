@@ -1485,7 +1485,7 @@ button.landing-motor-type:hover, button.landing-motor-type:focus-visible { backg
 .motor-constants-note { margin: 5px 0 0; color: var(--text-muted); font-size: 8px; line-height: 1.4; }
 /* Losses & efficiency (#138). Series colors are the validated dark-surface categorical slots, in order. */
 /* Copper losses in copper shades, iron losses in steel shades (palette-checked on the dark surface). */
-.losses-card { --loss-copper-stack: #a34922; --loss-copper-end: #c88335; --loss-iron-hysteresis: #296b9f; --loss-iron-eddy: #4d9ecd; --loss-rotor-hysteresis: #7a63a8; --loss-rotor-eddy: #af91cf; --loss-mechanical: #2fa35a; }
+.losses-card { --loss-copper-stack: #a34922; --loss-copper-end: #c88335; --loss-winding-ac: #e0b45c; --loss-iron-hysteresis: #296b9f; --loss-iron-eddy: #4d9ecd; --loss-rotor-hysteresis: #7a63a8; --loss-rotor-eddy: #af91cf; --loss-magnets: #b0566f; --loss-mechanical: #2fa35a; }
 /* --font-ui: --font-sans is not defined, which voided this shorthand and let the badge take its parent's size. */
 .losses-status { margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; border-radius: 999px; background: transparent; font: 700 8px/1.6 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .losses-status.is-experimental, .losses-status.is-mixed { color: var(--warning); }
@@ -2062,9 +2062,12 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-result-emf .public-emf-readings td { color: var(--text-primary); }
 .public-result-detail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 /* Losses run full width under the three compact cards. */
-/* With its map the Losses card needs the full row. On its numbers alone it takes two of the three columns, beside Thermal. */
+/* With its map the Losses card needs the full row. On its numbers alone it takes two of the three columns, beside Thermal,
+   or one when the efficiency at running temperature follows it: Thermal, Losses and that card then share a row. */
 .public-result-detail > .losses-card.has-map { grid-column: 1 / -1; }
 .public-result-detail > .losses-card:not(.has-map) { grid-column: span 2; }
+.public-result-detail > .thermal-summary-card + .losses-card:not(.has-map):has(+ .running-point-card) { grid-column: auto; }
+.public-result-detail > .thermal-summary-card:has(+ .losses-card:not(.has-map) + .running-point-card) { grid-column-start: 1; }
 /* Cogging torque (#185): the values on the left, the period and its harmonics on the right. */
 .public-result-detail > .cogging-card { grid-column: 1 / -1; }
 .cogging-card-body { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 380px); justify-content: space-between; gap: 28px; align-items: start; }
@@ -2090,6 +2093,8 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
   /* Two columns: constants beside magnetic loading, then d/q and thermal each on a row of their own. */
   .public-result-detail > .dq-card, .public-result-detail > .thermal-summary-card,
   .public-result-detail > .losses-card:not(.has-map) { grid-column: 1 / -1; }
+  /* The efficiency at running temperature stays beside the losses it compares. */
+  .public-result-detail > .losses-card:not(.has-map):has(+ .running-point-card) { grid-column: auto; }
 }
 .motor-constants.is-report { margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--bg-surface-1); }
 .motor-constants.is-report h3 { margin-bottom: 8px; font-size: 9px; }
@@ -2110,7 +2115,7 @@ button.losses-status:focus-visible, .status-dot:focus-visible, .info-tip:focus-v
 .public-published-measurement table { width: 100%; max-width: 560px; border-collapse: collapse; font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
 .public-published-measurement th, .public-published-measurement td { padding: 4px 6px; border-top: 1px solid var(--border-subtle); color: var(--text-primary); text-align: right; white-space: nowrap; }
 .public-published-measurement thead th { border-top: 0; color: var(--text-muted); font-size: 9px; font-weight: 600; }
-.public-published-measurement tbody th { padding-left: 0; color: var(--text-secondary); font-weight: 500; text-align: left; }
+.public-published-measurement tbody th { padding-left: 0; color: var(--text-secondary); font-weight: 500; text-align: left; white-space: normal; }
 .public-published-measurement p { margin: 8px 0 0; color: var(--text-muted); font-size: 10px; line-height: 1.45; }
 .public-published-measurement a, .public-result-benchmarks a, .public-quality-list a { color: var(--text-accent); }
 .public-result-benchmarks { margin: 0; font-size: 10px; }
@@ -5765,6 +5770,23 @@ button.performance-tag { cursor: help; }
 .thermal-card .performance-chart figcaption { color: var(--text-primary); font-size: 11px; font-weight: 600; }
 .thermal-card .performance-chart svg { display: block; width: 100%; max-width: 760px; height: auto; }
 .thermal-summary-card { margin: 0; }
+.running-point-card { min-width: 0; margin: 0; }
+.running-point-headline { margin: 0 0 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.running-point-headline strong { color: var(--text-primary); }
+.running-point-headline.needs-attention strong { color: #ffb193; }
+.running-point-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.running-point-table th, .running-point-table td { padding: 5px 0 5px 8px; border-bottom: 1px solid var(--border-subtle); text-align: right; white-space: nowrap; }
+.running-point-table th:first-child { padding-left: 0; color: var(--text-secondary); font-weight: 400; text-align: left; white-space: normal; }
+.running-point-table thead th { color: var(--text-muted); font-size: 10px; font-weight: 600; }
+.running-point-table thead th { vertical-align: bottom; }
+.running-point-table thead small { display: block; font-size: inherit; }
+.running-point-table td { color: var(--text-primary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.running-point-table td:last-child, .running-point-table small { color: var(--text-muted); }
+.running-point-table tr.is-total th, .running-point-table tr.is-total td { color: var(--text-primary); font-weight: 700; }
+.running-point-table.is-previous { opacity: .55; }
+.running-point-section { margin-top: 16px; }
+.running-point-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.running-point-actions .thermal-visual-note { margin: 0; text-align: left; }
 /* From the previous thermal inputs: said in words, and the old numbers dimmed as in the Solve monitor. */
 .thermal-summary-card .thermal-summary-previous { margin: 0 0 6px; color: var(--warning); font-size: 10px; line-height: 1.5; }
 .thermal-summary-card table.is-previous { opacity: .55; }

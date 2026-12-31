@@ -45,6 +45,15 @@ def _value(rows: list[list[str]], section: str, field: str) -> float:
     return float(next(row[3] for row in rows if row[0] == section and row[1] == field))
 
 
+def test_report_preserves_the_mechanical_loss_inputs_and_each_speed():
+    data = performance_data(_map(L_D, L_Q), LIMITS, mechanical_reference_speed_rpm=3000, mechanical_air_drag_share=.25, **INPUTS)
+    rows = _csv_rows(build_performance_csv(data, CONTEXT))
+    assert _value(rows, "input", "mechanical_reference_speed") == 3000
+    assert _value(rows, "input", "mechanical_air_drag_share") == .25
+    recorded = [float(row[3]) for row in rows if row[1] == "mechanical_loss_by_speed"]
+    assert recorded == pytest.approx(data.efficiency.mechanical_loss_by_speed_W)
+
+
 def test_the_report_carries_the_tabs_envelope_and_efficiency_map(data):
     flux_map = _map(L_D, L_Q)
     envelope = torque_speed_envelope(flux_map, LIMITS, phase_resistance_ohm=0.05, winding_temperature_C=80.0)
@@ -160,6 +169,16 @@ def test_reports_distinguish_rotor_history_from_the_loaded_sweep():
     assert f"{len(flux_map.points) - 1} of {len(flux_map.points)} grid rows" in sampling
     counts = [row[3] for row in rows if row[:2] == ["map_point", "rotor_history_positions_including_closure"]]
     assert counts == ["", *(["385"] * (len(flux_map.points) - 1))]
+
+    # A motor that repeats six times a turn is solved over one of those parts.
+    points = [point if point.rotor_iron_loss is None or point.rotor_iron_loss.status == "unavailable" else point.model_copy(
+        update={"rotor_iron_loss": point.rotor_iron_loss.model_copy(update={"repeats_per_turn": 6})}) for point in flux_map.points]
+    data = performance_data(flux_map.model_copy(update={"points": points}), LIMITS, **INPUTS)
+    rows = _csv_rows(build_performance_csv(data, CONTEXT))
+    sampling = next(row[3] for row in rows if row[:2] == ["map", "rotor_iron_loss_sampling"])
+    assert "384 samples per mechanical turn, solved over 1/6 of it, which repeats, + 1 closure position" in sampling
+    counts = [row[3] for row in rows if row[:2] == ["map_point", "rotor_history_positions_including_closure"]]
+    assert counts == ["", *(["65"] * (len(flux_map.points) - 1))]
     pdf = pytest.importorskip("pypdf").PdfReader(io.BytesIO(build_performance_pdf(data, CONTEXT)))
     text = " ".join(" ".join(page.extract_text() for page in pdf.pages).split())
     assert f"{flux_map.rotor_positions} loaded sweep positions per point" in text

@@ -99,7 +99,7 @@ def shape_metadata(config):
     # The mesher that runs, which COILEM_MESHER can choose for a design that names Gmsh.
     mesher = effective_mesh_generator(config)
     density = getattr(config.solve_params, "mesh_density", None)
-    found["mesh"] = {"id": mesher, "status": "qualified" if mesher == "gmsh" else "experimental",
+    found["mesh"] = {"id": mesher, "status": "experimental" if mesher == "triangle" else "qualified",
                      "version": mesh_policy_version(mesher, density)}
     return found
 

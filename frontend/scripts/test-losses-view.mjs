@@ -9,7 +9,8 @@ const {
   PHASE_RESISTANCE_UNRECORDED_STATUS_REASON,
 } = await importTypeScriptModule(new URL('../src/public/outputStatus.ts', import.meta.url));
 
-const { STEEL_RAMP, densityColor, formatPower, lossesView, lossSegments, notModelledText, rampColor, roundShares, rotorSamplingText, shareText, stackCopperWPerKg, unavailableEfficiencyMessage } = await importTypeScriptModule(
+const { NO_WIRE_REASON, lossTable, lossTableFromBreakdown } = await importTypeScriptModule(new URL('../src/public/lossTable.ts', import.meta.url));
+const { SEGMENTS, STEEL_RAMP, airDragPercent, densityColor, formatPower, lossesView, lossSegments, notModelledText, rampColor, roundShares, rotorSamplingText, shareText, stackCopperWPerKg, unavailableEfficiencyMessage } = await importTypeScriptModule(
   new URL('../src/public/lossesView.ts', import.meta.url),
 );
 
@@ -59,6 +60,12 @@ const iron = {
 };
 
 const view = lossesView(loss, iron);
+for (let percent = 0; percent <= 100; percent++) assert.equal(airDragPercent(percent / 100), percent);
+assert.equal(airDragPercent(0.29375), 29.375);
+const mechanicalHint = changes => lossesView({ ...loss, ...changes }, iron).rows.find(row => row.key === 'mechanical').hint;
+assert.match(mechanicalHint({ mechanical_loss_W: 0 }), /0 W when not set/);
+assert.match(mechanicalHint({}), /constant/);
+assert.equal(mechanicalHint({ mechanical_loss_W: 0, mechanical_loss_status_reason: 'At rest.' }), 'At rest.');
 {
   const combined = { ...loss, rotor_iron_loss_W: 5, rotor_hysteresis_loss_W: 2, rotor_lamination_eddy_loss_W: 3,
     rotor_iron_loss_status: 'experimental', loss_scope: 'stator_and_rotor', total_loss_W: loss.total_loss_W + 5 };
@@ -72,6 +79,8 @@ const view = lossesView(loss, iron);
   const note = 'Rotor iron: M350-50A, 384 positions over a full mechanical turn. 98.6% of the estimate is above the material model’s 1000 Hz range.';
   assert.equal(rotorSamplingText(rotor), note);
   assert.equal(rotorSamplingText({ ...rotor, share_above_validated_frequency: 0 }), 'Rotor iron: M350-50A, 384 positions over a full mechanical turn.');
+  assert.equal(rotorSamplingText({ ...rotor, repeats_per_turn: 6, share_above_validated_frequency: 0 }),
+    'Rotor iron: M350-50A, 64 positions over 1/6 of a mechanical turn, which repeats.');
   assert.equal(rotorSamplingText({ ...rotor, status: 'unavailable' }), '');
   assert.ok(rotorView.rows.find((row) => row.key === 'rotor_iron').hint.includes(note));
   assert.equal(rotorView.statuses.find((item) => item.key === 'rotor_iron').reason, `Pilot. ${note}`);
@@ -133,7 +142,74 @@ assert.deepEqual(segments.map((segment) => segment.key), ['copper_stack', 'coppe
 assert.deepEqual(segments.map((segment) => segment.label),
   ['Copper, stack', 'Copper, end turns', 'Stator iron, hysteresis', 'Stator iron, lamination eddy', 'Mechanical']);
 assert.equal(segments.reduce((sum, segment) => sum + Number(segment.shareText.replace('%', '')), 0), 100, 'rounded shares add to 100');
-assert.deepEqual(Object.values(groupShares).map((group) => group.percent), [55, 36, 0, 9]);
+assert.deepEqual(['copper', 'winding_ac', 'iron', 'rotor_iron', 'magnets', 'mechanical'].map((group) => groupShares[group].percent), [55, 0, 36, 0, 0, 9]);
+// The loss table: every part is the recorded number, an uncalculated one has none, and every part is drawn.
+{
+  const table = lossTableFromBreakdown(loss, iron);
+  assert.deepEqual(table.parts.map((part) => part.key),
+    ['copper_stack', 'copper_end_turns', 'winding_ac', 'stator_iron', 'rotor_iron', 'magnets', 'mechanical']);
+  assert.deepEqual(table.parts.filter((part) => part.loss_W === null).map((part) => [part.key, part.status]),
+    [['winding_ac', 'not_calculated'], ['rotor_iron', 'not_calculated'], ['magnets', 'not_calculated']]);
+  assert.deepEqual(new Set(SEGMENTS.map((segment) => segment.part)), new Set(table.parts.map((part) => part.key)));
+  assert.deepEqual(table.parts.find((part) => part.key === 'stator_iron').locations_W, { teeth: 25, yoke: 15 });
+  assert.equal(lossTableFromBreakdown({ ...loss, mechanical_loss_W: 0 }).parts.at(-1).status, 'not_entered');
+  // Copper loss takes the winding record's status; without a recorded one it is not called qualified.
+  const copper = (winding) => lossTable({ loss_breakdown: loss, iron_loss: iron, winding_resistance: winding }).parts.slice(0, 2).map((part) => [part.status, part.status_reason]);
+  assert.deepEqual(copper({ status: 'qualified', status_reason: PHASE_RESISTANCE_STATUS_REASON }), Array(2).fill(['qualified', PHASE_RESISTANCE_STATUS_REASON]));
+  assert.deepEqual(copper({ status: 'experimental', status_reason: 'No wire is set.' }), Array(2).fill(['experimental', 'No wire is set.']));
+  assert.deepEqual(copper(undefined), Array(2).fill(['experimental', PHASE_RESISTANCE_UNRECORDED_STATUS_REASON]));
+  // A run that has its own table is read from it; a run without a loss analysis has none.
+  assert.equal(lossTable({ loss_table: table, loss_breakdown: loss }), table);
+  assert.equal(lossTable({}), null);
+  assert.deepEqual(lossesView(loss, iron, null, null, table), view, 'the recorded table and the one made for an old run read the same');
+  // A loss calculated later gets its row, its bar segment and its place in "Not modelled" without another change here.
+  const withMagnets = { ...table, total_loss_W: table.total_loss_W + 7, parts: table.parts.map((part) => part.key === 'magnets'
+    ? { key: 'magnets', loss_W: 7, status: 'experimental', status_reason: 'Estimate.' } : part) };
+  const magnetView = lossesView({ ...loss, total_loss_W: loss.total_loss_W + 7 }, iron, null, null, withMagnets);
+  const row = magnetView.rows.find((item) => item.key === 'magnets');
+  assert.deepEqual([row.label, row.value, row.status, row.color], ['Magnet loss', '7.00', 'experimental', 'var(--loss-magnets)']);
+  assert.equal(magnetView.totalW, loss.total_loss_W + 7);
+  assert.doesNotMatch(magnetView.rows.find((item) => item.key === 'total').hint, /magnet\/component/);
+  const failed = { ...table, parts: table.parts.map((part) => part.key === 'winding_ac'
+    ? { key: 'winding_ac', loss_W: null, status: 'unavailable', status_reason: 'Strands too thick.' } : part) };
+  const failedRow = lossesView(loss, iron, null, null, failed).rows.find((item) => item.key === 'winding_ac');
+  assert.deepEqual([failedRow.value, failedRow.hint, failedRow.status], ['—', 'Strands too thick.', 'unavailable'], 'never a zero');
+  // Magnet loss from the breakdown brakes the rotor: its own row, in the total, and named in the shaft power.
+  const withMagnetLoss = { ...loss, magnet_loss_W: 5, magnet_loss_status: 'experimental', magnet_loss_status_reason: 'One full turn.',
+    total_loss_W: loss.total_loss_W + 5, shaft_power_W: loss.shaft_power_W - 5 };
+  const eddyView = lossesView(withMagnetLoss, iron);
+  const eddyRow = eddyView.rows.find((item) => item.key === 'magnets');
+  assert.deepEqual([eddyRow.value, eddyRow.status, eddyRow.hint], ['5.00', 'experimental', 'One full turn.']);
+  assert.equal(eddyView.totalW, loss.total_loss_W + 5);
+  assert.match(eddyView.rows.find((item) => item.key === 'shaft').hint, /less iron, magnet and mechanical loss\.$/);
+  assert.match(lossesView(loss, iron).rows.find((item) => item.key === 'shaft').hint, /less iron and mechanical loss\.$/);
+  // Winding AC loss from the breakdown: its own row with the split, in the total, and named in the input power.
+  const withAc = { ...loss, winding_ac_loss_W: 3, winding_skin_loss_W: 1, winding_proximity_loss_W: 2, winding_ac_loss_status: 'experimental',
+    winding_ac_loss_status_reason: 'Round wire.', total_loss_W: loss.total_loss_W + 3, input_power_W: loss.input_power_W + 3 };
+  const acView = lossesView(withAc, iron);
+  const acRow = acView.rows.find((item) => item.key === 'winding_ac');
+  assert.deepEqual([acRow.value, acRow.status, acRow.hint], ['3.00', 'experimental', 'Skin effect 1.00 W, proximity effect 2.00 W. Round wire.']);
+  assert.equal(acView.totalW, loss.total_loss_W + 3);
+  assert.match(acView.rows.find((item) => item.key === 'input').hint, /copper loss and winding AC loss\.$/);
+  assert.doesNotMatch(acView.rows.find((item) => item.key === 'total').hint, /AC copper loss/);
+  // An entered wire whose AC loss has no number: the efficiency stays, with a warning, and the sum is a subtotal.
+  const refused = { ...loss, winding_ac_loss_W: null, winding_ac_loss_status: 'unavailable', winding_ac_loss_status_reason: 'Strands too thick.' };
+  const wire = (wire_source) => ({ wire_source, status: 'qualified', status_reason: '' });
+  const refusedView = lossesView(refused, iron, wire('specified'));
+  assert.equal(refusedView.efficiency.text, lossesView(loss, iron).efficiency.text);
+  assert.equal(refusedView.efficiencyWarning, 'This efficiency leaves out the winding’s AC loss, so it reads too high. Strands too thick.');
+  assert.equal(refusedView.rows.find((item) => item.key === 'total').label, 'Known loss subtotal');
+  // Without a wire nobody asked for this loss, and a run saved before it existed has no record of it.
+  const noWire = { ...refused, winding_ac_loss_status_reason: NO_WIRE_REASON };
+  for (const other of [lossesView(noWire, iron, wire('derived')), lossesView(noWire, iron), lossesView(loss, iron, wire('specified')), lossesView(withAc, iron, wire('specified'))]) {
+    assert.equal(other.efficiencyWarning, null);
+    assert.equal(other.rows.find((item) => item.key === 'total').label, 'Total loss');
+  }
+  // Magnets whose loss could not be calculated belong to the run too.
+  const noMagnets = { ...loss, magnet_loss_W: null, magnet_loss_status: 'unavailable', magnet_loss_status_reason: 'The field could not be read.' };
+  assert.equal(lossesView(noMagnets, iron).rows.find((item) => item.key === 'total').label, 'Known loss subtotal');
+  assert.equal(lossesView({ ...noMagnets, magnet_loss_W: 2, magnet_loss_status: 'experimental' }, iron).rows.find((item) => item.key === 'total').label, 'Total loss');
+}
 // Largest-remainder rounding: the parts add up to the whole they are part of.
 assert.deepEqual(roundShares([11.7, 79.1], 97), [12, 85], "the screenshot case: 13% + 85% used to show beside a 97% stator row");
 assert.deepEqual(roundShares([2.62, 90.8, 0.0132, 0], 100), [3, 97, 0, 0]);

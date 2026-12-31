@@ -110,8 +110,9 @@ result = coilem.solve(motor, point, analyses=["torque", "back_emf"], quality="st
 - `analyses` names what runs: `torque`, `back_emf`, `cogging`, `losses`, `rotor_loss`,
   `thd` and `flux_density`. Left out, the motor's saved selection is used, or
   the app's defaults for a motor with none.
-  `rotor_loss` also selects `losses` and adds 384 full mechanical-turn poses
-  plus an independently solved endpoint. It is an experimental option for
+  `rotor_loss` also selects `losses` and adds rotor positions of its own:
+  one repeating part of a mechanical turn, or the full turn of 384, plus an
+  independently solved endpoint. It is an experimental option for
   full inner-rotor SPM and flat-IPM models and outer-rotor SPM models, with
   sinusoidal excitation and M350-50A rotor steel. Rotor loss is unavailable
   on a sector solve.
@@ -191,6 +192,7 @@ setup's operating point.
 | `connection`, `terminals` | `"wye"` or `"delta"`, and the values at the motor's leads (see below) |
 | `dq` | `i_d_A`, `i_q_A`, `lambda_d_Wb`, `lambda_q_Wb`, `lambda_pm_Wb`, `L_d_H`, `L_q_H`, `torque_dq_Nm`, status |
 | `cogging` | `peak_to_peak_Nm`, `peak_Nm`, `first_harmonic_Nm`, period, harmonics, status |
+| `losses` | `LossTable`: every loss by part, with its status (see [Losses by part](#losses-by-part)) |
 | `torque`, `cogging_torque` | `Waveform`: `angle_deg` (electrical) and `values` arrays |
 | `back_emf`, `phase_current` | `PhaseWaveforms`: `angle_deg`, `a`, `b`, `c` (and line-to-line `ab`, `bc`, `ca` for back-EMF) |
 | `summary["sizing"]` | `airgap_shear_stress_kPa`, `active_mass_kg`, `torque_per_active_mass_Nm_per_kg`, the mass of each part, air-gap radius |
@@ -201,6 +203,43 @@ Anything the run did not compute is `None`: `cogging` without the cogging
 analysis, `dq.L_d_H` without back-EMF (the apparent L_d needs the magnet flux
 linkage from the no-load sweep). `result.save(path)` and
 `coilem.Result.load(path)` keep a result with its request.
+
+### Losses by part
+
+`result.losses` lists every loss of the run, part by part. It needs the
+`losses` analysis, and is `None` without it.
+
+```python
+result = coilem.solve(motor, analyses=["torque", "back_emf", "losses"])
+for part in result.losses.parts:
+    print(part.key, part.loss_W, part.status, part.status_reason)
+print(result.losses.total_loss_W, result.losses.left_out)
+```
+
+| `part.key` | Loss |
+| --- | --- |
+| `copper_stack`, `copper_end_turns` | DC copper loss in the slots and in the end turns |
+| `winding_ac` | Skin and proximity loss of round wire inside the stack, for sinusoidal current. It needs a wire. `components_W` splits it |
+| `stator_iron` | Stator steel. `components_W` splits it into hysteresis and lamination eddy loss, `locations_W` into teeth and yoke |
+| `rotor_iron` | Rotor steel, with the `rotor_loss` analysis |
+| `magnets` | Eddy-current loss in the magnets. It comes with rotor iron loss (`rotor_loss`) |
+| `mechanical` | Bearing friction and air drag at the selected speed |
+
+A loss the run did not calculate has `loss_W = None` and a `status_reason`,
+never a zero, and `left_out` names those parts. `total_loss_W` is the sum of
+the parts that have a number. `result.losses.part("stator_iron")` picks one.
+If a wire is set and `winding_ac` has no number, the efficiency reads too high,
+and `result.losses.efficiency_status_reason` says so.
+Copper loss has the status of the phase resistance: `experimental` when no wire
+is set, because coilEM then sizes the wire itself.
+Results saved by earlier versions open with the same table.
+
+The operating point and map use `mechanical_loss_W` at every speed unless you
+also set `mechanical_reference_speed_rpm` and `mechanical_air_drag_share`.
+Set the share as a fraction from 0 to 1. For example, 8 W measured at
+3,000 rpm with a share of 0.25 gives 3.25 W at 1,500 rpm. The bearing
+part falls by half and the air drag falls to one eighth. The map stores
+the actual loss in `mechanical_loss_by_speed_W`, in speed order.
 
 ### Wye or delta: winding values and terminal values
 
@@ -295,6 +334,28 @@ iron loss; `estimate.data["rotor_heating"]` records the watts. If you entered
 that loss yourself as `extra_rotor_heat_W` for 0.5.10, remove it, or it is
 counted twice.
 
+## Efficiency at running temperature
+
+`coilem.thermal_efficiency(result)` gives the efficiency of a solved run at
+the temperatures its own losses give. It takes the thermal inputs of
+`coilem.thermal`, and needs one or two more solves in most cases.
+
+```python
+point = coilem.thermal_efficiency(result, ambient_C=40)
+print(point.state, point.efficiency_pct, point.entered["efficiency_pct"])
+if point.losses:
+    for part in point.losses.parts:
+        print(part.key, part.loss_W)
+point.save("efficiency.json")
+```
+
+`point.efficiency_pct` is None unless `point.state` is `"settled"`;
+`point.status_reason` says why. `point.entered` is the run as it was solved
+and `point.running` the same values at the running temperatures.
+`coilem.ThermalEfficiency.load(path)` reads a saved result or a
+`coilem thermal-efficiency` document. See
+[Thermal rating](THERMAL_RATING.md#one-run-at-its-own-temperatures).
+
 ## Thermal torque curve
 
 `coilem.thermal_curve(motor)` finds the torque the motor can hold at each
@@ -308,6 +369,7 @@ curve = coilem.thermal_curve("motor.coilem", ambient_C=40, on_progress=print)
 for row in curve.rows():
     print(row["speed_rpm"], row["torque_Nm"] if row["held"] else row["reason"])
 curve.to_csv("curve.csv")
+curve.efficiency_to_csv("efficiency-map.csv")
 curve.save("curve.json")
 ```
 
@@ -317,6 +379,10 @@ It takes the thermal inputs of `coilem.thermal` and the drive limits
 limits, or the app's defaults for a design without them.
 `cold_C` and `hot_C` are the magnet temperatures of the two maps; `hot_C`
 defaults to the magnet grade's highest operating temperature.
+`curve.efficiency_rows()` gives the efficiency at the running temperatures,
+one row per speed and torque, with the winding and magnet temperatures. A
+point the motor cannot hold, or whose speed fails its direct solve, has no
+efficiency and a `reason`. `efficiency_map=False` leaves the map out.
 `curve.held` lists the speeds that hold a torque, `curve.metrics()` the
 headline numbers, and `coilem.ThermalCurve.load(path)` reads a saved curve
 or a `coilem thermal-curve` document. From a terminal it is
@@ -384,7 +450,7 @@ process.
   `OUTSIDE_SOLVE_BOUNDARY`.
 - `SolveError`: the solve started but did not finish. `error.error_code` is
   the app's code, for example `NONLINEAR_CONVERGENCE_FAILED`,
-  `GMSH_UNAVAILABLE`, `SOLVE_ALREADY_RUNNING` or `SERVER_UNREACHABLE`; the
+  `OUT_OF_MEMORY`, `GMSH_UNAVAILABLE`, `SOLVE_ALREADY_RUNNING` or `SERVER_UNREACHABLE`; the
   original exception is chained.
 - `MainModuleError`: see the next section.
 

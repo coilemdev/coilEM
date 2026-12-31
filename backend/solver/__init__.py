@@ -1,5 +1,6 @@
 """Motor solver orchestration, cached report mapping and cancellation."""
 
+import gc
 import hashlib
 import inspect
 import json
@@ -19,7 +20,7 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast, overload
 
-from backend import fast_json, field_artifacts, solve_profile
+from backend import fast_json, field_artifacts, solve_memory, solve_profile
 from backend.cogging import cogging_record
 from backend.dq_flux_linkage import dq_flux_linkage_from_sweep
 from backend.field_lines import build_field_line_plot
@@ -75,6 +76,7 @@ from backend.models import (
     SolveSummary,
     TorqueWaveform,
 )
+from backend.models.winding_ac import SlotFieldHarmonics, WindingAcLoss
 from backend.packed_mesh import PackedSolveMesh, unpacked
 from backend.reference_models import reference_model
 from backend.rotor_layout import is_outer_rotor
@@ -107,6 +109,7 @@ from backend.sweep_planning import (
 from backend.sweep_planning import is_uniform_full_cycle_grid, no_load_field_frame_angles
 from backend.topology_provenance import build_mesh_signature_payload, build_topology_geometry_provenance, uses_sliding_airgap
 from backend.torque_metrics import torque_at_q_axis_nm as _torque_at_q_axis_nm
+from backend.winding_ac_loss import covers_electrical_cycle, slot_field_harmonics, slot_field_sample, winding_ac_loss_record
 from backend.winding_resistance import winding_resistance
 
 # The solver interface is core-owned; private implementations share it.
@@ -663,7 +666,7 @@ def _rebake_gmsh_artifact_for_config(
 # slot-pitch congruence grouping; all-or-nothing keeps the two mechanisms
 # composable and covers the MTPA case exactly.
 
-_PER_ANGLE_GMSH_MESH_CACHE: OrderedDict[tuple[str, int], dict[str, Any] | PackedSolveMesh] = OrderedDict()
+_PER_ANGLE_GMSH_MESH_CACHE: OrderedDict[tuple[str, int], PackedSolveMesh] = OrderedDict()
 _PER_ANGLE_GMSH_MESH_CACHE_LOCK = threading.Lock()
 
 
@@ -706,6 +709,22 @@ def _angle_mesh_cache_scope_key(
     ).hexdigest()
 
 
+def _planned_mesh_elements(config: MotorConfig) -> int:
+    """Roughly how many elements each rotor position's mesh will have, before any is built."""
+    from backend.solve_estimate import heuristic_mesh_elements, sector_repeats
+
+    return max(1, round(heuristic_mesh_elements(config) / sector_repeats(config)))
+
+
+def _meshes_with_each_position(config: MotorConfig, work: dict[str, int]) -> float:
+    """Meshes that come with each position a sweep builds: for its loaded and its no-load solve, and for its turned copies."""
+
+    copies = work["mesh_jobs"] / max(1, work["base_meshes"]) - 1
+    # A copy takes its reports from the solved position, except in six-step mode: there it has both solves of its own.
+    six_step = config.solve_params is not None and config.solve_params.excitation_mode == "ideal_six_step_120"
+    return 2 + copies * (2 if six_step else 1)
+
+
 def per_angle_mesh_key(config: MotorConfig, *, launch_surface: bool = False) -> str:
     """Names the meshes a sweep of ``config`` solves on. Sweeps with the same name can share them."""
     return _angle_mesh_cache_scope_key(config, clockwise_positive=launch_surface)
@@ -715,15 +734,21 @@ def _angle_mesh_cache_store(scope: str, angle_key: int, artifact: dict[str, Any]
     max_entries = _angle_mesh_cache_max_entries()
     if max_entries <= 0:
         return
-    # Deep-copied BEFORE the artifact is handed to solve threads so the
-    # cached entry can never see downstream mutation. A packed mesh is
-    # immutable text, so the cache and the solves share it.
-    copied = artifact if isinstance(artifact, PackedSolveMesh) else copy_json_like(artifact)
+    # Packed BEFORE the artifact is handed to solve threads so the cached
+    # entry can never see downstream mutation. A packed mesh is immutable
+    # text that the cache and the solves share, and takes a fraction of the
+    # memory of the same mesh as Python objects.
+    packed = artifact if isinstance(artifact, PackedSolveMesh) else PackedSolveMesh.pack(artifact)
+    max_bytes = solve_memory.kept_meshes_limit_bytes()
     with _PER_ANGLE_GMSH_MESH_CACHE_LOCK:
-        _PER_ANGLE_GMSH_MESH_CACHE[(scope, angle_key)] = copied
+        _PER_ANGLE_GMSH_MESH_CACHE[(scope, angle_key)] = packed
         _PER_ANGLE_GMSH_MESH_CACHE.move_to_end((scope, angle_key))
-        while len(_PER_ANGLE_GMSH_MESH_CACHE) > max_entries:
-            _PER_ANGLE_GMSH_MESH_CACHE.popitem(last=False)
+        kept_bytes = sum(len(mesh.text) for mesh in _PER_ANGLE_GMSH_MESH_CACHE.values())
+        while _PER_ANGLE_GMSH_MESH_CACHE and (
+            len(_PER_ANGLE_GMSH_MESH_CACHE) > max_entries or (max_bytes is not None and kept_bytes > max_bytes)
+        ):
+            _, dropped = _PER_ANGLE_GMSH_MESH_CACHE.popitem(last=False)
+            kept_bytes -= len(dropped.text)
         # A new mesh for this angle: no-load reports solved on the old one go.
         for key in [key for key in _NOLOAD_REPORT_CACHE if key[0] == scope and key[1] == angle_key]:
             del _NOLOAD_REPORT_CACHE[key]
@@ -790,10 +815,10 @@ def _noload_report_cache_store(key: tuple[str, int, str], report: dict[str, Any]
 def _angle_mesh_cache_take_all(
     scope: str,
     angle_keys: list[int],
-) -> dict[int, dict[str, Any] | PackedSolveMesh] | None:
+) -> dict[int, PackedSolveMesh] | None:
     """Return cached base artifacts for EVERY requested angle, or None."""
     with _PER_ANGLE_GMSH_MESH_CACHE_LOCK:
-        entries: dict[int, dict[str, Any] | PackedSolveMesh] = {}
+        entries: dict[int, PackedSolveMesh] = {}
         for angle_key in angle_keys:
             entry = _PER_ANGLE_GMSH_MESH_CACHE.get((scope, angle_key))
             if entry is None:
@@ -804,11 +829,15 @@ def _angle_mesh_cache_take_all(
     return entries
 
 
-def clear_per_angle_gmsh_mesh_cache() -> None:
-    """Drop every mesh kept for a later solve, and the no-load reports kept with them."""
+def clear_per_angle_gmsh_mesh_cache(*, except_scope: str | None = None) -> None:
+    """Drop every mesh kept for a later solve, and the no-load reports kept with them.
+
+    ``except_scope`` keeps the ones of the design about to be solved.
+    """
     with _PER_ANGLE_GMSH_MESH_CACHE_LOCK:
-        _PER_ANGLE_GMSH_MESH_CACHE.clear()
-        _NOLOAD_REPORT_CACHE.clear()
+        for cache in (_PER_ANGLE_GMSH_MESH_CACHE, _NOLOAD_REPORT_CACHE):
+            for key in [key for key in cache if key[0] != except_scope]:
+                del cache[key]
 
 
 def _assert_imported_mesh_consumed_by_rust(
@@ -1345,6 +1374,36 @@ def _iron_loss_record(
         }, None
 
 
+def _slot_field_record(
+    config: MotorConfig,
+    samples: list[StatorFieldSample | None],
+    angles_elec_deg: list[float],
+) -> dict[str, Any] | None:
+    """The alternating field in the coil sides for the sweep report. Like iron loss, it never fails a solve."""
+
+    if config.solve_options is not None and not config.solve_options.losses_efficiency:
+        return None
+    try:
+        harmonics = slot_field_harmonics(samples, angles_elec_deg)
+    except ValueError:
+        return None
+    return harmonics.model_dump(mode="json") if harmonics is not None else None
+
+
+def _winding_ac_loss(config: MotorConfig, slot_field: Any, angles_elec_deg: list[float]) -> WindingAcLoss | None:
+    """AC winding loss at the solved operating point, or None without a winding resistance."""
+
+    try:
+        winding = winding_resistance(config)
+    except (ValueError, KeyError):
+        return None
+    try:
+        harmonics = SlotFieldHarmonics.model_validate(slot_field) if slot_field is not None else None
+    except ValueError:
+        harmonics = None
+    return winding_ac_loss_record(config, winding, harmonics, whole_cycle=covers_electrical_cycle(angles_elec_deg))
+
+
 def _iron_loss_density(density: Any, field_line_plot: Any) -> IronLossDensity | None:
     """The iron-loss density spread over the result's field_line_plot mesh."""
 
@@ -1417,6 +1476,7 @@ def _build_field_line_frame_from_sources_in_subprocess(
     solve_cache_dir_text: str | None,
     include_live_frame: bool,
     capture_stator_field: bool = False,
+    capture_slot_field: bool = False,
 ):
     with solve_profile.span("frame worker: read solver reports"):
         loaded_report = _read_field_frame_report(loaded_source)
@@ -1429,6 +1489,7 @@ def _build_field_line_frame_from_sources_in_subprocess(
         solve_cache_dir_text,
         include_live_frame,
         capture_stator_field,
+        capture_slot_field,
     )
 
 
@@ -1440,6 +1501,7 @@ def _build_field_line_frame_from_report_files_in_subprocess(
     solve_cache_dir_text: str | None,
     include_live_frame: bool,
     capture_stator_field: bool = False,
+    capture_slot_field: bool = False,
 ):
     return _build_field_line_frame_from_sources_in_subprocess(
         idx,
@@ -1449,6 +1511,7 @@ def _build_field_line_frame_from_report_files_in_subprocess(
         solve_cache_dir_text,
         include_live_frame,
         capture_stator_field,
+        capture_slot_field,
     )
 
 
@@ -1460,18 +1523,20 @@ def _build_field_line_frame_in_subprocess(
     solve_cache_dir_text: str | None,
     include_live_frame: bool,
     capture_stator_field: bool = False,
+    capture_slot_field: bool = False,
 ) -> tuple[
     int,
     dict[str, Any] | None,
     dict[str, Any] | None,
     dict[str, Any] | None,
     StatorFieldSample | None,
+    StatorFieldSample | None,
 ]:
     check_process_worker_cancelled()
     with solve_profile.span("frame worker: build frame from reports"):
         frame = _field_line_frame_from_report(loaded_report, angle_elec_deg, noload_report)
     if frame is None:
-        return idx, None, None, None, None
+        return idx, None, None, None, None, None
 
     with solve_profile.span("frame worker: encode and write frame"):
         attached = _attach_field_frame_artifacts(
@@ -1498,9 +1563,10 @@ def _build_field_line_frame_in_subprocess(
         )
         # The stator part of the field is what iron loss needs from each position.
         stator_sample = stator_field_sample(frame_payload) if capture_stator_field else None
+        slot_sample = slot_field_sample(frame_payload) if capture_slot_field else None
     solve_profile.mark("frame finished")
     check_process_worker_cancelled()
-    return idx, _slim_result_field_frame(frame_payload), live_frame, steel_accumulator, stator_sample
+    return idx, _slim_result_field_frame(frame_payload), live_frame, steel_accumulator, stator_sample, slot_sample
 
 
 def _solve_with_per_angle_producer_meshes(
@@ -1798,6 +1864,15 @@ def _solve_with_per_angle_producer_meshes(
         triangle_sliding = sliding and config.solve_params.mesher == "triangle"
         if triangle_sliding:
             producer_workers = 1
+        # A limited run meshes one position at a time in a worker process too. Built in this process, a mesh and
+        # its copies stay Python objects, which take many times the memory of the text a worker sends.
+        uses_mesh_workers = producer_workers > 1 or (
+            max_positions is not None
+            and producer.source == "gmsh"
+            and not triangle_sliding
+            and len(mesh_jobs) > 1
+            and _gmsh_mesh_process_pool_enabled()
+        )
         subprocess_workers = _per_angle_subprocess_workers(solve_workers)
         loaded_solve_config = _config_with_magneto2d_workers(
             excitation_config,
@@ -2074,6 +2149,40 @@ def _solve_with_per_angle_producer_meshes(
         )
         solution_reuse_by_base_key: dict[tuple[str, int], list[dict[str, Any]]] = {}
 
+        def reused_report(base_report: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]:
+            """The report of a turned copy, from the report of the position it copies."""
+            return derive_congruent_solve_report(
+                base_report,
+                slot_count=config.stator.slot_count,
+                n_slot_pitches=entry["n_slots"],
+                rotation_delta_deg=entry["rotation_delta_deg"],
+                elec_delta_deg=entry["rotation_delta_deg"] * pole_pairs,
+            )
+
+        def let_go_of_reused_meshes() -> None:
+            """Drop the meshes of turned copies whose position is solved.
+
+            A copy keeps its mesh only for a solve of its own, should its report not come out of the solved one. Finished
+            solves are taken in after the last mesh is built, and the copies of a whole sweep would wait until then.
+            """
+            for future, (lane, job) in solve_futures.items():
+                waiting = [
+                    entry for entry in solution_reuse_by_base_key.get((lane, int(job["angle_key"])), ())
+                    if entry["artifact"] is not None
+                ]
+                # A failed solve is answered where finished solves are taken in.
+                if not waiting or not future.done() or future.cancelled() or future.exception() is not None:
+                    continue
+                report = future.result()[2]
+                if "field_plot" in report:  # a copy of the picture takes more than the mesh
+                    continue
+                for entry in waiting:
+                    try:
+                        entry["report"] = reused_report(report, entry)
+                    except (KeyError, TypeError, ValueError):
+                        continue  # handle_reused_solutions meets it again and solves the copy
+                    entry["artifact"] = None
+
         def handle_group_mesh_ready(
             solve_pool: ThreadPoolExecutor,
             job: dict[str, Any],
@@ -2085,6 +2194,8 @@ def _solve_with_per_angle_producer_meshes(
             # congruent meshes and every mesh's evidence, built off this
             # thread with the same steps as below. A worker process sends
             # its meshes packed (``PackedSolveMesh``).
+            if max_positions is not None:
+                let_go_of_reused_meshes()
             # Populate the per-angle cache BEFORE the artifact is
             # handed to solve threads (store deep-copies internally).
             # Artifacts re-baked from a cache hit are already cached under
@@ -2153,11 +2264,11 @@ def _solve_with_per_angle_producer_meshes(
                 if reuse_loaded:
                     solution_reuse_by_base_key.setdefault(
                         ("loaded", int(job["angle_key"])), []
-                    ).append(reuse_entry)
+                    ).append(dict(reuse_entry))
                 if reuse_no_load:
                     solution_reuse_by_base_key.setdefault(
                         ("noload", int(job["angle_key"])), []
-                    ).append(reuse_entry)
+                    ).append(dict(reuse_entry))
                 handle_mesh_ready(
                     solve_pool,
                     derived_job,
@@ -2265,12 +2376,17 @@ def _solve_with_per_angle_producer_meshes(
                         )
 
         frame_workers = _field_preview_worker_count(len(angles_elec_deg), solve_workers)
-        overlap_frames = not compact_qa_report and frame_workers > 1 and len(angles_elec_deg) > 1
+        # A limited run draws its frames as the solves finish too, even with one worker. Drawn at the end, they would
+        # need every position's field in memory until then.
+        draws_while_solving = frame_workers > 1 or (max_positions is not None and _field_frame_process_pool_enabled())
+        overlap_frames = not compact_qa_report and draws_while_solving and len(angles_elec_deg) > 1
         capture_stator_field = opts.losses_efficiency and iron_loss_unavailable_reason(config, angles_elec_deg) is None
+        capture_slot_field = opts.losses_efficiency and covers_electrical_cycle(angles_elec_deg)
         field_line_frames_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         live_field_frames_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         steel_accumulators_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         stator_samples_ordered: list[StatorFieldSample | None] = [None] * len(angles_elec_deg)
+        slot_samples_ordered: list[StatorFieldSample | None] = [None] * len(angles_elec_deg)
         frame_futures: dict[Future[Any], int] = {}
         frame_pool = None
         queued_frame_indices: set[int] = set()
@@ -2292,6 +2408,7 @@ def _solve_with_per_angle_producer_meshes(
                 str(solve_cache_dir) if solve_cache_dir is not None else None,
                 _should_stream_live_field_frame(idx, len(angles_elec_deg)),
                 capture_stator_field,
+                capture_slot_field,
             )
 
         def cancel_pending_native_solves() -> None:
@@ -2320,13 +2437,14 @@ def _solve_with_per_angle_producer_meshes(
         def receive_frame(future: Future[Any]) -> None:
             nonlocal next_live_frame
             expected_idx = frame_futures.pop(future)
-            idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample = future.result()
+            idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample, slot_sample = future.result()
             if idx != expected_idx:
                 raise ValueError("Field worker returned a different rotor position")
             field_line_frames_ordered[idx] = field_line_frame
             live_field_frames_ordered[idx] = live_field_frame
             steel_accumulators_ordered[idx] = steel_accumulator
             stator_samples_ordered[idx] = stator_sample
+            slot_samples_ordered[idx] = slot_sample
             completed_frame_indices.add(idx)
             # Preserve playback order even when solves and frame workers finish
             # out of order; numerical reductions below use these same indices.
@@ -2353,7 +2471,7 @@ def _solve_with_per_angle_producer_meshes(
                     file=sys.stderr,
                     flush=True,
                 )
-                if producer_workers > 1:
+                if uses_mesh_workers:
                     run_mesh_groups(solve_pool, cached_base_artifacts)
                 else:
                     for job in producer_jobs:
@@ -2370,7 +2488,7 @@ def _solve_with_per_angle_producer_meshes(
                             solve_mesh_artifact,
                             int((time.perf_counter() - rebake_started) * 1000.0),
                         )
-            elif producer_workers > 1:
+            elif uses_mesh_workers:
                 run_mesh_groups(solve_pool, None)
             else:
                 for job in producer_jobs:
@@ -2508,13 +2626,7 @@ def _solve_with_per_angle_producer_meshes(
                     derived_job = entry["job"]
                     derived_source = None
                     try:
-                        derived_report = derive_congruent_solve_report(
-                            base_report,
-                            slot_count=config.stator.slot_count,
-                            n_slot_pitches=entry["n_slots"],
-                            rotation_delta_deg=entry["rotation_delta_deg"],
-                            elec_delta_deg=entry["rotation_delta_deg"] * pole_pairs,
-                        )
+                        derived_report = entry["report"] if "report" in entry else reused_report(base_report, entry)
                         base_source = field_report_sources.get((lane, int(base_job["angle_key"])))
                         if base_source is not None:
                             derived_source = _FieldFrameReportSource(
@@ -2609,6 +2721,7 @@ def _solve_with_per_angle_producer_meshes(
         precomputed_steel_flux_density_rms: dict[str, float | None] | None = None
         precomputed_iron_loss: dict[str, Any] | None = None
         precomputed_iron_loss_density: dict[str, Any] | None = None
+        precomputed_slot_field: dict[str, Any] | None = None
         if not compact_qa_report:
             # Overlapped workers have already run while later native angles
             # solved. Keep this timing as the remaining post-solve field tail
@@ -2618,13 +2731,14 @@ def _solve_with_per_angle_producer_meshes(
                 for idx in range(len(loaded_reports)):
                     if check_cancelled is not None:
                         check_cancelled()
-                    frame_idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample = (
+                    frame_idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample, slot_sample = (
                         _build_field_line_frame_in_subprocess(*frame_arguments(idx))
                     )
                     field_line_frames_ordered[frame_idx] = field_line_frame
                     live_field_frames_ordered[frame_idx] = live_field_frame
                     steel_accumulators_ordered[frame_idx] = steel_accumulator
                     stator_samples_ordered[frame_idx] = stator_sample
+                    slot_samples_ordered[frame_idx] = slot_sample
 
             precomputed_field_line_frames = [
                 frame for frame in field_line_frames_ordered if frame is not None
@@ -2643,6 +2757,7 @@ def _solve_with_per_angle_producer_meshes(
                 stator_samples_ordered,
                 [float(angle) for angle in angles_elec_deg],
             )
+            precomputed_slot_field = _slot_field_record(config, slot_samples_ordered, [float(angle) for angle in angles_elec_deg])
             emit_timing_delta(
                 "iron_loss",
                 "Iron loss",
@@ -2690,6 +2805,8 @@ def _solve_with_per_angle_producer_meshes(
         if precomputed_iron_loss is not None:
             sweep_report["iron_loss"] = precomputed_iron_loss
             sweep_report["iron_loss_density"] = precomputed_iron_loss_density
+        if precomputed_slot_field is not None:
+            sweep_report["slot_field_harmonics"] = precomputed_slot_field
         emit_timing_delta(
             "sweep_aggregation",
             "Sweep aggregation",
@@ -3470,12 +3587,16 @@ class Magneto2DSolver(Solver):
 
         ``max_positions`` limits how many rotor positions are meshed and
         solved at once, and lets no more meshes wait than are being solved.
-        It changes the memory and time a solve takes, not its numbers.
+        It changes the memory and time a solve takes, not its numbers. Without
+        it the solver sets its own limit when the free memory does not hold
+        the usual eight (:mod:`backend.solve_memory`).
         """
         self._launch_surface = bool(launch_surface)
         self._visual_outputs = bool(visual_outputs)
         self._keep_meshes = bool(keep_meshes)
         self._max_positions = None if max_positions is None else max(1, int(max_positions))
+        self._memory_note: str | None = None
+        self._positions_at_once: int | None = None
         self._cancelled = threading.Event()
 
     def cancel_active_solve(self) -> None:
@@ -3705,8 +3826,16 @@ class Magneto2DSolver(Solver):
         summary_slot_excitation = single_results.get("slot_excitation_contributions")
         if summary_slot_excitation is None and slot_excitation_frames:
             summary_slot_excitation = [contribution.model_dump(mode="json") for contribution in slot_excitation_frames[0].contributions]
+        winding_ac = None
         if losses_requested:
-            winding_record, loss_breakdown = operating_point_losses(config, avg_torque_nm, iron_loss, rotor_iron_loss=rotor_iron_loss)
+            slot_field = sweep_report.get("slot_field_harmonics")
+            slot_angles = [_frame_angle_deg(frame) for frame in field_line_frames or ()]
+            if slot_field is None and covers_electrical_cycle(slot_angles):
+                # The batch path, or a report cached before AC winding loss existed: read the frame artifacts.
+                slot_field = _slot_field_record(config, [slot_field_sample(frame) for frame in field_line_frames], slot_angles)
+            winding_ac = _winding_ac_loss(config, slot_field, slot_angles)
+            winding_record, loss_breakdown = operating_point_losses(
+                config, avg_torque_nm, iron_loss, rotor_iron_loss=rotor_iron_loss, winding_ac=winding_ac)
         else:
             # Resistance is a winding property, independent of the loss analysis.
             try:
@@ -3880,6 +4009,7 @@ class Magneto2DSolver(Solver):
                 rms_flux_density_yoke_T=steel_b_rms.get("yoke") if steel_b_rms else None,
                 iron_loss=iron_loss,
                 rotor_iron_loss=rotor_iron_loss,
+                winding_ac_loss=winding_ac,
                 winding_resistance=winding_record,
                 efficiency_pct=efficiency,
                 loss_breakdown=loss_breakdown,
@@ -4137,18 +4267,100 @@ class Magneto2DSolver(Solver):
         on_progress=None,
         clockwise_positive: bool = False,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Solve each sweep angle on a fresh Gmsh mesh, then assemble a sweep report."""
-        return _solve_with_per_angle_producer_meshes(
-            config,
-            _GmshMeshProducer(),
-            solve_cache_dir=solve_cache_dir,
-            on_progress=on_progress,
-            clockwise_positive=clockwise_positive,
-            check_cancelled=self._raise_if_cancelled,
-            compact_report=not self._visual_outputs,
-            keep_meshes=self._keep_meshes,
-            max_positions=self._max_positions,
-        )
+        """Solve each sweep angle on a fresh Gmsh mesh, then assemble a sweep report.
+
+        A sweep that runs out of memory is solved once more, one position at a time and with nothing kept.
+        """
+
+        def sweep(plan: solve_memory.SolvePlan) -> tuple[dict[str, Any], dict[str, Any]]:
+            return _solve_with_per_angle_producer_meshes(
+                config,
+                _GmshMeshProducer(),
+                solve_cache_dir=solve_cache_dir,
+                on_progress=on_progress,
+                clockwise_positive=clockwise_positive,
+                check_cancelled=self._raise_if_cancelled,
+                compact_report=not self._visual_outputs,
+                keep_meshes=plan.keep_meshes,
+                max_positions=plan.at_once,
+            )
+
+        from backend.solve_estimate import planned_work
+
+        smallest = solve_memory.SolvePlan(1, False)
+        plan = self._memory_plan(config, clockwise_positive=clockwise_positive)
+        if plan != smallest:
+            try:
+                return sweep(plan)
+            except Exception as exc:  # noqa: BLE001 - only a failed allocation is answered here
+                self._raise_if_cancelled()
+                if not (solve_memory.ran_out_of_memory(exc) or solve_memory.lost_a_worker(exc)):
+                    raise
+            # Outside the except block, so the failed sweep's meshes and reports are gone before the next one starts.
+            clear_per_angle_gmsh_mesh_cache()
+            gc.collect()
+            self._memory_note = solve_memory.REPEATED_NOTE
+            self._positions_at_once = smallest.at_once
+            print(f"magneto2d: {solve_memory.REPEATED_NOTE}", file=sys.stderr, flush=True)
+        try:
+            return sweep(smallest)
+        except Exception as exc:
+            self._raise_if_cancelled()
+            # A lost worker says nothing about why. Without room for one position, it was the memory.
+            if solve_memory.lost_a_worker(exc) and not solve_memory.one_position_fits(
+                _planned_mesh_elements(config), solve_memory.free_memory_gb(), _meshes_with_each_position(config, planned_work(config))
+            ):
+                raise MemoryError("A solver worker process was lost, and one rotor position does not fit in the free memory.") from exc
+            raise
+
+    def _memory_plan(self, config: MotorConfig, *, clockwise_positive: bool) -> solve_memory.SolvePlan:
+        """How many rotor positions this solve takes at once, from the memory that is free."""
+
+        self._memory_note = None
+        self._positions_at_once = self._max_positions
+        given = solve_memory.SolvePlan(self._max_positions, self._keep_meshes)
+        settings = ("COILEM_MAGNETO2D_GMSH_PRODUCER_WORKERS", "COILEM_MAGNETO2D_GMSH_SOLVE_WORKERS")
+        if self._max_positions is not None or any(_env_positive_int(name) for name in settings):
+            return given
+        from backend.solve_estimate import planned_work
+
+        work = planned_work(config)
+        positions = work["mesh_jobs"]
+        workers = _gmsh_pipeline_worker_count(settings[1], positions)
+
+        def plan(free_gb: float | None) -> solve_memory.SolvePlan:
+            return solve_memory.solve_plan(
+                elements=_planned_mesh_elements(config),
+                positions=positions,
+                workers=workers,
+                keep_meshes=self._keep_meshes,
+                free_gb=free_gb,
+                kept_limit_bytes=solve_memory.kept_meshes_limit_bytes(),
+                meshes_each=_meshes_with_each_position(config, work),
+            )
+
+        free_gb = solve_memory.free_memory_gb()
+        chosen = plan(free_gb)
+        if chosen.at_once is None or free_gb is None:
+            return chosen
+        # Meshes kept for other designs make room first.
+        clear_per_angle_gmsh_mesh_cache(except_scope=_angle_mesh_cache_scope_key(config, clockwise_positive=clockwise_positive))
+        free_gb = solve_memory.free_memory_gb()
+        chosen = plan(free_gb)
+        if chosen.at_once is not None and chosen.at_once < workers and free_gb is not None:
+            self._memory_note = solve_memory.limited_note(chosen.at_once, workers, free_gb)
+            print(f"magneto2d: {self._memory_note}", file=sys.stderr, flush=True)
+        self._positions_at_once = chosen.at_once
+        return chosen
+
+    def _rotor_loss_workers(self, config: MotorConfig) -> int:
+        """Rotor positions the rotor loss turn solves at once.
+
+        Its mesh is finer than the sweep's, so each takes about twice the memory: half as many in a limited solve.
+        """
+
+        workers = getattr(config.solve_params, "magneto2d_workers", None) or 4
+        return workers if self._positions_at_once is None else min(workers, max(1, self._positions_at_once // 2))
 
     def solve(
         self,
@@ -4166,6 +4378,8 @@ class Magneto2DSolver(Solver):
             cache_dir = getattr(getattr(result, "solve_metadata", None), "solve_cache_dir", None)
             profile = solve_profile.finish(Path(cache_dir) if cache_dir else None)
         result.solve_metadata.time_breakdown = solve_profile.breakdown(profile)
+        if self._memory_note is not None:
+            result.warnings = [*result.warnings, self._memory_note]
         return result
 
     def _solve(
@@ -4235,7 +4449,7 @@ class Magneto2DSolver(Solver):
                     rotor_record = compute_or_cached(native_config, direction=direction,
                         cache_dir=_magneto2d_summary_cache_dir(solve_cache_dir), on_progress=rotor_progress,
                         check_cancelled=self._raise_if_cancelled,
-                        workers=getattr(native_config.solve_params, "magneto2d_workers", None) or 4)
+                        workers=self._rotor_loss_workers(native_config))
                 self._raise_if_cancelled()
                 rotor_finished = True
                 sweep_report["rotor_iron_loss"] = rotor_record.model_dump(mode="json")

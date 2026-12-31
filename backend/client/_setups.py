@@ -38,6 +38,8 @@ OPERATING_KEYS: tuple[str, ...] = (
     "magnet_temperature_C",
     "winding_temperature_C",
     "mechanical_loss_W",
+    "mechanical_reference_speed_rpm",
+    "mechanical_air_drag_share",
     "excitation_mode",
     "phase_connection",
     "commutation_advance_deg",
@@ -263,7 +265,7 @@ def parse_setup(raw: Any) -> RunSetup:
         or (outputs.get("rotor_iron_loss") and not outputs.get("losses_efficiency"))
     ):
         raise SetupFormatError("This file has invalid run-setup settings.")
-    nullable = {*UNSET_DEFAULTS, "max_nonlinear_iterations"}
+    nullable = {*UNSET_DEFAULTS, "max_nonlinear_iterations", "mechanical_reference_speed_rpm", "mechanical_air_drag_share"}
     for key, value in parameters.items():
         if key in ENUMS:
             valid = isinstance(value, str) and value in ENUMS[key]
@@ -500,6 +502,9 @@ def apply_setup(body: Mapping[str, Any], setup: RunSetup) -> dict[str, Any]:
         **({"symmetry": "full"} if setup.includes_numerics else {}),
         **_with_unset_defaults(copy.deepcopy(setup.parameters), body),
     }
+    if setup.parameters.get("mechanical_reference_speed_rpm") is None and setup.parameters.get("mechanical_air_drag_share") is None:
+        parameters.pop("mechanical_reference_speed_rpm", None)
+        parameters.pop("mechanical_air_drag_share", None)
     if parameters.get("max_nonlinear_iterations") is None:
         parameters.pop("max_nonlinear_iterations", None)
     outputs = {**copy.deepcopy(setup.outputs), "thd_analysis": _thd(setup.outputs["back_emf"], parameters.get("solve_quality"))}

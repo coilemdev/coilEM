@@ -5,9 +5,9 @@ build it.** coilEM is a free, open-source app with its own 2D finite-element
 solver. It installs with one command and runs on your computer: no account, and
 your designs stay with you.
 
-[Website](https://coilem.com) · [Getting started](docs/GETTING_STARTED.md) · [Compared with real motors](#compared-with-real-motors) · [Python](#use-it-from-python) · [Ask a question](https://github.com/coilemdev/coilem/discussions)
+[Website](https://coilem.com) · [Getting started](https://github.com/coilemdev/coilem/blob/main/docs/GETTING_STARTED.md) · [Compared with real motors](https://github.com/coilemdev/coilem#compared-with-real-motors) · [Python](https://github.com/coilemdev/coilem#use-it-from-python) · [Ask a question](https://github.com/coilemdev/coilem/discussions)
 
-![coilEM 0.7.0 landing page showing the 40-pole, 36-slot robot-joint outrunner in 3D](docs/images/coilem-landing-page.png)
+![coilEM 0.7.0 landing page showing the 40-pole, 36-slot robot-joint outrunner in 3D](https://raw.githubusercontent.com/coilemdev/coilem/main/docs/images/coilem-landing-page.png)
 
 ## Install
 
@@ -36,6 +36,13 @@ coilEM runs on macOS 12 or newer on Apple silicon, macOS 10.15 or newer on
 Intel, 64-bit Windows, and x86_64 Linux with glibc 2.27 or newer. Linux and
 Windows on ARM are not supported yet.
 
+**RAM.** We haven't established a minimum RAM requirement. Finer meshes
+use more memory. coilEM looks at the free memory before a solve and works
+on fewer rotor positions at once when needed, which takes longer. If a
+solve still runs out of memory, close other apps and try again. For a
+first look, you can also choose a coarser mesh, which can change the
+results.
+
 On Debian and Ubuntu, install the libraries the mesher needs first:
 
 ```sh
@@ -45,7 +52,7 @@ sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes
 `coilem` starts the app at [http://127.0.0.1:2645](http://127.0.0.1:2645). Press
 Ctrl+C in its terminal to stop it. If the command is not found after installing,
 run `uv tool update-shell` and open a new terminal. Remove coilEM with
-`uv tool uninstall coilem`. [Runtime settings](docs/RUNTIME_SETTINGS.md#the-coilem-launcher)
+`uv tool uninstall coilem`. [Runtime settings](https://github.com/coilemdev/coilem/blob/main/docs/RUNTIME_SETTINGS.md#the-coilem-launcher)
 covers ports and options.
 
 </details>
@@ -60,7 +67,7 @@ covers ports and options.
   inductances and temperatures.
 - **Compare** saved runs side by side, and export PDF and CSV reports.
 - **Learn** from ten lessons that use the real solver, and try cylindrical and
-  linear [Halbach arrays](docs/HALBACH_ARRAY.md).
+  linear [Halbach arrays](https://github.com/coilemdev/coilem/blob/main/docs/HALBACH_ARRAY.md).
 
 ## Compared with real motors
 
@@ -74,8 +81,8 @@ the earlier Honda Accord and Prius comparisons.
 
 **coilEM is a developer preview.** Treat its results as engineering estimates
 and test a design before you rely on it. The model is 2D, so it leaves out end
-effects and skew, and its losses leave out magnet eddy currents and AC copper
-loss. Six-step (BLDC) drive is the ideal current, without PWM, switching,
+effects and skew. AC copper loss needs a wire and sinusoidal current, and magnet
+loss comes only with the optional rotor iron loss. Six-step (BLDC) drive is the ideal current, without PWM, switching,
 ESC dynamics or thermal behavior. The app marks results its benchmarks have not covered as **Experimental**.
 [Validation](https://github.com/coilemdev/coilem/blob/main/docs/VALIDATION.md) has the full scope and limits.
 
@@ -90,9 +97,9 @@ if __name__ == "__main__":  # the solver's worker processes import this file aga
     print(result.average_torque_Nm, result.torque_ripple_pct, result.dq.L_d_H, result.dq.L_q_H)
 ```
 
-The [Python guide](docs/PYTHON_CLIENT.md) covers building a motor in code,
+The [Python guide](https://github.com/coilemdev/coilem/blob/main/docs/PYTHON_CLIENT.md) covers building a motor in code,
 sweeps and waveforms. The `coilem` command does the same from a terminal or a
-coding agent, with JSON output: see [Command line](docs/COMMAND_LINE.md).
+coding agent, with JSON output: see [Command line](https://github.com/coilemdev/coilem/blob/main/docs/COMMAND_LINE.md).
 
 ## Run the benchmark yourself
 
@@ -116,7 +123,7 @@ which covers 29 motors and 124 cells and uses Gmsh meshes.
   [Discussions](https://github.com/coilemdev/coilem/discussions). Real
   measurements are what the project needs most.
 - **Found a bug?** [Open an issue](https://github.com/coilemdev/coilem/issues).
-  [Support](SUPPORT.md) says what to include, and [Security](SECURITY.md) how to
+  [Support](https://github.com/coilemdev/coilem/blob/main/SUPPORT.md) says what to include, and [Security](https://github.com/coilemdev/coilem/blob/main/SECURITY.md) how to
   report a vulnerability privately.
 
 <details>
@@ -169,14 +176,14 @@ sent.
 
 ## More
 
-[Release notes](RELEASE_NOTES.md) ·
-[Architecture](docs/ARCHITECTURE.md) ·
-[Solver](docs/MAGNETO2D.md) ·
-[Materials](MATERIALS.md) ·
-[Saved runs](docs/local_solve_workspace.md) ·
-[Release status](PUBLICATION_STATUS.md)
+[Release notes](https://github.com/coilemdev/coilem/blob/main/RELEASE_NOTES.md) ·
+[Architecture](https://github.com/coilemdev/coilem/blob/main/docs/ARCHITECTURE.md) ·
+[Solver](https://github.com/coilemdev/coilem/blob/main/docs/MAGNETO2D.md) ·
+[Materials](https://github.com/coilemdev/coilem/blob/main/MATERIALS.md) ·
+[Saved runs](https://github.com/coilemdev/coilem/blob/main/docs/local_solve_workspace.md) ·
+[Release status](https://github.com/coilemdev/coilem/blob/main/PUBLICATION_STATUS.md)
 
-This is coilEM 0.7.0, with the Magneto2D 0.7.0 solver. It is licensed under
-AGPL-3.0-or-later. See [LICENSE](LICENSE), the
-[third-party notices](THIRD_PARTY_NOTICES.md) and the
-[trademark terms](TRADEMARKS.md).
+This is coilEM 0.7.1, with the Magneto2D 0.7.0 solver. It is licensed under
+AGPL-3.0-or-later. See [LICENSE](https://github.com/coilemdev/coilem/blob/main/LICENSE), the
+[third-party notices](https://github.com/coilemdev/coilem/blob/main/THIRD_PARTY_NOTICES.md) and the
+[trademark terms](https://github.com/coilemdev/coilem/blob/main/TRADEMARKS.md).

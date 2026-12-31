@@ -3,7 +3,7 @@ import { asPublicConfig } from './publicRequest';
 import { parseTorqueSpeedSettings } from './torqueSpeedAnalysis';
 
 export const OPERATING_KEYS = ['rated_speed_rpm', 'current_amplitude_A', 'current_amplitude_convention',
-  'current_angle_deg', 'magnet_temperature_C', 'winding_temperature_C', 'mechanical_loss_W',
+  'current_angle_deg', 'magnet_temperature_C', 'winding_temperature_C', 'mechanical_loss_W', 'mechanical_reference_speed_rpm', 'mechanical_air_drag_share',
   'excitation_mode', 'phase_connection', 'commutation_advance_deg', 'motor_input_dc_bus_V'] as const;
 const NUMERICAL_KEYS = ['solve_quality', 'rotor_sweep_range_deg', 'rotor_step_deg', 'mesh_density',
   'mesh_source', 'mesher', 'corner_refinement', 'mesh_build', 'symmetry', 'rotor_rotation_model', 'torque_method',
@@ -109,6 +109,10 @@ export function applyProfile(config: MotorConfig, profile: SolveProfile): MotorC
   // A setup with accuracy and solver settings that names no solved region solves the full motor.
   const parameters = { ...config.solve_params, ...(profile.includesNumerics ? { symmetry: 'full' as const } : {}),
     ...withUnsetDefaults(copy(profile.parameters), config) };
+  if (profile.parameters.mechanical_reference_speed_rpm == null && profile.parameters.mechanical_air_drag_share == null) {
+    delete parameters.mechanical_reference_speed_rpm;
+    delete parameters.mechanical_air_drag_share;
+  }
   if (parameters.max_nonlinear_iterations == null) delete parameters.max_nonlinear_iterations;
   // A setup captured with the map off records no map; the design keeps its drive limits.
   return { ...config, solve_params: parameters,
@@ -215,7 +219,7 @@ function parseProfile(raw: unknown): SolveProfile {
     throw new Error('This file has invalid run-setup settings.');
   }
   const enums: Record<string, readonly unknown[]> = ENUMS;
-  const nullable = new Set<string>([...Object.keys(UNSET_DEFAULTS), 'max_nonlinear_iterations']);
+  const nullable = new Set<string>([...Object.keys(UNSET_DEFAULTS), 'max_nonlinear_iterations', 'mechanical_reference_speed_rpm', 'mechanical_air_drag_share']);
   for (const [key, v] of Object.entries(raw.parameters)) {
     const valid = enums[key] ? enums[key].includes(v)
       : key === 'corner_refinement' ? typeof v === 'boolean'

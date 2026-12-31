@@ -42,7 +42,7 @@ export function useThermalRecord(config: MotorConfig, result: SolveResult | null
           if (project && runId) value = await getLatestThermalAnalysis(project, runId, kind).catch(() => null);
           if (!value) {
             const job = currentThermalJob();
-            if (kind === 'rating' && job?.key === key && job.analysis) value = job.analysis;
+            if (job?.kind === kind && job.key === key && job.analysis) value = job.analysis;
             else {
               let id = localStorage.getItem(thermalSlot(key, kind));
               if (!id && legacy) {
@@ -99,6 +99,7 @@ export function useThermalRun(config: MotorConfig, result: SolveResult | null, d
   const savedPoint = useThermalRecord(config, result);
   const analysis = savedPoint ?? null;
   const rating = useThermalRecord(config, result, 'rating') ?? null;
+  const runningPoint = useThermalRecord(config, result, 'running') ?? null;
   const [values] = useThermalSetup(config);
   const savedRef = result?.saved_run ? {project_slug: result.saved_run.project_slug, run_id: result.saved_run.run_id} : null;
   const [unit] = useTemperatureUnit();
@@ -139,7 +140,15 @@ export function useThermalRun(config: MotorConfig, result: SolveResult | null, d
     setMessage(null);
     const { limits, control } = thermalDriveSettings(config, result);
     const started = startThermalJob(key, { saved_run: savedRef, request: { config: asPublicConfig(config) }, inputs, limits, control,
-      low_C: options.lowC, high_C: options.highC, preset: 'preview', design_name: name, user_magnet_C: options.userMagnetC });
+      low_C: options.lowC, high_C: options.highC, running_torque_points: 13, preset: 'preview', design_name: name, user_magnet_C: options.userMagnetC });
+    if (!started) setMessage('A thermal job is already running.');
+  };
+  // The run again at the temperatures its own losses give: a few more solves of the same point.
+  const runRunningPoint = () => {
+    if (!result || !key || !inputs) return;
+    setMessage(null);
+    const started = startThermalJob(key, { saved_run: savedRef, request: { config: asPublicConfig(config) },
+      source: { summary: result.summary }, inputs, design_name: name }, 'running');
     if (!started) setMessage('A thermal job is already running.');
   };
   const stale = changedSince(analysis);
@@ -152,12 +161,12 @@ export function useThermalRun(config: MotorConfig, result: SolveResult | null, d
     // grade-based default is not called out of date by the new default alone.
     || differs(values.curve_high_C ?? String(high ?? hotMapDefaultC(config.materials.magnet_grade)), high)
     || (!!previous && (values.curve_user_C?.trim() ? Number(values.curve_user_C) : null) !== previous.userMagnetC);
-  return { analysis, rating, loadingPoint: savedPoint === undefined, values, mechanicalW, layout, validation, blocked, busy, running, ready, message, finishedAt,
+  return { analysis, rating, runningPoint, runningPointStale: changedSince(runningPoint), loadingPoint: savedPoint === undefined, values, mechanicalW, layout, validation, blocked, busy, running, ready, message, finishedAt,
     // The saved estimate, or the torque curve, was computed with other thermal inputs than the setup now holds.
     stale, curveStale: changedSince(rating) || curveInputsChanged,
     // An estimate that came back without temperatures, and why. Not shown once the inputs have changed.
     unavailable: stale ? null : unavailableEstimateReason(analysis),
-    job: job && job.key === key ? job : null, runPoint, runRating, cancel: () => { void cancelPublicSolve(); } };
+    job: job && job.key === key ? job : null, runPoint, runRating, runRunningPoint, cancel: () => { void cancelPublicSolve(); } };
 }
 
 export type ThermalRun = ReturnType<typeof useThermalRun>;
@@ -224,7 +233,7 @@ export function ThermalRunMonitor({ run, solving = false, onOpenReport }: { run:
   const winding = estimate ? tightestWinding(estimate) : undefined;
   const magnets = estimate ? nodeTemperature(estimate.nodes.magnets) : null;
   const headline = run.busy ? 'Running'
-    : run.running ? 'Torque curve running'
+    : run.running ? (run.job?.kind === 'running' ? 'Efficiency at running temperature' : 'Torque curve running')
       : solving ? 'Waiting for the electromagnetic analysis'
         : run.blocked === 'no-run' ? 'Needs a solved run'
           : run.blocked === 'no-losses' ? 'Needs a run with losses'
@@ -247,7 +256,8 @@ export function ThermalRunMonitor({ run, solving = false, onOpenReport }: { run:
         : <div className="progress-track indeterminate" role="progressbar" aria-label="Thermal estimate progress"><span style={{ width: '32%' }} /></div>}
       <p className="thermal-run-monitor-note" role="status">{run.busy
         ? 'Placing the solved losses in the parts and balancing the heat paths to the surroundings.'
-        : `${jobStageText(run.job)}. A torque curve solves two torque–speed maps first, so it takes minutes.`}</p>
+        : run.job?.kind === 'running' ? `${jobStageText(run.job)}. It solves the operating point again until the temperatures settle.`
+          : `${jobStageText(run.job)}. A torque curve solves two torque–speed maps first, so it takes minutes.`}</p>
     </>}
     {!working && (run.message || run.job?.error) && <p className="thermal-run-monitor-note needs-attention">{run.message ?? run.job?.error}</p>}
     {!working && !run.message && run.stale && <p className="thermal-run-monitor-note needs-attention">{hottest === null ? STALE_ESTIMATE
@@ -301,7 +311,7 @@ export function ThermalRatingControls({ config, result, designName }: { config: 
     <span className="param-control"><TemperatureInput ariaLabel={accessible} unit={unit} value={value} onChange={change} /></span>
   </label>;
   return <div className="thermal-fields">
-    <p className="thermal-setup-hint" role="note">Finds the torque the motor can hold at each speed without passing a temperature limit. It solves two torque–speed maps, one cold and one hot (58 solves when not cached), so it takes minutes.</p>
+    <p className="thermal-setup-hint" role="note">Finds the continuous torque and maps efficiency at running temperature under the entered cooling assumptions. It solves two torque–speed maps, one cold and one hot (58 solves when not cached), so it takes minutes.{config.solve_options?.rotor_iron_loss ? ' Rotor iron loss is on, so 9 points of each map also follow the rotor through a repeating part of a turn. That adds several minutes. The other points are estimated from them, or solved too if the estimate misses its check, which takes much longer.' : ''}</p>
     {field('Cold map magnets', low, change('curve_low_C'), 'Cold map temperature')}
     {field('Hot map magnets', high, change('curve_high_C'), 'Hot map temperature')}
     {field('Also try magnets at', userMagnet, change('curve_user_C'), 'User magnet sensitivity')}

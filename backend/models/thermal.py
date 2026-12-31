@@ -177,13 +177,15 @@ class CopperFeedback(ThermalModel):
 class RotorHeating(ThermalModel):
     """Recorded heat scope, never a claim that omitted losses are physically zero."""
 
-    basis: Literal["heat_transfer_only", "heat_transfer_plus_supplied_heat", "heat_transfer_plus_rotor_iron_loss"]
+    basis: Literal["heat_transfer_only", "heat_transfer_plus_supplied_heat", "heat_transfer_plus_rotor_iron_loss",
+                   "heat_transfer_plus_magnet_loss"]
     additional_heat_W: float = Field(ge=0)
     mechanical_heat_to_rotor_W: float = Field(ge=0)
     # The electromagnetic run's rotor iron loss, when it calculated one. It heats
     # the rotor steel. Magnet eddy-current loss is never part of it.
     rotor_iron_loss_W: float = Field(default=0, ge=0)
-    internal_loss_status: Literal["not_modelled", "rotor_iron_only"] = "not_modelled"
+    magnet_loss_W: float | None = Field(default=None, ge=0)
+    internal_loss_status: Literal["not_modelled", "rotor_iron_only", "magnet_only", "rotor_iron_and_magnet"] = "not_modelled"
     status_reason: str = ROTOR_REASON
 
 
@@ -203,4 +205,6 @@ class ThermalResult(ThermalModel):
     calibrated: bool = False
     copper_feedback: CopperFeedback | None = None
     rotor_heating: RotorHeating | None = None
+    winding_ac_loss_W: float | None = Field(default=None, ge=0)
+    omitted_losses: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

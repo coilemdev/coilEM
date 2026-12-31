@@ -117,6 +117,9 @@ def _attach_map_analysis(solver, config, result, on_progress, should_stop, start
         efficiency = efficiency_map(
             flux_map, settings.limits, phase_resistance_ohm=resistance, winding_temperature_C=temperature,
             mechanical_loss_W=mechanical, envelope=envelope, control=settings.control,
+            mechanical_reference_speed_rpm=config.solve_params.mechanical_reference_speed_rpm if config.solve_params else None,
+            mechanical_air_drag_share=config.solve_params.mechanical_air_drag_share if config.solve_params else None,
+            copper_active_fraction=winding.active_fraction if winding is not None else None,
         )
     result.torque_speed_analysis = TorqueSpeedAnalysisResult(
         settings=settings.model_copy(deep=True), map=flux_map, torque_agreement_pct=map_agreement_pct(flux_map),

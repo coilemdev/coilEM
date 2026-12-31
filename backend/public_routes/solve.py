@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
-from backend import crash_report, field_frame_codec, run_field_playback
+from backend import crash_report, field_frame_codec, run_field_playback, solve_memory
 from backend.convergence_reporting import convergence_report
 from backend.elmer.capabilities import ElmerCapabilities, discover_elmer
 from backend.elmer.errors import (
@@ -622,6 +622,12 @@ def _stream_error_payload(exc: Exception) -> dict[str, Any]:
         return {
             "error_code": "SOLVER_CANCELLED",
             "message": "Solve cancelled by user.",
+        }
+    if solve_memory.ran_out_of_memory(exc):
+        return {
+            "error_code": solve_memory.OUT_OF_MEMORY_CODE,
+            "message": solve_memory.OUT_OF_MEMORY_MESSAGE,
+            "suggestion": solve_memory.OUT_OF_MEMORY_SUGGESTION,
         }
     if isinstance(exc, Magneto2DExecutionError) and "nonlinear solve failed to converge" in str(exc).lower():
         # Extract only bounded numerical context; raw CLI errors may contain
@@ -1327,6 +1333,9 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
                 status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
                 detail=error_payload,
             ) from exc
+        if error_payload["error_code"] == solve_memory.OUT_OF_MEMORY_CODE:
+            _fail_run_safely(run_writer, error_payload)
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=error_payload) from exc
         run_writer.fail(
             error_code="SOLVE_FAILED",
             message=f"{solver_label} solve failed unexpectedly.",
@@ -1389,6 +1398,11 @@ async def validate_solve(body: dict[str, Any]) -> dict[str, Any]:
             "solves": map_estimate.solves,
             "solves_remaining": map_estimate.solves_remaining,
             "positions_per_point": map_estimate.positions_per_point,
+            **({
+                "rotor_loss_points": map_estimate.rotor_loss_points,
+                "rotor_loss_points_remaining": map_estimate.rotor_loss_points_remaining,
+                "rotor_loss_positions_per_point": map_estimate.rotor_loss_positions_per_point,
+            } if map_estimate.rotor_loss_points else {}),
         }
     warnings = winding_feasibility_warnings(config) + geometry_mesh_advisories(config)
     if estimate.seconds > 120 and solve_params.solve_quality != "quick":

@@ -230,15 +230,26 @@ class MapEstimate:
     solves: int
     solves_remaining: int
     positions_per_point: int
+    # The points that also solve rotor iron and magnet loss, those left of them, and the extra rotor positions of each.
+    rotor_loss_points: int = 0
+    rotor_loss_points_remaining: int = 0
+    rotor_loss_positions_per_point: int = 0
 
 
-def stored_map_points(store: MapStore, currents: Sequence[float], gammas: Sequence[float], *, require_rotor_loss: bool = False) -> int:
-    """Grid points a map store already holds; a map run solves only the others."""
+def stored_map_points(
+    store: MapStore, currents: Sequence[float], gammas: Sequence[float], *, require_rotor_loss: bool = False,
+) -> tuple[int, int]:
+    """Grid points a map store already holds, and how many of them solved the rotor's losses; a map run solves only the others.
 
-    finished = sum(1 for current in currents for gamma in gammas
-                   if current > 0 and store.load(current, gamma, require_rotor_loss=require_rotor_loss) is not None)
-    zero = any(current == 0 for current in currents) and store.load(0.0, gammas[0], require_rotor_loss=require_rotor_loss) is not None
-    return finished + (1 if zero else 0)
+    With ``require_rotor_loss`` the points that the map solves those losses at count only with them.
+    """
+
+    from backend.rotor_loss_samples import sample_keys
+
+    samples = set().union(*sample_keys(currents, gammas)) if require_rotor_loss else set()
+    keys = [(current, gamma) for current in currents for gamma in (gammas if current > 0 else gammas[:1])]
+    held = [key for key in keys if store.load(*key, require_rotor_loss=key in samples) is not None]
+    return len(held), sum(key in samples for key in held)
 
 
 def estimate_map(
@@ -251,18 +262,22 @@ def estimate_map(
     """
 
     from backend.flux_linkage_map import map_grid, map_positions_per_point, map_solve_count
+    from backend.rotor_loss_samples import sample_keys
 
     currents, gammas = map_grid(settings.limits.peak_winding_current_A, settings.preset)
     solves = map_solve_count(currents, gammas)
-    remaining = solves
+    samples = sum(map(len, sample_keys(currents, gammas))) if rotor_positions else 0
+    remaining, rotor_remaining = solves, samples
     if store is not None:
-        remaining = 0 if store.covering_map(settings.limits.peak_winding_current_A) is not None else (
-            solves - stored_map_points(store, currents, gammas, require_rotor_loss=rotor_positions > 0)
-        )
+        if store.covering_map(settings.limits.peak_winding_current_A) is not None:
+            remaining = rotor_remaining = 0
+        else:
+            held, held_rotor = stored_map_points(store, currents, gammas, require_rotor_loss=rotor_positions > 0)
+            remaining, rotor_remaining = solves - held, samples - held_rotor
     positions = map_positions_per_point(settings.preset)
     seconds = remaining * (_MAP_POINT_S + _MAP_S_PER_POSITION_KELEMENT * positions * mesh_elements / 1000.0)
     if rotor_positions:
-        seconds += remaining * mesh_elements / 1000.0 * (
+        seconds += rotor_remaining * mesh_elements / 1000.0 * (
             _MESH_S_PER_KELEMENT + _ROTOR_S_PER_POSITION_KELEMENT * rotor_positions / max(1, min(8, rotor_workers)))
     return MapEstimate(
         seconds=seconds,
@@ -270,5 +285,8 @@ def estimate_map(
         high_s=seconds * _RANGE[1],
         solves=solves,
         solves_remaining=remaining,
-        positions_per_point=positions + rotor_positions,
+        positions_per_point=positions,
+        rotor_loss_points=samples,
+        rotor_loss_points_remaining=rotor_remaining,
+        rotor_loss_positions_per_point=rotor_positions,
     )

@@ -6,7 +6,7 @@ report export. If you installed coilEM with `uv tool install coilem`, run
 `coilem` and start at [6. Load the example motor](#6-load-the-example-motor);
 sections 1 to 5 build it from source.
 
-This guide follows the coilEM 0.7.0 development branch with Magneto2D 0.7.0.
+This guide follows the coilEM 0.7.1 development branch with Magneto2D 0.7.0.
 Run `coilem version` to identify your installed build.
 coilEM requires Python 3.11 to 3.15, Node.js 24 with npm, a Rust
 toolchain with Cargo (the locked `faer` dependency requires Rust 1.84+), and Git. The platform-specific commands below are setup
@@ -172,7 +172,8 @@ are left out of Results and exports rather than reported as zero.
 For an experimental rotor iron loss estimate, enable **Losses & efficiency**
 and select the rotor iron loss option. It applies to sinusoidal full-motor
 inner SPM and flat-IPM runs using the bundled M350-50A rotor steel and Newton solver.
-It adds a dedicated 384-position mechanical turn and a closure solve. Review
+It adds rotor positions of its own: 65 for many motors, and 385 when nothing
+in the turn repeats. The run plan shows how many. Review
 the separate hysteresis and lamination eddy terms in Results and exports.
 
 Selecting **Torque–speed map** reveals its peak and continuous phase-current
@@ -442,12 +443,13 @@ Picard stays available in Advanced options, and a design saved with Picard keeps
 it. Importing a design with other torque or
 linear-solver choices applies the public defaults and displays a notice.
 
-The launch report is an electromagnetic 2D result. It does not include
-supplier-specific core-loss prediction, temperature prediction,
-demagnetization safety, or axial end effects. Review
+The report is a 2D electromagnetic result. It has part temperatures only when
+you have run the [thermal estimate](THERMAL_RATING.md) for that run. It does not
+include supplier-specific core-loss data, demagnetization safety or axial end
+effects. Review
 [Materials](../MATERIALS.md) and [Magneto2D limitations](MAGNETO2D.md#limitations)
 before using results outside an exploratory or validation workflow.
 
-For known release limits, see [coilEM 0.3.1 release notes](../RELEASE_NOTES.md).
+For known release limits, see the [release notes](../RELEASE_NOTES.md).
 Use [GitHub Issues](https://github.com/coilemdev/coilem/issues) for public bugs
 and [SECURITY.md](../SECURITY.md) for private vulnerability reporting.

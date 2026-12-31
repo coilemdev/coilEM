@@ -25,6 +25,9 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_serializer, model_validator
 
+from .magnet_eddy import MagnetEddyLoss
+from .slot_field import SlotFieldHarmonics, WindingStrands
+
 CURRENT_ANGLE_CONVENTION = "q_axis_gamma_flux_weakening_positive"
 DQ_TRANSFORM = "amplitude_invariant_park"
 SVPWM_LINEAR_MODULATION_LIMIT = 2.0 / math.sqrt(3.0)
@@ -228,6 +231,10 @@ class WindingResistance(BaseModel):
     status_reason: Optional[str] = PHASE_RESISTANCE_STATUS_REASON
 
 
+ROTOR_PART_CLOSURE_MAX_T = 2e-3
+ROTOR_PART_CLOSURE_RMS_T = 1e-4
+
+
 class RotorIronLoss(BaseModel):
     """Full-mechanical-turn rotor steel loss; missing values never mean zero."""
 
@@ -243,6 +250,8 @@ class RotorIronLoss(BaseModel):
     speed_rpm: Optional[float] = Field(default=None, gt=0)
     mechanical_frequency_Hz: Optional[float] = Field(default=None, gt=0)
     samples_per_mechanical_turn: Optional[int] = Field(default=None, ge=8)
+    repeats_per_turn: int = Field(
+        default=1, ge=1, description="Equal parts of the turn that look alike from the rotor; only one of them is solved")
     mechanical_span_deg: Literal[360] = 360
     rotor_iron_loss_W: Optional[float] = Field(default=None, ge=0)
     rotor_hysteresis_loss_W: Optional[float] = Field(default=None, ge=0)
@@ -255,13 +264,14 @@ class RotorIronLoss(BaseModel):
     endpoint_max_component_difference_T: Optional[float] = Field(default=None, ge=0)
     endpoint_rms_component_difference_T: Optional[float] = Field(default=None, ge=0)
     history_sha256: Optional[str] = None
+    magnets: Optional[MagnetEddyLoss] = Field(default=None, description="Eddy-current loss of the magnets, from the same turn")
 
     @property
     def history_positions_including_closure(self) -> int | None:
         """Only a completed rotor_material_harmonic/v1 record proves the independent endpoint."""
         if self.status == "unavailable" or self.samples_per_mechanical_turn is None:
             return None
-        return self.samples_per_mechanical_turn + 1
+        return self.samples_per_mechanical_turn // self.repeats_per_turn + 1
 
     @model_validator(mode="after")
     def values_follow_status(self):
@@ -284,8 +294,12 @@ class RotorIronLoss(BaseModel):
         if (not self.coefficient_source or not self.coefficients or self.stacking_factor is None
                 or self.samples_per_mechanical_turn is None or self.speed_rpm is None or self.mechanical_frequency_Hz is None):
             raise ValueError("available rotor loss needs material provenance and a complete sampling plan")
+        if self.samples_per_mechanical_turn % self.repeats_per_turn:
+            raise ValueError("every part of the turn needs the same number of positions")
+        # A full turn ends on the very mesh it started on. A part ends on other teeth, whose mesh differs a little.
+        largest, rms = (1e-6, 1e-7) if self.repeats_per_turn == 1 else (ROTOR_PART_CLOSURE_MAX_T, ROTOR_PART_CLOSURE_RMS_T)
         if (self.endpoint_max_component_difference_T is None or self.endpoint_rms_component_difference_T is None
-                or self.endpoint_max_component_difference_T > 1e-6 or self.endpoint_rms_component_difference_T > 1e-7
+                or self.endpoint_max_component_difference_T > largest or self.endpoint_rms_component_difference_T > rms
                 or self.history_sha256 is None or len(self.history_sha256) != 64
                 or any(c not in "0123456789abcdef" for c in self.history_sha256)):
             raise ValueError("available rotor loss needs a converged independent endpoint and history identity")
@@ -305,7 +319,7 @@ class LossBreakdown(BaseModel):
     The solved torque is the electromagnetic torque. Iron and mechanical loss
     act as a drag on the rotor, so the shaft delivers
     P_shaft = T_em · ω − P_iron − P_mech, and the electrical input is
-    P_in = P_shaft + total loss = T_em · ω + P_copper.
+    P_in = P_shaft + total loss = T_em · ω + P_copper + P_winding,AC.
     """
 
     speed_rpm: float = Field(ge=0)
@@ -318,6 +332,11 @@ class LossBreakdown(BaseModel):
     copper_loss_W: float = Field(ge=0)
     copper_active_loss_W: float = Field(ge=0, description="I²R in the stack length")
     copper_end_winding_loss_W: float = Field(ge=0, description="I²R in the end turns")
+    winding_ac_loss_W: Optional[float] = Field(default=None, ge=0, description="Skin and proximity loss in the stack, on top of copper_loss_W")
+    winding_skin_loss_W: Optional[float] = Field(default=None, ge=0)
+    winding_proximity_loss_W: Optional[float] = Field(default=None, ge=0)
+    winding_ac_loss_status: Optional[OutputStatus] = None
+    winding_ac_loss_status_reason: Optional[str] = None
     iron_loss_W: Optional[float] = Field(default=None, ge=0)
     iron_hysteresis_loss_W: Optional[float] = Field(default=None, ge=0)
     iron_eddy_loss_W: Optional[float] = Field(default=None, ge=0)
@@ -328,8 +347,12 @@ class LossBreakdown(BaseModel):
     rotor_lamination_eddy_loss_W: Optional[float] = Field(default=None, ge=0)
     rotor_iron_loss_status: Optional[OutputStatus] = None
     rotor_iron_loss_status_reason: Optional[str] = None
+    magnet_loss_W: Optional[float] = Field(default=None, ge=0, description="Eddy-current loss in the magnets")
+    magnet_loss_status: Optional[OutputStatus] = None
+    magnet_loss_status_reason: Optional[str] = None
     loss_scope: Literal["stator_only", "rotor_only", "stator_and_rotor"] = "stator_only"
-    mechanical_loss_W: float = Field(default=0.0, ge=0, description="User input; 0 when not stated")
+    mechanical_loss_W: float = Field(default=0.0, ge=0, description="Mechanical loss at this speed")
+    mechanical_loss_status_reason: Optional[str] = None
     total_loss_W: float = Field(ge=0)
     shaft_power_W: float
     input_power_W: float
@@ -341,6 +364,14 @@ class LossBreakdown(BaseModel):
     def parts_must_add_up(self):
         if abs(self.copper_active_loss_W + self.copper_end_winding_loss_W - self.copper_loss_W) > _SUM_TOLERANCE_W:
             raise ValueError("copper_active_loss_W + copper_end_winding_loss_W must equal copper_loss_W")
+        if self.winding_ac_loss_W is None:
+            if self.winding_ac_loss_status not in (None, "unavailable"):
+                raise ValueError("missing AC winding loss cannot be available")
+        elif self.winding_ac_loss_status not in ("experimental", "qualified"):
+            raise ValueError("included AC winding loss needs an available status")
+        elif self.winding_skin_loss_W is None or self.winding_proximity_loss_W is None or abs(
+                self.winding_skin_loss_W + self.winding_proximity_loss_W - self.winding_ac_loss_W) > _SUM_TOLERANCE_W:
+            raise ValueError("winding_skin_loss_W + winding_proximity_loss_W must equal winding_ac_loss_W")
         if self.iron_loss_W is None:
             if self.iron_loss_status != "unavailable":
                 raise ValueError("iron_loss_status must be 'unavailable' when iron_loss_W is missing")
@@ -358,9 +389,12 @@ class LossBreakdown(BaseModel):
                 raise ValueError("rotor loss components must be reported separately")
             if abs(self.rotor_hysteresis_loss_W + self.rotor_lamination_eddy_loss_W - self.rotor_iron_loss_W) > _SUM_TOLERANCE_W:
                 raise ValueError("rotor loss components must sum to rotor iron loss")
-        expected_total = self.copper_loss_W + (self.iron_loss_W or 0.0) + (self.rotor_iron_loss_W or 0.0) + self.mechanical_loss_W
+        if (self.magnet_loss_W is None) != (self.magnet_loss_status in (None, "unavailable")):
+            raise ValueError("magnet loss needs an available status, and an available status needs the loss")
+        expected_total = (self.copper_loss_W + (self.iron_loss_W or 0.0) + (self.rotor_iron_loss_W or 0.0) + self.mechanical_loss_W
+                          + (self.winding_ac_loss_W or 0.0) + (self.magnet_loss_W or 0.0))
         if abs(self.total_loss_W - expected_total) > _SUM_TOLERANCE_W:
-            raise ValueError("total_loss_W must equal copper + stator iron + rotor iron + mechanical loss")
+            raise ValueError("total_loss_W must equal copper + AC winding + stator iron + rotor iron + magnet + mechanical loss")
         if abs(self.input_power_W - self.shaft_power_W - self.total_loss_W) > _SUM_TOLERANCE_W:
             raise ValueError("input_power_W must equal shaft_power_W + total_loss_W")
         if self.efficiency_pct is None and self.efficiency_status != "unavailable":
@@ -425,6 +459,54 @@ class IronLossDensity(BaseModel):
         return self
 
 
+class InterpolatedRotorLoss(BaseModel):
+    """Rotor iron and magnet loss estimated between solved points: at another current, or at another magnet temperature.
+
+    A RotorIronLoss belongs to one solved field history. This is an estimate from several of them, so it is kept apart.
+    """
+
+    method: Literal["between_currents/v1", "between_magnet_temperatures/v1"]
+    status: Literal["experimental"] = "experimental"
+    low_C: Optional[float] = Field(default=None, description="Magnet temperatures of the two maps, when it is between them")
+    high_C: Optional[float] = None
+    br_weight: Optional[float] = Field(default=None, ge=0, le=1, description="0 at the cold map, 1 at the hot one")
+    speed_rpm: float = Field(gt=0)
+    rotor_hysteresis_loss_W: float = Field(ge=0)
+    rotor_lamination_eddy_loss_W: float = Field(ge=0)
+    magnet_loss_status: Optional[OutputStatus] = Field(default=None, description="None when the solved maps have no magnet loss record")
+    magnet_loss_W: Optional[float] = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def magnet_loss_follows_its_status(self):
+        if (self.magnet_loss_W is None) != (self.magnet_loss_status in (None, "unavailable")):
+            raise ValueError("a magnet loss needs a status, and an unavailable one has no value")
+        return self
+
+    @model_validator(mode="after")
+    def temperatures_belong_to_the_temperature_method(self):
+        given = [value is not None for value in (self.low_C, self.high_C, self.br_weight)]
+        if not (all(given) if self.method == "between_magnet_temperatures/v1" else not any(given)):
+            raise ValueError("a loss between magnet temperatures needs both of them and its weight, and no other has them")
+        return self
+
+
+class RotorLossSampling(BaseModel):
+    """Where a map solved rotor iron and magnet loss, and how well the estimate between those points did.
+
+    The estimate is made without the check points and compared with them. When it misses one by more than the
+    limit, ``accepted`` is false and the map solved both losses at every point.
+    """
+
+    method: Literal["between_currents/v1"] = "between_currents/v1"
+    solved_points: list[tuple[float, float]] = Field(min_length=1, description="Peak current in A and current angle in degrees")
+    check_points: list[tuple[float, float]] = Field(description="Those of solved_points that only checked the estimate")
+    check_limit_pct: float = Field(gt=0)
+    rotor_iron_difference_pct: Optional[float] = Field(default=None, ge=0, description="Largest at a check point")
+    magnet_difference_pct: Optional[float] = Field(default=None, ge=0)
+    accepted: bool
+    estimated_points: int = Field(ge=0, description="Grid points whose losses are estimates")
+
+
 class FluxLinkageMapPoint(BaseModel):
     """One solved (|I|, γ) point of a flux-linkage map."""
 
@@ -441,6 +523,10 @@ class FluxLinkageMapPoint(BaseModel):
     iron_hysteresis_loss_W: Optional[float] = Field(default=None, ge=0)
     iron_eddy_loss_W: Optional[float] = Field(default=None, ge=0)
     rotor_iron_loss: Optional[RotorIronLoss] = None
+    rotor_loss_interpolated: Optional[InterpolatedRotorLoss] = Field(
+        default=None, description="In place of rotor_iron_loss at a current or a magnet temperature whose rotor was not solved")
+    slot_field: Optional[SlotFieldHarmonics] = Field(
+        default=None, description="For the AC winding loss at any speed and winding temperature; null on maps saved before 0.7.1")
     nonlinear_iterations_max: Optional[int] = Field(default=None, ge=0)
     nonlinear_residual_max: Optional[float] = Field(default=None, ge=0)
     error: Optional[str] = None
@@ -453,6 +539,13 @@ class FluxLinkageMapPoint(BaseModel):
         if self.status == "failed" and not self.error:
             raise ValueError("a 'failed' map point needs an error message")
         return self
+
+    @property
+    def rotor_loss_known(self) -> bool:
+        """Whether the rotor iron loss was solved at this point or estimated from others."""
+
+        return self.rotor_loss_interpolated is not None or (
+            self.rotor_iron_loss is not None and self.rotor_iron_loss.status != "unavailable")
 
 
 class FluxLinkageMap(BaseModel):
@@ -475,6 +568,9 @@ class FluxLinkageMap(BaseModel):
     mesh_density: str
     torque_method: Optional[str] = None
     rotor_iron_loss_requested: bool = False
+    rotor_loss_sampling: Optional[RotorLossSampling] = Field(
+        default=None, description="None when neither loss was requested, or a point that the estimate needs has none")
+    winding_strands: Optional[WindingStrands] = Field(default=None, description="null on maps saved before 0.7.1, and without a winding resistance")
     points: list[FluxLinkageMapPoint]
 
     @model_validator(mode="after")
@@ -616,17 +712,35 @@ class EfficiencyMap(BaseModel):
     torque_Nm: list[float] = Field(min_length=2)
     efficiency_pct: list[list[Optional[float]]]
     copper_loss_W: list[list[Optional[float]]]
-    iron_loss_W: list[list[Optional[float]]]
+    iron_loss_W: list[list[Optional[float]]] = Field(description="Stator iron, plus rotor iron when loss_scope says so")
+    stator_iron_loss_W: Optional[list[list[Optional[float]]]] = Field(
+        default=None, description="Stator iron on its own; null on maps saved before 0.7.1 and when the map has no iron loss"
+    )
+    copper_active_fraction: Optional[float] = Field(
+        default=None, ge=0, le=1, description="Share of copper_loss_W inside the stack length; the rest is in the end turns"
+    )
     loss_scope: Literal["stator_only", "stator_and_rotor"] = "stator_only"
     rotor_iron_loss_W: Optional[list[list[Optional[float]]]] = None
     rotor_iron_loss_status: Optional[OutputStatus] = None
+    magnet_loss_W: Optional[list[list[Optional[float]]]] = Field(
+        default=None, description="Eddy-current loss of the magnets, not part of iron_loss_W; null when the map has no record of it")
+    magnet_loss_status: Optional[OutputStatus] = None
+    winding_ac_loss_W: Optional[list[list[Optional[float]]]] = Field(
+        default=None, description="AC loss of the winding inside the stack, not part of copper_loss_W; null where the method does not hold")
+    winding_ac_loss_status: Optional[OutputStatus] = Field(default=None, description="null when the map has no record of the slot field")
+    winding_ac_loss_status_reason: Optional[str] = None
     phase_current_rms_A: Optional[list[list[Optional[float]]]] = Field(
         default=None, description="The least-loss phase current at each point, rms"
     )
     current_angle_deg: Optional[list[list[Optional[float]]]] = Field(
         default=None, description="Its current angle γ: 0° all q-axis, positive toward field weakening"
     )
-    mechanical_loss_W: float = Field(default=0.0, ge=0)
+    mechanical_loss_W: float = Field(default=0.0, ge=0, description="As entered; mechanical_loss_by_speed_W has the one used")
+    mechanical_reference_speed_rpm: Optional[float] = Field(default=None, gt=0, le=1e5)
+    mechanical_air_drag_share: Optional[float] = Field(default=None, ge=0, le=1)
+    mechanical_loss_by_speed_W: Optional[list[float]] = Field(
+        default=None, description="One value per speed_rpm; null on maps saved before 0.7.1, which used mechanical_loss_W at every speed"
+    )
     winding_temperature_C: float = Field(ge=-50.0, le=250.0)
     control: DriveControl = "mtpa"
     status: OutputStatus = "experimental"
@@ -638,14 +752,25 @@ class EfficiencyMap(BaseModel):
             if any(later <= earlier for earlier, later in zip(axis, axis[1:])):
                 raise ValueError(f"{name} must be strictly increasing")
         rows, columns = len(self.torque_Nm), len(self.speed_rpm)
-        for name in ("efficiency_pct", "copper_loss_W", "iron_loss_W", "rotor_iron_loss_W", "phase_current_rms_A", "current_angle_deg"):
+        for name in (
+            "efficiency_pct", "copper_loss_W", "iron_loss_W", "stator_iron_loss_W", "rotor_iron_loss_W",
+            "magnet_loss_W", "winding_ac_loss_W", "phase_current_rms_A", "current_angle_deg",
+        ):
             matrix = getattr(self, name)
             if matrix is None:
                 continue
             if len(matrix) != rows or any(len(row) != columns for row in matrix):
                 raise ValueError(f"{name} must have {rows} rows of {columns} values")
+        mechanical = self.mechanical_loss_by_speed_W
+        if mechanical is not None and (len(mechanical) != columns or any(not math.isfinite(v) or v < 0 for v in mechanical)):
+            raise ValueError(f"mechanical_loss_by_speed_W must have {columns} finite values that are not negative")
         for row in self.efficiency_pct:
             for value in row:
                 if value is not None and not 0.0 <= value <= 100.0:
                     raise ValueError("efficiency_pct values must lie between 0 and 100")
         return self
+
+    def mechanical_loss_at(self, column: int) -> float:
+        """The mechanical loss used at one speed_rpm column."""
+
+        return self.mechanical_loss_W if self.mechanical_loss_by_speed_W is None else self.mechanical_loss_by_speed_W[column]

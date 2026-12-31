@@ -29,7 +29,7 @@ def thermal_processing_identity():
     """Identity of thermal-only propagation; never invalidates native EM maps."""
     return {p: hashlib.sha256(package_resource(*p.split('/')).read_bytes()).hexdigest()
             for p in ('thermal_network.py', 'models/thermal.py', 'benchmark_suite/temperature_metrics.py',
-                      'winding_resistance.py', 'loss_breakdown.py')}
+                      'winding_resistance.py', 'loss_breakdown.py', 'mechanical_loss.py')}
 
 
 def pass_band(name: str, reference: float, *, scale: float | None = None) -> float:
@@ -136,6 +136,8 @@ def check_temperature_interpolation(
             if not (0 <= point.current_peak_A <= model.currents_A[-1] and model.gammas_deg[0] <= point.gamma_deg <= model.gammas_deg[-1]):
                 raise ValueError("Direct reference point lies outside the bracket grids")
             values = _values(model, point.current_peak_A, point.gamma_deg)
+            # Iron loss here is the stator's on both sides. The map's iron_h and iron_e add the rotor's when the design asks for it.
+            values |= dict(iron_h=values["stator_h"], iron_e=values["stator_e"])
             actual = dict(torque=point.avg_torque_Nm, lambda_d=point.lambda_d_Wb, lambda_q=point.lambda_q_Wb,
                           iron_h=point.iron_hysteresis_loss_W, iron_e=point.iron_eddy_loss_W)
             flux_scale = math.hypot(point.lambda_d_Wb, point.lambda_q_Wb)

@@ -52,6 +52,7 @@ The coilEM launch service is local-only and exposes exactly these paths:
 - `POST /materials/import`
 - `GET /openapi.json`
 - `POST /performance/thermal/point`
+- `POST /performance/thermal/running/stream`
 - `POST /performance/thermal/stream`
 - `GET /performance/thermal/latest/{project_slug}/{run_id}/{kind}`
 - `GET /performance/thermal/record/{identity}`

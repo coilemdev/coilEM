@@ -9,6 +9,7 @@ import { useFirstSolvedField } from './useFirstSolvedField';
 import { designViewMemory } from './designViewMemory';
 import { NewDesignEntryContext, GuidedDesignProgressContext, DesignSectionContext, useNewDesignEntry, useEntryField, entryKey, hasEntry, entrySectionComplete, enteredDesignParts, type NewDesignEntrySnapshot } from './newDesignEntry';
 import { DESIGN_PARTS, buildIssues, designPartsOrder, designSectionOrder, designPartsComplete, magnetSeatGuide, maximumShoeOverhangMm, progressiveGeometry, shoeOverhangLimitNotice, signedBuildAirgap, withEnteredRotor, type BuiltParts, type DesignIssue } from './progressiveDesign';
+import { MOST_MAGNET_PIECES, gradeResistivityUohmM } from './magnetLossInputs';
 import { windingBuildChecks } from './windingBuild';
 import { AWG_SIZES, awgFor, awgNote, awgStoredDiameterMm } from './wireGauge';
 import { CustomSteelImport } from './CustomSteelImport';
@@ -138,7 +139,8 @@ import type { PublicRunExportKind, RunThermalRecords } from './api';
 import type { PublicSolveProgress } from './api';
 import { LessonProgressStepper } from '../components/tutorials/LessonProgressStepper';
 import { designErrorSection, designErrorText, designErrorTitle, enteredGeometryError, humanizeGeometryMessage } from './designErrors';
-import { unavailableEfficiencyMessage } from './lossesView';
+import { lossSumLabel, lossTable } from './lossTable';
+import { airDragPercent, unavailableEfficiencyMessage } from './lossesView';
 import { hasPoleCoverageEstimate, magnetPoleCoveragePct } from './magnetCoverage';
 import { RpmField } from './RpmField';
 import { formatVolts, lineBackEmfWaveforms, solvedPhaseCurrent, statorLoading, torqueRippleView, waveformMeasure, type WaveformMeasure } from './resultMetrics';
@@ -249,7 +251,7 @@ interface CoilEmWorkspaceProps {
   onSolvePlanChange: (solvePlan: PublicSolvePlanChoice) => void;
   onCustomSweepChange: (stepDeg: number) => void;
   onSolveSettingChange: (
-    field: 'current_amplitude_A' | 'rated_speed_rpm' | 'nonlinear_solver' | 'current_amplitude_convention' | 'current_angle_deg' | 'excitation_mode' | 'commutation_advance_deg' | 'mechanical_loss_W' | 'motor_input_dc_bus_V' | 'magnet_temperature_C' | 'max_nonlinear_iterations',
+    field: 'current_amplitude_A' | 'rated_speed_rpm' | 'nonlinear_solver' | 'current_amplitude_convention' | 'current_angle_deg' | 'excitation_mode' | 'commutation_advance_deg' | 'mechanical_loss_W' | 'mechanical_reference_speed_rpm' | 'mechanical_air_drag_share' | 'motor_input_dc_bus_V' | 'magnet_temperature_C' | 'max_nonlinear_iterations',
     value: MotorConfig['solve_params']['nonlinear_solver'] | MotorConfig['solve_params']['current_amplitude_convention'] | MotorConfig['solve_params']['excitation_mode'] | number,
   ) => void;
   /** Changes which analyses are included in the next run. */
@@ -897,6 +899,10 @@ interface NumberRowProps {
   step?: number;
   disabled?: boolean;
   clampToBounds?: boolean;
+  /** On leaving the field, bring the entry inside min, max and whole-number steps. An empty entry keeps the value. */
+  keepInRange?: boolean;
+  /** An entry at or below this, or above max, puts the previous value back on leaving the field. */
+  mustExceed?: number;
   entryOptional?: boolean;
   onChange: (value: number) => void;
 }
@@ -916,7 +922,7 @@ const DesignFieldFocusContext = createContext<{
   setField: (field: { section: string; label: string } | null) => void;
 } | null>(null);
 
-function NumberRow({ label, value, unit = '', hint, note, advisory, min, max, step = 1, disabled, clampToBounds = false, entryOptional = false, onChange }: NumberRowProps) {
+function NumberRow({ label, value, unit = '', hint, note, advisory, min, max, step = 1, disabled, clampToBounds = false, keepInRange = false, mustExceed, entryOptional = false, onChange }: NumberRowProps) {
   const entryField = useEntryField(label, !entryOptional);
   const unset = entryField.unset && !entryOptional;
   const reportDraftValidity = useContext(NewDesignDraftContext);
@@ -1004,10 +1010,15 @@ function NumberRow({ label, value, unit = '', hint, note, advisory, min, max, st
       if (!flushLive()) setDraftValue(String(value));
       return;
     }
-    const parsed = Number(draftValue);
-    if (!Number.isFinite(parsed)) {
+    let parsed = Number(draftValue);
+    const refused = mustExceed !== undefined && !(parsed > mustExceed && parsed <= (max ?? Infinity));
+    if (!Number.isFinite(parsed) || refused || (keepInRange && !draftValue.trim())) {
       setDraftValue(String(value));
       return;
+    }
+    if (keepInRange) {
+      if (Number.isInteger(step)) parsed = Math.round(parsed);
+      parsed = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, parsed));
     }
     setDraftValue(String(parsed));
     if (!Object.is(parsed, value)) onChange(parsed);
@@ -1422,6 +1433,7 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
   const windingTemperatureC = config.solve_params.winding_temperature_C ?? 20;
   const windingRows = windingResistanceRecord ? windingReadout(windingResistanceRecord, windingTemperatureC, windingConnection(config)) : [];
   const wire = config.winding.wire ?? null;
+  const magnetResistivity = config.materials.magnet_resistivity_uohm_m;
   const setWire = (next: WireSpec | null) => set('winding', 'wire', 'winding')(next);
   const sixStepDrive = config.solve_params.excitation_mode === 'ideal_six_step_120';
   // Every section header showed a green check, even beside "Winding needs
@@ -1492,7 +1504,7 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
   const searchTerms: Record<PublicParameterSection | 'topology', string> = {
     topology: 'topology spm ipm surface permanent magnet flat buried v shape',
     stator: 'stator geometry outer diameter inner diameter slot count stack length bore pitch',
-    rotor: 'rotor magnets pole count rotor od air gap magnet thickness magnet width burial depth outer bridge bridge thickness magnet position coverage magnet grade v angle v depth',
+    rotor: 'rotor magnets pole count rotor od air gap magnet thickness magnet width burial depth outer bridge bridge thickness magnet position coverage magnet grade v angle v depth magnet loss pieces across width along stack segments magnet resistivity',
     advanced: 'advanced geometry bore tooth width tooth width at yoke bore slot opening physical slot mouth slot width at yoke yoke thickness tooth shoe shoulder height overhang',
     winding: 'winding type wound teeth alternate all coil sides slot layers layer single double tooth coils per phase turns coil parallel paths phase current amp rms',
     materials: 'materials stator steel rotor steel magnet grade conductor',
@@ -1814,6 +1826,22 @@ function ParameterPanel({ config, materials, geometry, geometryStale, busy, erro
         <div className="param-row public-param-row public-derived-row"><span className="param-label">Coverage<small>% · calc</small></span><strong>{coverage}</strong></div>
       )}
       <SelectRow label="Magnet Grade" value={config.materials.magnet_grade} choices={materials.magnet_grades.map((value) => ({ value, label: value }))} disabled={disabled} onChange={set('materials', 'magnet_grade', 'rotor')} />
+      {(!entry || buildComplete) && !guidedActive && !config.geometry_reference && (config.topology === 'SPM' || config.rotor.ipm_topology === 'flat_buried') && <>
+        {/* Only where the magnet loss can be calculated: it comes with rotor iron loss (analysisOptions.ts). */}
+        <p className="public-param-group-label">Magnet loss</p>
+        <NumberRow entryOptional keepInRange label="Pieces Across Width" value={config.rotor.magnet_segments_across_width ?? 1} min={1} max={MOST_MAGNET_PIECES.magnet_segments_across_width} step={1} disabled={disabled}
+          hint="Insulated pieces each magnet is cut into across its width. Smaller pieces lower the magnet loss; the torque and the field do not change. Used when a solve includes rotor iron loss."
+          onChange={set('rotor', 'magnet_segments_across_width', 'rotor')} />
+        <NumberRow entryOptional keepInRange label="Pieces Along Stack" value={config.rotor.magnet_segments_along_stack ?? 1} min={1} max={MOST_MAGNET_PIECES.magnet_segments_along_stack} step={1} disabled={disabled}
+          hint="Insulated pieces each magnet is cut into along the stack length. Used when a solve includes rotor iron loss."
+          onChange={set('rotor', 'magnet_segments_along_stack', 'rotor')} />
+        <SelectRow entryOptional label="Magnet Resistivity" value={magnetResistivity === undefined ? 'grade' : 'entered'} disabled={disabled}
+          choices={[{ value: 'grade', label: 'From the grade' }, { value: 'entered', label: 'Entered' }]}
+          hint="How well the magnet resists the currents induced in it. Enter the value from your magnet's data sheet. Used when a solve includes rotor iron loss."
+          onChange={(value) => set('materials', 'magnet_resistivity_uohm_m', 'rotor')(value === 'entered' ? gradeResistivityUohmM(config.materials.magnet_grade) : undefined)} />
+        {magnetResistivity !== undefined && <NumberRow entryOptional mustExceed={0} label="Entered Resistivity" value={magnetResistivity} unit="µΩ·m" min={0} max={1e12} step={0.1} disabled={disabled}
+          onChange={set('materials', 'magnet_resistivity_uohm_m', 'rotor')} />}
+      </>}
     </ParameterSectionBlock>
   );
   // Design builds from the outside inward: an inrunner from its stator, an outrunner from its rotor.
@@ -3471,7 +3499,7 @@ function solveStageLabel(progress: PublicSolveProgress | null, busy: PublicBusyA
     magneto2d_single: 'Final field solve',
     magneto2d_complete: 'Finalizing results',
     magneto2d_cogging: 'Solving cogging sweep',
-    rotor_iron_loss: 'Solving full-turn rotor iron loss',
+    rotor_iron_loss: 'Solving rotor iron and magnet loss',
     torque_speed_map: 'Solving torque–speed map',
     // Both solvers emit these stages; the Run plan already names the solver.
     torque_sweep: 'Loaded-torque sweep',
@@ -3814,7 +3842,7 @@ function CompletedResultMonitor({ result, onOpenReport, positionLink }: { result
                   ? `${torqueSpeed.map.points.filter((point) => point.status === 'ok').length} / ${torqueSpeed.map.points.length}`
                   : String(torqueSpeed.map.points.length), torqueSpeed.status === 'partial' ? 'solved · incomplete' : 'points')}
                 {cogging && resultRow('Cogging torque p-p', formatTorqueNm(cogging.peak_to_peak_Nm), 'N·m')}
-                {losses && resultRow(losses.iron_loss_W == null ? 'Known loss subtotal' : 'Total loss', formatNumber(losses.total_loss_W), 'W')}
+                {losses && resultRow(lossSumLabel([lossTable(result.summary)!]), formatNumber(losses.total_loss_W), 'W')}
                 {losses && resultRow('Efficiency', formatNumber(losses.efficiency_pct), '%')}
                 {hasTorque && resultRow(`Average torque${preview}`, formatTorqueNm(result.summary.avg_torque_Nm), 'N·m')}
                 {hasTorque && rippleRows}
@@ -3837,7 +3865,7 @@ function CompletedResultMonitor({ result, onOpenReport, positionLink }: { result
                   ? `${torqueSpeed.map.points.filter((point) => point.status === 'ok').length} / ${torqueSpeed.map.points.length}`
                   : String(torqueSpeed.map.points.length), torqueSpeed.status === 'partial' ? 'solved · incomplete' : 'points')}
                 {cogging && resultRow('Cogging torque p-p', formatTorqueNm(cogging.peak_to_peak_Nm), 'N·m')}
-                {losses && resultRow(losses.iron_loss_W == null ? 'Known loss subtotal' : 'Total loss', formatNumber(losses.total_loss_W), 'W')}
+                {losses && resultRow(lossSumLabel([lossTable(result.summary)!]), formatNumber(losses.total_loss_W), 'W')}
                 {losses && resultRow('Efficiency', formatNumber(losses.efficiency_pct), '%')}
               {hasTorque && resultRow(`Average torque${preview}`, formatTorqueNm(result.summary.avg_torque_Nm), 'N·m')}
               {hasTorque && rippleRows}
@@ -4720,7 +4748,16 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
           {sixStepSelected && <NumberRow label="Commutation advance" value={config.solve_params.commutation_advance_deg} unit="electrical degrees" min={-180} max={180} step={1} disabled={busy !== null} onChange={(value) => onSolveSettingChange('commutation_advance_deg', value)} />}
           <NumberRow label="Rated Speed" value={config.solve_params.rated_speed_rpm} unit="rpm" min={0} max={30000} step={50} disabled={busy !== null} onChange={(value) => onSolveSettingChange('rated_speed_rpm', value)} />
           <NumberRow label="DC bus voltage" value={designDcBusV(config)} unit="V" min={1} max={2000} step={1} hint="The supply voltage at the inverter. It limits the speed the torque–speed map can reach; the solved torque is unchanged." disabled={busy !== null} onChange={(value) => onSolveSettingChange('motor_input_dc_bus_V', value)} />
-          <NumberRow label="Mechanical loss" value={config.solve_params.mechanical_loss_W ?? 0} unit="W" min={0} max={100000} step={1} hint="Friction and windage at the rated speed, if known. It lowers the shaft power and efficiency; the solved torque is unchanged." disabled={busy !== null} onChange={(value) => onSolveSettingChange('mechanical_loss_W', value)} />
+          <NumberRow label="Mechanical loss" value={config.solve_params.mechanical_loss_W ?? 0} unit="W" min={0} max={100000} step={1} hint="Bearing friction and air drag in watts. This reduces shaft power and efficiency." disabled={busy !== null} onChange={(value) => onSolveSettingChange('mechanical_loss_W', value)} />
+          <NumberRow label="Reference speed" entryOptional value={config.solve_params.mechanical_reference_speed_rpm ?? 0}
+            unit="rpm" min={0} max={100000} step={1} disabled={busy !== null}
+            hint="Enter the speed at which mechanical loss was measured, or leave 0 for constant loss."
+            onChange={(value) => onSolveSettingChange('mechanical_reference_speed_rpm', value)} />
+          {config.solve_params.mechanical_reference_speed_rpm != null &&
+            <NumberRow label="Air drag share" entryOptional value={airDragPercent(config.solve_params.mechanical_air_drag_share)}
+              unit="%" min={0} max={100} step={1} disabled={busy !== null}
+              hint="The percentage at the reference speed that grows with speed cubed. The rest grows in proportion to speed."
+              onChange={(value) => onSolveSettingChange('mechanical_air_drag_share', value / 100)} />}
           {config.geometry_reference === 'pyleecan_prius_2004' && <SelectRow label="Magnet temp" value={String(config.solve_params.magnet_temperature_C ?? 20)} disabled={busy !== null}
             choices={[{ value: '20', label: '20 °C reference' }, { value: '60', label: '60 °C reference' }]}
             onChange={value => onSolveSettingChange('magnet_temperature_C', Number(value))} />}
@@ -5333,10 +5370,11 @@ function ReportStage({
     { label: 'Mesher', value: mesherLabel(result.solve_metadata.mesher) ?? 'Gmsh' },
     { label: 'Mesh density', value: meshDensityLabel(result.solve_metadata.mesh_density) ?? 'native' },
   ];
-  // The run's saved thermal estimate and torque curve, if any: its PDF and CSV include them.
+  // The run's saved thermal estimate, torque curve and efficiency at running temperature, if any: its PDF and CSV include them.
   const thermalEstimate = useThermalRecord(config, result);
   const thermalCurve = useThermalRecord(config, result, 'rating');
-  const thermalRecords: RunThermalRecords = { estimate: thermalEstimate?.id ?? null, curve: thermalCurve?.id ?? null };
+  const runningPoint = useThermalRecord(config, result, 'running');
+  const thermalRecords: RunThermalRecords = { estimate: thermalEstimate?.id ?? null, curve: thermalCurve?.id ?? null, running: runningPoint?.id ?? null };
   const runSavedAction = async (
     action: string,
     workingMessage: string,

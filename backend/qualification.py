@@ -77,6 +77,12 @@ _EXPERIMENTAL_IPM = "v_shape"
 _MEASURED_V_ANGLE_RANGE_DEG = (45.0, 75.0)
 
 
+def record_mesher() -> str:
+    """The mesher that made the registered record's meshes. A record that names none is from before 0.7.1: Gmsh."""
+
+    return str(_QUALIFICATION_RECORD.get("mesher", "gmsh"))
+
+
 def evidence_matches_runtime() -> bool:
     """A historical label cannot qualify changed or unverifiable installed physics."""
     from backend.benchmark_suite.record import check_physics
@@ -218,17 +224,15 @@ def classify_qualification(config: MotorConfig) -> Qualification:
     steels = {config.materials.stator_steel, config.materials.rotor_steel}
     if status == "qualified" and steels != {_QUALIFIED_STEEL}:
         status, reason = "experimental", f"Custom steel: the benchmark qualified only the bundled {_QUALIFIED_STEEL} curve."
-    # Before the Gmsh settings below, which MagnetoMesh does not use.
-    if status == "qualified" and effective_mesh_generator(config) != "gmsh":
-        status, reason = "experimental", (
-            "MagnetoMesh native mesher: the benchmark measured Gmsh meshes."
-            if evidence_matches_runtime() else BUILD_NOT_PUBLICLY_QUALIFIED_REASON
-        )
-    if status == "qualified" and config.solve_params is not None and config.solve_params.mesh_build == "fast":
+    mesher = effective_mesh_generator(config)
+    # The mesh build is a Gmsh setting, which MagnetoMesh does not use.
+    if (status == "qualified" and mesher == "gmsh"
+            and config.solve_params is not None and config.solve_params.mesh_build == "fast"):
         status, reason = "experimental", "Fast mesh build: the benchmark measured meshes built with Precise node placement."
     if status == "qualified" and config.solve_params is not None and config.solve_params.symmetry != "full":
         status, reason = "experimental", "Sector solve: the benchmark measured full-circle solves."
-    if status == "qualified" and not evidence_matches_runtime():
+    # A record covers the mesher it measured. With the other one the design is not experimental: it has no label.
+    if status == "qualified" and (mesher != record_mesher() or not evidence_matches_runtime()):
         status, reason = "experimental", BUILD_NOT_PUBLICLY_QUALIFIED_REASON
     return _result(status, reason, _caveats(config) if status != "unsupported" else [])
 

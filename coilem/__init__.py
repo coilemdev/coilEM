@@ -29,6 +29,8 @@ from backend.client import (
     CoilemError,
     DqFluxLinkage,
     InputError,
+    LossPart,
+    LossTable,
     MainModuleError,
     Materials,
     Motor,
@@ -46,6 +48,7 @@ from backend.client import (
     SweepPoint,
     Terminals,
     ThermalCurve,
+    ThermalEfficiency,
     ThermalEstimate,
     Waveform,
     Winding,
@@ -60,6 +63,7 @@ from backend.client import (
     sweep,
     thermal,
     thermal_curve,
+    thermal_efficiency,
     thermal_inputs,
 )
 
@@ -72,6 +76,8 @@ __all__ = [
     "Cogging",
     "DqFluxLinkage",
     "InputError",
+    "LossPart",
+    "LossTable",
     "MainModuleError",
     "Materials",
     "Motor",
@@ -89,6 +95,7 @@ __all__ = [
     "SweepPoint",
     "Terminals",
     "ThermalCurve",
+    "ThermalEfficiency",
     "ThermalEstimate",
     "Waveform",
     "Winding",
@@ -104,5 +111,6 @@ __all__ = [
     "sweep",
     "thermal",
     "thermal_curve",
+    "thermal_efficiency",
     "thermal_inputs",
 ]

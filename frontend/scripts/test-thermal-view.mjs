@@ -120,7 +120,7 @@ assert.equal(thermalSectionSummary('cooling', starter, 'inner', 'F'), 'Still air
 assert.equal(thermalSectionSummary('insulation', starter, 'inner', 'F'), 'Class F · winding limit 284 °F');
 assert.equal(thermalSectionSummary('insulation', starter, 'inner', 'K'), 'Class F · winding limit 413.15 K');
 assert.equal(thermalSectionSummary('construction', starter), '3 mm housing · 0.1 mm liner');
-assert.equal(thermalSectionSummary('rotor', starter), 'Heat from the stator only');
+assert.equal(thermalSectionSummary('rotor', starter), 'No additional rotor heat');
 assert.equal(thermalSectionSummary('rotor', {...starter, extra_rotor_heat_W: '12'}), '12 W added');
 assert.equal(thermalSectionSummary('advanced', starter), 'Defaults');
 assert.equal(thermalSectionSummary('advanced', {...starter, slot_k_model: 'user'}), 'Edited');

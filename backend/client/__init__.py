@@ -30,7 +30,16 @@ from backend.client._solve import (
     solve,
     sweep,
 )
-from backend.client._thermal import ThermalCurve, ThermalEstimate, thermal, thermal_curve, thermal_inputs
+from backend.client._thermal import (
+    ThermalCurve,
+    ThermalEfficiency,
+    ThermalEstimate,
+    thermal,
+    thermal_curve,
+    thermal_efficiency,
+    thermal_inputs,
+)
+from backend.models import LossPart, LossTable
 
 __all__ = [
     "ANALYSES",
@@ -40,6 +49,8 @@ __all__ = [
     "Cogging",
     "DqFluxLinkage",
     "InputError",
+    "LossPart",
+    "LossTable",
     "MainModuleError",
     "Materials",
     "Motor",
@@ -58,6 +69,7 @@ __all__ = [
     "SweepPoint",
     "Terminals",
     "ThermalCurve",
+    "ThermalEfficiency",
     "ThermalEstimate",
     "Waveform",
     "Winding",
@@ -72,5 +84,6 @@ __all__ = [
     "sweep",
     "thermal",
     "thermal_curve",
+    "thermal_efficiency",
     "thermal_inputs",
 ]

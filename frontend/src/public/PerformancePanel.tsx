@@ -119,7 +119,7 @@ interface SolvedPoint {
 
 const CONTROL_NOTE: Record<DriveControl, string> = {
   mtpa: 'MTPA: the smallest current for each torque, as most drives run',
-  least_loss: 'Least loss: the current with the least copper plus iron loss',
+  least_loss: 'Least loss: the current with the least copper and iron loss, and magnet loss when it is calculated',
 };
 
 /** Whether a point lies inside the plot area, where its marker is drawn. */
@@ -303,6 +303,8 @@ function EfficiencyMapChart({ map, envelope, solved, formatCurrent }: {
     eta: map.efficiency_pct[hover.row][hover.column] as number,
     copper: map.copper_loss_W[hover.row][hover.column],
     iron: map.iron_loss_W[hover.row][hover.column],
+    windingAc: map.winding_ac_loss_W?.[hover.row][hover.column] ?? null,
+    magnets: map.magnet_loss_W?.[hover.row][hover.column] ?? null,
     current: currentAt(map, speeds[hover.column], torques[hover.row]),
   } : null;
   const describeCurrent = (current: ReturnType<typeof currentAt>) => (current
@@ -318,7 +320,7 @@ function EfficiencyMapChart({ map, envelope, solved, formatCurrent }: {
   return (
     <figure ref={ref} className="chart-shell performance-chart">
       <div className="chart-heading performance-chart-heading">
-        <span>Efficiency map</span>
+        <span>Efficiency map · fixed temperature</span>
         <InfoTip label="About the efficiency map">
           <p>{CONTROL_NOTE[map.control ?? 'mtpa']}. Blank above the peak envelope. Hover the map for the efficiency, current and losses at a point.</p>
           {solved && solvedEta !== null && (
@@ -341,7 +343,7 @@ function EfficiencyMapChart({ map, envelope, solved, formatCurrent }: {
       </div>
       <p className="performance-readout" aria-live="polite">
         {cell && hover
-          ? `${significant(cell.eta, 3)}% at ${significant(speeds[hover.column])} rpm, ${significant(torques[hover.row])} N·m · ${cell.current ? `${describeCurrent(cell.current)} · ` : ''}copper ${significant(cell.copper ?? 0)} W · iron${map.loss_scope === 'stator_and_rotor' ? ' (stator + rotor)' : ''} ${significant(cell.iron ?? 0)} W`
+          ? `${significant(cell.eta, 3)}% at ${significant(speeds[hover.column])} rpm, ${significant(torques[hover.row])} N·m · ${cell.current ? `${describeCurrent(cell.current)} · ` : ''}copper ${significant(cell.copper ?? 0)} W${cell.windingAc === null ? '' : ` · winding AC ${significant(cell.windingAc)} W`} · iron${map.loss_scope === 'stator_and_rotor' ? ' (stator + rotor)' : ''} ${significant(cell.iron ?? 0)} W${cell.magnets === null ? '' : ` · magnets ${significant(cell.magnets)} W`}`
           : ''}
       </p>
       <svg viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={`Efficiency over speed and torque, from ${bands.floor}% to ${bands.top}%`} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
@@ -491,6 +493,8 @@ export function PerformancePanel({ config, result, designName }: { config: Motor
       await downloadPerformanceReport(kind, {
         map, limits: settings.limits, control: settings.control, phase_resistance_ohm: resistance,
         winding_temperature_C: temperature, mechanical_loss_W: analysis.mechanical_loss_W, context,
+        mechanical_reference_speed_rpm: efficiency.mechanical_reference_speed_rpm,
+        mechanical_air_drag_share: efficiency.mechanical_air_drag_share,
       });
     } catch (error) { setMessage(errorText(error)); }
     finally { setDownloading(null); }

@@ -45,6 +45,7 @@ from backend.models.performance import (
     EfficiencyMap,
     FluxLinkageMap,
     OutputStatus,
+    RotorLossSampling,
     TorqueSpeedCurve,
     TorqueSpeedEnvelope,
 )
@@ -83,7 +84,7 @@ _LIMITATIONS = (
     "Interpolated from a flux-linkage map (Catmull-Rom over current and current angle); nothing is extrapolated beyond its "
     "currents and angles. Not yet compared with measured data.",
     "Steady state with sinusoidal current. Inverter voltage drops, dead time and the voltage behind the iron-loss resistance are left out.",
-    "Torque is electromagnetic. Shaft output subtracts iron loss and the mechanical loss entered for the design.",
+    "Torque is electromagnetic. Shaft output subtracts iron loss and the mechanical loss at that speed.",
     "Iron loss is scaled from the map's reference speed: hysteresis with frequency, eddy current with its square.",
 )
 
@@ -245,6 +246,8 @@ def performance_data(
     phase_resistance_ohm: float,
     winding_temperature_C: float,
     mechanical_loss_W: float = 0.0,
+    mechanical_reference_speed_rpm: float | None = None,
+    mechanical_air_drag_share: float | None = None,
     control: DriveControl = "mtpa",
 ) -> PerformanceData:
     """Everything the report shows, computed as /performance/drive computes the tab's curves."""
@@ -256,6 +259,8 @@ def performance_data(
         phase_resistance_ohm=phase_resistance_ohm,
         winding_temperature_C=winding_temperature_C,
         mechanical_loss_W=mechanical_loss_W,
+        mechanical_reference_speed_rpm=mechanical_reference_speed_rpm,
+        mechanical_air_drag_share=mechanical_air_drag_share,
         envelope=envelope,
         control=control,
     )
@@ -457,16 +462,33 @@ def build_performance_csv(data: PerformanceData, context: ReportContext) -> byte
             row("efficiency_map", "iron_loss", efficiency.iron_loss_W[row_index][column], "W", index)
             if efficiency.rotor_iron_loss_W is not None:
                 row("efficiency_map", "rotor_iron_loss", efficiency.rotor_iron_loss_W[row_index][column], "W", index)
+                if efficiency.stator_iron_loss_W is not None:
+                    row("efficiency_map", "stator_iron_loss", efficiency.stator_iron_loss_W[row_index][column], "W", index)
+            if efficiency.magnet_loss_W is not None:
+                row("efficiency_map", "magnet_loss", efficiency.magnet_loss_W[row_index][column], "W", index)
+            if efficiency.winding_ac_loss_W is not None:
+                row("efficiency_map", "winding_ac_loss", efficiency.winding_ac_loss_W[row_index][column], "W", index)
             if efficiency.phase_current_rms_A is not None:
                 row("efficiency_map", "current_rms", efficiency.phase_current_rms_A[row_index][column], "A", index)
             if efficiency.current_angle_deg is not None:
                 row("efficiency_map", "current_angle", efficiency.current_angle_deg[row_index][column], "deg", index)
             index += 1
     row("efficiency_map", "mechanical_loss", efficiency.mechanical_loss_W, "W")
+    if efficiency.mechanical_reference_speed_rpm is not None:
+        row("input", "mechanical_reference_speed", efficiency.mechanical_reference_speed_rpm, "rpm")
+        row("input", "mechanical_air_drag_share", efficiency.mechanical_air_drag_share, "1")
+        for column, speed in enumerate(efficiency.speed_rpm):
+            row("efficiency_map", "mechanical_speed", speed, "rpm", column)
+            row("efficiency_map", "mechanical_loss_by_speed", efficiency.mechanical_loss_at(column), "W", column)
     row("efficiency_map", "control", efficiency.control)
     row("efficiency_map", "loss_scope", efficiency.loss_scope)
     if efficiency.rotor_iron_loss_status is not None:
         row("efficiency_map", "rotor_iron_loss_status", efficiency.rotor_iron_loss_status)
+    if efficiency.magnet_loss_status is not None:
+        row("efficiency_map", "magnet_loss_status", efficiency.magnet_loss_status)
+    if efficiency.winding_ac_loss_status is not None:
+        row("efficiency_map", "winding_ac_loss_status", efficiency.winding_ac_loss_status)
+        row("efficiency_map", "winding_ac_loss_status_reason", efficiency.winding_ac_loss_status_reason)
 
     for section, rows in (("mtpa", data.mtpa), ("idiq_table", data.idiq)):
         for index, entry in enumerate(rows):
@@ -500,9 +522,22 @@ def build_performance_csv(data: PerformanceData, context: ReportContext) -> byte
             row("map_point", "rotor_hysteresis_loss", rotor.rotor_hysteresis_loss_W, "W", index)
             row("map_point", "rotor_lamination_eddy_loss", rotor.rotor_lamination_eddy_loss_W, "W", index)
             for name in ("status", "status_reason", "method", "reference_frame", "solved_region", "steel",
-                         "coefficient_source", "speed_rpm", "samples_per_mechanical_turn", "history_sha256"):
+                         "coefficient_source", "speed_rpm", "samples_per_mechanical_turn", "repeats_per_turn", "history_sha256"):
                 row("map_point", "rotor_" + name, getattr(rotor, name), sample_index=index)
             row("map_point", "rotor_history_positions_including_closure", rotor.history_positions_including_closure, sample_index=index)
+        elif point.rotor_loss_interpolated is not None:
+            between = point.rotor_loss_interpolated
+            row("map_point", "rotor_iron_loss", between.rotor_hysteresis_loss_W + between.rotor_lamination_eddy_loss_W, "W", index)
+            row("map_point", "rotor_hysteresis_loss", between.rotor_hysteresis_loss_W, "W", index)
+            row("map_point", "rotor_lamination_eddy_loss", between.rotor_lamination_eddy_loss_W, "W", index)
+            row("map_point", "rotor_status", between.status, sample_index=index)
+            row("map_point", "rotor_method", between.method, sample_index=index)
+            row("map_point", "rotor_speed_rpm", between.speed_rpm, sample_index=index)
+        magnets = point.rotor_iron_loss.magnets if point.rotor_iron_loss is not None else None
+        between = point.rotor_loss_interpolated
+        if magnets is not None or (between is not None and between.magnet_loss_status is not None):
+            row("map_point", "magnet_loss", magnets.magnet_loss_W if magnets is not None else between.magnet_loss_W, "W", index)
+            row("map_point", "magnet_loss_status", magnets.status if magnets is not None else between.magnet_loss_status, sample_index=index)
         row("map_point", "torque_agreement", agreement[index], "%", index)
 
     for index, note in enumerate(_notes(data)):
@@ -830,11 +865,27 @@ def _rotor_sampling_description(flux_map: FluxLinkageMap) -> str | None:
     records = [p.rotor_iron_loss for p in flux_map.points if p.rotor_iron_loss is not None]
     if not (flux_map.rotor_iron_loss_requested or records):
         return None
+    how = flux_map.rotor_loss_sampling
     completed = [r for r in records if r.history_positions_including_closure is not None]
     sizes = sorted({r.samples_per_mechanical_turn for r in completed})
-    sampling = (" or ".join(map(str, sizes)) + " samples per mechanical turn + 1 closure position per completed history."
+    parts = sorted({r.repeats_per_turn for r in completed})
+    solved = "" if parts in ([], [1]) else f", solved over 1/{' or 1/'.join(map(str, parts))} of it, which repeats,"
+    sampling = (" or ".join(map(str, sizes)) + f" samples per mechanical turn{solved} + 1 closure position per completed history."
                 if sizes else "No complete rotor history recorded.")
-    return f"{sampling} Complete histories in {len(completed)} of {len(flux_map.points)} grid rows."
+    return " ".join(part for part in (
+        f"{sampling} Complete histories in {len(completed)} of {len(flux_map.points)} grid rows.",
+        how and _rotor_estimate_description(how)) if part)
+
+
+def _rotor_estimate_description(how: RotorLossSampling) -> str:
+    """How the losses of the points in between were found, for reports."""
+
+    differences = " and ".join(f"{label} by up to {value:.2g}%" for label, value in (
+        ("rotor iron loss", how.rotor_iron_difference_pct), ("magnet loss", how.magnet_difference_pct)) if value is not None)
+    checked = f"An estimate from {len(how.solved_points) - len(how.check_points)} points missed {differences} at {len(how.check_points)} others."
+    if not how.accepted:
+        return f"{checked} That is over the {how.check_limit_pct:g}% limit, so every point was solved."
+    return f"{checked} The losses of {how.estimated_points} grid rows are estimated from the solved ones."
 
 
 def _map_description(flux_map: FluxLinkageMap, context: ReportContext) -> str:
@@ -944,7 +995,10 @@ def build_performance_pdf(data: PerformanceData, context: ReportContext) -> byte
                     f"{_g(data.phase_resistance_ohm)} ohm at {_g(data.winding_temperature_C)} degC, {context.phase_resistance_status.status}"
                     if data.phase_resistance_ohm > 0 else "Not recorded: copper loss and IR drop are left out",
                 ),
-                ("Mechanical loss", f"{_g(data.mechanical_loss_W)} W"),
+                ("Mechanical loss", f"{_g(data.mechanical_loss_W)} W" + (
+                    f" at {_g(data.efficiency.mechanical_reference_speed_rpm)} rpm, "
+                    f"{_g(100 * data.efficiency.mechanical_air_drag_share)}% air drag"
+                    if data.efficiency.mechanical_reference_speed_rpm is not None else " at every speed")),
                 ("Flux-linkage map", _map_description(flux_map, context)),
                 *([("Rotor iron loss (experimental)", sampling)] if (sampling := _rotor_sampling_description(flux_map)) else []),
                 ("Map scope key", flux_map.scope_key),

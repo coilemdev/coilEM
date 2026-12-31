@@ -50,6 +50,7 @@ import {
   changeSurfaceShape,
   magneticAirgapMm,
 } from './motorAirgap';
+import { changeMagnetLossInput } from './magnetLossInputs';
 import { startPublicBackendMonitor } from './backendMonitor';
 import { createExcitationDrafts, switchExcitationMode } from './excitationDrafts';
 import type { TorqueSpeedAnalysisSettings, WireSpec } from './performance';
@@ -234,6 +235,9 @@ const DESIGN_FIELD_LABELS: Record<string, string> = {
   stator_steel: 'Stator steel',
   rotor_steel: 'Rotor steel',
   magnet_grade: 'Magnet grade',
+  magnet_segments_across_width: 'Magnet pieces across the width',
+  magnet_segments_along_stack: 'Magnet pieces along the stack',
+  magnet_resistivity_uohm_m: 'Magnet resistivity',
   conductor: 'Conductor',
 };
 
@@ -296,6 +300,8 @@ function formatEditValue(field: string, value: unknown): string {
     return `${wire.strands_in_hand ?? 1} × ${wire.wire_bare_diameter_mm} mm`;
   }
   if (field === 'winding_temperature_C' && value == null) return '20 °C';
+  if (/^magnet_segments_/.test(field) && value == null) return '1';
+  if (field === 'magnet_resistivity_uohm_m') return value == null ? 'the grade\'s own value' : `${value} µΩ·m`;
   if (typeof value === 'boolean') return value ? 'On' : 'Off';
   if (typeof value === 'number') {
     const formatted = Number.isInteger(value) ? String(value) : Number(value.toFixed(2)).toString();
@@ -316,7 +322,7 @@ function affectedComponentKind(
   if (section === 'materials') {
     if (field === 'stator_steel') return 'stator';
     if (field === 'rotor_steel') return 'rotor';
-    if (field === 'magnet_grade') return 'magnet';
+    if (field === 'magnet_grade' || field === 'magnet_resistivity_uohm_m') return 'magnet';
     if (field === 'conductor') return 'winding';
   }
   return null;
@@ -715,6 +721,7 @@ export function App({ initialNewDesign = false, initialExample }: {
         ...config,
         [section]: { ...config[section], [field]: value },
       };
+    nextConfig = changeMagnetLossInput(config, field, value) ?? nextConfig;
     if (section === 'rotor' && field === 'magnet_shape'
         && (value === 'arc' || value === 'rectangular' || value === 'bread_loaf')) {
       if (config.rotor.magnet_shape === 'bread_loaf') lastBreadEdge.current = config.rotor.magnet_edge_thickness_mm;
@@ -881,7 +888,7 @@ export function App({ initialNewDesign = false, initialExample }: {
   }, [config, prepareMesh]);
 
   const updateSolveSetting = useCallback((
-    field: 'current_amplitude_A' | 'rated_speed_rpm' | 'nonlinear_solver' | 'current_amplitude_convention' | 'current_angle_deg' | 'excitation_mode' | 'commutation_advance_deg' | 'mechanical_loss_W' | 'motor_input_dc_bus_V' | 'magnet_temperature_C' | 'max_nonlinear_iterations',
+    field: 'current_amplitude_A' | 'rated_speed_rpm' | 'nonlinear_solver' | 'current_amplitude_convention' | 'current_angle_deg' | 'excitation_mode' | 'commutation_advance_deg' | 'mechanical_loss_W' | 'mechanical_reference_speed_rpm' | 'mechanical_air_drag_share' | 'motor_input_dc_bus_V' | 'magnet_temperature_C' | 'max_nonlinear_iterations',
     value: MotorConfig['solve_params']['nonlinear_solver'] | MotorConfig['solve_params']['current_amplitude_convention'] | MotorConfig['solve_params']['excitation_mode'] | number,
   ) => {
     if (field === 'magnet_temperature_C' && config.geometry_reference === 'pyleecan_prius_2004') {
@@ -904,6 +911,17 @@ export function App({ initialNewDesign = false, initialExample }: {
         );
         excitationDraftRef.current = switched.drafts;
         return switched.config;
+      }
+      if (field === 'mechanical_reference_speed_rpm') {
+        const params = { ...current.solve_params };
+        if (Number(value) > 0) {
+          params.mechanical_reference_speed_rpm = Number(value);
+          params.mechanical_air_drag_share ??= 0;
+        } else {
+          delete params.mechanical_reference_speed_rpm;
+          delete params.mechanical_air_drag_share;
+        }
+        return { ...current, solve_params: params };
       }
       // The torque–speed map's voltage limit is the design's supply voltage: one value, shown in both places.
       const map = field === 'motor_input_dc_bus_V' && current.torque_speed_analysis

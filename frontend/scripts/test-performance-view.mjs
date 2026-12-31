@@ -61,6 +61,22 @@ const [row] = inductanceTable(fluxMap);
   const [header, unavailable, completed] = rotorCsv.trimEnd().split('\n').filter(line => !line.startsWith('#'));
   assert.ok(header.endsWith(',rotor_history_positions_including_closure'));
   assert.ok(unavailable.endsWith(',') && completed.endsWith(',385'));
+  const partCsv = mapCsv({ ...fluxMap, rotor_iron_loss_requested: true, points: fluxMap.points.map((point) => ({
+    ...point, rotor_iron_loss: { status: 'experimental', method: 'rotor_material_harmonic/v1', samples_per_mechanical_turn: 384, repeats_per_turn: 6 },
+  })) });
+  assert.match(partCsv, /384 samples per mechanical turn, solved over 1\/6 of it, which repeats, \+ 1 closure position per completed history/);
+  assert.ok(partCsv.trimEnd().endsWith(',65'));
+  // A point whose rotor was not solved says that its losses are estimates, and the header says how well they did.
+  const how = { solved_points: Array(9).fill([0, 0]), check_points: [[7.5, 30], [7.5, 75]], check_limit_pct: 3, rotor_iron_difference_pct: 0.89, magnet_difference_pct: 0.081, accepted: true, estimated_points: 20 };
+  const estimated = { ...fluxMap, rotor_iron_loss_requested: true, rotor_loss_sampling: how, points: fluxMap.points.map((point) => ({
+    ...point, rotor_loss_interpolated: { method: 'between_currents/v1', status: 'experimental', speed_rpm: 3000, rotor_hysteresis_loss_W: 2, rotor_lamination_eddy_loss_W: 3, magnet_loss_status: 'experimental', magnet_loss_W: 7 },
+  })) };
+  const estimatedLines = mapCsv(estimated).trimEnd().split('\n');
+  assert.ok(estimatedLines.includes('# An estimate from 7 points missed rotor iron loss by up to 0.89% and magnet loss by up to 0.081% at 2 others. The losses of 20 grid rows are estimated from the solved ones.'));
+  const names = estimatedLines.find(line => line.startsWith('current_peak_A')).split(','), cells = estimatedLines.at(-1).split(',');
+  const cell = name => cells[names.indexOf(name)];
+  assert.deepEqual(['rotor_iron_loss_W', 'rotor_method', 'rotor_status', 'magnet_loss_W', 'magnet_loss_status', 'rotor_history_sha256'].map(cell), ['5', 'between_currents/v1', 'experimental', '7', 'experimental', '']);
+  assert.match(mapCsv({ ...estimated, rotor_loss_sampling: { ...how, accepted: false, estimated_points: 0 } }), /That is over the 3% limit, so every point was solved\./);
 }
 assert.equal(row.currentA, 10);
 assert.ok(Math.abs(row.ldH - 0.00005) < 1e-12, 'Ld = (10.5 − 11) mWb / −10 A');

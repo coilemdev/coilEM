@@ -37,7 +37,7 @@ from typing import Any
 from backend import __version__
 from backend.client._errors import CoilemError, InputError, MainModuleError, SolveError
 
-COMMANDS: tuple[str, ...] = ("check", "solve", "thermal", "thermal-curve", "setups", "schema", "version")
+COMMANDS: tuple[str, ...] = ("check", "solve", "thermal", "thermal-efficiency", "thermal-curve", "setups", "schema", "version")
 
 EXIT_OK = 0
 EXIT_INTERNAL = 1
@@ -66,6 +66,7 @@ ERROR_CODES: dict[str, str] = {
     "THERMAL_LOSSES_MISSING": "the solved result has no losses or no torque, which the thermal estimate starts from",
     "SOLVER_FAILED": "Magneto2D failed",
     "NONLINEAR_CONVERGENCE_FAILED": "no stable magnetic-field solution within the iteration limit",
+    "OUT_OF_MEMORY": "the computer ran out of free memory during the solve",
     "GMSH_UNAVAILABLE": "Gmsh could not be loaded",
     "SOLVER_CANCELLED": "the solve was cancelled",
     "SOLVE_TIMEOUT": "the app did not answer within --timeout",
@@ -177,15 +178,27 @@ def _parser() -> argparse.ArgumentParser:
             "read thermal.status and thermal.status_reason."
         ),
     )
-    request(thermal)
-    thermal.add_argument("--server", metavar="URL", help="solve in a running coilEM app, e.g. http://127.0.0.1:2645")
-    thermal.add_argument("--timeout", type=float, default=3600.0, metavar="SECONDS", help="how long to wait for --server (default 3600)")
-    thermal.add_argument(
-        "--progress",
-        choices=("auto", "text", "json", "none"),
-        default="auto",
-        help="solve progress on standard error: text, JSON lines or none (auto: text on a terminal)",
+    efficiency = commands.add_parser(
+        "thermal-efficiency",
+        help="the efficiency at the temperatures the losses give, from a design (solved first) or a solved result (one or two more solves)",
+        description=(
+            "Work out the efficiency of an operating point at the temperatures its own losses give. DESIGN is as for `coilem thermal`. "
+            "The current, its angle and the speed are held. The field is solved again with the magnets at their estimated temperature "
+            "until the losses and the temperatures agree, usually one or two more solves. They run in this process, also with --server. "
+            "metrics.state is settled, overheats, not_converged or unavailable; only settled has an efficiency. "
+            "A point without one still exits 0: read metrics.state and efficiency.status_reason. The result is experimental."
+        ),
     )
+    for command in (thermal, efficiency):
+        request(command)
+        command.add_argument("--server", metavar="URL", help="solve the design in a running coilEM app, e.g. http://127.0.0.1:2645")
+        command.add_argument("--timeout", type=float, default=3600.0, metavar="SECONDS", help="how long to wait for --server (default 3600)")
+        command.add_argument(
+            "--progress",
+            choices=("auto", "text", "json", "none"),
+            default="auto",
+            help="solve progress on standard error: text, JSON lines or none (auto: text on a terminal)",
+        )
 
     def thermal_options(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--cooling", choices=("still_air", "forced_air", "liquid_jacket"),
@@ -203,6 +216,7 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_argument("--thermal-inputs", metavar="PATH", help="a JSON file of thermal inputs; --thermal values are applied over it")
 
     thermal_options(thermal)
+    thermal_options(efficiency)
     thermal.add_argument("--no-copper-feedback", action="store_true",
                          help="keep the solved copper loss instead of letting it rise with the winding temperature")
     curve = commands.add_parser(
@@ -212,7 +226,8 @@ def _parser() -> argparse.ArgumentParser:
             "Find the torque DESIGN can hold at each speed without passing its current, voltage or temperature limits. It solves "
             "two torque-speed maps, one with cold and one with hot magnets (58 solves when none is stored), then checks each "
             "speed's limiting point with a direct solve, so it takes minutes. Maps are stored and reused by later curves and by "
-            "the app. A speed that holds no torque has a reason in rows[].reason. The curve is experimental."
+            "the app. A speed that holds no torque has a reason in rows[].reason. efficiency_rows gives the efficiency at running "
+            "temperature for each speed and torque. The curve and the map are experimental."
         ),
     )
     curve.add_argument("design", help="a .coilem design file saved by the app, or a request JSON")
@@ -234,6 +249,8 @@ def _parser() -> argparse.ArgumentParser:
                        help="how the current angle is chosen (default: the design's saved torque-speed control, or mtpa)")
     curve.add_argument("--speeds", type=int, default=13, metavar="N", help="number of speeds from zero to the highest (default 13)")
     curve.add_argument("--preset", choices=("preview", "standard"), default="preview", help="map grid (default preview)")
+    curve.add_argument("--no-efficiency-map", action="store_true",
+                       help="leave out the efficiency at running temperature over speed and torque (no extra solves, but it takes time)")
     curve.add_argument("--progress", choices=("auto", "text", "json", "none"), default="auto",
                        help="progress on standard error: text, JSON lines or none (auto: text on a terminal)")
     common(curve)
@@ -533,6 +550,7 @@ def _solve(args: argparse.Namespace) -> dict[str, Any]:
         effective=prepared.effective_settings(),
         warnings=prepared.warnings,
         metrics=result.metrics(),
+        losses=result.losses.model_dump(mode="json") if result.losses else None,
         terminals=result.terminals.to_dict(),
         request=result.request,
         result=result.data,
@@ -624,21 +642,23 @@ def _thermal_curve(args: argparse.Namespace) -> dict[str, Any]:
             motor, cooling=args.cooling, ambient_C=args.ambient, insulation_class=args.insulation, inputs=values or None,
             dc_bus_V=args.dc_bus, peak_current_A=args.peak_current, continuous_current_A=args.continuous_current,
             max_speed_rpm=args.max_speed, cold_C=args.cold, hot_C=args.hot, magnet_C=args.magnet, control=args.control,
-            speeds=args.speeds, preset=args.preset, on_progress=progress, **options)
+            speeds=args.speeds, preset=args.preset, efficiency_map=not args.no_efficiency_map, on_progress=progress, **options)
     _message(args, f"coilem: torque curve in {time.monotonic() - started:.0f} s")
     _message(args, f"coilem: thermal torque curve (experimental): {curve.summary_text()}")
     data = dict(curve.data)
     request = data.pop("request", None)
     return _document("thermal-curve", True, design=_design(args, motor), setup=prepared.setup.to_dict(), effective=prepared.effective_settings(),
                      warnings=prepared.warnings, metrics=curve.metrics(), limits=curve.limits, options=curve.options,
-                     rows=curve.rows(), thermal_inputs=curve.inputs, curve=data, request=request)
+                     rows=curve.rows(), efficiency_rows=curve.efficiency_rows(), thermal_inputs=curve.inputs, curve=data, request=request)
 
 
-def _thermal(args: argparse.Namespace) -> dict[str, Any]:
+def _solved_with_losses(args: argparse.Namespace) -> tuple[Any, dict[str, Any], dict[str, Any]]:
+    """The solved result a thermal command starts from, its thermal inputs, and what the document says about the solve."""
+
     from backend.client._inputs import ANALYSES
     from backend.client._results import Result
     from backend.client._solve import prepare, prepared_config, solve
-    from backend.client._thermal import inputs_for_design, thermal
+    from backend.client._thermal import inputs_for_design
 
     _check_out(args.out)
     _refuse_thermal_document(args.design)
@@ -674,11 +694,30 @@ def _thermal(args: argparse.Namespace) -> dict[str, Any]:
             "source": {"kind": "solved"}, "design": _design(args, motor), "setup": result.setup,
             "effective": prepared.effective_settings(), "warnings": prepared.warnings, "solve_metrics": result.metrics(),
         }
+    return result, values, content
+
+
+def _thermal(args: argparse.Namespace) -> dict[str, Any]:
+    from backend.client._thermal import thermal
+
+    result, values, content = _solved_with_losses(args)
     estimate = thermal(result, cooling=args.cooling, ambient_C=args.ambient, insulation_class=args.insulation,
                        inputs=values or None, copper_feedback=not args.no_copper_feedback)
     _message(args, f"coilem: thermal estimate (experimental): {estimate.summary_text()}")
     return _document("thermal", True, **content, metrics=estimate.metrics(), thermal_inputs=estimate.inputs,
                      thermal=estimate.data, request=result.request)
+
+
+def _thermal_efficiency(args: argparse.Namespace) -> dict[str, Any]:
+    from backend.client._thermal import thermal_efficiency
+
+    result, values, content = _solved_with_losses(args)
+    with _cancel_on_signals(), _solver_notes(args):
+        point = thermal_efficiency(result, cooling=args.cooling, ambient_C=args.ambient, insulation_class=args.insulation,
+                                   inputs=values or None, on_progress=lambda solves, stage: _message(args, f"coilem: {stage}"))
+    _message(args, f"coilem: efficiency at running temperature (experimental): {point.summary_text()}")
+    return _document("thermal-efficiency", True, **content, metrics=point.metrics(), thermal_inputs=point.inputs,
+                     efficiency=point.data, request=result.request)
 
 
 def _setups(args: argparse.Namespace) -> dict[str, Any]:
@@ -809,6 +848,7 @@ HANDLERS = {
     "check": _check,
     "solve": _solve,
     "thermal": _thermal,
+    "thermal-efficiency": _thermal_efficiency,
     "thermal-curve": _thermal_curve,
     "setups": _setups,
     "schema": _schema,

@@ -69,6 +69,60 @@ def test_frozen_archive_covers_everything_the_suite_registers() -> None:
     assert all((REPO_ROOT / path).is_file() for path in files)
 
 
+def test_a_record_names_the_mesher_its_solves_used(graded) -> None:
+    summary = copy.deepcopy(graded["windows-x86_64"])
+    built = record.build_record(summary, source="run", physics_files={}, runtimes={})
+    assert built["mesher"] == "gmsh"
+    solves = [result["solve_metadata"] for row in summary["rows"] for result in row["measurements"].values()
+              if "solve_metadata" in result]  # the six-step cases keep no solve metadata
+    for metadata in solves:
+        metadata["mesher"] = "magnetomesh"
+    assert record.build_record(summary, source="run", physics_files={}, runtimes={})["mesher"] == "magnetomesh"
+    solves[0]["mesher"] = "gmsh"
+    with pytest.raises(ValueError, match="mixes meshers: gmsh, magnetomesh"):
+        record.build_record(summary, source="run", physics_files={}, runtimes={})
+
+
+@pytest.mark.parametrize("silent", ["one solve", "every solve", "no metadata left"])
+def test_a_new_record_is_refused_when_a_solve_does_not_name_its_mesher(graded, silent) -> None:
+    """A record without a mesher is read as Gmsh, so only one from before 0.7.1 may leave it out."""
+    summary = copy.deepcopy(graded["windows-x86_64"])
+    results = [result for row in summary["rows"] for result in row["measurements"].values() if "solve_metadata" in result]
+    for result in results[:1] if silent == "one solve" else results:
+        if silent == "no metadata left":
+            del result["solve_metadata"]
+        else:
+            del result["solve_metadata"]["mesher"]
+    with pytest.raises(ValueError, match="do not name their mesher"):
+        record.build_record(summary, source="run", physics_files={}, runtimes={})
+    old = record.build_record(summary, source="run", physics_files={}, runtimes={}, historical=True)
+    assert old.get("mesher") == ("gmsh" if silent == "one solve" else None)
+
+
+def test_a_new_record_from_a_report_names_its_mesher(tmp_path: Path, monkeypatch) -> None:
+    from tools import build_benchmark_record as builder
+
+    # The report is older than some of today's physics sources, and a new record needs them all.
+    sources = list(read(RECORDS / "windows-x86_64.json")["physics_files"])
+    monkeypatch.setattr(builder, "physics_sources", lambda _root: sources)
+    out = tmp_path / "record.json"
+    assert build_record_main([str(EVIDENCE["windows-x86_64"]), "--suite", str(LEGACY_SUITE), "--reference-bundle",
+                              str(LEGACY_BUNDLE), "--out", str(out)]) == 0
+    assert read(out)["mesher"] == "gmsh"
+
+
+def test_the_mesher_variable_does_not_change_a_runs_identity(monkeypatch, tmp_path: Path) -> None:
+    """Benchmark 2.x clears it for its workers, which must still match the registered run."""
+    from backend.benchmark_suite.contract import identity
+
+    binary = tmp_path / "solver"
+    binary.write_bytes(b"solver")
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    without = identity(binary)
+    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
+    assert identity(binary) == without
+
+
 @pytest.mark.parametrize("key", sorted(EVIDENCE))
 def test_records_are_rebuilt_exactly_from_the_committed_evidence(key: str, tmp_path: Path) -> None:
     assert build_record_main([str(EVIDENCE[key]), "--historical-record", str(RECORDS / f"{key}.json"), "--out", str(tmp_path / "record.json")]) == 0

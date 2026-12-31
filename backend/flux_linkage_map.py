@@ -13,6 +13,10 @@ but the operating point, so a cancelled or failed map resumes without solving
 finished points again. The zero-current point is the same at every angle and
 is solved once. Assembled maps are kept per largest current, and one that
 reaches a lower peak is reused for it.
+
+Rotor iron and magnet loss need many more rotor positions, so a map solves them
+at a few of its points and estimates the others from those
+(backend.rotor_loss_samples).
 """
 
 from __future__ import annotations
@@ -33,7 +37,11 @@ from backend.magneto2d_adapter import MAGNETOMESH_MANIFEST, ensure_magneto2d_bin
 from backend.mesh_generator import effective_mesh_generator
 from backend.models import MotorConfig, SolveOptionsConfig
 from backend.models.performance import FluxLinkageMap, FluxLinkageMapPoint, dq_currents
+from backend.models.slot_field import WindingStrands
+from backend.rotor_loss_samples import LossEstimate, sample_keys
 from backend.solver_contract import SolveCancelledError
+from backend.winding_ac_loss import winding_strands
+from backend.winding_resistance import winding_resistance
 
 MapPreset = Literal["preview", "standard"]
 
@@ -45,6 +53,8 @@ _OPERATING_POINT_FIELDS = (
     "commutation_advance_deg",
     "winding_temperature_C",
     "mechanical_loss_W",
+    "mechanical_reference_speed_rpm",
+    "mechanical_air_drag_share",
     "motor_input_dc_bus_V",
     "stream_noload_field_lines",
     "field_composition_source",
@@ -98,7 +108,8 @@ def map_solve_count(currents: Sequence[float], gammas: Sequence[float]) -> int:
 # identity, but determine the flux and loss values persisted in map points.
 _MAP_SOURCES = (
     "flux_linkage_map.py", "dq_flux_linkage.py", "iron_loss.py",
-    "magnet_temperature.py", "models/performance.py", "rotor_iron_loss.py", "rotor_motion_mesh.py", "rotor_loss_solver.py",
+    "magnet_temperature.py", "models/performance.py", "rotor_iron_loss.py", "rotor_motion_mesh.py", "rotor_loss_solver.py", "rotor_symmetry.py",
+    "magnet_loss.py", "rotor_loss_samples.py", "winding_ac_loss.py", "models/slot_field.py",
 )
 
 
@@ -187,13 +198,15 @@ def map_scope_key(config: MotorConfig, preset: MapPreset = "preview") -> str:
 
 
 def point_config(
-    config: MotorConfig, current_peak_A: float, gamma_deg: float, preset: MapPreset = "preview", *, no_load_sweep: bool | None = None
+    config: MotorConfig, current_peak_A: float, gamma_deg: float, preset: MapPreset = "preview", *, no_load_sweep: bool | None = None,
+    rotor_loss: bool = True,
 ) -> MotorConfig:
     """The design at one map point: sinusoidal peak current at angle γ.
 
     Only the zero-current point runs the no-load sweep (by default); the others
     place their d-axis from the applied currents and the commanded angle,
-    which is most of the solve time saved (#113).
+    which is most of the solve time saved (#113). Without ``rotor_loss`` the
+    point leaves out rotor iron and magnet loss, even when the design asks for them.
     """
 
     solve_params = config.solve_params
@@ -219,6 +232,7 @@ def point_config(
             "flux_density": True,
             "thd_analysis": False,
             "torque_speed_envelope": False,
+            **({} if rotor_loss else {"rotor_iron_loss": False}),
         }
     )
     return config.model_copy(update={"solve_params": solve_params.model_copy(update=update), "solve_options": options})
@@ -251,6 +265,7 @@ def point_from_result(current_peak_A: float, gamma_deg: float, result: Any) -> F
         iron_hysteresis_loss_W=_finite(getattr(iron, "iron_hysteresis_loss_W", None)),
         iron_eddy_loss_W=_finite(getattr(iron, "iron_eddy_loss_W", None)),
         rotor_iron_loss=getattr(summary, "rotor_iron_loss", None),
+        slot_field=getattr(getattr(summary, "winding_ac_loss", None), "slot_field", None),
         nonlinear_iterations_max=getattr(metadata, "nonlinear_max_iterations_used", None),
         nonlinear_residual_max=_finite(getattr(metadata, "nonlinear_worst_final_mismatch", None)),
     )
@@ -309,8 +324,7 @@ class MapStore:
         usable = [
             flux_map for flux_map in self.stored_maps()
             if all(point.status == "ok" for point in flux_map.points)
-            and (not flux_map.rotor_iron_loss_requested or all(
-                point.rotor_iron_loss is not None and point.rotor_iron_loss.status != "unavailable" for point in flux_map.points))
+            and (not flux_map.rotor_iron_loss_requested or all(point.rotor_loss_known for point in flux_map.points))
             and peak_current_A * (1 - 1e-9) <= flux_map.current_peak_A[-1] <= _REUSE_HEADROOM * peak_current_A
         ]
         return min(usable, key=lambda flux_map: flux_map.current_peak_A[-1], default=None)
@@ -324,6 +338,13 @@ class MapStore:
                 return FluxLinkageMap.model_validate_json(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
+        return None
+
+
+def _map_strands(config: MotorConfig) -> WindingStrands | None:
+    try:
+        return winding_strands(config, winding_resistance(config))
+    except (ValueError, KeyError):
         return None
 
 
@@ -341,6 +362,9 @@ def run_flux_linkage_map(
 
     A point whose solve fails is recorded as failed and the map goes on; a
     cancellation stops it, keeping the finished points for a resume.
+
+    With rotor iron loss the points that solve it come first. The others then
+    leave it out if the estimate from those passes its check, and solve it if not.
     """
 
     solve_params = config.solve_params
@@ -352,9 +376,12 @@ def run_flux_linkage_map(
     total = map_solve_count(currents, gammas)
     points: dict[tuple[float, float], FluxLinkageMapPoint] = {}
     done = 0
-    solve_seconds: list[float] = []
+    # Seconds of the points solved so far, with the rotor's losses and without.
+    solve_seconds: dict[bool, list[float]] = {True: [], False: []}
     positions = 0
     rotor_requested = bool(config.solve_options and config.solve_options.rotor_iron_loss)
+    fit, check = sample_keys(currents, gammas) if rotor_requested else ([], [])
+    samples = [*fit, *check]
 
     def finish(point: FluxLinkageMapPoint, *, solved: bool) -> None:
         nonlocal done
@@ -362,17 +389,22 @@ def run_flux_linkage_map(
         if store is not None and solved and point.status == "ok":
             store.save(point)
         if progress is not None:
-            remaining = total - done
-            eta = sum(solve_seconds) / len(solve_seconds) * remaining if solve_seconds else None
+            rotor_left = max(0, len(samples) - done)
+            left = {True: rotor_left, False: total - done - rotor_left}
+            if every_rotor:
+                left = {True: total - done, False: 0}
+            known = solve_seconds[True] or solve_seconds[False]
+            eta = sum(count * sum(times) / len(times) for count, times in (
+                (count, solve_seconds[rotor] or known) for rotor, count in left.items())) if known else None
             progress(done, total, point, eta)
 
-    def solve_point(current: float, gamma: float) -> FluxLinkageMapPoint:
+    def solve_point(current: float, gamma: float, rotor: bool) -> FluxLinkageMapPoint:
         nonlocal positions
         if should_stop():
             raise SolveCancelledError("Map cancelled.")
         started = time.perf_counter()
         try:
-            result = solve(point_config(config, current, gamma, preset))
+            result = solve(point_config(config, current, gamma, preset, rotor_loss=rotor))
         except SolveCancelledError:
             raise
         except Exception as exc:  # one failed point should not lose the rest of the map
@@ -381,26 +413,40 @@ def run_flux_linkage_map(
                 current_peak_A=current, gamma_deg=gamma, i_d_A=i_d, i_q_A=i_q, status="failed",
                 error=str(exc) or type(exc).__name__,
             )
-        solve_seconds.append(time.perf_counter() - started)
+        solve_seconds[rotor].append(time.perf_counter() - started)
         positions = max(positions, int(getattr(result.solve_metadata, "rotor_positions", 0) or 0))
         return point_from_result(current, gamma, result)
 
-    for current in currents:
-        if current == 0:
-            stored = store.load(0.0, gammas[0], require_rotor_loss=rotor_requested) if store is not None else None
-            zero = stored or solve_point(0.0, 0.0)
-            for gamma in gammas:
-                points[(0.0, gamma)] = zero.model_copy(update={"gamma_deg": gamma})
-            finish(points[(0.0, gammas[0])], solved=stored is None)
-            if store is not None and stored is None and zero.status == "ok":
-                for gamma in gammas[1:]:
-                    store.save(points[(0.0, gamma)])
-            continue
-        for gamma in gammas:
-            stored = store.load(current, gamma, require_rotor_loss=rotor_requested) if store is not None else None
-            point = stored or solve_point(current, gamma)
+    def settle(current: float, gamma: float, rotor: bool) -> None:
+        stored = store.load(current, gamma, require_rotor_loss=rotor) if store is not None else None
+        point = stored or solve_point(current, gamma, rotor)
+        if current > 0:
             points[(current, gamma)] = point
-            finish(point, solved=stored is None)
+        else:
+            for angle in gammas:
+                points[(current, angle)] = point.model_copy(update={"gamma_deg": angle})
+            if store is not None and stored is None and point.status == "ok":
+                for angle in gammas[1:]:
+                    store.save(points[(current, angle)])
+        finish(points[(current, gamma)], solved=stored is None)
+
+    every_rotor = False
+    for key in samples:
+        settle(*key, True)
+    estimate = LossEstimate(points, fit, check) if samples else None
+    every_rotor = estimate is not None and estimate.available and not estimate.accepted
+    for current in currents:
+        for gamma in gammas:
+            if (current, gamma) not in points:
+                settle(current, gamma, every_rotor)
+
+    sampling = None
+    if estimate is not None and estimate.available:
+        # A point that an earlier run solved the rotor at keeps that record.
+        estimated = [key for key, point in points.items() if point.status == "ok" and not point.rotor_loss_known] if estimate.accepted else []
+        for key in estimated:
+            points[key] = points[key].model_copy(update={"rotor_loss_interpolated": estimate.at(points[key])})
+        sampling = estimate.record(estimated=len(estimated))
 
     flux_map = FluxLinkageMap(
         scope_key=map_scope_key(config, preset),
@@ -413,7 +459,9 @@ def run_flux_linkage_map(
         rotor_positions=positions or map_positions_per_point(preset),
         mesh_density=str(solve_params.mesh_density),
         torque_method=solve_params.torque_method,
-        rotor_iron_loss_requested=bool(config.solve_options and config.solve_options.rotor_iron_loss),
+        rotor_iron_loss_requested=rotor_requested,
+        rotor_loss_sampling=sampling,
+        winding_strands=_map_strands(config),
         points=[points[(current, gamma)] for current in currents for gamma in gammas],
     )
     if store is not None:

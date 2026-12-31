@@ -136,6 +136,20 @@ for (const key of ['magnet_temperature_C', 'mechanical_loss_W', 'max_nonlinear_i
   assert.equal(tunedFile.solve_params[key], tuned.solve_params[key], `${key} reopens as saved`);
 }
 assert.ok(profileMatches(tunedSetup, tunedFile, 'magneto2d'));
+const variable = structuredClone(tuned);
+Object.assign(variable.solve_params, { mechanical_reference_speed_rpm: 3000, mechanical_air_drag_share: 0 });
+const variableSetup = captureProfile(variable, 'Variable', false, 'magneto2d', 'variable');
+for (const setups of [undefined, saveProfile(newProfileDocument('variable'), variableSetup)]) {
+  const reopened = parseDesignFile(serializeDesignFile(variable, 'Variable', setups)).config;
+  assert.equal(reopened.solve_params.mechanical_reference_speed_rpm, 3000);
+  assert.equal(reopened.solve_params.mechanical_air_drag_share, 0);
+  assert.ok(profileMatches(variableSetup, reopened, 'magneto2d'));
+}
+const restoredVariable = applyProfile(original, variableSetup).solve_params;
+assert.equal(restoredVariable.mechanical_reference_speed_rpm, 3000);
+assert.equal(restoredVariable.mechanical_air_drag_share, 0);
+assert.equal(applyProfile(variable, tunedSetup).solve_params.mechanical_reference_speed_rpm, undefined);
+assert.equal(applyProfile(variable, tunedSetup).solve_params.mechanical_air_drag_share, undefined);
 // An unset iteration limit stays unset, so Elmer keeps its frozen limit.
 const defaultNumerics = captureProfile(original, 'Default numerics', true, 'elmer', 'numerics');
 assert.equal(defaultNumerics.parameters.max_nonlinear_iterations, null);

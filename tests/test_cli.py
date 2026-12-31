@@ -85,6 +85,16 @@ def test_redirected_cp1252_stdout_preserves_schema_and_input_errors(tmp_path) ->
     assert str(missing) in document["error"]["message"]
 
 
+def test_check_mechanical_speed_law(capsys, design):
+    code, document, _ = run(capsys, "check", str(design), "--set", "mechanical_loss_W=8",
+                            "--set", "mechanical_reference_speed_rpm=3000", "--set", "mechanical_air_drag_share=0.25")
+    assert code == 0, document
+    effective = document["effective"]["solve_params"]
+    assert effective["mechanical_reference_speed_rpm"] == 3000 and effective["mechanical_air_drag_share"] == .25
+    code, _, _ = run(capsys, "check", str(design), "--set", "mechanical_reference_speed_rpm=3000")
+    assert code == 3
+
+
 def test_check_reports_the_setup_and_effective_settings(capsys, design) -> None:
     code, document, err = run(capsys, "check", str(design))
     assert code == 0 and document["schema"] == "coilem.cli.check/v1"
@@ -184,6 +194,7 @@ def test_solve_writes_compact_results_with_missing_values_kept_missing(capsys, d
     metrics = written["metrics"]
     assert metrics["average_torque_Nm"] == 2.5
     assert metrics["torque_ripple_pct"] is None and metrics["back_emf_fundamental_V"] is None and metrics["cogging_peak_to_peak_Nm"] is None
+    assert written["losses"] is None and metrics["efficiency_pct"] is None, "the run had no losses analysis"
     assert written["result"]["summary"]["torque_ripple_pct"] is None, "NaN is written as missing, never zero"
     assert written["terminals"]["connection"] == "wye"
     assert {value for name, value in written["terminals"].items() if name != "connection"} == {None}, "nothing at the leads is made up"
@@ -313,7 +324,8 @@ def test_the_launcher_runs_the_headless_commands_and_keeps_its_own(capsys, monke
     assert launcher.main(["benchmark", "--list"]) == 0 and called == [["--list"]]
     with pytest.raises(SystemExit):
         launcher.main(["--help"])
-    assert "coilem check | solve | thermal | thermal-curve | setups | schema | version" in " ".join(capsys.readouterr().out.split())
+    commands = "coilem check | solve | thermal | thermal-efficiency | thermal-curve | setups | schema | version"
+    assert commands in " ".join(capsys.readouterr().out.split())
 
 
 def test_importing_coilem_starts_nothing() -> None:

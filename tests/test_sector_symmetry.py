@@ -417,13 +417,19 @@ def test_a_sector_turned_by_slot_pitches_solves_like_a_fresh_mesh_and_reuses_its
             continue
         # With no current the turned mesh's solution is the base solution turned
         # with it, so relabelling the base report must reproduce the solve.
-        reused = derive_congruent_solve_report(
+        before = json.dumps(base_report, sort_keys=True)
+        turned = derive_congruent_solve_report(
             base_report,
             slot_count=slot_count,
             n_slot_pitches=n_slots,
             rotation_delta_deg=turn,
             elec_delta_deg=turn * pole_pairs,
-        )["results"]
+        )
+        assert json.dumps(base_report, sort_keys=True) == before, "the base position's picture keeps its place"
+        assert turned["mesh_info"]["sector"]["stator_start_deg"] == pytest.approx(
+            base_report["mesh_info"]["sector"]["stator_start_deg"] + turn
+        )
+        reused = turned["results"]
         for phase in "abc":
             key = f"flux_linkage_{phase}_wb"
             assert reused[key] == pytest.approx(solved[key], abs=1e-6 * scale), key

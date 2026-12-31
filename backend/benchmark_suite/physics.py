@@ -39,6 +39,7 @@ PHYSICS_PYTHON_SOURCES = (
     "backend/magneto2d_adapter/_state.py",
     "backend/material_catalog.py",
     "backend/material_contract.py",
+    "backend/magnet_loss.py",
     "backend/magnet_temperature.py",
     "backend/models/config.py",
     "backend/public_material_catalog.py",
@@ -68,6 +69,7 @@ PHYSICS_PYTHON_SOURCES = (
     "backend/topology_provenance.py",
     "backend/winding_resistance.py",
     "backend/loss_breakdown.py",
+    "backend/winding_ac_loss.py",
     "backend/winding_utils.py",
 )
 PHYSICS_DATA_SOURCES = (

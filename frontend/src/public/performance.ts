@@ -57,6 +57,12 @@ export interface LossBreakdown {
   copper_loss_W: number;
   copper_active_loss_W: number;
   copper_end_winding_loss_W: number;
+  /** Skin and proximity loss in the stack, on top of copper_loss_W; null when it is not known. */
+  winding_ac_loss_W?: number | null;
+  winding_skin_loss_W?: number | null;
+  winding_proximity_loss_W?: number | null;
+  winding_ac_loss_status?: PerformanceOutputStatus | null;
+  winding_ac_loss_status_reason?: string | null;
   iron_loss_W?: number | null;
   iron_hysteresis_loss_W?: number | null;
   iron_eddy_loss_W?: number | null;
@@ -67,8 +73,13 @@ export interface LossBreakdown {
   rotor_lamination_eddy_loss_W?: number | null;
   rotor_iron_loss_status?: PerformanceOutputStatus | null;
   rotor_iron_loss_status_reason?: string | null;
+  /** Eddy-current loss in the magnets, solved with the rotor iron loss. */
+  magnet_loss_W?: number | null;
+  magnet_loss_status?: PerformanceOutputStatus | null;
+  magnet_loss_status_reason?: string | null;
   loss_scope?: 'stator_only' | 'rotor_only' | 'stator_and_rotor';
   mechanical_loss_W: number;
+  mechanical_loss_status_reason?: string | null;
   total_loss_W: number;
   shaft_power_W: number;
   input_power_W: number;
@@ -101,6 +112,8 @@ export interface RotorIronLoss {
   speed_rpm?: number | null;
   mechanical_frequency_Hz?: number | null;
   samples_per_mechanical_turn?: number | null;
+  /** Equal parts of the turn that look alike from the rotor; only one is solved. Older results have none and solved the full turn. */
+  repeats_per_turn?: number | null;
   mechanical_span_deg: 360;
   rotor_iron_loss_W?: number | null;
   rotor_hysteresis_loss_W?: number | null;
@@ -113,13 +126,38 @@ export interface RotorIronLoss {
   endpoint_max_component_difference_T?: number | null;
   endpoint_rms_component_difference_T?: number | null;
   history_sha256?: string | null;
+  /** Eddy-current loss of the magnets, from the same turn. */
+  magnets?: { status: PerformanceOutputStatus; status_reason: string; magnet_loss_W?: number | null } | null;
 }
 
-/** A completed v1 history has an independent closure position beyond the sampled turn. */
+/** Rotor iron and magnet loss at a point whose rotor was not solved, estimated from points that were. */
+export interface InterpolatedRotorLoss {
+  method: 'between_currents/v1' | 'between_magnet_temperatures/v1';
+  status: 'experimental';
+  speed_rpm: number;
+  rotor_hysteresis_loss_W: number;
+  rotor_lamination_eddy_loss_W: number;
+  magnet_loss_status?: PerformanceOutputStatus | null;
+  magnet_loss_W?: number | null;
+}
+
+/** Where a map solved both losses, and how far the estimate was off at points that only checked it. */
+export interface RotorLossSampling {
+  solved_points: Array<[number, number]>;
+  check_points: Array<[number, number]>;
+  check_limit_pct: number;
+  rotor_iron_difference_pct?: number | null;
+  magnet_difference_pct?: number | null;
+  /** False when the estimate missed a check point by more than the limit, so every point was solved. */
+  accepted: boolean;
+  estimated_points: number;
+}
+
+/** A completed v1 history has an independent closure position beyond the solved part of the turn. */
 export function rotorHistoryPositions(rotor?: RotorIronLoss | null): number | null {
   const samples = rotor?.samples_per_mechanical_turn;
   return rotor?.method === 'rotor_material_harmonic/v1' && (rotor.status === 'experimental' || rotor.status === 'qualified')
-    && typeof samples === 'number' && Number.isSafeInteger(samples) && samples >= 8 ? samples + 1 : null;
+    && typeof samples === 'number' && Number.isSafeInteger(samples) && samples >= 8 ? samples / (rotor.repeats_per_turn ?? 1) + 1 : null;
 }
 
 /** Stator iron loss over one electrical period at the solved point (#138). */
@@ -155,6 +193,7 @@ export interface FluxLinkageMapPoint {
   iron_hysteresis_loss_W?: number | null;
   iron_eddy_loss_W?: number | null;
   rotor_iron_loss?: RotorIronLoss | null;
+  rotor_loss_interpolated?: InterpolatedRotorLoss | null;
   nonlinear_iterations_max?: number | null;
   nonlinear_residual_max?: number | null;
   error?: string | null;
@@ -175,6 +214,7 @@ export interface FluxLinkageMap {
   mesh_density: string;
   torque_method?: string | null;
   rotor_iron_loss_requested?: boolean;
+  rotor_loss_sampling?: RotorLossSampling | null;
   points: FluxLinkageMapPoint[];
 }
 
@@ -229,14 +269,28 @@ export interface EfficiencyMap {
   efficiency_pct: Array<Array<number | null>>;
   copper_loss_W: Array<Array<number | null>>;
   iron_loss_W: Array<Array<number | null>>;
+  /** Stator iron on its own and the copper loss's share inside the stack; absent on maps saved before 0.7.1. */
+  stator_iron_loss_W?: Array<Array<number | null>> | null;
+  copper_active_fraction?: number | null;
   loss_scope?: 'stator_only' | 'stator_and_rotor';
   rotor_iron_loss_W?: Array<Array<number | null>> | null;
   rotor_iron_loss_status?: PerformanceOutputStatus | null;
+  /** Eddy-current loss of the magnets, not part of iron_loss_W; absent when the map has no record of it. */
+  magnet_loss_W?: Array<Array<number | null>> | null;
+  magnet_loss_status?: PerformanceOutputStatus | null;
+  /** AC loss of the winding inside the stack, not part of copper_loss_W; null where the method does not hold, absent without a slot field. */
+  winding_ac_loss_W?: Array<Array<number | null>> | null;
+  winding_ac_loss_status?: PerformanceOutputStatus | null;
+  winding_ac_loss_status_reason?: string | null;
   /** The least-loss phase current at each point, rms, and its current angle γ. */
   phase_current_rms_A?: Array<Array<number | null>> | null;
   current_angle_deg?: Array<Array<number | null>> | null;
   control?: DriveControl;
   mechanical_loss_W: number;
+  mechanical_reference_speed_rpm?: number | null;
+  mechanical_air_drag_share?: number | null;
+  /** The mechanical loss used at each speed_rpm; absent on maps that used one value for all. */
+  mechanical_loss_by_speed_W?: number[] | null;
   winding_temperature_C: number;
   status: PerformanceOutputStatus;
   status_reason?: string | null;
@@ -258,8 +312,12 @@ export interface PerformanceMapStatus {
   scope_key: string;
   solves_total: number;
   solves_finished: number;
-  /** Positions each map point solves, including an explicitly requested full-turn rotor history. */
+  /** Rotor positions each map point solves for its torque and flux. */
   positions_per_point?: number;
+  /** Points that also solve rotor iron and magnet loss, those already stored, and the extra rotor positions of each. */
+  rotor_loss_points?: number;
+  rotor_loss_points_finished?: number;
+  rotor_loss_positions_per_point?: number;
   map: FluxLinkageMap | null;
   torque_agreement_pct?: Array<number | null>;
 }

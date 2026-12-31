@@ -368,6 +368,20 @@ def _result_data() -> dict:
     }
 
 
+def test_the_headline_numbers_have_the_losses_of_the_run() -> None:
+    from backend.running_point import run_losses
+    from tests.test_running_point import run
+
+    config, summary = run()
+    losses = run_losses(config, summary)[0]
+    data = _result_data()
+    assert coilem.Result(data).metrics()["efficiency_pct"] is None and coilem.Result(data).losses is None
+    data["summary"] |= summary | {"loss_breakdown": losses.model_dump(mode="json")}
+    metrics = coilem.Result(data).metrics()
+    assert (metrics["efficiency_pct"], metrics["total_loss_W"], metrics["shaft_torque_Nm"]) == pytest.approx(
+        (losses.efficiency_pct, losses.total_loss_W, losses.shaft_torque_Nm))
+
+
 def test_result_accessors_return_numbers_and_arrays(tmp_path) -> None:
     result = coilem.Result(_result_data(), request={"topology": "SPM"})
     assert (result.average_torque_Nm, result.torque_ripple_pct, result.back_emf_fundamental_V) == (2.5, 12.0, 7.5)

@@ -23,14 +23,21 @@ METHOD = "rotor_material_harmonic/v1"
 
 @dataclass(frozen=True)
 class RotorSamplingPlan:
-    """Uniform half-open full-turn grid; the closure solve is a separate check."""
+    """Uniform half-open grid over a full turn, or over one of its equal parts; the closure solve is a separate check.
+
+    ``parts`` is how many equal parts of the turn look alike from the rotor (``rotor_symmetry.parts_per_turn``).
+    One part then holds the whole history: it repeats ``parts`` times a turn, so its harmonics are multiples of ``parts``.
+    """
 
     speed_rpm: float
     positions: int
     direction: int = -1
     start_mechanical_deg: float = 0.0
+    parts: int = 1
 
     def __post_init__(self):
+        if isinstance(self.parts, bool) or not isinstance(self.parts, int) or self.parts < 1:
+            raise ValueError("a turn has at least one part")
         if not math.isfinite(self.speed_rpm) or self.speed_rpm <= 0:
             raise ValueError("rotor sampling needs a positive finite speed")
         if isinstance(self.positions, bool) or not isinstance(self.positions, int) or self.positions < 8:
@@ -42,11 +49,27 @@ class RotorSamplingPlan:
 
     @property
     def mechanical_angles_deg(self) -> tuple[float, ...]:
-        return tuple(self.start_mechanical_deg + self.direction * 360.0 * k / self.positions for k in range(self.positions))
+        return tuple(self.start_mechanical_deg + self.direction * self.span_deg * k / self.positions for k in range(self.positions))
+
+    @property
+    def span_deg(self) -> float:
+        return 360.0 / self.parts
+
+    @property
+    def closing_angle_deg(self) -> float:
+        return self.start_mechanical_deg + self.direction * self.span_deg
+
+    @property
+    def positions_per_turn(self) -> int:
+        return self.positions * self.parts
+
+    @property
+    def mechanical_frequency_hz(self) -> float:
+        return self.speed_rpm / 60.0
 
     @property
     def period_s(self) -> float:
-        return 60.0 / self.speed_rpm
+        return 60.0 / self.speed_rpm / self.parts
 
     @property
     def base_frequency_hz(self) -> float:
@@ -56,7 +79,7 @@ class RotorSamplingPlan:
         return {
             "schema": "coilem.rotor_sampling/v1", **asdict(self),
             "angle_convention": "native_ccw_mechanical_unwrapped",
-            "reference_frame": "rotor_material", "span_mechanical_deg": 360.0,
+            "reference_frame": "rotor_material", "span_mechanical_deg": self.span_deg,
             "period_s": self.period_s, "base_frequency_Hz": self.base_frequency_hz,
             "endpoint_included": False, "half_wave_reconstruction": False,
         }

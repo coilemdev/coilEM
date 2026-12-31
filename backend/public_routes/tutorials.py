@@ -1316,12 +1316,18 @@ def _magnet_circuit_config(key: MagnetCircuitKey) -> MotorConfig:
     return config
 
 
+def _triangle_area_mm2(nodes: list[Any], triangle: list[int]) -> float:
+    (ax, ay), (bx, by), (cx, cy) = (nodes[index][:2] for index in triangle[:3])
+    return abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2.0
+
+
 def _magnet_circuit_field_readings(frame: dict[str, Any]) -> dict[str, float | None]:
     """Readings from one solved field: the gap under a magnet, the back iron and the teeth.
 
     The gap reading is the mean radial flux density at mid-gap over the part
     of the circle that faces a magnet (above half the peak). The back-iron
-    and tooth readings are the flux density that the busiest tenth of each exceeds.
+    and tooth readings are the flux density that the busiest tenth of each exceeds,
+    by area: a mesh has far more elements at the tooth tips than in the tooth.
     """
 
     readings: dict[str, float | None] = {
@@ -1344,15 +1350,21 @@ def _magnet_circuit_field_readings(frame: dict[str, Any]) -> dict[str, float | N
         if radial:
             under_magnet = [value for value in radial if value > 0.5 * max(radial)]
             readings["gap_field_T"] = sum(under_magnet) / len(under_magnet)
+    nodes = frame.get("nodes_mm") or []
     magnitudes = frame.get("element_b_mag_t") or []
     for name, tag in (("back_iron_field_T", "stator_yoke"), ("tooth_field_T", "stator_tooth")):
         steel = sorted(
-            float(value)
-            for region, value in zip(regions, magnitudes)
+            (float(value), _triangle_area_mm2(nodes, triangle))
+            for region, value, triangle in zip(regions, magnitudes, frame.get("triangles") or [])
             if region == tag and isinstance(value, (int, float)) and math.isfinite(value)
         )
-        if steel:
-            readings[name] = steel[min(len(steel) - 1, int(len(steel) * 0.9))]
+        total_mm2 = sum(area for _, area in steel)
+        counted_mm2 = 0.0
+        for value, area in reversed(steel):
+            readings[name] = value
+            counted_mm2 += area
+            if counted_mm2 >= (0.1 - 1.0e-9) * total_mm2:
+                break
     return readings
 
 

@@ -67,7 +67,7 @@ def frame_pipeline(monkeypatch, tmp_path):
             state.native_returned.add((lane, angle))
         return report
 
-    def frame(index, loaded, angle, noload, cache, live, capture=False):
+    def frame(index, loaded, angle, noload, cache, live, capture=False, capture_slots=False):
         loaded_report = solver._read_field_frame_report(loaded)
         assert loaded_report["lane"] == "loaded" and loaded_report["angle"] == angle
         if config.solve_params.stream_noload_field_lines and (
@@ -81,7 +81,7 @@ def frame_pipeline(monkeypatch, tmp_path):
             state.frame_calls.append((index, loaded, noload))
         state.frame_started[index].set()
         value = {"frame_index": index, "angle": angle}
-        return index, value, value if live else None, None, None
+        return index, value, value if live else None, None, None, None
 
     def aggregate(*args, **kwargs):
         state.aggregate = kwargs

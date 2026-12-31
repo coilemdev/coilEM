@@ -427,6 +427,24 @@ def test_thermal_curve_command_gives_every_speed_a_torque_or_a_reason(capsys, de
     assert curve.rows() == document["rows"]
     assert coilem.ThermalCurve.load(curve.save(tmp_path / "saved.json")).data == curve.data
     assert curve.to_csv(tmp_path / "curve.csv").read_text(encoding="utf-8").splitlines()[0].startswith("speed_rpm,held,torque_Nm")
+    # The efficiency at running temperature: one row per speed above zero and torque, with a number or a reason.
+    efficiency = document["efficiency_rows"]
+    assert curve.efficiency_rows() == efficiency and len(efficiency) == 2 * 13
+    assert all((row["efficiency_pct"] is None) == bool(row["reason"]) for row in efficiency)
+    # This solver's direct solves do not confirm any speed, so no point may have an efficiency.
+    assert {row["direct_solve"] for row in efficiency} == {"FAIL"} and {row["efficiency_pct"] for row in efficiency} == {None}
+    assert document["metrics"]["best_efficiency_pct"] is None and "best efficiency" not in curve.summary_text()
+    lines = curve.efficiency_to_csv(tmp_path / "map.csv").read_text(encoding="utf-8").splitlines()
+    assert lines[0].startswith("speed_rpm,torque_Nm,state,efficiency_pct,winding_C,magnets_C") and len(lines) == 27
+
+
+def test_thermal_curve_without_the_efficiency_map(capsys, design, fake_curve_solver) -> None:
+    code, document, err = run(capsys, "thermal-curve", str(design), *SPLIT_OPTION, *CURVE_OPTIONS, "--no-efficiency-map", "--progress", "none")
+    assert code == 0, err
+    assert document["efficiency_rows"] == [] and document["curve"]["running_map"] is None
+    assert document["metrics"]["best_efficiency_pct"] is None and document["metrics"]["speeds"] == 3
+    with pytest.raises(coilem.InputError, match="efficiency_map"):
+        coilem.thermal_curve(design, inputs={"mechanical_split": SPLIT}, efficiency_map="no")
 
 
 def test_thermal_curve_refuses_bad_inputs_before_any_solve(capsys, design, fake_curve_solver, result_file) -> None:

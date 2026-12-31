@@ -112,7 +112,7 @@ def test_packed_mesh_solves_as_the_same_mesh_and_keeps_the_same_files(tmp_path):
         assert json.loads((tmp_path / "packed" / file).read_text()) == json.loads((tmp_path / "dict" / file).read_text())
 
 
-def test_cache_shares_a_packed_mesh_and_copies_a_plain_one():
+def test_cache_shares_a_packed_mesh_and_packs_a_plain_one():
     solver.clear_per_angle_gmsh_mesh_cache()
     try:
         plain = {"mesh": {"nodes": [[0.0, -0.0]]}}
@@ -121,7 +121,7 @@ def test_cache_shares_a_packed_mesh_and_copies_a_plain_one():
         solver._angle_mesh_cache_store("scope", 1, plain)
         cached = solver._angle_mesh_cache_take_all("scope", [0, 1])
         assert cached[0] is packed
-        assert cached[1] == plain and cached[1] is not plain
+        assert isinstance(cached[1], PackedSolveMesh) and cached[1].unpack() == plain
         assert exact(unpacked(cached[0])) == exact(unpacked(cached[1])) == exact(plain)
         assert unpacked(packed) is not unpacked(packed), "every reader gets objects of its own"
     finally:

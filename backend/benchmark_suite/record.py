@@ -125,7 +125,26 @@ def case_runtimes(manifest):
     return totals
 
 
-def build_record(summary, *, source, physics_files, runtimes=None, evaluation_note=None):
+def measured_mesher(rows, *, historical=False):
+    """The mesher that made a run's meshes, as its solves name it.
+
+    Every solve must name it, because a record without one is read as Gmsh. Only for a ``historical`` record,
+    from before 0.7.1, may it be missing, and then this is None. Results without solve metadata, such as the
+    six-step cases, are not asked.
+    """
+
+    solves = [result["solve_metadata"] or {} for row in rows for result in (row.get("measurements") or {}).values()
+              if "solve_metadata" in result]
+    named = {solve.get("mesher") for solve in solves} - {None}
+    if len(named) > 1:
+        raise ValueError(f"The run mixes meshers: {', '.join(sorted(named))}. A record covers one.")
+    unnamed = sum(not solve.get("mesher") for solve in solves)
+    if not historical and (unnamed or not named):
+        raise ValueError(f"{unnamed} of {len(solves)} solves do not name their mesher, so it is not known what a new record would cover")
+    return named.pop() if named else None
+
+
+def build_record(summary, *, source, physics_files, runtimes=None, evaluation_note=None, historical=False):
     """The compact record of a complete, non-smoke run evaluated against the frozen reference."""
 
     run = summary["run"]
@@ -134,12 +153,14 @@ def build_record(summary, *, source, physics_files, runtimes=None, evaluation_no
         raise ValueError("Only a complete, full-grid run can be published as a record")
     if any(row["reference_mode"] != "FROZEN_REFERENCE" for row in summary["rows"] if row["status"] in EVALUATED):
         raise ValueError("Every evaluated case must be compared with the frozen reference")
+    mesher = measured_mesher(summary["rows"], historical=historical)
     return {
         "schema": RECORD_SCHEMA,
         "platform": identity_platform_key(identity),
         "source": source,
         "measured_commit": identity["commit"],
         "environment": {key: identity[key] for key in ("platform", "machine", "python", "dependencies")},
+        **({"mesher": mesher} if mesher else {}),
         "suite_sha256": run["selection"]["spec_sha256"],
         "reference_bundle_sha256": run["selection"]["bundle_sha256"],
         **({"evaluation": evaluation_note} if evaluation_note else {}),

@@ -65,7 +65,7 @@ export function AnalysisOptions({ config, solver, busy, coggingPositions, onChan
                 <span id={`${id}-rotor-loss-status`}><StatusBadge status="experimental" /></span>
               </div>
               <p role="note" id={`${id}-rotor-loss-note`}>{rotorLossUnavailable
-                ?? 'Adds 384 positions over a full mechanical turn plus a closure solve.'}</p>
+                ?? 'Adds a separate set of rotor positions, 65 for many motors and at most 385. The run plan shows how many.'}</p>
             </div>
           )}
           {row.key === 'torque_speed_envelope' && !elmer && options.torque_speed_envelope && (

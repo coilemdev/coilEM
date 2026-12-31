@@ -1,5 +1,6 @@
 import { meshDensityLabel } from './meshLabels';
 import { runConnection } from './windingConnection';
+import { RunningPointCard } from './RunningPointCard';
 import { ThermalSummaryCard } from './ThermalPanel';
 import { useThermalRun } from './ThermalRun';
 import { useId, type ReactNode } from 'react';
@@ -8,6 +9,7 @@ import { LossesCard } from './LossesCard';
 import { DqCard } from './DqCard';
 import { CoggingCard } from './CoggingCard';
 import type { MaterialCatalog, MotorConfig, SolveResult } from './model';
+import { rotorHistoryPositions } from './performance';
 import {
   backEmfBasis,
   backEmfReadings,
@@ -111,14 +113,14 @@ export function ResultSummary({
   const scaleMaxT = loadingScaleMaxT(loading.map((peak) => peak.valueT));
   const knee = saturationKneeRangeT(materials, config.materials.stator_steel);
   const thd = summary.back_emf_thd_pct;
+  const rotorPositions = rotorHistoryPositions(summary.rotor_iron_loss);
   const positionCounts = [
     ...(hasTorque ? [`Torque ${result.torque_waveform.electrical_angle_deg.length}`] : []),
     ...(hasBackEmf ? [`Back EMF ${result.back_emf_waveform.electrical_angle_deg.length}`] : []),
     ...(result.cogging_torque_waveform ? [`Cogging ${result.cogging_torque_waveform.electrical_angle_deg.length}`] : []),
     ...(summary.loss_breakdown ? [`Losses ${metadata.rotor_positions}`] : []),
-    // The full-turn poses plus the closure solve, counted as the run plan counts them (#333).
-    ...(summary.rotor_iron_loss?.samples_per_mechanical_turn && summary.rotor_iron_loss.status !== 'unavailable'
-      ? [`Rotor iron loss ${summary.rotor_iron_loss.samples_per_mechanical_turn + 1}`] : []),
+    // The solved poses plus the closure solve, counted as the run plan counts them (#333).
+    ...(rotorPositions ? [`Rotor iron loss ${rotorPositions}`] : []),
   ].join(' · ');
   const chips = [
     !hasTorque && !summary.loss_breakdown
@@ -268,6 +270,7 @@ export function ResultSummary({
         <ThermalSummaryCard analysis={thermal.analysis} stale={thermal.stale} />
         <LossesCard
           loss={summary.loss_breakdown}
+          table={summary.loss_table}
           iron={summary.iron_loss}
           rotor={summary.rotor_iron_loss}
           density={result.iron_loss_density}
@@ -277,6 +280,7 @@ export function ResultSummary({
           variant="report"
           map={false}
         />
+        <RunningPointCard analysis={thermal.runningPoint} stale={thermal.runningPointStale} />
       </div>
       <p className="public-result-timings" title={TIMING_HELP}>{timings.join(' · ')}</p>
       <p className="public-result-benchmarks"><a href={BENCHMARKS_URL} target="_blank" rel="noreferrer">Benchmarks and published measurements</a></p>

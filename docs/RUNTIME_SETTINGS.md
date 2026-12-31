@@ -8,6 +8,8 @@ end in `.coilem`. Existing `.openem` files and lower-case schema keys remain com
 | `COILEM_USER_DATA_ROOT` | Override durable motor-run storage and the solver cache. |
 | `COILEM_SOLVE_WORKSPACE_MAX_BYTES` | Set the durable workspace budget; excludes the solver cache. |
 | `COILEM_SOLVE_CACHE_MAX_BYTES` | Set the solver-cache byte budget used by rolling cleanup; defaults to 2 GiB. |
+| `COILEM_SOLVE_MEMORY_GB` | An estimate of the memory a solve may use, in GB, not a hard limit: a solve always needs room for one rotor position. By default a solve looks at the memory that is free and works on fewer rotor positions at once when the usual eight do not fit. A smaller value leaves more for other programs and makes solves slower; `0` sets no limit. Results do not depend on it. |
+| `OPENBLAS_NUM_THREADS` | On Windows, coilEM sets this to `1` for the worker processes it starts, unless you have set it: NumPy otherwise reserves memory for every processor thread in each of them. |
 | `COILEM_MAGNETO2D_ALLOW_MESH_PROCESS_POOL` | Set to `0` to generate meshes in the backend process; works in the installed app. |
 | `COILEM_MAGNETO2D_ALLOW_PLAYBACK_PROCESS_POOL` | Set to `0` to use threads for playback rendering; works in the installed app. |
 | `COILEM_MAGNETO2D_ALLOW_FIELD_FRAME_PROCESS_POOL` | Set to `0` to extract field frames with one backend worker; works in the installed app. |

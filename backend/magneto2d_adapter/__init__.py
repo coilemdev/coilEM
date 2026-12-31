@@ -995,6 +995,7 @@ def _summarize_process_failure(stderr: str | None, stdout: str | None, returncod
             "error:" in line.lower()
             or "panicked at" in line.lower()
             or line.lower().startswith("thread '")
+            or line.lower().startswith("memory allocation of")
             or "stack backtrace" in line.lower()
         )
     ]

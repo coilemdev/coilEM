@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import math
 
-from backend.models import IronLoss, LossBreakdown, MotorConfig, WindingResistance
+from backend.models import IronLoss, LossBreakdown, LossTable, MotorConfig, WindingResistance
 from backend.models.thermal import ThermalInputs, ThermalNetwork, ThermalResult
-from backend.thermal_network import INSULATION_LIMIT_C, build_network, solve_copper_feedback, solve_network
+from backend.thermal_network import INSULATION_LIMIT_C, ThermalLoads, build_network, solve_copper_feedback, solve_network
 
 NO_EQUILIBRIUM = "No stable thermal equilibrium"
 TOO_HOT = "outside -50 to 250"
@@ -26,7 +26,8 @@ def _copper_reference(config, inputs, winding, losses, iron) -> ThermalNetwork:
     reference = build_network(config, inputs, winding, losses, iron)
     copper = 3 * losses.phase_current_rms_A**2 * winding.phase_resistance_20C_ohm
     active = copper * winding.active_fraction
-    return reference.model_copy(update={"heat_W": {**reference.heat_W, "winding": active, "end_winding": copper - active}})
+    return reference.model_copy(update={"heat_W": {**reference.heat_W, "winding": active + (losses.winding_ac_loss_W or 0),
+                                                     "end_winding": copper - active}})
 
 
 def _scaled(reference: ThermalNetwork, share: float) -> ThermalNetwork:
@@ -67,13 +68,15 @@ def _current(value: float, *, down: bool = False) -> str:
 
 def explain_unavailable(
     result: ThermalResult, config: MotorConfig, inputs: ThermalInputs, winding: WindingResistance,
-    losses: LossBreakdown, iron: IronLoss,
+    losses: LossBreakdown | LossTable | ThermalLoads, iron: IronLoss,
 ) -> ThermalResult:
     """Return ``result`` with a reason that says why and what to change, when copper heat is the cause."""
     reason = result.status_reason or ""
     if result.status != "unavailable" or not (NO_EQUILIBRIUM in reason or TOO_HOT in reason):
         return result
     try:
+        if isinstance(losses, LossTable):
+            losses = ThermalLoads.from_table(config, losses)
         reference = _copper_reference(config, inputs, winding, losses, iron)
         fixed, _, _ = solve_network(reference)
     except ValueError:
@@ -91,7 +94,10 @@ def explain_unavailable(
                 f"before the copper warms and its resistance rises."]
 
     limit = INSULATION_LIMIT_C[inputs.insulation_class]
-    share = _current_share(reference, winding.temperature_coefficient_per_K, limit - inputs.hotspot_allowance_K)
+    # The fixed-temperature explanation includes AC heat. A different current
+    # would need its own slot field, so offer a DC-only target only without AC.
+    share = None if losses.winding_ac_loss_W else _current_share(
+        reference, winding.temperature_coefficient_per_K, limit - inputs.hotspot_allowance_K)
     params = config.solve_params
     unit = "A" if params.excitation_mode != "sinusoidal" else f"A {params.current_amplitude_convention}"
     if share is not None and params.current_amplitude_A > 0:
@@ -106,7 +112,7 @@ def explain_unavailable(
                     "Solve → Thermal.")
     else:
         text.append("Or raise the heat-transfer values under Solve → Thermal, if your airflow or coolant supports them.")
-    end_share = 1 - winding.active_fraction
+    end_share = reference.heat_W["end_winding"] / copper if copper else 0
     if end_share > 0.5:
         text.append(f"Or cut the copper loss in the design: {end_share:.0%} of it is in the end turns, outside "
                     "the stack, so a shorter coil span or a longer stack helps.")

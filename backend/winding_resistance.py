@@ -71,6 +71,18 @@ CONDUCTORS = {
 }
 
 
+def _resistance_at(resistance_20c_ohm: float, coefficient_per_k: float, temperature_c: float) -> float:
+    return resistance_20c_ohm * (1.0 + coefficient_per_k * (temperature_c - REFERENCE_TEMPERATURE_C))
+
+
+def winding_at_temperature(winding: WindingResistance, temperature_c: float) -> WindingResistance:
+    """The same winding at another temperature. Nothing else in the record depends on it, so the motor is not drawn again."""
+
+    return winding.model_copy(update=dict(
+        winding_temperature_C=temperature_c,
+        phase_resistance_ohm=_resistance_at(winding.phase_resistance_20C_ohm, winding.temperature_coefficient_per_K, temperature_c)))
+
+
 def winding_resistance(
     config: MotorConfig,
     *,
@@ -146,7 +158,7 @@ def winding_resistance(
         if solve_params is not None and solve_params.winding_temperature_C is not None
         else REFERENCE_TEMPERATURE_C
     )
-    resistance = resistance_20c * (1.0 + conductor.temperature_coefficient_per_k * (temperature_c - REFERENCE_TEMPERATURE_C))
+    resistance = _resistance_at(resistance_20c, conductor.temperature_coefficient_per_k, temperature_c)
     if wire_source == "derived":
         status, status_reason = "experimental", PHASE_RESISTANCE_DERIVED_WIRE_STATUS_REASON
     else:

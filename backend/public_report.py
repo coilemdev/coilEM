@@ -49,6 +49,7 @@ from backend.convergence_reporting import accuracy_plan, convergence_report
 from backend.export_safety import literal_csv_cell
 from backend.local_file_safety import require_contained_path
 from backend.magnet_temperature import is_derated_run
+from backend.models import LossTable
 from backend.models.performance import (
     COGGING_TORQUE_STATUS_REASON,
     DQ_FLUX_LINKAGE_STATUS_REASON,
@@ -59,7 +60,7 @@ from backend.models.performance import (
 from backend.qualification import BENCHMARKS_URL, is_about_the_build
 from backend.reference_models import reference_model
 from backend.report_numbers import format_report_number
-from backend.thermal_reporting import thermal_csv_rows, thermal_story
+from backend.thermal_reporting import RUNNING_LOSS_ROWS, loss_sum_label, running_point_csv_rows, running_point_story, thermal_csv_rows, thermal_story
 from backend.winding_connection import TERMINAL_VALUE_UNITS, line_current_per_winding, run_connection, terminal_values
 
 PUBLIC_REPORT_SCHEMA = "coilem.single_run_report.v1"
@@ -99,6 +100,7 @@ _SUMMARY_RECORD_SECTIONS = {
     "loss_breakdown": "losses",
     "iron_loss": "iron_loss",
     "rotor_iron_loss": "rotor_iron_loss",
+    "winding_ac_loss": "winding_ac_loss",
 }
 _RECORD_UNIT_SUFFIXES = (
     ("_Nm_per_kg", "N m/kg"), ("_kPa", "kPa"), ("_per_K", "1/K"), ("_mm2", "mm2"), ("_mm", "mm"), ("_ohm", "Ohm"), ("_Nm", "N m"),
@@ -107,7 +109,6 @@ _RECORD_UNIT_SUFFIXES = (
 )
 # Copper losses in copper shades, iron losses in steel shades, mechanical in green: palette-checked on white.
 # Each bar segment is also named in the legend.
-_LOSS_SEGMENT_COLORS = ("#943b12", "#c07525", "#14598b", "#3b8cba", "#69508e", "#9777ba", "#2f8f4e")
 # Iron-loss map on paper: pale steel (little loss) to dark slate (most), one hue, palette-checked on white.
 _STEEL_RAMP = ("#9eb8cc", "#7695ad", "#56728a", "#385169", "#203244")
 _NOT_MODELLED_FILL = "#eee7d9"
@@ -324,9 +325,14 @@ def _output_statuses(result: Mapping[str, Any]) -> list[tuple[str, str, str, str
     if iron.get("status") in ("qualified", "experimental"):
         statuses.append(("iron_loss", "Stator iron loss and its density map", iron["status"], _plain(iron.get("status_reason"))))
     losses = _mapping(summary.get("loss_breakdown"))
+    if losses.get("winding_ac_loss_status") in ("qualified", "experimental"):
+        statuses.append(("winding_ac_loss", "Winding AC loss", losses["winding_ac_loss_status"],
+                         _plain(losses.get("winding_ac_loss_status_reason"))))
     rotor = _mapping(summary.get("rotor_iron_loss"))
     if rotor.get("status") in ("qualified", "experimental"):
         statuses.append(("rotor_iron_loss", "Rotor iron loss", rotor["status"], _plain(rotor.get("status_reason"))))
+    if losses.get("magnet_loss_status") in ("qualified", "experimental"):
+        statuses.append(("magnet_loss", "Magnet loss", losses["magnet_loss_status"], _plain(losses.get("magnet_loss_status_reason"))))
     if losses.get("efficiency_status") in ("qualified", "experimental"):
         statuses.append(("efficiency", "Efficiency", losses["efficiency_status"], _plain(losses.get("efficiency_status_reason"))))
     if is_derated_run(metadata):
@@ -449,6 +455,12 @@ def build_public_run_csv(
                       "current_angle_deg": _without_noise(record.get("current_angle_deg"), 1.0)}
         for name, value in _flatten(record):
             row(section, name, value, _record_unit(name))
+    losses = LossTable.from_summary(dict(summary))
+    if losses is not None:
+        # A loss without a value has no row above, so it is named here. A blank mechanical loss is the user's own zero.
+        for key, _, name in RUNNING_LOSS_ROWS:
+            if key in losses.left_out and key != "mechanical":
+                row("losses", "left_out", name)
     for key, _output, status, reason in _output_statuses(result):
         row("status", key, status)
         row("status", f"{key}_reason", reason)
@@ -545,6 +557,9 @@ def build_public_run_csv(
     thermal = _mapping(summary.get("thermal"))
     if thermal:
         writer.writerows(thermal_csv_rows(thermal))
+    running_point = _mapping(result.get("running_point"))
+    if running_point:
+        writer.writerows(running_point_csv_rows(running_point))
     thermal_curve = _mapping(result.get("thermal_torque_curve"))
     if thermal_curve:
         writer.writerows(thermal_csv_rows(thermal_curve, "thermal_torque_curve"))
@@ -1783,6 +1798,9 @@ def _winding_and_loss_story(result: Mapping[str, Any], styles: Mapping[str, Para
             *_status_paragraphs(result, ("phase_resistance",), styles),
         ])
     if losses:
+        table = LossTable.from_summary(summary)
+        # Records that make no table are incomplete, so their sum is not called a total either.
+        sum_label = loss_sum_label(table.model_dump()) if table is not None else "Known loss subtotal"
         efficiency = losses.get("efficiency_pct")
         efficiency_text = (
             f"{_number(efficiency, 4)}% ({losses.get('efficiency_status')})"
@@ -1797,13 +1815,19 @@ def _winding_and_loss_story(result: Mapping[str, Any], styles: Mapping[str, Para
                     ("Solved torque", f"{_number(losses.get('electromagnetic_torque_Nm'), 4)} N m"),
                     ("Shaft torque", f"{_number(losses.get('shaft_torque_Nm'), 4)} N m"),
                     ("Copper loss", f"{_number(losses.get('copper_loss_W'))} W"),
+                    *([("Winding AC loss", f"{_number(losses.get('winding_ac_loss_W'))} W"
+                        if losses.get("winding_ac_loss_W") is not None else "Unavailable")]
+                      if losses.get("winding_ac_loss_status") is not None else []),
                     ("Stator iron loss", f"{_number(losses.get('iron_loss_W'))} W" if losses.get("iron_loss_W") is not None else "Unavailable"),
                     *(([("Rotor iron loss", f"{_number(losses.get('rotor_iron_loss_W'))} W"
                           if losses.get("rotor_iron_loss_W") is not None else "Unavailable")])
                       if losses.get("rotor_iron_loss_status") is not None else []),
+                    *([("Magnet loss", f"{_number(losses.get('magnet_loss_W'))} W" if losses.get("magnet_loss_W") is not None else "Unavailable")]
+                      if losses.get("magnet_loss_status") is not None else []),
                     ("Mechanical loss", f"{_number(losses.get('mechanical_loss_W'))} W"),
-                    ("Known loss subtotal" if losses.get("iron_loss_W") is None or losses.get("rotor_iron_loss_status") == "unavailable"
-                     else "Total loss", f"{_number(losses.get('total_loss_W'))} W"),
+                    *([("Mechanical loss model", losses["mechanical_loss_status_reason"])]
+                      if losses.get("mechanical_loss_status_reason") else []),
+                    (sum_label, f"{_number(losses.get('total_loss_W'))} W"),
                     ("Input power", f"{_number(losses.get('input_power_W'), 4)} W"),
                     ("Shaft power", f"{_number(losses.get('shaft_power_W'), 4)} W"),
                     ("Efficiency", efficiency_text),
@@ -1814,7 +1838,7 @@ def _winding_and_loss_story(result: Mapping[str, Any], styles: Mapping[str, Para
                 cell_widths=(40 * mm, 50 * mm),
             ),
         ])
-        bar = _loss_breakdown_drawing(losses)
+        bar = _loss_breakdown_drawing(table) if table is not None else None
         if bar is not None:
             story.extend([Spacer(1, 2 * mm), bar])
         status = []
@@ -1830,17 +1854,25 @@ def _winding_and_loss_story(result: Mapping[str, Any], styles: Mapping[str, Para
         elif iron.get("status_reason"):
             status.append(f"Iron loss unavailable: {escape(str(iron.get('status_reason')))}")
         status.append(
-            "Shaft torque is the solved torque less the iron and mechanical loss torque; the solved torque is unchanged. "
+            ("Shaft torque is the solved torque less the iron and mechanical loss torque; the solved torque is unchanged. "
+             if losses.get("magnet_loss_W") is None else
+             "Shaft torque is the solved torque less the iron, magnet and mechanical loss torque; the solved torque is unchanged. ") +
             "Copper loss uses the phase resistance at the winding temperature. "
-            "Not modelled: " + ("rotor iron loss, " if losses.get("rotor_iron_loss_W") is None else "")
-            + "magnet/component eddy-current loss, AC copper loss (skin and proximity effects) and inverter loss."
+            "Not modelled: " + _listed([*(name for key, name in _LOSSES_LEFT_OUT if table is None or table.part(key).loss_W is None),
+                                        "inverter loss"]) + "."
         )
+        if losses.get("winding_ac_loss_status_reason"):
+            status.append("Winding AC loss: " + escape(str(losses["winding_ac_loss_status_reason"])))
         rotor = _mapping(summary.get("rotor_iron_loss"))
         if rotor.get("status_reason"):
             status.append("Rotor iron loss: " + escape(str(rotor["status_reason"])))
+        if losses.get("magnet_loss_status_reason"):
+            status.append("Magnet loss: " + escape(str(losses["magnet_loss_status_reason"])))
         if rotor.get("status") in ("experimental", "qualified"):
             status.append(f"Rotor method: {escape(str(rotor.get('method')))}; {escape(str(rotor.get('steel')))}; "
-                          f"{_number(rotor.get('samples_per_mechanical_turn'))} samples per mechanical turn. "
+                          f"{_number(rotor.get('samples_per_mechanical_turn'))} samples per mechanical turn"
+                          + (f", solved over 1/{rotor['repeats_per_turn']} of it, which repeats. "
+                             if (rotor.get("repeats_per_turn") or 1) > 1 else ". ")
                           + escape(str(rotor.get("coefficient_source") or "")))
             above = rotor.get("share_above_validated_frequency")
             if isinstance(above, (int, float)) and above > 0:
@@ -1895,23 +1927,41 @@ def _loss_share_texts(parts: Sequence[tuple[str, float]]) -> list[str]:
     return texts if total > 0 else ["0%"] * len(parts)
 
 
-def _loss_breakdown_drawing(losses: Mapping[str, Any]) -> Drawing | None:
+def _listed(names: Sequence[str]) -> str:
+    """'a', 'a and b', 'a, b and c'."""
+
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
+_LOSSES_LEFT_OUT = (
+    ("rotor_iron", "rotor iron loss"), ("magnets", "magnet/component eddy-current loss"),
+    ("winding_ac", "AC copper loss (skin and proximity effects)"),
+)
+# Every part of the loss table, with the component it is split by and its color. A part without a value draws nothing.
+_LOSS_SEGMENTS = (
+    ("copper", "Copper, stack", "copper_stack", None, "#943b12"),
+    ("copper", "Copper, end turns", "copper_end_turns", None, "#c07525"),
+    ("winding_ac", "Winding, AC loss", "winding_ac", None, "#d9a441"),
+    ("stator", "Stator iron, hysteresis", "stator_iron", "hysteresis", "#14598b"),
+    ("stator", "Stator iron, lamination eddy", "stator_iron", "lamination_eddy", "#3b8cba"),
+    ("rotor", "Rotor iron, hysteresis", "rotor_iron", "hysteresis", "#69508e"),
+    ("rotor", "Rotor iron, lamination eddy", "rotor_iron", "lamination_eddy", "#9777ba"),
+    ("magnets", "Magnets, eddy current", "magnets", None, "#a84c66"),
+    ("mechanical", "Mechanical", "mechanical", None, "#2f8f4e"),
+)
+
+
+def _loss_breakdown_drawing(table: LossTable) -> Drawing | None:
     """One stacked bar of the loss components, each named with its value."""
 
-    hysteresis = losses.get("iron_hysteresis_loss_W")
-    eddy = losses.get("iron_eddy_loss_W")
-    segments = [
-        ("copper", "Copper, stack", losses.get("copper_active_loss_W")),
-        ("copper", "Copper, end turns", losses.get("copper_end_winding_loss_W")),
-        ("stator", "Stator iron, hysteresis", hysteresis),
-        ("stator", "Stator iron, lamination eddy", eddy),
-        ("rotor", "Rotor iron, hysteresis", losses.get("rotor_hysteresis_loss_W")),
-        ("rotor", "Rotor iron, lamination eddy", losses.get("rotor_lamination_eddy_loss_W")),
-        ("mechanical", "Mechanical", losses.get("mechanical_loss_W")),
-    ]
+    def watts(key: str, component: str | None) -> float | None:
+        part = table.part(key)
+        return part.loss_W if component is None else part.components_W.get(component)
+
+    segments = [(group, label, watts(key, component), color) for group, label, key, component, color in _LOSS_SEGMENTS]
     present = [
         (group, label, float(value), color)
-        for (group, label, value), color in zip(segments, _LOSS_SEGMENT_COLORS)
+        for group, label, value, color in segments
         if isinstance(value, (int, float)) and math.isfinite(value) and value > 0
     ]
     shares = _loss_share_texts([(group, value) for group, _, value, _ in present])
@@ -2265,6 +2315,9 @@ def build_public_run_pdf(
         ),
     )
     story.extend(_winding_and_loss_story(result, styles))
+    running_point = _mapping(result.get("running_point"))
+    if running_point:
+        story.extend(running_point_story(running_point, heading=lambda title: _section(title, styles)))
     story.extend(_cogging_story(result, request, styles))
     story.extend(_torque_speed_story(result, styles))
     thermal = _mapping(summary.get("thermal"))
@@ -2278,11 +2331,9 @@ def build_public_run_pdf(
         story.extend(thermal_story(thermal_curve, rating=True, heading=lambda title: _section(title, styles),
                                    show_inputs=thermal_curve.get("inputs") != thermal.get("inputs")))
     if torque_plot is not None or back_emf_plot is not None:
-        story.append(_section("Stored result plots", styles))
-        if torque_plot is not None:
-            story.extend([torque_plot, Spacer(1, 3 * mm)])
-        if back_emf_plot is not None:
-            story.append(back_emf_plot)
+        plots = [plot for plot in (torque_plot, back_emf_plot) if plot is not None]
+        # The heading stays with the first plot.
+        story.extend([KeepTogether([_section("Stored result plots", styles), plots[0]]), Spacer(1, 3 * mm), *plots[1:]])
 
     convergence = convergence_report(result)
     story.extend([

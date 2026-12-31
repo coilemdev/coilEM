@@ -265,7 +265,7 @@ export function openPublicRunFolder(projectSlug: string, runId: string): Promise
 }
 
 /** The saved thermal results of a run, by record id: they go into its PDF and CSV report. */
-export interface RunThermalRecords { estimate?: string | null; curve?: string | null }
+export interface RunThermalRecords { estimate?: string | null; curve?: string | null; running?: string | null }
 
 export async function downloadPublicRunExport(
   projectSlug: string,
@@ -279,6 +279,7 @@ export async function downloadPublicRunExport(
   if (exportKind !== 'package') {
     if (thermal.estimate) query.set('thermal', thermal.estimate);
     if (thermal.curve) query.set('thermal_curve', thermal.curve);
+    if (thermal.running) query.set('thermal_running', thermal.running);
   }
   const response = await fetch(
     `${PUBLIC_API_BASE}/runs/${encodeURIComponent(projectSlug)}/${encodeURIComponent(runId)}/${suffix}${query.size ? `?${query}` : ''}`,
@@ -494,7 +495,7 @@ function streamPublicRequest(
 export function computeThermalPoint(body: Record<string, unknown>): Promise<import('./thermal').ThermalAnalysis> {
   return requestJson('/performance/thermal/point', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) as unknown as Promise<import('./thermal').ThermalAnalysis>;
 }
-export function getLatestThermalAnalysis(project: string, run: string, kind: 'point' | 'rating') {
+export function getLatestThermalAnalysis(project: string, run: string, kind: 'point' | 'rating' | 'running') {
   return requestJson(`/performance/thermal/latest/${encodeURIComponent(project)}/${encodeURIComponent(run)}/${kind}`) as unknown as Promise<import('./thermal').ThermalAnalysis | null>;
 }
 export function getThermalAnalysis(id: string): Promise<import('./thermal').ThermalAnalysis> {
@@ -502,6 +503,9 @@ export function getThermalAnalysis(id: string): Promise<import('./thermal').Ther
 }
 export function streamThermalRating(body: Record<string, unknown>, handlers: PublicSolveStreamHandlers): AbortController {
   return streamPublicRequest('/performance/thermal/stream', 'The thermal stream is unavailable.', body, handlers);
+}
+export function streamRunningPoint(body: Record<string, unknown>, handlers: PublicSolveStreamHandlers): AbortController {
+  return streamPublicRequest('/performance/thermal/running/stream', 'The calculation at running temperature is unavailable.', body, handlers);
 }
 export async function downloadThermalAnalysis(id: string, kind: 'pdf' | 'csv', origin?: {project_slug: string; run_id: string} | null): Promise<void> {
   const query = origin ? '?' + new URLSearchParams({project_slug: origin.project_slug, run_id: origin.run_id}) : '';

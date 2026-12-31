@@ -206,8 +206,8 @@ installation and folder. Use a fresh folder when switching from an older suite.
 
 - It is 2D: end effects and skew are not modelled.
 - Six-step drive is the ideal commanded current, without PWM, switching, ESC dynamics or thermal behavior.
-- Electromagnetic solves use entered winding and magnet temperatures. Solve → Thermal estimates steady-state part temperatures from losses and cooling assumptions. Its heat balance includes the rotor iron loss when the electromagnetic run calculated one, and omits magnet eddy-current loss.
-- Losses omit magnet and rotor eddy currents, AC copper loss and the inverter.
+- Electromagnetic solves use entered winding and magnet temperatures. Solve → Thermal estimates steady-state part temperatures from losses and cooling assumptions. When the run has them, AC winding loss heats the slots, rotor iron loss heats the rotor steel, and magnet eddy-current loss after the length correction heats the magnets. The thermal record lists the losses it is missing. See [Heat at one operating point](THERMAL_RATING.md#heat-at-one-operating-point).
+- Losses omit the inverter and eddy currents in a solid steel rotor. [Magnet loss](ROTOR_IRON_LOSS.md#magnet-loss) comes only with the optional rotor iron loss. [AC winding loss](#ac-winding-loss) needs a wire and sinusoidal current, and leaves out the end turns.
 - Each rotor position is meshed separately, so check mesh and angle settings
   before reading meaning into small torque-ripple or cogging differences.
 
@@ -239,6 +239,22 @@ carries no label, and the app, PDF and CSV link to the
 publicly qualified". That was a fact about the build, not a finding about the
 design. A design or output with its own reason to be Experimental keeps that
 label and its reason.
+
+### MagnetoMesh
+
+The `5e6fab2` record measured Gmsh meshes. A record covers only the mesher it
+names, and one that names none measured Gmsh. A design meshed by the other
+mesher is not Experimental for that reason; it carries no label.
+
+There is no registered A–F record for MagnetoMesh yet. Two limits to know:
+
+- Cogging torque below about 2% of the loaded torque, and torque ripple, can be
+  set by the mesh. Use the Very fine mesh for them.
+- MagnetoMesh makes more elements than Gmsh on some motors. Those solves take
+  longer and use more temporary disk space.
+
+Triangle meshes, one-sector solves and the experimental shapes keep their own
+Experimental label.
 
 ### What the `5e6fab2` record covered
 
@@ -547,8 +563,8 @@ electromagnetic torque.
 - **Experimental because:** "Not yet compared with measured efficiency data."
   The reason then names the control and how the losses were computed.
 - **Not modelled:** the losses listed under
-  [Not modelled in any 0.5.0 loss](#not-modelled-in-any-050-loss), at every
-  point of the map.
+  [What the losses leave out](#what-the-losses-leave-out), at every point of
+  the map.
 
 ### Phase resistance and copper loss
 
@@ -592,10 +608,46 @@ parts.
   - For the Pyleecan Prius, coilEM reproduces Pyleecan's own 35.95 mOhm when
     its end-turn arcs are removed.
 - **Not modelled:**
-  - AC copper loss: copper loss is DC I²R.
+  - AC loss: copper loss is DC I²R. [AC winding loss](#ac-winding-loss) is a separate part of the loss table.
   - The winding temperature is an input, not computed.
   - End turns are half circles, not the real end-winding shape.
   - Lead and coil-to-coil connection lengths.
+
+### AC winding loss
+
+Alternating current and the alternating slot field add loss to the DC copper
+loss: skin effect and proximity effect. coilEM works both out from the slot
+field that the solve already saves, so it needs no extra solves. The result is
+experimental: it has not been checked against a whole or measured motor. The
+tests compare the formulas for one wire with an independent numerical solution
+and with the textbook limits for thin wire.
+
+- **When it is given:** a wire is set, the current is sinusoidal, and the loaded
+  sweep covers one electrical cycle or half of one in equal steps. Otherwise the
+  result says what is missing and gives no number.
+- **Method:** the exact solution for a round wire in a uniform alternating
+  field, summed over the harmonics of the slot field.
+- **Layout it assumes:** strands spread evenly over the slot, each with the same
+  share of the current.
+- **Harmonics used:** the highest ones are left out while they hold at most 1%
+  of the proximity loss together, because they are partly numerical noise.
+- **Strand limit:** 1.5 skin depths at the highest harmonic used. Thicker
+  strands get no number. The run keeps its efficiency, says that this loss is
+  left out and that the efficiency reads too high, and calls the sum of the
+  losses **Known loss subtotal**.
+- **In the efficiency map:** each map point keeps its slot field, and the loss
+  is worked out from it at every speed. Where the strand is too thick, at high
+  speed, the map leaves the loss out, says from which speed, and its efficiency
+  there reads too high. Maps saved before 0.7.1 have no slot field.
+- **Not included:** AC loss in the end turns, and current that circulates
+  between parallel strands or paths. With parallel strands the real loss can be
+  higher, and the result says so.
+- **Where it is counted:** with the copper loss, on the supply side. The part
+  that the magnets' field drives would in truth brake the rotor. The total loss
+  is the same, but shaft torque leaves out that small drag.
+- **Rotor positions:** with few positions per cycle the loss reads low, because
+  the higher harmonics of the slot field are missing. Use 48 or more. A
+  Standard map has 48 and a Preview map 24, so a Preview map reads low.
 
 ### Iron loss
 
@@ -626,7 +678,7 @@ one, in equal steps.
 
 An explicit opt-in adds experimental full-motor rotor hysteresis and classical
 lamination eddy loss for supported inner SPM, flat-IPM and outer-rotor SPM
-sinusoidal requests using M350-50A. It defaults off and adds 384 poses plus a fresh closure solve.
+sinusoidal requests using M350-50A. It defaults off and adds the poses of one repeating part of a turn, at 384 a turn, plus a fresh closure solve.
 Requested completed rotor loss is included exactly once in totals and maps;
 an unavailable requested term withholds efficiency instead of implying zero.
 
@@ -675,20 +727,28 @@ temperature is refused for magnets without cited coefficients.
   the linear coefficient, a temperature that varies within a magnet, and magnet
   heating. The steel and winding temperatures are set separately.
 
-### Not modelled in any 0.5.0 loss
+### What the losses leave out
 
-These losses are absent from copper loss, iron loss, the efficiency at the
-operating point and the efficiency map:
+Every efficiency leaves out:
 
-- magnet and rotor eddy-current loss;
-- AC copper loss, from skin and proximity effects;
 - inverter loss, from switching and conduction;
-- mechanical loss, except as a single constant. Friction and windage is one
-  value in watts, entered under Operating point, and 0 when not entered. The
-  efficiency map uses the same value at every speed.
+- eddy currents in a solid steel rotor.
 
-The Losses card names all four, and the run PDF the first three. Every
-efficiency leaves these losses out, so none is a measured efficiency.
+These losses count only when a run has them:
+
+- rotor iron loss and [magnet loss](ROTOR_IRON_LOSS.md#magnet-loss), when you
+  turn on rotor iron loss;
+- [AC winding loss](#ac-winding-loss), at the operating point, in the
+  efficiency map and in the thermal torque curve;
+- mechanical loss, when you enter it under Operating point. The default is
+  a constant number of watts. To scale it, set the reference speed and the
+  share of air drag there. The bearing part grows with speed and air drag
+  with speed cubed. At half speed a measured 8 W with 25% air drag becomes
+  3 W of bearing loss plus 0.25 W of air drag. The operating point, efficiency
+  map and thermal torque curve use this same rule.
+
+The Losses card names what a run leaves out. No efficiency here is a measured
+one.
 
 ## Cogging torque
 
@@ -933,9 +993,9 @@ commit, commands, and accepted limitations.
   by the hand-calculation gate. The other 0.5.0 performance outputs (d/q flux
   linkage and inductances, the flux-linkage map, torque–speed and efficiency
   maps, iron loss, efficiency and magnet temperature) are experimental unless
-  [their own section](#050-performance-outputs) records a passing gate. Losses
-  leave out magnet and rotor eddy-current loss, AC copper loss and inverter
-  loss, and mechanical loss is a single entered constant.
+  [their own section](#050-performance-outputs) records a passing gate.
+  [What the losses leave out](#what-the-losses-leave-out) lists the losses that
+  no efficiency has, and those that a run has only when you ask for them.
 - V-shape IPM contains two failures and remains experimental. The Prius
   fixture is unsupported. Failed, yellow and unsupported outcomes must remain
   visible.

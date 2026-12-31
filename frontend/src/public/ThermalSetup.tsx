@@ -151,7 +151,7 @@ export function ThermalConstructionFields({ values, onChange, layout }: GroupPro
 
 export function ThermalRotorFields({ values, onChange, layout }: GroupProps) {
   return <div className="thermal-fields">
-    <p className="thermal-setup-hint" role="note">The rotor and magnets are warmed by heat from the stator{layout === 'outer' ? ' and cooled by the air over the rotor shell' : ''}. Their own eddy-current heat is not calculated yet, so their temperatures are a lower estimate.</p>
+    <p className="thermal-setup-hint" role="note">The rotor and magnets are warmed by heat from the stator{layout === 'outer' ? ' and cooled by the air over the rotor shell' : ''}. The estimate includes rotor iron and magnet losses when the run supplies them. Check for overlap before adding heat.</p>
     <Field name="extra_rotor_heat_W" values={values} onChange={onChange} layout={layout} />
     <Field name="extra_rotor_heat_to_magnets_fraction" values={values} onChange={onChange} layout={layout} />
   </div>;

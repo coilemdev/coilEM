@@ -21,6 +21,17 @@ def cooling(**changes):
     return inputs(**(dict(housing_h_W_m2K=1000, end_space_h_W_m2K=1000, airgap_h_W_m2K=500) | changes))
 
 
+def test_coupling_allocates_heat_at_the_curve_speed(bracket):
+    params = bracket.design.solve_params
+    params.mechanical_loss_W = 8
+    params.mechanical_reference_speed_rpm = 2000
+    params.mechanical_air_drag_share = .25
+    split = dict(bearings=.25, housing=.25, rotor=.5)
+    point = coupled_point(bracket, cooling(mechanical_split=split), speed_rpm=1000, current_peak_A=2, gamma_deg=20)
+    assert point.status == "experimental", point.status_reason
+    assert point.thermal.rotor_heating.mechanical_heat_to_rotor_W == pytest.approx(.5 * 3.25)
+
+
 def test_fixed_point_uses_temperature_resistance_and_has_convergence_evidence(bracket):
     point = coupled_point(bracket, cooling(), speed_rpm=1000, current_peak_A=2, gamma_deg=20)
     assert point.status == "experimental", point.status_reason
@@ -34,7 +45,7 @@ def test_fixed_point_uses_temperature_resistance_and_has_convergence_evidence(br
     assert point.verification_status == "NOT_COMPARED"
     assert point.thermal.rotor_heating.basis == "heat_transfer_only"
     assert point.thermal.rotor_heating.internal_loss_status == "not_modelled"
-    assert "internal losses are not calculated" in point.status_reason
+    assert "leaves out the AC loss of the winding, the rotor's iron loss and the eddy-current loss of the magnets" in point.status_reason
     for field in ("stator_iron_mass_kg", "validated_max_frequency_Hz", "validated_max_flux_density_T"):
         assert field not in point.model_dump_json(), "Ephemeral loss-adapter placeholders must not enter saved results or exports"
 

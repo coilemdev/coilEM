@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { listPublicRuns, loadPublicRunComparison, type PublicRunListRecord } from './api';
+import { getLatestThermalAnalysis, listPublicRuns, loadPublicRunComparison, type PublicRunListRecord } from './api';
 import { RUNS_CHANGED_EVENT, formatRunTime, runKey } from './runRecords';
 import { compareRunDq, type ComparisonDqCell } from './dqComparison';
 import type { PublicFieldLinePlot, SolveResult } from './model';
@@ -19,6 +19,10 @@ import { ComparisonCells, ComparisonHeader } from './ComparisonTable';
 import { comparisonPercentDelta as percentDelta, comparisonSignificantDelta as lossDelta } from './comparisonNumbers';
 import { RunEnvelopeComparison, type EnvelopeComparisonState } from './RunEnvelopeComparison';
 import { RunFieldComparison, type FieldComparisonState } from './RunFieldComparison';
+import { RUNNING_POINT_TITLE } from './RunningPointCard';
+import { compareRunningPoints, type RunRunningPoint, type RunningComparisonRow } from './runningComparison';
+import { differenceIn, temperatureIn, unitSymbol, type TemperatureUnit } from './thermalUnits';
+import { useTemperatureUnit } from './useTemperatureUnit';
 
 interface LoadedRun {
   record: PublicRunListRecord;
@@ -85,6 +89,23 @@ function LossComparisonValue({ cell, label, unit }: { cell: ComparisonLossCell; 
   </>;
 }
 
+function RunningComparisonValue({ cell, row, label, unit }: { cell: ComparisonLossCell; row: RunningComparisonRow; label: string; unit: TemperatureUnit }) {
+  return <>
+    <span className="public-run-compare-loss-value">{cell.value === null ? cell.missing : row.unit === 'C'
+      ? <>{temperatureIn(cell.value, unit).toFixed(1)} <small>{unitSymbol(unit)}</small></> : <>{lossNumber(cell.value, row.unit)} <small>{row.unit}</small></>}</span>
+    {cell.reason && <InfoTip label={`${label} ${row.label} availability`}>{cell.reason}</InfoTip>}
+  </>;
+}
+
+function runningDifference(row: RunningComparisonRow, index: number, unit: TemperatureUnit) {
+  const before = row.cells[0].value, after = row.cells[index].value;
+  if (!row.comparable[index] || before === null || after === null) return { absolute: row.basisNotes[index] && after !== null && before !== null
+    ? <>— <InfoTip label={`${row.label}: different loss basis`}>{row.basisNotes[index]}</InfoTip></> : '—', percent: '—' };
+  if (row.unit !== 'C') return { absolute: <>{lossDelta(before, after, row.unit)} <small>{row.unit === '%' ? 'pp' : row.unit}</small></>, percent: percentDelta(before, after) };
+  const change = Number(differenceIn(after - before, unit).toFixed(1));
+  return { absolute: <>{change > 0 ? '+' : change < 0 ? '−' : ''}{Math.abs(change).toFixed(1)} <small>{unitSymbol(unit)}</small></>, percent: '—' };
+}
+
 function DqComparisonValue({ cell, label, unit }: { cell: ComparisonDqCell; label: string; unit: string }) {
   return <>
     {cell.value === null ? <>{cell.missing}{cell.reason && cell.status?.status !== 'unavailable' && <InfoTip label={`${label} availability`}>{cell.reason}</InfoTip>}</>
@@ -123,6 +144,8 @@ function samplingLabel(runs: Array<{ label: string; angles: number[] }>): string
 }
 
 interface ComparisonColumn extends LoadedRun {
+  /** The run at its own temperatures, when that was calculated. */
+  running: RunRunningPoint;
   id: ComparisonSlotId;
   label: string;
   color: string;
@@ -133,11 +156,15 @@ interface ComparisonColumn extends LoadedRun {
 export function PublicRunComparison({ currentResult, compareWithPrevious = false }: PublicRunComparisonProps) {
   const currentSaved = currentResult?.saved_run;
   const [records, setRecords] = useState<PublicRunListRecord[]>([]);
+  const [temperatureUnit] = useTemperatureUnit();
   const [selection, setSelection] = useState(() => initialComparisonSelection());
   const selectionContext = useRef<string | null>(null);
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
   const [runsLoaded, setRunsLoaded] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, LoadedRun>>({});
+  // Read apart from the saved solve, which never changes: a running point can be calculated again at any time.
+  const [runningPoints, setRunningPoints] = useState<Record<string, RunRunningPoint>>({});
+  const [thermalUpdates, setThermalUpdates] = useState(0);
   const comparisonRequests = useRef(new Map<string, Promise<LoadedRun>>());
   const fieldCache = useRef(new Map<string, PublicFieldLinePlot>());
   const [error, setError] = useState<string | null>(null);
@@ -225,10 +252,28 @@ export function PublicRunComparison({ currentResult, compareWithPrevious = false
     return () => { active = false; };
   }, [selectedKeys, records, loaded, loadErrors]);
 
+  useEffect(() => {
+    const readAgain = () => setThermalUpdates(count => count + 1);
+    window.addEventListener('coilem-thermal-updated', readAgain);
+    return () => window.removeEventListener('coilem-thermal-updated', readAgain);
+  }, []);
+  // Keeps only the runs on screen, so a run that comes back later is read again instead of showing an old calculation.
+  useEffect(() => {
+    let active = true;
+    const selected = selectedKeys.map(key => records.find(record => runKey(record) === key)).filter((record): record is PublicRunListRecord => Boolean(record));
+    void Promise.all(selected.map(async (record): Promise<[string, RunRunningPoint]> => {
+      // A run without this calculation answers null. One that cannot be read says so and does not stop the comparison.
+      const point = await getLatestThermalAnalysis(record.project_slug, record.run_id, 'running')
+        .then((saved): RunRunningPoint => saved?.result.kind === 'running_point' ? saved.result : null, (): RunRunningPoint => 'unreadable');
+      return [runKey(record), point];
+    })).then(points => { if (active) setRunningPoints(Object.fromEntries(points)); });
+    return () => { active = false; };
+  }, [selectedKeys, records, thermalUpdates]);
+
   const baselineSlot = selection.slots.find(slot => slot.id === selection.baselineId)!;
   const orderedSlots = [baselineSlot, ...selection.slots.filter(slot => slot.id !== selection.baselineId)];
-  const ready = selection.slots.every(slot => slot.key && loaded[slot.key]);
-  const runs: ComparisonColumn[] = ready ? orderedSlots.map(slot => ({ ...loaded[slot.key], title: runLabel(loaded[slot.key].record), ...COMPARISON_STYLES.find(style => style.id === slot.id)! })) : [];
+  const ready = selection.slots.every(slot => slot.key && loaded[slot.key] && runningPoints[slot.key] !== undefined);
+  const runs: ComparisonColumn[] = ready ? orderedSlots.map(slot => ({ ...loaded[slot.key], running: runningPoints[slot.key], title: runLabel(loaded[slot.key].record), ...COMPARISON_STYLES.find(style => style.id === slot.id)! })) : [];
   const noPrevious = compareWithPrevious && runsLoaded && !previousKey && !baselineSlot.key;
   const selectionErrors = selection.slots.filter(slot => loadErrors[slot.key]);
   const loadingStatus = error || selectionErrors.length ? null : !runsLoaded ? 'Loading saved runs…'
@@ -279,6 +324,7 @@ export function PublicRunComparison({ currentResult, compareWithPrevious = false
   const plot = selectedPlotAvailable ? plotChoice : automaticPlot;
   const timing = ready ? compareMultipleTiming(runs.map(run => run.result)) : null;
   const losses = ready ? compareMultipleLosses(runs.map(run => run.result)) : [];
+  const running = compareRunningPoints(runs.map(run => run.running), runs.map(run => run.label));
   const dq = compareRunDq(runs.map(run => run.result));
   return (
     <section className="public-run-compare" aria-label="Compare saved runs">
@@ -389,6 +435,18 @@ export function PublicRunComparison({ currentResult, compareWithPrevious = false
           </table>
           {!losses.length && <p className="public-run-compare-timing-note">Losses &amp; efficiency were not recorded for {runs.length === 2 ? 'either run' : 'the selected runs'}. Enable Losses &amp; efficiency in Analysis and solve to compare them.</p>}
         </div>
+        {running.rows.length > 0 && <div className={`public-run-compare-metrics public-run-compare-losses${runs.length > 2 ? ' is-multi-run' : ''}`} role="region" aria-label={`${RUNNING_POINT_TITLE} comparison`} tabIndex={0}>
+          <table>
+            <caption>{RUNNING_POINT_TITLE} <InfoTip label="Efficiency at running temperature comparison help">Each run at the temperatures its own losses give with the cooling entered for it. Same current and speed as the run. Experimental, and not compared with a measured motor.</InfoTip></caption>
+            <ComparisonHeader runs={runs} />
+            <tbody>{running.rows.map(row => <tr key={row.key}>
+              <th scope="row">{row.label}</th>
+              <ComparisonCells runs={runs} values={row.cells.map((cell, index) => <RunningComparisonValue cell={cell} row={row} label={runs[index].label} unit={temperatureUnit} />)}
+                differences={row.cells.map((_, index) => runningDifference(row, index, temperatureUnit))} />
+            </tr>)}</tbody>
+          </table>
+          {running.notes.map(note => <p key={note} className="public-run-compare-timing-note" role="note">{note}</p>)}
+        </div>}
         {timing && <div className={`public-run-compare-metrics public-run-compare-timing${runs.length > 2 ? ' is-multi-run' : ''}`} role="region" aria-label="Solve time breakdown comparison" tabIndex={0}>
           <table>
             <caption>Solve time breakdown <InfoTip label="Solve time breakdown help">Elapsed times for each stage, separate from combined worker time. Mesh and solve counts show how much work each run performed. Changes compare each run with the pinned baseline.</InfoTip></caption>
