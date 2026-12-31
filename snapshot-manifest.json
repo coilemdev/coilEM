@@ -22935,8 +22935,8 @@
     },
     {
       "path": "tests/test_map_field_pictures.py",
-      "bytes": 7941,
-      "sha256": "2af693d1bcaf755b5c3baa1c246f537ae420a92f251634ae5d0dec1aedfa12e1"
+      "bytes": 8153,
+      "sha256": "4949f82e3638e4f08b86acdd5631db669501b80efb62f100ce96a0a25f606a85"
     },
     {
       "path": "tests/test_numbers_only_solve.py",

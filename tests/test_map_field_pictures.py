@@ -120,7 +120,9 @@ def test_a_map_point_is_the_same_with_and_without_the_pictures(runs, gamma_deg, 
         # The last digit of the magnet loss follows the order in which the rotor positions finish, in any two solves.
         magnets, expected = (data["rotor_iron_loss"].pop("magnets") for data in (without, with_pictures))
         assert magnets.pop("loss_by_magnet_W") == pytest.approx(expected.pop("loss_by_magnet_W"), rel=1e-12)
-        assert magnets == pytest.approx(expected, rel=1e-12, abs=1e-12)
+        # Not every pytest version takes a record with words in it, so only the numbers get a tolerance.
+        assert magnets == {name: pytest.approx(value, rel=1e-12, abs=1e-12) if isinstance(value, float) else value
+                           for name, value in expected.items()}
     assert without == with_pictures
 
 
