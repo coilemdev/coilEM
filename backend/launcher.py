@@ -55,18 +55,6 @@ _INTERRUPTS = frozenset({signal.SIGINT, *((signal.SIGBREAK,) if hasattr(signal, 
 # One Ctrl+C can arrive twice: under uvx the terminal interrupts the whole
 # process group, then uv forwards the interrupt to coilEM about 0.2 s later (#76).
 DUPLICATE_INTERRUPT_S = 1.0
-# Every system library Gmsh loads beyond a minimal install (#77). The
-# Debian/Ubuntu command is the README's; the bare-container acceptance job
-# installs exactly it. The other lines name the packages for the same libraries.
-_LINUX_MESHER_HELP = (
-    "Install the libraries Gmsh needs, then start coilEM again:\n"
-    "  Debian/Ubuntu: sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 "
-    "libxinerama1 libxrender1 libfontconfig1 libgomp1\n"
-    "  Fedora/RHEL:   sudo dnf install mesa-libGLU libglvnd-glx libX11 libXcursor libXext libXfixes libXft "
-    "libXinerama libXrender fontconfig libgomp\n"
-    "  Arch Linux:    sudo pacman -S glu libglvnd libx11 libxcursor libxext libxfixes libxft libxinerama libxrender "
-    "fontconfig"
-)
 
 
 class LaunchError(Exception):
@@ -438,22 +426,6 @@ def _interrupt_outside_uvicorn(server: Any) -> Any:
     return handle
 
 
-def _import_gmsh() -> None:
-    import gmsh  # noqa: F401
-
-
-def linux_mesher_problem(*, platform: str = sys.platform, load: Any = _import_gmsh) -> str | None:
-    """Explain a system library Gmsh cannot load on Linux, instead of failing at the first mesh."""
-
-    if not platform.startswith("linux"):
-        return None
-    try:
-        load()
-    except OSError as exc:
-        return f"the Gmsh mesher could not load a system library: {exc}\n{_LINUX_MESHER_HELP}"
-    return None
-
-
 def serve(sock: socket.socket, port: int, ui_bundle: Path, root_id: str, *, open_browser: bool) -> int:
     import uvicorn
 
@@ -509,9 +481,6 @@ def launch(args: argparse.Namespace) -> int:
             "this installation has no built UI. In a source checkout, run `npm ci` and "
             "`npm run build` in frontend/, or use the development servers in the README."
         )
-    mesher_problem = linux_mesher_problem()
-    if mesher_problem is not None:
-        raise LaunchError(mesher_problem)
     root = user_data_root()
     root_id = user_data_root_id()
     open_browser = not args.no_browser

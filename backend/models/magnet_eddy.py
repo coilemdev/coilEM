@@ -32,7 +32,8 @@ class MagnetEddyLoss(BaseModel):
     piece_skin_depths: Optional[float] = Field(default=None, ge=0, description="Piece width over the skin depth at main_order")
     ignored_field_error_pct: Optional[float] = Field(
         default=None, ge=0,
-        description="Estimate of how much too high the loss reads without the eddy currents' own field, not a limit")
+        description="Estimate of up to how much too high the loss reads without the eddy currents' own field. "
+                    "An air gap in the way of their flux makes it less.")
     last_harmonics_share: Optional[float] = Field(
         default=None, ge=0, le=1, description="Share of the loss in the highest quarter of the harmonics; a large one means too few rotor positions")
     net_current_share: Optional[float] = Field(default=None, ge=0, description="Largest net current of a piece over the current in it; zero is exact")

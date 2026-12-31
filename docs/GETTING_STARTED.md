@@ -45,16 +45,17 @@ python -m pip install -r requirements.lock
 python -m pip install -e ".[dev]"
 ```
 
-On Ubuntu/Debian, install the OpenGL and X11 libraries Gmsh needs before
-starting the backend. A desktop install usually has all but `libglu1-mesa`;
-a minimal one, such as a server or container, needs them all:
+On Linux, coilEM starts and solves without further system libraries. Only runs
+that need Gmsh use some: the experimental Triangle stator, Elmer, and a benchmark
+on Gmsh meshes. For those, install the OpenGL and X11 libraries Gmsh needs. On
+Ubuntu/Debian, a desktop install usually has all but `libglu1-mesa`; a minimal
+one, such as a server or container, needs them all:
 
 ```bash
 sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
 ```
 
-The locked requirements install the Python Gmsh package used by the public
-native-mesh lane.
+The locked requirements install the Python Gmsh package.
 
 ## 3. Build Magneto2D
 
@@ -364,7 +365,7 @@ retention, cleanup, and `COILEM_USER_DATA_ROOT` override details.
 
 ## Optional command-line smoke test
 
-The included smoke tool runs real coarse Gmsh meshes and Magneto2D motor
+The included smoke tool runs real coarse meshes and Magneto2D motor
 (sinusoidal and six-step) and cylindrical Halbach solves through the public
 FastAPI application. Motor runs are saved in your normal Previous runs storage
 and count toward its budget. Set `COILEM_USER_DATA_ROOT` to a separate test
@@ -402,8 +403,10 @@ root. The backend expects the binary built from
 
 ### Gmsh is unavailable
 
-Run the health check first, then confirm the active virtual environment can
-import Gmsh:
+Only the experimental Triangle stator, Elmer, and a benchmark on Gmsh meshes need
+Gmsh. On Linux, the message names the missing system library and the command that
+installs it. Otherwise, confirm that the active virtual environment can import
+Gmsh:
 
 ```text
 python -c "import gmsh; print(gmsh.__version__)"

@@ -13,10 +13,13 @@ from pathlib import Path
 
 import pytest
 import tomllib
+from fastapi.testclient import TestClient
 from packaging.specifiers import SpecifierSet
 from packaging.tags import Tag
 
 from backend import __version__, resources
+from backend.magneto2d_adapter import MAGNETO2D_BINARY
+from backend.public_main import create_app
 from tools.release import artifacts, disclosures, native_deps, policy, rust_licenses, verify_wheel, version
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -625,18 +628,33 @@ def _acceptance_module():
     return acceptance
 
 
-def test_acceptance_needs_magnetomesh_itself_and_a_matching_torque() -> None:
-    agrees = _acceptance_module().magnetomesh_agrees
+def test_acceptance_needs_magnetomesh_itself_and_the_stored_torque() -> None:
+    acceptance = _acceptance_module()
+    agrees, stored = acceptance.magnetomesh_agrees, acceptance.MOTOR_TORQUE_NM
 
     def result(mesher, torque):
         return {"solve_metadata": {"mesher": mesher}, "summary": {"avg_torque_Nm": torque}}
 
-    gmsh = result("gmsh", 0.5)
-    assert agrees(gmsh, result("magnetomesh", 0.499), 200)[0]
-    assert not agrees(gmsh, result("gmsh", 0.5), 200)[0]  # Gmsh stood in for it
-    assert not agrees(gmsh, result("magnetomesh", 0.52), 200)[0]
-    assert not agrees(gmsh, {}, 500)[0]
-    assert not agrees({}, result("magnetomesh", 0.499), 200)[0]
+    assert agrees(result("magnetomesh", stored * 1.0005), 200)[0]
+    assert not agrees(result("gmsh", stored), 200)[0]  # Gmsh stood in for it
+    assert not agrees(result("magnetomesh", stored * 1.002), 200)[0]  # as far off as the next mesh level
+    assert not agrees(result("magnetomesh", stored * 0.998), 200)[0]
+    assert not agrees({}, 500)[0]
+
+
+@pytest.mark.skipif(not (Path(MAGNETO2D_BINARY).exists() or shutil.which("cargo")), reason="needs Magneto2D")
+def test_the_stored_acceptance_torque_is_the_one_coilem_calculates(monkeypatch) -> None:
+    """The release check compares with a stored value, so a solve here says when it needs renewing."""
+    acceptance = _acceptance_module()
+    design = json.loads(json.dumps(acceptance.MOTOR))
+    design["solve_params"].update(solve_quality="quick", mesh_density="coarse")
+    response = TestClient(create_app(), base_url="http://127.0.0.1").post("/solve", json=design)
+    assert response.status_code == 200, response.text[:300]
+    passed, detail = acceptance.magnetomesh_agrees(response.json(), 200)
+    assert passed, detail
+
+    monkeypatch.setattr(acceptance, "MOTOR_TORQUE_NM", acceptance.MOTOR_TORQUE_NM * 1.002)  # a wrong value fails
+    assert not acceptance.magnetomesh_agrees(response.json(), 200)[0]
 
 
 def test_acceptance_takes_the_built_wheel_from_the_json_api(tmp_path, monkeypatch) -> None:

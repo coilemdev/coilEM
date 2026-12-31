@@ -264,7 +264,8 @@ request and returns those results as a PDF (`pdf`), the performance CSV (`csv`)
 or an id/iq lookup table (`idiq`), built on demand; a run's own exports stay as
 written when its solve completed.
 
-The release request policy accepts Magneto2D with native Gmsh meshes. With
+The release request policy accepts Magneto2D with MagnetoMesh meshes, or with
+the experimental Triangle stator. With
 `COILEM_ENABLE_ELMER` unset, it skips Elmer discovery, hides Elmer in the UI,
 and rejects direct Elmer requests. Setting `COILEM_ENABLE_ELMER=1` before
 startup enables development/testing discovery of a separately installed Elmer
@@ -333,10 +334,10 @@ equivalents and the explicit loopback override described above.
 
 The landing preview's compact mesh and field assets are
 self-authored outputs from the included 40-pole/36-slot robot-joint example and a
-linear Halbach example, generated with Magneto2D and Gmsh. Their source and
-solver metadata are embedded in the JSON files. The two `hero_linear_halbach_*`
-assets cite `scripts/generate_linear_halbach_landing_assets.py` as their
-generator; that script is not included in this source snapshot. They are presentation source assets, not external reference data.
+linear Halbach example. Magneto2D solved both, the motor on Gmsh meshes and the
+Halbach array on a MagnetoMesh mesh. Their source and solver metadata are
+embedded in the JSON files. `tools/build_halbach_fixture.py` makes the two
+`hero_linear_halbach_*` assets. They are presentation source assets, not external reference data.
 
 Cloud backends/workers, databases/migrations, identity, billing/quota,
 administration/support, telemetry, private solver implementations, private

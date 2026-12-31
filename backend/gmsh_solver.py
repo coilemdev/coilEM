@@ -6,7 +6,9 @@ import ctypes
 import hashlib
 import json
 import math
+import re
 import signal
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -50,13 +52,42 @@ try:
     import gmsh  # type: ignore
 
     GMSH_AVAILABLE = True
-except Exception:  # pragma: no cover - exercised when gmsh is installed
+    _GMSH_LOAD_ERROR: Exception | None = None
+except Exception as exc:  # the package is missing, or on Linux a system library it loads
     gmsh = None  # type: ignore
     GMSH_AVAILABLE = False
+    _GMSH_LOAD_ERROR = exc
+
+# Every system library Gmsh loads beyond a minimal install (#77). The
+# Debian/Ubuntu command is the README's; the bare-container acceptance job
+# installs exactly it. The other lines name the packages for the same libraries.
+LINUX_LIBRARIES_HELP = (
+    "Install the libraries Gmsh needs, then start coilEM again:\n"
+    "  Debian/Ubuntu: sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 "
+    "libxinerama1 libxrender1 libfontconfig1 libgomp1\n"
+    "  Fedora/RHEL:   sudo dnf install mesa-libGLU libglvnd-glx libX11 libXcursor libXext libXfixes libXft "
+    "libXinerama libXrender fontconfig libgomp\n"
+    "  Arch Linux:    sudo pacman -S glu libglvnd libx11 libxcursor libxext libxfixes libxft libxinerama libxrender "
+    "fontconfig"
+)
+
+
+def gmsh_unavailable_message(error: Exception | None = None, *, platform: str = sys.platform) -> str:
+    """Say that this run needs Gmsh, what is missing and how to install it. Names no local path."""
+
+    error = error or _GMSH_LOAD_ERROR
+    on_linux = platform.startswith("linux") and isinstance(error, OSError)
+    library = re.search(r"\blib[\w.+-]*\.so[\w.]*(?=: cannot open)", str(error)) if on_linux else None
+    if library:
+        missing, help_text = f"could not load the system library {library[0]}", LINUX_LIBRARIES_HELP
+    else:
+        missing = "could not be loaded" + (f" ({type(error).__name__})" if error else "")
+        help_text = "Reinstall coilEM, or run `python -m pip install gmsh` in its Python environment."
+    return f"This run needs Gmsh, and Gmsh {missing}. Runs on MagnetoMesh, the usual mesher, do not need it.\n{help_text}"
 
 
 class GmshUnavailableError(RuntimeError):
-    """Raised when the user selects Gmsh but the local runtime is missing it."""
+    """Raised when a run needs Gmsh and it cannot be loaded. Its text is ``gmsh_unavailable_message``."""
 
 
 class GmshMeshQAError(ValueError):
@@ -493,10 +524,7 @@ def run_gmsh_mesh_preview(
 
     use_magnetomesh = is_magnetomesh_enabled(config)
     if not use_magnetomesh and not GMSH_AVAILABLE:
-        raise GmshUnavailableError(
-            "Gmsh mesher is not available. Install the Python gmsh package "
-            "in the backend environment to use the Gmsh mesh backend."
-        )
+        raise GmshUnavailableError(gmsh_unavailable_message())
     if config.solve_params is None:
         raise ValueError("Gmsh mesh preview requires solve_params")
 

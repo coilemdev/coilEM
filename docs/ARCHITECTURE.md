@@ -27,7 +27,7 @@ flowchart LR
         API["FastAPI public API<br/>also serves the built UI"]
         Policy["Schema validation<br/>Public launch policy"]
         Preview["Geometry preview"]
-        Mesh["Geometry IR + Gmsh<br/>mesh and QA"]
+        Mesh["Geometry IR + MagnetoMesh<br/>mesh and QA"]
         Orchestrator["Solve orchestration<br/>worker pool, progress, cancellation"]
         Mapper["Result mapping<br/>selected analyses, field frames"]
         Reports["PDF / CSV / replay package"]
@@ -79,7 +79,7 @@ hidden, and not probed by default; it is a development lane outside the release 
 | Public frontend | Edits a motor definition, draws it in 2D and 3D, displays mesh QA, streams solve progress, plots results and field playback, compares saved runs, and downloads stored reports. |
 | `coilem` launcher | Starts the service, serves the built UI from the same process, opens the browser, and runs `coilem benchmark`. |
 | Public FastAPI service | Exposes the loopback API, validates requests, enforces the launch boundary, coordinates work, and sanitizes responses. |
-| Geometry and Gmsh layer | Converts the motor definition into solver geometry, generates triangular meshes, tags physical regions, and rejects meshes that fail QA. |
+| Geometry and mesh layer | Converts the motor definition into solver geometry, generates triangular meshes with MagnetoMesh, tags physical regions, and rejects meshes that fail QA. |
 | Python solver orchestration | Selects the rotor-angle plan, routes the explicit solver choice, produces mesh artifacts, runs rotor positions on a pool of worker processes, handles progress/cancellation, and maps raw reports into the application result. |
 | Analyses and performance | Turns solver reports into the selected outputs: cogging torque, loaded d/q flux linkage, winding resistance, copper and iron loss, magnet-temperature derating, and the flux-linkage map behind the torque–speed and efficiency maps. |
 | Qualification status | Rates each combination of rotor, winding and excitation as qualified or experimental from the registered benchmark report. Design Health, Results, the PDF and the CSV all read that one rating. |
@@ -92,7 +92,7 @@ hidden, and not probed by default; it is a development lane outside the release 
 
 Cylindrical and linear Halbach workspaces validate `halbach_array_config` v1 or
 `linear_halbach_array_config` v1, create a non-motor planar artifact, and lower
-it through a feature-tag-driven Gmsh adapter. The
+it through a feature-tag-driven MagnetoMesh adapter. The
 adapter assigns every triangle one material and remanence source, then emits
 the unchanged generic `magnetostatic_problem` v1 contract.
 
@@ -125,10 +125,10 @@ same configuration.
 ### 2. Mesh preparation
 
 `POST /solver/mesh-preview` applies the public policy, validates the geometry,
-builds Geometry IR, and asks Gmsh for a triangular mesh. Mesh QA checks such as
+builds Geometry IR, and asks MagnetoMesh for a triangular mesh. Mesh QA checks such as
 region coverage and minimum element quality run before a solve is allowed.
 
-The backend converts the Gmsh result into a `SolveMeshArtifact`. That contract
+The backend converts the mesh into a `SolveMeshArtifact`. That contract
 contains the mesh, physical-region identity, boundary information, material
 assignment provenance, magnetization, and winding current-density data needed
 by Magneto2D. The frontend receives visualization data and an opaque
@@ -143,7 +143,7 @@ The application normally uses `POST /solve/stream`. The response is a
 server-sent event stream with progress, followed by either a completed result
 or a typed error. `POST /solve/cancel` stops the active local solve.
 
-For rotor motion, the public motor path uses native Gmsh meshes and Magneto2D.
+For rotor motion, the public motor path uses MagnetoMesh meshes and Magneto2D.
 Each rotor position gets its own mesh, reused across positions where symmetry
 allows, and positions are solved in parallel on worker processes. One request
 can carry several analyses: the loaded sweep, a no-load sweep for Back-EMF, a
@@ -215,7 +215,7 @@ same JSON, saved as `.coilem`; older `.openem` files still open.
 
 ### Solve mesh artifact
 
-The JSON artifact between Python/Gmsh and Rust keeps mesher-specific geometry
+The JSON artifact between the Python backend and Magneto2D keeps mesher-specific geometry
 out of the numerical solver. It includes triangular connectivity in
 millimeters at the JSON boundary; Magneto2D converts coordinates to SI units
 before assembly.
@@ -240,7 +240,8 @@ hashes. Downloads are served from this stored run and do not start a solver.
   ports, or, for the `coilem` launcher, its own bound `127.0.0.1` origin.
 - The launcher serves only an exact list of UI paths, kept apart from the API
   allowlist.
-- The launch configuration policy accepts Magneto2D with native Gmsh meshes.
+- The launch configuration policy accepts Magneto2D with MagnetoMesh meshes, or
+  with the experimental Triangle stator.
   Elmer discovery and selection require `COILEM_ENABLE_ELMER=1` and a qualified
   user-installed runtime; this development opt-in does not expand the release claim.
 - The `coilem` launcher asks coilem.com once a day whether a newer version is
@@ -298,7 +299,7 @@ backend/public_policy.py      Fail-closed launch configuration policy
 backend/qualification.py      Qualified or experimental status of a design and its outputs
 backend/reference_models/     Pinned published motor geometry (Pyleecan Prius, LRK)
 backend/rotor_layout.py       Inner-rotor and outer-rotor facts shared by the pipeline
-backend/gmsh_solver.py        Native Gmsh mesh production and mesh QA
+backend/gmsh_solver.py        Motor mesh production, with MagnetoMesh or Gmsh, and mesh QA
 backend/sweep_planning.py     Rotor-angle plans for loaded, no-load and cogging sweeps
 backend/halbach/              Non-motor geometry, mesh lowering, solve adapter, metrics, and exports
 backend/elmer/                Optional external Elmer discovery, case generation, execution, and result mapping

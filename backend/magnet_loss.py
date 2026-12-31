@@ -72,7 +72,8 @@ def _own_field_share(width_m: float, skin_depth: float) -> np.ndarray:
 
     The currents' own flux crosses the magnet from iron to iron, so their own part of A follows A_own'' = 2i A / d^2,
     with d the skin depth. A wave k = n pi / w then keeps 1 / (1 + (2 / (d k)^2)^2) of its loss, and an even field
-    gives the exact slab. The air gap next to the magnet makes the effect smaller.
+    gives the exact slab. That is the strongest case: an air gap in the way of that flux makes the effect smaller, so the
+    result says "up to" and the loss is never divided by this share.
     """
 
     pull = (2.0 * (width_m / (skin_depth * math.pi * _WAVES)) ** 2) ** 2
@@ -396,7 +397,7 @@ def magnet_eddy_record(
     last = float(by_order[3 * len(by_order) // 4:].sum()) / flat if flat > 0 else 0.0
     reason = STATUS_REASON
     if too_high >= _WORTH_SAYING_PCT:
-        reason += f" An estimate puts it about {too_high:.0f}% high here."
+        reason += f" An estimate puts it up to about {too_high:.0f}% high here."
     if 100.0 * last >= _WORTH_SAYING_PCT:
         reason += f" The highest quarter of the harmonics still carries {100.0 * last:.0f}% of the loss, so it can also miss some."
     return MagnetEddyLoss(

@@ -337,7 +337,7 @@ def test_wide_magnets_at_high_speed_say_how_much_too_high_the_loss_reads():
     collected = history()
     found = collected.record(flat_motor(), fast)
     assert found.ignored_field_error_pct > 5
-    assert f"An estimate puts it about {found.ignored_field_error_pct:.0f}% high here." in found.status_reason
+    assert f"An estimate puts it up to about {found.ignored_field_error_pct:.0f}% high here." in found.status_reason
     # The slab's field is even, so this is the exact slab: 1 - 17/420 x^4 for a narrow one.
     slow = history().record(flat_motor(), PLAN)
     assert slow.ignored_field_error_pct == pytest.approx(100 * 17 / 420 * slow.piece_skin_depths**4, rel=0.05)

@@ -1265,6 +1265,36 @@ test('ordinary example setup still opens the accuracy plan without a guide', asy
   await expect(page.locator('[data-guide="solve-plan"]')).toHaveAttribute('data-guide-active', 'true');
 });
 
+test('a mesh that arrives after another design is loaded is not shown under the new name', async ({ page }) => {
+  const asked: number[] = [];
+  let finishFirst: () => void = () => {};
+  const firstMayFinish = new Promise<void>((resolve) => { finishFirst = resolve; });
+  await page.route('**/solver/mesh-preview', async (route) => {
+    const config = route.request().postDataJSON();
+    asked.push(config.rotor.pole_count);
+    const answer = await route.fetch({ postData: { ...config, solve_params: { ...config.solve_params, mesh_density: 'coarse' } } });
+    if (asked.length === 1) await firstMayFinish;
+    await route.fulfill({ response: answer });
+  });
+  await page.goto('/');
+  await openSpmExample(page);
+  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+  await expect.poll(() => asked.length).toBe(1);
+
+  const other = await readFile(new URL('../../references/benchmark_configs/validation_spm_24p_small.openem', import.meta.url));
+  await page.locator('input[type="file"][accept*=".coilem"]').setInputFiles({ name: 'other.coilem', mimeType: 'application/json', buffer: other });
+  await expect(page.getByText('Loaded design file other.coilem.')).toBeVisible();
+  const late = page.waitForResponse((response) => new URL(response.url()).pathname === '/solver/mesh-preview');
+  finishFirst();
+  await (await late).finished();
+
+  // The new design gets a mesh of its own.
+  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+  await expect.poll(() => asked).toEqual([asked[0], 24]);
+  expect(asked[0]).not.toBe(24);
+  await expect(page.getByText(/^[\d,]+ elements$/)).toBeVisible({ timeout: 180_000 });
+});
+
 test('the workflow steps sit over the centre of the motor panel in Design and Solve', async ({ page }) => {
   await page.route('**/solver/mesh-preview', route => route.fulfill({ status: 400, json: { detail: 'No native meshing in this layout check.' } }));
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -67,7 +67,7 @@ ERROR_CODES: dict[str, str] = {
     "SOLVER_FAILED": "Magneto2D failed",
     "NONLINEAR_CONVERGENCE_FAILED": "no stable magnetic-field solution within the iteration limit",
     "OUT_OF_MEMORY": "the computer ran out of free memory during the solve",
-    "GMSH_UNAVAILABLE": "Gmsh could not be loaded",
+    "GMSH_UNAVAILABLE": "the run needs Gmsh and it could not be loaded",
     "SOLVER_CANCELLED": "the solve was cancelled",
     "SOLVE_TIMEOUT": "the app did not answer within --timeout",
     "SERVER_UNREACHABLE": "no coilEM app answered at --server",

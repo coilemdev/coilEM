@@ -604,6 +604,9 @@ export function App({ initialNewDesign = false, initialExample }: {
 
   const resetComputedState = useCallback(() => {
     validationRequestId.current += 1;
+    // A mesh still on its way belongs to the old design. Its answer must not become the new design's mesh.
+    meshRequestId.current += 1;
+    setBusy((current) => current === 'mesh' ? null : current);
     setMesh(null);
     setValidation(null);
     setValidationChecking(false);

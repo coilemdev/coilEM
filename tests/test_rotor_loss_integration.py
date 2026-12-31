@@ -90,7 +90,7 @@ def test_the_map_says_that_its_magnet_loss_reads_high_at_high_speed():
             point.rotor_iron_loss = point.rotor_iron_loss.model_copy(update={"magnets": weaker})
         reason = efficiency_map(flux_map, LIMITS, **kwargs).status_reason
         assert "reads high at high speed. No speed range has been checked yet." in reason
-        said = f"An estimate puts it about {(at_the_solve or 0) * grows:.0f}% high at the map's top speed, {top:.0f} rpm."
+        said = f"An estimate puts it up to about {(at_the_solve or 0) * grows:.0f}% high at the map's top speed, {top:.0f} rpm."
         assert (said in reason) == ((at_the_solve or 0) * grows >= 5) == ("An estimate puts it" in reason)
     assert "eddy currents' own field" not in efficiency_map(rotor_map(), LIMITS, **kwargs).status_reason
 
