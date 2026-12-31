@@ -1,7 +1,7 @@
 """coilEM on a computer where Gmsh cannot load, such as Linux without the system libraries it needs (#77).
 
 The app starts and solves, because MagnetoMesh meshes motors, Halbach arrays and
-lessons. Only a run that needs Gmsh stops, and it says what is missing. Each
+lessons. Only a benchmark on Gmsh meshes stops, and it says what is missing. Each
 check runs in its own process, whose ``gmsh`` module fails the way Gmsh does
 when a library is missing.
 """
@@ -45,8 +45,6 @@ def environment(tmp_path: Path) -> dict[str, str]:
     (modules / "gmsh.py").write_text(
         f'raise OSError("{MISSING_LIBRARY}: cannot open shared object file: No such file or directory")\n', encoding="utf-8"
     )
-    # The optional package is there, so a Triangle design gets as far as needing Gmsh.
-    (modules / "triangle.py").write_text("__version__ = '20250106'\n", encoding="utf-8")
     path = os.pathsep.join([str(modules), str(REPO_ROOT)])
     return {**os.environ, "PYTHONPATH": path, "COILEM_USER_DATA_ROOT": str(tmp_path / "data"), "COILEM_UPDATE_CHECK": "0"}
 
@@ -88,11 +86,9 @@ def test_coilem_starts_and_solves_without_gmsh(tmp_path: Path, environment: dict
         assert status == 200, array
 
         design["solve_params"]["mesher"] = "triangle"
-        status, refused = _post(f"{base}/solve", design)
-        assert status == 503 and refused["detail"]["error_code"] == "GMSH_UNAVAILABLE", refused
-        assert "This run needs Gmsh" in refused["detail"]["message"]
-        if sys.platform.startswith("linux"):
-            assert MISSING_LIBRARY in refused["detail"]["message"] and "sudo apt-get install" in refused["detail"]["message"]
+        status, older = _post(f"{base}/solve", design)
+        assert status == 200, older
+        assert older["solve_metadata"]["mesher"] == "magnetomesh"
     finally:
         server.terminate()
         server.wait(timeout=60)

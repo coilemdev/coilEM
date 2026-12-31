@@ -510,10 +510,6 @@ def build_geometry_ir(
         if radial:
             require_experimental("Radial magnetization")
         return build_product_geometry_ir(config, geom=geom, on_grid=on_grid)
-    if config.solve_params and config.solve_params.mesher == "triangle":
-        # Triangle needs a single shared point for each coincident endpoint.
-        # Use the gridded builders even when legacy Gmsh geometry is selected.
-        return build_product_geometry_ir(config, geom=geom, on_grid=on_grid)
     if shared_geometry_enabled():
         try:
             return build_product_geometry_ir(config, geom=geom, on_grid=on_grid)

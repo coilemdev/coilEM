@@ -137,7 +137,6 @@ def test_results_record_shape_drawing_and_mesh_versions(monkeypatch):
         GMSH_MESH_POLICY_VERSION,
         GMSH_OFF_GRID_MESH_POLICY_VERSION,
         MAGNETOMESH_MESH_POLICY_VERSION,
-        triangle_mesh_method,
     )
     from backend.models.result import SolveMetadata
 
@@ -162,11 +161,6 @@ def test_results_record_shape_drawing_and_mesh_versions(monkeypatch):
     monkeypatch.setenv("COILEM_GEOMETRY_GRID", "1")
     assert shape_metadata(configs["inner_spm_arc"])["mesh"]["version"] == GMSH_MESH_POLICY_VERSION
     monkeypatch.delenv("COILEM_GEOMETRY_GRID")
-    triangle = configs["inner_spm_bread_loaf"].model_copy(deep=True)
-    triangle.solve_params.mesher = "triangle"
-    triangle.solve_params.mesh_density = "fine"
-    assert shape_metadata(triangle)["mesh"] == {"id": "triangle", "status": "experimental", "version": triangle_mesh_method("fine")}
-    assert shape_metadata(triangle)["magnet"]["drawing"] == "builders"
 
 
 @pytest.mark.parametrize("shared", [False, True])
@@ -185,11 +179,7 @@ def test_recorded_drawing_is_the_one_build_geometry_ir_used(monkeypatch, shared)
         return drawn
 
     monkeypatch.setattr(geometry_ir_from_config, "build_product_geometry_ir", recording)
-    configs = dict(ref.product_configs())
-    triangle = configs["inner_spm_arc"].model_copy(deep=True)
-    triangle.solve_params.mesher = "triangle"
-    configs["inner_spm_arc_triangle"] = triangle
-    for name, config in configs.items():
+    for name, config in ref.product_configs().items():
         used.clear()
         build_geometry_ir(config)
         assert bool(used) == draws_with_shared_builders(config), name

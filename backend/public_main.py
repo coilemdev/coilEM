@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import logging
 import os
 from pathlib import Path
@@ -211,9 +210,6 @@ async def health_check() -> dict[str, Any]:
             "halbach_array_2d": halbach_capability_payload(),
             "experimental_slot_shapes": os.getenv("COILEM_EXPERIMENTAL_SHAPES") == "1",
             "experimental_surface_magnets": os.getenv("COILEM_EXPERIMENTAL_SHAPES") == "1",
-            # The optional Triangle package (pip install -e ".[triangle]"). The app offers
-            # the Triangle stator mesher only where a solve could use it.
-            "triangle_mesher": importlib.util.find_spec("triangle") is not None,
             "experimental_rotors": {
                 "enabled": experimental_rotors_enabled(),
                 "families": sorted(EXPERIMENTAL_IPM_TOPOLOGIES) if experimental_rotors_enabled() else [],

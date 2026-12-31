@@ -438,11 +438,6 @@ assert.match(workspaceSource, /examplesByLayout\(publicExampleOptions\(experimen
 // New magnet and slot shapes stay hidden unless the backend runs with COILEM_EXPERIMENTAL_SHAPES=1.
 assert.match(appSource, /slotShapes: \(capabilities as PublicJson\)\.experimental_slot_shapes === true/);
 assert.match(appSource, /surfaceMagnets: \(capabilities as PublicJson\)\.experimental_surface_magnets === true/);
-// The Triangle stator mesher is offered only where the backend reports the optional package.
-assert.match(appSource, /triangleMesher: \(capabilities as PublicJson\)\.triangle_mesher === true/);
-// It is one choice of the single Mesher picker, next to MagnetoMesh.
-assert.match(workspaceSource, /const triangleOffered = Boolean\(\(config\.topology === 'SPM' && !config\.geometry_reference && experimentalRotors\?\.triangleMesher\) \|\| triangleStator\);/);
-assert.match(workspaceSource, /\.\.\.\(triangleOffered \? \[\{ value: 'triangle' as const, label: 'Triangle \(experimental\)'/);
 assert.equal(workspaceSource.split('id="public-mesher-label"').length - 1, 1);
 assert.doesNotMatch(workspaceSource, /aria-label="Stator mesher"/);
 assert.match(workspaceSource, /experimentalRotors\?\.slotShapes && \(\s*<div className="surface-choices slot-choices" role="group" aria-label="Slot shape">/);
@@ -950,12 +945,11 @@ assert.match(workspaceSource, /onMeshSettingChange\('mesh_density', choice\.valu
 assert.match(workspaceSource, /checked=\{config\.solve_params\.corner_refinement\}/);
 assert.match(workspaceSource, /onMeshSettingChange\('corner_refinement', event\.target\.checked\)/);
 assert.match(workspaceSource, /id="public-mesher-label">Mesher<\/span>/);
-assert.match(workspaceSource, /onMeshSettingChange\('mesher', choice\.value\)/);
+assert.match(workspaceSource, /onMeshSettingChange\('mesher', 'magnetomesh'\)/);
 assert.doesNotMatch(workspaceSource, /MagnetoMesh \(Experimental\)/i);
-assert.match(workspaceSource, /const magnetomeshChoiceLabel = 'MagnetoMesh';/);
-// Gmsh is not offered. A design made for Gmsh says which mesher it gets.
-assert.match(workspaceSource, /const mesherChoices:[^\n]+\[\s*\{ value: 'magnetomesh',/);
-assert.match(workspaceSource, /const madeForGmsh = activeMesher === 'magnetomesh' && config\.solve_params\.mesher === 'gmsh';/);
+// MagnetoMesh is the only mesher. A design made for Gmsh or Triangle says which mesher it gets.
+assert.match(workspaceSource, /const earlierMesher = config\.solve_params\.mesher === 'magnetomesh' \? null/);
+assert.doesNotMatch(appSource, /triangle_mesher/);
 assert.doesNotMatch(workspaceSource, /defaultChecked/);
 assert.match(workspaceSource, /onSolvePlanChange\(plan\.value\)/);
 assert.match(workspaceSource, /lossesFullCycle \? 'Full-cycle step' : 'Custom\.\.\.'/);

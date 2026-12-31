@@ -1180,7 +1180,17 @@ for (const scenario of [{ layout: 'Inrunner', topology: 'SPM' }, { layout: 'Inru
     // The existing sidebar Continue button advances the same guide.
     await page.getByRole('button', { name: /^Continue Setup: Materials/ }).click();
     await expect(title).toHaveText('Assign materials');
-    await configureSection(page, 'materials');
+    if (outer) {
+      // The last material redraws an outrunner. Until that drawing is there, neither button leads to Solve.
+      let drawingArrives = () => {};
+      const drawing = new Promise<void>(resolve => { drawingArrives = resolve; });
+      await page.route(/\/preview(\?|$)/, async route => { await drawing; await route.fallback(); });
+      await configureSection(page, 'materials');
+      await expect(next).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Continue to Solve', exact: true })).toBeDisabled();
+      drawingArrives();
+      await expect(next).toBeEnabled();
+    } else await configureSection(page, 'materials');
     await page.screenshot({ path: info.outputPath('guided-complete-design.png') });
     if (scenario.layout === 'Inrunner' && scenario.topology === 'SPM') {
       await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
@@ -1544,7 +1554,11 @@ test.describe('public developer preview release rehearsal', () => {
     }
   });
 
-  test('meshes a design made for Gmsh with MagnetoMesh and says so', async ({ page }) => {
+  // The titles stand here in full, because tools/ci_plan.py names the first one.
+  for (const [title, mesher, named] of [
+    ['meshes a design made for Gmsh with MagnetoMesh and says so', 'gmsh', 'Gmsh'],
+    ['meshes a design made for Triangle with MagnetoMesh and says so', 'triangle', 'experimental Triangle'],
+  ] as const) test(title, async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
@@ -1552,17 +1566,17 @@ test.describe('public developer preview release rehearsal', () => {
     await openSetupSection(page, 'advanced');
 
     const choices = page.getByRole('group', { name: 'Mesher', exact: true }).getByRole('button');
-    const note = page.getByRole('note').filter({ hasText: 'This design was made for the Gmsh mesher.' });
+    const note = page.getByRole('note').filter({ hasText: `This design was made for the ${named} mesher.` });
     await expect(choices.first()).toHaveText('MagnetoMesh');
     await expect(choices.first()).toHaveAttribute('aria-pressed', 'true');
-    await expect(choices.filter({ hasText: 'Gmsh' })).toHaveCount(0);
+    await expect(choices).toHaveCount(1);
     await expect(note).toHaveCount(0);
 
-    // The same motor from a file that names Gmsh.
+    // The same motor from a file that names the earlier mesher.
     const example = JSON.parse(await readFile(new URL('../../references/benchmark_configs/validation_spm_24p_small.openem', import.meta.url), 'utf8'));
-    expect(example.solve_params.mesher).toBe('gmsh');
+    example.solve_params.mesher = mesher;
     await page.locator('input[type="file"][accept*=".coilem"]').setInputFiles({
-      name: 'made-for-gmsh.coilem', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(example)),
+      name: `made-for-${mesher}.coilem`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(example)),
     });
     await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
     await openSetupSection(page, 'advanced');

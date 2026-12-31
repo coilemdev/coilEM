@@ -4,7 +4,7 @@ There are two lanes. `tools/ci_plan.py` chooses the lane, the jobs and the test 
 complete Git diff.
 
 - **Quick lane:** ordinary pull requests. Ubuntu 24.04 and Windows with Python 3.11, and what the
-  change can break. It never waits for a macOS runner.
+  change can break. It never waits for a macOS runner: GitHub often has none free.
 - **Full lane:** the nightly run on `main`, manual runs, every push to a release branch and pull
   requests from a `release/` branch. Every check, also on macOS and on Python 3.15. A pull request
   whose changed paths cannot be read takes this lane too.
@@ -29,8 +29,7 @@ always run.
 | `tests/`, `tools/` (Python) | Those that can reach the file | No | No | No | No |
 | `tests/fixtures/` | All | Yes | All | Yes | No |
 | Solver and mesher sources | All | No | All | Yes | Yes |
-| Packaging and dependencies | All, also on macOS and Python 3.15 | Yes | All | Yes | Yes |
-| Workflows, unknown paths | All | Yes | All | Yes | Yes |
+| Packaging, dependencies, workflows, unknown paths | All | Yes | All | Yes | Yes |
 | Markdown, snapshot manifest | None | If the frontend checks read the file | None | No | No |
 
 The quick lane leaves three things to the full lane, which runs them every night, on a manual start
@@ -72,9 +71,19 @@ installed result. `tools/release/coverage.py` chooses how much:
 | Start | Acceptance tests |
 | --- | --- |
 | Release tag, manual start, every night, a pull request that changes the version | All 21: four platforms with Python 3.11 to 3.15, and the bare Linux container |
-| Any other pull request that changes packaging | 7: Python 3.13 on each platform, 3.11 and 3.15 on Linux, and the bare Linux container |
+| Any other pull request that changes packaging | 5: Python 3.13 on Linux and Windows, 3.11 and 3.15 on Linux, and the bare Linux container |
 
 Nothing is published unless all 21 passed.
+
+A pull request that changes packaging has no macOS package, because GitHub often has no free Mac. Build
+and test it on a Mac at hand before the merge. The check works on the committed state, in a temporary
+checkout, and prints the commit that passed:
+
+```bash
+python -m tools.release.check_mac
+```
+
+It tests the Mac's own processor type. The nightly run builds both macOS packages, and so does a release.
 
 Each platform is a chain of its own (`release-package.yml`): build, then acceptance, without waiting for
 another platform. A pull request takes Magneto2D from an earlier build when its sources, the toolchain

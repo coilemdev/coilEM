@@ -87,7 +87,6 @@ def test_the_drawing_is_unchanged_and_each_magnet_carries_a_radial_field(make):
     (design, 7.3, {}),
     (design, 137.0, {}),
     (design, 7.3, {"symmetry": "auto"}),
-    (design, 7.3, {"mesher": "triangle"}),
     (design, 7.3, {"mesher": "magnetomesh"}),
     (design, 137.0, {"mesher": "magnetomesh", "symmetry": "auto"}),
     (outrunner, 3.7, {}),
@@ -99,8 +98,6 @@ def test_every_magnet_element_points_along_the_radius(make, angle, solve):
     gmsh = pytest.importorskip("backend.gmsh_solver")
     if not gmsh.GMSH_AVAILABLE and solve.get("mesher") != "magnetomesh":
         pytest.skip("Gmsh unavailable")
-    if solve.get("mesher") == "triangle":
-        pytest.importorskip("triangle")
 
     def outward_by_magnet(**rotor) -> tuple[dict[str, list[float]], dict]:
         data = make(**rotor)

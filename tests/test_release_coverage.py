@@ -8,7 +8,7 @@ import subprocess
 import pytest
 import tomllib
 
-from tools.release import coverage, policy
+from tools.release import check_mac, coverage, policy
 
 WORKFLOWS = coverage.ROOT / '.github/workflows'
 TARGETS = [target.key for target in policy.TARGETS]
@@ -45,10 +45,10 @@ def test_everything_but_an_ordinary_pull_request_tests_all_21(event, new_version
     assert sum(map(len, EVERYTHING.values())) == 20
 
 
-def test_an_ordinary_pull_request_tests_every_platform_once_and_the_ends_on_linux():
+def test_an_ordinary_pull_request_tests_linux_and_windows_and_the_ends_on_linux():
     name, pythons = coverage.choose('pull_request', new_version=False)
     assert name == coverage.SHORT
-    assert pythons == {'linux-x86_64': ['3.11', '3.13', '3.15'], 'macos-arm64': ['3.13'], 'macos-x86_64': ['3.13'], 'windows-amd64': ['3.13']}
+    assert pythons == {'linux-x86_64': ['3.11', '3.13', '3.15'], 'windows-amd64': ['3.13']}
     assert pythons['linux-x86_64'][0] == policy.SUPPORTED_PYTHONS[0] and pythons['linux-x86_64'][-1] == policy.SUPPORTED_PYTHONS[-1]
 
 
@@ -106,7 +106,8 @@ def test_the_policy_job_hands_the_choice_to_every_platform(event, name, tmp_path
     monkeypatch.setattr(coverage, 'version_changed', lambda: False)
     assert coverage.main(['--github-output', str(tmp_path / 'output')]) == 0
     values = dict(line.split('=', 1) for line in (tmp_path / 'output').read_text(encoding='utf-8').splitlines())
-    assert values['coverage'] == name and list(json.loads(values['pythons'])) == TARGETS
+    built = TARGETS if name == 'full' else [target for target in TARGETS if not target.startswith('macos')]
+    assert values['coverage'] == name and list(json.loads(values['pythons'])) == built
     assert f'Coverage: {name}' in capsys.readouterr().out
     chosen = jobs('release-wheels')
     # The base branch is the first parent of the merge, so one commit alone would not do.
@@ -114,14 +115,21 @@ def test_the_policy_job_hands_the_choice_to_every_platform(event, name, tmp_path
     assert 'run: python -m tools.release.coverage --github-output "$GITHUB_OUTPUT"' in chosen['policy']
     for output in values:
         assert f'{output}: ${{{{ steps.coverage.outputs.{output} }}}}' in chosen['policy']
-    assert 'pythons: ${{ toJSON(fromJSON(needs.policy.outputs.pythons)[matrix.target]) }}' in chosen['package']
+    for package in ('package', 'package-macos'):
+        assert 'pythons: ${{ toJSON(fromJSON(needs.policy.outputs.pythons)[matrix.target]) }}' in chosen[package]
 
 
 def test_every_platform_builds_and_tests_without_waiting_for_another_one():
-    package, chain = jobs('release-wheels')['package'], jobs('release-package')
-    assert sorted(re.findall(r'- target: (\S+)', package)) == sorted(TARGETS)
-    assert 'uses: ./.github/workflows/release-package.yml' in package and 'fail-fast: false' in package
+    wheels, chain = jobs('release-wheels'), jobs('release-package')
+    package, macos = wheels['package'], wheels['package-macos']
+    built = [sorted(re.findall(r'- target: (\S+)', job)) for job in (package, macos)]
+    assert built == [['linux-x86_64', 'windows-amd64'], ['macos-arm64', 'macos-x86_64']] and sorted(sum(built, [])) == sorted(TARGETS)
+    # GitHub often has no free Mac, so only a run that can publish, or the nightly one, asks for one.
     assert not re.search(r'^    if:', package, flags=re.MULTILINE)
+    assert re.findall(r'^    if: (.*)', macos, flags=re.MULTILINE) == ["needs.policy.outputs.coverage == 'full'"]
+    # But for that, and the platforms, the two jobs are the same.
+    assert 'uses: ./.github/workflows/release-package.yml' in package and 'fail-fast: false' in package
+    assert package.split('    uses: ', 1)[1] == macos.split('    uses: ', 1)[1] and 'fail-fast: false' in macos
     assert re.findall(r'needs: (.*)', workflow('release-package')) == ['build', 'build']
     assert 'python: ${{ fromJSON(inputs.pythons) }}' in chain['acceptance'] and not re.search(r'^    if:', chain['acceptance'], flags=re.MULTILINE)
     # The bare container belongs to the Linux chain. On another platform it has nothing to test.
@@ -138,7 +146,7 @@ def test_nothing_is_published_without_all_21():
     chosen = jobs('release-wheels')
     tag = "github.event_name == 'push' && github.ref_type == 'tag'"
     for name, start in (('publish-testpypi', "inputs.publish == 'testpypi'"), ('publish-pypi', tag)):
-        assert '    needs: [policy, package]\n' in chosen[name]
+        assert '    needs: [policy, package, package-macos]\n' in chosen[name]
         assert f"    if: {start} && needs.policy.outputs.coverage == 'full'\n" in chosen[name]
     # A failed test fails the run. None may be waved through on the way to a publishing job.
     assert 'continue-on-error' not in workflow('release-wheels') + workflow('release-package')
@@ -187,6 +195,25 @@ def local_crates(crate):
                     path = (current / needed['path']).resolve()
                     found += [path] if path not in found else []
     return found
+
+
+def test_the_check_on_a_mac_does_every_step_of_the_mac_job():
+    """A pull request has no macOS package, so the check at hand must not leave out what the job would find."""
+    source = (coverage.ROOT / 'tools/release/check_mac.py').read_text(encoding='utf-8')
+    build = steps(jobs('release-package')['build'])
+    for step, words in (
+        ('Build the solver with the pinned toolchain', ('tools.release.artifacts', 'magneto2d', '--target', '--macos-deployment-target')),
+        ('Package the prebuilt UI and solver', ('COILEM_BUILD_UI_DIST', 'COILEM_BUILD_MAGNETO2D_BINARY', 'COILEM_WHEEL_PLATFORM_TAG', '--no-deps')),
+        ('Check metadata, contents and build identity', ('tools.release.verify_wheel', '--platform-tag', '--expect-commit')),
+        ('Check native dependencies (delocate)', ('tools.release.native_deps',)),
+    ):
+        for word in words:
+            assert word in build[step] and word in source, word
+    assert '-I acceptance.py --install' in jobs('release-package')['acceptance'] and '"-I", "acceptance.py", "--install"' in source
+    assert check_mac.toolchain(coverage.ROOT) == re.search(r'RUST_TOOLCHAIN: "(.*)"', workflow('release-package'))[1]
+    macos = jobs('release-wheels')['package-macos']
+    for target, triple in check_mac.TARGETS.values():
+        assert f'- target: {target}\n            triple: {triple}\n' in macos
 
 
 def test_a_reused_solver_was_built_from_the_same_sources_and_tools():

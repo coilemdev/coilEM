@@ -9,7 +9,8 @@ published: building from source needs Rust and Node.js, so there is no sdist.
 The `coilEM release wheels` workflow (`.github/workflows/release-wheels.yml`)
 builds and tests the wheels for version tags, manual runs, every night and for
 pull requests that change packaging. A pull request that keeps the version
-tests only some Python versions; see [Package checks](CI.md#package-checks).
+builds no macOS package and tests only some Python versions; see
+[Package checks](CI.md#package-checks).
 A manual run can also rehearse publishing on TestPyPI, and a pushed version tag
 publishes to PyPI once a reviewer approves; see
 [Publishing a release](#publishing-a-release).
@@ -25,7 +26,7 @@ publishes to PyPI once a reviewer approves; see
 | Windows build | The C runtime is linked statically (`-C target-feature=+crt-static`), so no Visual C++ redistributable is needed. |
 | CPU baseline | Generic x86-64 and arm64 code generation. Release builds refuse `RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` and `COILEM_MAGNETO2D_BUILD_RUSTFLAGS`. |
 | Native libraries | `auditwheel show` (Linux), `delocate-listdeps` (macOS) and `dumpbin /dependents` (Windows), plus `tools/release/native_deps.py`, which fails on any library outside the operating system or a minimum OS above the wheel tag. |
-| Linux system libraries | None to start coilEM or to solve on MagnetoMesh. Gmsh, which only the Triangle stator and a benchmark on Gmsh meshes need, uses GLU, OpenGL and X11 client libraries (`libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1` on Debian and Ubuntu). The hosted runner images already have the OpenGL and X11 libraries, so a bare `ubuntu:22.04` container job runs the acceptance test without them, checks that a benchmark on Gmsh meshes names the missing library and prints this command, then installs exactly these packages and loads Gmsh (#77). |
+| Linux system libraries | None to start coilEM or to solve on MagnetoMesh. Gmsh, which only a benchmark on Gmsh meshes needs, uses GLU, OpenGL and X11 client libraries (`libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1` on Debian and Ubuntu). The hosted runner images already have the OpenGL and X11 libraries, so a bare `ubuntu:22.04` container job runs the acceptance test without them, checks that a benchmark on Gmsh meshes names the missing library and prints this command, then installs exactly these packages and loads Gmsh (#77). |
 | Python versions | 3.11, 3.12, 3.13, 3.14 and 3.15, each tested. `Requires-Python` is `>=3.11,<3.16`: every supported version must have wheels for all runtime pins, which the policy tool checks. A pin may be split by `python_version` marker when no single version has wheels for every supported Python; the policy tool requires exactly one pin per package for each supported platform and Python version. |
 | Runners | Pinned images: builds on ubuntu-24.04, macos-15, macos-15-intel and windows-2022; acceptance on the oldest supported image with a hosted runner (ubuntu-22.04, macos-15, macos-15-intel, windows-2022), plus a bare ubuntu:22.04 container on ubuntu-24.04. |
 
@@ -83,7 +84,8 @@ and `verify_wheel.py` checks that every listed crate has a license text.
 
 ## Building and checking locally
 
-From a checkout with Rust, Node.js and Python:
+On a Mac, `python -m tools.release.check_mac` does all of this for the current
+commit. Step by step, from a checkout with Rust, Node.js and Python:
 
 ```sh
 python -m tools.release.policy

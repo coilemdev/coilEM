@@ -45,9 +45,8 @@ python -m pip install -r requirements.lock
 python -m pip install -e ".[dev]"
 ```
 
-On Linux, coilEM starts and solves without further system libraries. Only runs
-that need Gmsh use some: the experimental Triangle stator and a benchmark on
-Gmsh meshes. For those, install the OpenGL and X11 libraries Gmsh needs. On
+On Linux, coilEM starts and solves without further system libraries. Only a
+benchmark on Gmsh meshes uses some: the OpenGL and X11 libraries Gmsh needs. On
 Ubuntu/Debian, a desktop install usually has all but `libglu1-mesa`; a minimal
 one, such as a server or container, needs them all:
 
@@ -407,7 +406,7 @@ root. The backend expects the binary built from
 
 ### Gmsh is unavailable
 
-Only the experimental Triangle stator and a benchmark on Gmsh meshes need Gmsh. On Linux, the message names the missing system library and the command that
+Only a benchmark on Gmsh meshes needs Gmsh. On Linux, the message names the missing system library and the command that
 installs it. Otherwise, confirm that the active virtual environment can import
 Gmsh:
 

@@ -31,14 +31,3 @@ def test_switch_offers_new_shapes(monkeypatch):
     found = capabilities()
     assert found["experimental_slot_shapes"] is True
     assert found["experimental_surface_magnets"] is True
-
-
-@pytest.mark.parametrize("installed", [False, True])
-def test_triangle_is_offered_only_where_its_package_is_installed(monkeypatch, installed):
-    """The app shows the Triangle stator mesher from this flag; the package is an optional extra."""
-    import importlib.util
-
-    real = importlib.util.find_spec
-    monkeypatch.setattr(importlib.util, "find_spec",
-                        lambda name, *args: (object() if installed else None) if name == "triangle" else real(name, *args))
-    assert capabilities()["triangle_mesher"] is installed

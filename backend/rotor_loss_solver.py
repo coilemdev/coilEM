@@ -220,13 +220,7 @@ def rotor_field_samples(config, *, direction=-1, workers=4, on_progress=None, ch
     native_config.solve_params.corner_refinement = False
     with solve_profile.span("rotor: prepare material mesh"):
         template = run_gmsh_mesh_preview(native_config, rotor_angle_deg=0, rotor_loss_mesh=True)["solve_mesh_artifact"]
-        if native_config.solve_params.mesher == "triangle":
-            # Preserve the fine cells against the tooth tips. Replacing the
-            # whole gap connects the uniform ring to tiny corner edges.
-            split = template["mesh"]["info"]["stator_air_radius_mm"]
-            motion = FixedMaterialRotorMesh(template, stator_air_radius_mm=split)
-        else:
-            motion = FixedMaterialRotorMesh(template)
+        motion = FixedMaterialRotorMesh(template)
     solve_profile.mark("mesh group ready")
 
     def solve(index, angle):

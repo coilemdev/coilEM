@@ -655,7 +655,7 @@ def geometry_grid_enabled() -> bool:
 def draws_with_shared_builders(config: MotorConfig) -> bool:
     """Whether build_geometry_ir draws this design with the shared builders.
 
-    New shapes, inset magnets, radial magnets and Triangle stators always use them. The default
+    New shapes, inset magnets and radial magnets always use them. The default
     arc magnet and tapered tooth use them unless COILEM_SHARED_GEOMETRY=0, and
     then only for rotors the builders can draw. Solve results record the answer,
     so a change of drawing is visible even where the outline looks the same.
@@ -663,8 +663,6 @@ def draws_with_shared_builders(config: MotorConfig) -> bool:
     if config.rotor.magnet_shape != "arc" or config.stator.slot_shape != "parallel_tooth":
         return True
     if config.rotor.magnet_mounting == "inset" or radially_magnetized(config.rotor):
-        return True
-    if config.solve_params is not None and config.solve_params.mesher == "triangle":
         return True
     if not shared_geometry_enabled():
         return False

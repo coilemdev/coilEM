@@ -1,7 +1,7 @@
 """Data contracts for motor configuration. """
 
 import math
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_serializer, model_validator
 
@@ -523,14 +523,21 @@ class SolveParams(BaseModel):
         default="native",
         description="Mesh the design itself. Imported meshes are not accepted.",
     )
-    mesher: Literal["gmsh", "triangle", "magnetomesh"] = Field(
+    mesher: Literal["gmsh", "magnetomesh"] = Field(
         default="magnetomesh",
         description=(
             "2D mesh generator. 'magnetomesh', the native Rust mesher, is used when none is named. "
-            "The app and the Python client also use it for a design that names 'gmsh', and note that on the run; "
-            "'triangle' is an experimental Triangle stator with a Gmsh rotor."
+            "The app and the Python client also use it for a design that names 'gmsh', and note that on the run. "
+            "'triangle', from versions before 0.8.0, is read as 'magnetomesh'."
         ),
     )
+    @field_validator("mesher", mode="before")
+    @classmethod
+    def read_triangle_as_magnetomesh(cls, value: Any) -> Any:
+        """Designs from before 0.8.0 can name the experimental Triangle mesher. They still open."""
+
+        return "magnetomesh" if value == "triangle" else value
+
     largest_element_mm: Optional[float] = Field(
         default=None,
         gt=0,
@@ -914,16 +921,6 @@ class MotorConfig(BaseModel):
         default=None, description="Selective solve phase flags (default: all enabled except cogging)"
     )
     torque_speed_analysis: TorqueSpeedAnalysisConfig | None = None
-
-    @model_validator(mode="after")
-    def check_triangle_support(self):
-        params = self.solve_params
-        if params and params.mesher == "triangle" and (
-            self.topology != "SPM" or self.geometry_reference or params.symmetry != "full"
-            or params.rotor_rotation_model != "remesh_per_step"
-        ):
-            raise ValueError("Triangle requires a generated full-circle SPM design with remesh_per_step.")
-        return self
 
     @model_validator(mode="after")
     def largest_element_must_be_solvable(self):

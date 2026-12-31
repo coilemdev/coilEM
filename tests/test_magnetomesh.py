@@ -112,8 +112,6 @@ def test_results_name_the_mesher_that_ran_and_its_version(monkeypatch: pytest.Mo
     monkeypatch.delenv("COILEM_MESHER")
     cfg.solve_params.mesher = "magnetomesh"
     assert shape_metadata(cfg)["mesh"] == expected
-    cfg.solve_params.mesher = "triangle"
-    assert shape_metadata(cfg)["mesh"]["status"] == "experimental"
 
 
 def _built_library(crate: Path, monkeypatch: pytest.MonkeyPatch) -> Path:

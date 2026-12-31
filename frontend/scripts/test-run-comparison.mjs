@@ -336,6 +336,9 @@ const mesherRun = inputChanges({ config: { solve_params: {} } }, { config: { sol
 assert.deepEqual(mesherRun, [{ path: 'config.solve_params.mesher', group: 'Accuracy and solver', label: 'Mesher',
   before: 'Gmsh', after: 'MagnetoMesh', missing: false }]);
 assert.deepEqual(inputChanges({ config: { solve_params: {} } }, { config: { solve_params: { mesher: 'gmsh' } } }), []);
+// A saved Triangle run keeps the name of its mesher beside a new run, although coilEM no longer includes it.
+assert.deepEqual(inputChanges({ config: { solve_params: { mesher: 'triangle' } } }, { config: { solve_params: { mesher: 'magnetomesh' } } })
+  .map(row => [row.label, row.before, row.after]), [['Mesher', 'Triangle', 'MagnetoMesh']]);
 // #333: a request leaves rotor iron loss out whenever it is off, so absent reads as Off, not Not recorded.
 assert.deepEqual(inputChanges({ config: { solve_options: { losses_efficiency: true } } }, { config: { solve_options: { losses_efficiency: true, rotor_iron_loss: true } } })
   .map(row => [row.label, row.before, row.after, row.missing]), [['Rotor iron loss', 'Off', 'On', false]]);

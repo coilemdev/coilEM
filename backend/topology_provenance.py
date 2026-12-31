@@ -192,7 +192,7 @@ SLIDING_AIRGAP = "conforming_sliding_airgap/v2"
 
 
 def uses_sliding_airgap(config: MotorConfig | Mapping[str, Any]) -> bool:
-    """Triangle stators require a sliding band. Gmsh keeps its bread-loaf opt-out.
+    """Gmsh slides the rotor of a bread-loaf motor, unless COILEM_SLIDING_AIRGAP is 0.
 
     MagnetoMesh meshes the whole motor again at each position, also when
     COILEM_MESHER chooses it for a design that names Gmsh.
@@ -200,13 +200,6 @@ def uses_sliding_airgap(config: MotorConfig | Mapping[str, Any]) -> bool:
     params = _section(config, "solve_params")
     # A plain dict may leave the mesher out; it is MagnetoMesh then, as in the mesh policy below.
     mesher = _value(params, "mesher") or "magnetomesh"
-    if mesher == "triangle":
-        return (
-            _value(config, "topology") == "SPM"
-            and not _value(config, "geometry_reference")
-            and _value(params, "symmetry", "full") == "full"
-            and _value(params, "rotor_rotation_model") == "remesh_per_step"
-        )
     return (
         _value(_section(config, "rotor"), "magnet_shape") == "bread_loaf"
         and _value(config, "topology") == "SPM"
@@ -245,9 +238,8 @@ def build_mesh_policy_provenance(
     if symmetry != "full":
         policy["symmetry"] = symmetry
     if policy["mesher"] == "triangle":
-        from backend.mesh_policy import triangle_mesh_method
-
-        policy["mesh_method"] = triangle_mesh_method(policy["mesh_density"])
+        # A plain dict of a version before 0.8.0. The parsed design says the same.
+        policy["mesher"] = "magnetomesh"
     if uses_sliding_airgap(config):
         policy["motion_interface"] = SLIDING_AIRGAP
     # The product's own drawing off the coordinate grid (COILEM_SHARED_GEOMETRY=0)

@@ -17,6 +17,7 @@ from backend.public_main import app
 from backend.public_policy import (
     GMSH_DESIGN_NOTE,
     NO_MESHER_NOTE,
+    TRIANGLE_DESIGN_NOTE,
     meshed_by_magnetomesh,
     mesher_note,
     parse_public_solve_request,
@@ -66,62 +67,75 @@ def test_only_a_users_design_leaves_gmsh():
     assert before["solve_params"].pop("mesher") != after["solve_params"].pop("mesher")
     assert before == after
 
-    triangle = MotorConfig.model_validate(_design("triangle"))
-    assert meshed_by_magnetomesh(triangle) is triangle
+
+def test_a_design_that_names_triangle_is_the_same_design_on_magnetomesh():
+    """The experimental Triangle mesher is gone. It took full-circle surface-magnet motors only; its designs open with any setting now."""
+
+    body = _design("triangle")
+    config = MotorConfig.model_validate(body)
+    assert config == MotorConfig.model_validate(_design("magnetomesh"))
+    assert effective_mesh_generator(body) == effective_mesh_generator(config) == "magnetomesh"
+    assert build_mesh_policy_provenance(body) == build_mesh_policy_provenance(config)
+    assert parse_public_solve_request(body) == parse_public_solve_request(_design("magnetomesh"))
+    body["solve_params"]["symmetry"] = "auto"
+    assert parse_public_solve_request(body)[0].solve_params.symmetry == "auto"
 
 
-@pytest.mark.parametrize("mesher,note", [("gmsh", GMSH_DESIGN_NOTE), (None, NO_MESHER_NOTE), ("magnetomesh", None), ("triangle", None)])
+@pytest.mark.parametrize("mesher,note", [
+    ("gmsh", GMSH_DESIGN_NOTE), ("triangle", TRIANGLE_DESIGN_NOTE), (None, NO_MESHER_NOTE), ("magnetomesh", None),
+])
 def test_the_note_follows_what_the_request_named(mesher, note):
     body = _design(mesher)
     assert mesher_note(body) == note
     assert mesher_note({"config": body, "project_name": "Motor"}) == note
-    if mesher != "triangle":
-        response = _client().post("/solve/validate", json={"config": body})
-        assert response.status_code == 200, response.text
-        assert [text for text in response.json()["input_notes"] if "mesher" in text] == ([note] if note else [])
+    response = _client().post("/solve/validate", json={"config": body})
+    assert response.status_code == 200, response.text
+    assert [text for text in response.json()["input_notes"] if "mesher" in text] == ([note] if note else [])
 
 
-def test_a_solved_gmsh_design_says_which_mesher_it_got(monkeypatch, tmp_path):
+@pytest.mark.parametrize("mesher,note", [("gmsh", GMSH_DESIGN_NOTE), ("triangle", TRIANGLE_DESIGN_NOTE)])
+def test_a_solved_older_design_says_which_mesher_it_got(mesher, note, monkeypatch, tmp_path):
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path))
-    response = _client().post("/solve", json={"config": _design("gmsh"), "project_name": "Made for Gmsh"})
+    response = _client().post("/solve", json={"config": _design(mesher), "project_name": "Made for another mesher"})
     assert response.status_code == 200, response.text
     result = response.json()
     assert result["solve_metadata"]["mesher"] == "magnetomesh"
-    assert result["input_notes"][0] == GMSH_DESIGN_NOTE
+    assert result["input_notes"][0] == note
     # The saved run keeps what was sent and what was solved.
     saved = SolveWorkspace().load_run(result["saved_run"]["project_slug"], result["saved_run"]["run_id"])
-    assert saved["request"]["submitted"]["config"]["solve_params"]["mesher"] == "gmsh"
+    assert saved["request"]["submitted"]["config"]["solve_params"]["mesher"] == mesher
     assert saved["request"]["resolved_config"]["solve_params"]["mesher"] == "magnetomesh"
-    assert saved["result"]["input_notes"][0] == GMSH_DESIGN_NOTE
+    assert saved["result"]["input_notes"][0] == note
 
 
-def test_the_python_client_solves_a_gmsh_design_the_same_way(monkeypatch, tmp_path):
+@pytest.mark.parametrize("mesher,note", [("gmsh", GMSH_DESIGN_NOTE), ("triangle", TRIANGLE_DESIGN_NOTE)])
+def test_the_python_client_solves_an_older_design_the_same_way(mesher, note, monkeypatch, tmp_path):
     import coilem
 
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path))
     monkeypatch.setattr("backend.client._solve.check_main_module", lambda: None)
-    result = coilem.solve(_design("gmsh"), analyses=["torque"])
+    result = coilem.solve(_design(mesher), analyses=["torque"])
     assert result.data["solve_metadata"]["mesher"] == "magnetomesh"
-    assert result.data["input_notes"][0] == GMSH_DESIGN_NOTE
+    assert result.data["input_notes"][0] == note
 
 
-def test_a_run_that_gmsh_meshed_keeps_its_name():
-    config = _design("gmsh")
-    old = {"solve_metadata": {"mesher": "gmsh"}}
-    settings = {label: value for _, rows in _design_setting_groups(config, old) for label, value in rows}
-    assert settings["Mesher"] == "gmsh"
+@pytest.mark.parametrize("mesher", ["gmsh", "triangle"])
+def test_a_run_that_another_mesher_made_keeps_its_name(mesher):
+    old = {"solve_metadata": {"mesher": mesher}}
+    settings = {label: value for _, rows in _design_setting_groups(_design(mesher), old) for label, value in rows}
+    assert settings["Mesher"] == mesher
 
 
 @pytest.mark.parametrize("mesher,solves,running,noted", [
-    ("gmsh", 1, True, True), ("magnetomesh", 1, True, False), (None, 1, True, False),
+    ("gmsh", 1, True, True), ("triangle", 1, True, True), ("magnetomesh", 1, True, False), (None, 1, True, False),
     ("gmsh", 0, True, False),  # Entered at its running temperature: both columns come from the run's own field.
     ("gmsh", 1, False, False),  # No values at running temperature, so there is nothing to compare.
 ])
-def test_a_warmed_up_gmsh_run_says_that_its_columns_have_two_meshers(mesher, solves, running, noted):
+def test_a_warmed_up_older_run_says_that_its_columns_have_two_meshers(mesher, solves, running, noted):
     point = SimpleNamespace(running=object() if running else None, field_solves=solves)
     note = running_mesher_note(point, {"solve_metadata": {"mesher": mesher}} if mesher else {})
     assert (note is not None) == noted
-    assert not noted or note.startswith("Gmsh meshed the run as solved, and MagnetoMesh")
+    assert not noted or note.startswith(f"{mesher.capitalize()} meshed the run as solved, and MagnetoMesh")
 
 
 def test_a_registered_benchmark_design_still_reaches_the_solver_as_gmsh(monkeypatch, tmp_path):

@@ -98,12 +98,13 @@ def field_from_summary(config: MotorConfig, summary: Mapping[str, Any]) -> Field
 
 
 def mesher_note(point: RunningPoint, result: Mapping[str, Any]) -> str | None:
-    """What stands beside the two columns when Gmsh meshed the run as solved: its later fields are MagnetoMesh's."""
+    """What stands beside the two columns when an earlier mesher made the run as solved: its later fields are MagnetoMesh's."""
 
     metadata = result.get("solve_metadata")
-    if not isinstance(metadata, Mapping) or metadata.get("mesher") != "gmsh" or point.running is None or not point.field_solves:
+    earlier = {"gmsh": "Gmsh", "triangle": "Triangle"}.get(metadata.get("mesher")) if isinstance(metadata, Mapping) else None
+    if earlier is None or point.running is None or not point.field_solves:
         return None
-    return ("Gmsh meshed the run as solved, and MagnetoMesh its fields at the running temperatures. "
+    return (f"{earlier} meshed the run as solved, and MagnetoMesh its fields at the running temperatures. "
             "Part of each change can come from the mesh.")
 
 

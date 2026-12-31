@@ -101,7 +101,7 @@ def parse_public_motor_config(
         mesher = str(solve_params.get("mesher") or "magnetomesh").strip().lower()
         if mesher not in {"gmsh", "triangle", "magnetomesh"}:
             raise PublicConfigError(
-                "Choose MagnetoMesh or the experimental Triangle.",
+                "Unknown mesher. coilEM meshes with MagnetoMesh.",
                 field="solve_params.mesher",
             )
         field_composition_source = str(
@@ -274,14 +274,6 @@ def public_config_support_error(
             field="solve_params",
         )
 
-    if require_solve_params and config.solve_params and config.solve_params.mesher == "triangle":
-        from backend.triangle_stator import require_triangle
-
-        try:
-            require_triangle()
-        except ValueError as exc:
-            return PublicConfigError(str(exc), field="solve_params.mesher")
-
     if config.solve_options is not None and config.solve_options.torque_speed_envelope:
         if config.torque_speed_analysis is None:
             return PublicConfigError("Set the torque–speed map limits and grid.", field="torque_speed_analysis")
@@ -300,6 +292,10 @@ def public_config_support_error(
     return None
 
 
+TRIANGLE_DESIGN_NOTE = (
+    "This design was made for the experimental Triangle mesher, which coilEM no longer includes. "
+    "coilEM meshes it with MagnetoMesh instead, so its values can differ slightly from an earlier Triangle run."
+)
 GMSH_DESIGN_NOTE = (
     "This design was made for the Gmsh mesher. coilEM meshes it with MagnetoMesh instead, "
     "so its values can differ slightly from an earlier Gmsh run."
@@ -328,7 +324,7 @@ def meshed_by_magnetomesh(config: MotorConfig) -> MotorConfig:
 
 
 def mesher_note(body: Mapping[str, Any]) -> str | None:
-    """What a run says about its mesher when its request named Gmsh, or none; ``None`` otherwise."""
+    """What a run says about its mesher when its request named Gmsh, Triangle or none; ``None`` otherwise."""
 
     wrapped = body.get("config")
     config = wrapped if isinstance(wrapped, Mapping) else body
@@ -336,7 +332,7 @@ def mesher_note(body: Mapping[str, Any]) -> str | None:
     if not isinstance(solve_params, Mapping):
         return None
     mesher = str(solve_params.get("mesher") or "").strip().lower()
-    return {"": NO_MESHER_NOTE, "gmsh": GMSH_DESIGN_NOTE}.get(mesher)
+    return {"": NO_MESHER_NOTE, "gmsh": GMSH_DESIGN_NOTE, "triangle": TRIANGLE_DESIGN_NOTE}.get(mesher)
 
 
 def solver_note(body: Mapping[str, Any]) -> str | None:

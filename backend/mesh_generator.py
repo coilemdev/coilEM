@@ -8,8 +8,8 @@ names Gmsh still gets a Gmsh mesh. In a source checkout,
 ``COILEM_MESHER=magnetomesh`` (aliases ``rust`` / ``native``) replaces it there
 too. An installed coilEM ignores that variable.
 
-The experimental Triangle stator (``solve_params.mesher = "triangle"``) is its own
-choice: chosen in the design, it is never overridden by ``COILEM_MESHER``.
+Versions before 0.8.0 had an experimental Triangle stator mesher. A design that
+names it is read as one that names MagnetoMesh.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from typing import Any, Literal
 
 from backend.resources import source_checkout_root
 
-MeshGenerator = Literal["gmsh", "triangle", "magnetomesh"]
-SUPPORTED_MESHERS: tuple[MeshGenerator, ...] = ("gmsh", "triangle", "magnetomesh")
+MeshGenerator = Literal["gmsh", "magnetomesh"]
+SUPPORTED_MESHERS: tuple[MeshGenerator, ...] = ("gmsh", "magnetomesh")
 
 _ALIASES: dict[str, MeshGenerator] = {
     "": "gmsh",
@@ -60,16 +60,14 @@ def _config_mesher(config: Any) -> str | None:
 
 
 def effective_mesh_generator(config: Any = None) -> MeshGenerator:
-    """Return the active mesh generator (``'gmsh'``, ``'triangle'`` or ``'magnetomesh'``).
+    """Return the active mesh generator (``'gmsh'`` or ``'magnetomesh'``).
 
-    A design without a mesher gets MagnetoMesh. ``"magnetomesh"`` and ``"triangle"``
-    are never overridden. For ``"gmsh"``, ``COILEM_MESHER`` can choose MagnetoMesh
-    in a source checkout.
+    A design without a mesher gets MagnetoMesh, and so does an older one that names
+    Triangle. ``"magnetomesh"`` is never overridden. For ``"gmsh"``, ``COILEM_MESHER``
+    can choose MagnetoMesh in a source checkout.
     """
     cfg_mesher = _config_mesher(config)
-    if cfg_mesher == "triangle":
-        return "triangle"
-    if cfg_mesher is None or _ALIASES.get(cfg_mesher) == "magnetomesh":
+    if cfg_mesher in (None, "triangle") or _ALIASES.get(cfg_mesher) == "magnetomesh":
         return "magnetomesh"
     return mesher_from_environment()
 

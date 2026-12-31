@@ -214,8 +214,6 @@ def classify_qualification(config: MotorConfig) -> Qualification:
 
     status, reason = _combination(config)
     warnings = experimental_warning(config)
-    if config.solve_params and config.solve_params.mesher == "triangle" and status != "unsupported":
-        status, reason = "experimental", "The Triangle stator with a Gmsh rotor is experimental."
     if warnings and status != "unsupported":
         status, reason = "experimental", warnings[0] + "."
     # Two-layer tooth coils were measured on outer rotors (Phase F) only.

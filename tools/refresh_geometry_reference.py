@@ -212,7 +212,7 @@ def mesh_reference(mesher: str = "magnetomesh") -> dict:
             config.solve_params.mesher = mesher
             mesh = gmsh_solver.run_gmsh_mesh_preview(config, rotor_angle_deg=0.0)["solve_mesh_artifact"]["mesh"]
             counts[f"{name}@{density}"] = [len(mesh["nodes"]), len(mesh["triangles"])]
-    found = {"policy": mesh_policy_version(mesher, None), "platform": platform_key(), "counts": counts}
+    found = {"policy": mesh_policy_version(mesher), "platform": platform_key(), "counts": counts}
     if mesher == "gmsh":
         import gmsh
 

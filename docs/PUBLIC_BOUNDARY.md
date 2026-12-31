@@ -264,10 +264,10 @@ request and returns those results as a PDF (`pdf`), the performance CSV (`csv`)
 or an id/iq lookup table (`idiq`), built on demand; a run's own exports stay as
 written when its solve completed.
 
-The release request policy accepts Magneto2D with MagnetoMesh meshes, or with
-the experimental Triangle stator. Magneto2D is the only motor solver: a request
-from before 0.8.0 that names Elmer is solved with it, and its result says so. Any
-other solver name is rejected. Setting
+The release request policy accepts Magneto2D with MagnetoMesh meshes. They are the
+only motor solver and the only mesher of the app: a request from before 0.8.0 that
+names Elmer, Gmsh or Triangle is solved with them, and its result says so. Any
+other solver or mesher name is rejected. Setting
 `COILEM_EXPERIMENTAL_ROTORS=1` before startup lets the local app preview and
 solve experimental rotor families (HoleM50, for the ORNL 2004 Prius); the UI
 labels them experimental and they carry no qualification claim. The policy

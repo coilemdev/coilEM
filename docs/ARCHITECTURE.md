@@ -228,8 +228,8 @@ hashes. Downloads are served from this stored run and do not start a solver.
   ports, or, for the `coilem` launcher, its own bound `127.0.0.1` origin.
 - The launcher serves only an exact list of UI paths, kept apart from the API
   allowlist.
-- The launch configuration policy accepts Magneto2D with MagnetoMesh meshes, or
-  with the experimental Triangle stator.
+- The launch configuration policy accepts Magneto2D with MagnetoMesh meshes. A
+  design that names Gmsh or Triangle is meshed by MagnetoMesh, and its run says so.
 - The `coilem` launcher asks coilem.com once a day whether a newer version is
   released (`backend/update_check.py`). The request carries the coilEM version,
   the operating system and whether it is the first check this week or month

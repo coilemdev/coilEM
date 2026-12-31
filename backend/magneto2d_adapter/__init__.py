@@ -546,7 +546,7 @@ def get_magneto2d_winding_support_error(config: MotorConfig) -> str | None:
 
 
 # The meshers that build the whole motor again at each rotor position.
-_REMESHING_MESHERS = frozenset({"gmsh", "triangle", "magnetomesh"})
+_REMESHING_MESHERS = frozenset({"gmsh", "magnetomesh"})
 
 
 def get_magneto2d_support_error(config: MotorConfig) -> str | None:
@@ -1200,7 +1200,7 @@ def run_magneto2d_report(
     mesh_source = str(_solve_param_value(config, "mesh_source", "native") or "native")
     if (
         sweep
-        and mesher_choice in {"gmsh", "triangle", "magnetomesh"}
+        and mesher_choice in {"gmsh", "magnetomesh"}
         and _topology_label(config) == "SPM"
         and mesh_source == "native"
     ):
@@ -1223,7 +1223,7 @@ def run_magneto2d_report(
     direct_mesh_request: dict[str, Any] | None = None
     if (
         mesh_source == "native"
-        and mesher_choice in {None, "gmsh", "triangle", "magnetomesh"}
+        and mesher_choice in {None, "gmsh", "magnetomesh"}
         and solve_mesh_artifact is None
     ):
         from backend.gmsh_solver import build_magnetomesh_ir_request
@@ -1930,7 +1930,7 @@ def run_magneto2d_mesh_preview(
             "Magneto2D mesh preview only generates native Gmsh meshes. "
             "Only solve_params.mesh_source='native' is supported."
         )
-    if mesher_choice not in {None, "gmsh", "triangle", "magnetomesh"}:
+    if mesher_choice not in {None, "gmsh", "magnetomesh"}:
         raise Magneto2DUnsupportedError(
             "Magneto2D mesh preview requires a supported backend mesher; "
             "legacy Rust native mesh preview has been removed."
@@ -1940,7 +1940,7 @@ def run_magneto2d_mesh_preview(
             "Magneto2D generated mesh preview requires the Gmsh or MagnetoMesh mesher."
         )
     payload = build_magneto2d_payload(config)
-    if mesher_choice in {"gmsh", "triangle", "magnetomesh"}:
+    if mesher_choice in {"gmsh", "magnetomesh"}:
         report = run_gmsh_mesh_preview(config, rotor_angle_deg=rotor_angle_deg)
         solve_mesh_artifact = report.pop("solve_mesh_artifact", None)
         if isinstance(solve_mesh_artifact, dict):

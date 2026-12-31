@@ -19,9 +19,9 @@ export const HOLEM50_FIELDS = [
 export type HoleM50Field = typeof HOLEM50_FIELDS[number];
 export type SolveQuality = 'quick' | 'standard' | 'fine' | 'custom';
 export type MeshDensity = 'coarse' | 'normal' | 'fine' | 'very_fine';
-/** 2D mesh generator. Magneto2D runs use MagnetoMesh. 'gmsh' marks a design made for Gmsh, or a run it meshed. */
+/** 2D mesh generator. Runs use MagnetoMesh. 'gmsh' and 'triangle' mark a design made for that mesher, or a run it meshed. */
 export type Mesher = 'gmsh' | 'triangle' | 'magnetomesh';
-/** How exactly Gmsh places nodes along curves: Precise is what the benchmark measured. */
+/** How exactly Gmsh places nodes along curves. MagnetoMesh makes the same mesh with either value. */
 export type MeshBuild = 'precise' | 'fast';
 /** How much of the motor is meshed and solved: one repeating sector when it has one, or always the full circle. */
 export type SolveSymmetry = 'auto' | 'full';
@@ -41,8 +41,6 @@ export function applyPublicSolverSettings(config: MotorConfig): MotorConfig {
 export interface PublicExperimentalRotorCapability {
   slotShapes?: boolean;
   surfaceMagnets?: boolean;
-  /** The backend has the optional Triangle package, so the Triangle stator mesher can be offered. */
-  triangleMesher?: boolean;
   enabled: boolean;
   families: IpMTopology[];
   switch: string;

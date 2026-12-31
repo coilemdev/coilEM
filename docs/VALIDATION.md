@@ -253,8 +253,7 @@ There is no registered A–F record for MagnetoMesh yet. Two limits to know:
 - MagnetoMesh makes more elements than Gmsh on some motors. Those solves take
   longer and use more temporary disk space.
 
-Triangle meshes, one-sector solves and the experimental shapes keep their own
-Experimental label.
+One-sector solves and the experimental shapes keep their own Experimental label.
 
 ### What the `5e6fab2` record covered
 
