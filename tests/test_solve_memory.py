@@ -275,8 +275,8 @@ def test_the_note_says_where_the_limit_came_from(monkeypatch) -> None:
 # -- Whole solves --------------------------------------------------------------------
 
 
-def _small_solve(*, losses: bool = False):
-    config = config_from(SPM, rotor_step_deg=30.0, rotor_sweep_range_deg=360.0)
+def _small_solve(*, losses: bool = False, step_deg: float = 30.0, range_deg: float = 360.0):
+    config = config_from(SPM, rotor_step_deg=step_deg, rotor_sweep_range_deg=range_deg)
     for option in ("thd_analysis", "cogging_torque"):
         setattr(config.solve_options, option, False)
     config.solve_options.losses_efficiency = losses
@@ -361,9 +361,9 @@ def test_a_watched_solve_names_pictures_with_their_final_torque_and_gives_the_sa
         assert len(shown["element_b_mag_t"]) == len(shown["triangles"]) > 100
         named.append((angle, torque, detail))
 
-    watched = solver.Magneto2DSolver(max_positions=at_once).solve(_small_solve(), on_progress=watch)
+    watched = solver.Magneto2DSolver(max_positions=at_once).solve(_small_solve(range_deg=150.0), on_progress=watch)
     solver.clear_per_angle_gmsh_mesh_cache()
-    unwatched = solver.Magneto2DSolver(max_positions=at_once).solve(_small_solve())
+    unwatched = solver.Magneto2DSolver(max_positions=at_once).solve(_small_solve(range_deg=150.0))
     assert _numbers(watched) == _numbers(unwatched)
 
     waveform = watched.torque_waveform
@@ -414,7 +414,7 @@ def test_the_rotor_loss_turn_takes_half_as_many_positions(monkeypatch, field_swe
 
 def test_a_solve_with_its_own_limit_keeps_it(monkeypatch, sweeps) -> None:
     monkeypatch.setenv(solve_memory.SOLVE_MEMORY_SETTING, "0.5")
-    result = solver.Magneto2DSolver(visual_outputs=False, max_positions=2).solve(_small_solve())
+    result = solver.Magneto2DSolver(visual_outputs=False, max_positions=2).solve(_small_solve(range_deg=150.0))
     assert sweeps.plans == [(2, True)] and not any("memory" in warning for warning in result.warnings)
 
 
@@ -441,9 +441,7 @@ def test_retry_reports_only_the_known_cause(sweeps, failure, note, reference_num
 
 
 def _limited_solve(step_deg: float):
-    config = _small_solve()
-    config.solve_params.rotor_step_deg = step_deg
-    return solver.Magneto2DSolver(visual_outputs=False, keep_meshes=False, max_positions=1).solve(config)
+    return solver.Magneto2DSolver(visual_outputs=False, keep_meshes=False, max_positions=1).solve(_small_solve(step_deg=step_deg))
 
 
 def test_a_limited_solve_lets_go_of_the_meshes_of_solved_positions(monkeypatch) -> None:
@@ -461,8 +459,8 @@ def test_a_limited_solve_lets_go_of_the_meshes_of_solved_positions(monkeypatch) 
             yield group
 
     monkeypatch.setattr(solver, "_mesh_groups_as_solved", counted)
-    _limited_solve(10.0)
-    assert len(held) == 12, "36 positions, a third of them meshed"
+    _limited_solve(20.0)
+    assert len(held) == 6, "18 positions, a third of them meshed"
     # The next mesh is built when the last one is solved, and by then that position and its copies are taken in.
     assert not any(copies), f"copies of solved positions waited: {copies}"
     assert max(held) <= 8, f"two positions with four meshes each, not the meshes of all: {held}"

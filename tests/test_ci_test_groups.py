@@ -84,7 +84,7 @@ def test_every_long_test_has_a_real_time_on_every_system(system):
     long = groups.long_tests(groups.test_files())
     times = groups.read_times(system=system)
     assert long and not [test for test in long if not times.get(test)]
-    totals = [sum(times[test] for test in group) for group in groups.split(long, 3, times)]
+    totals = [sum(times[test] for test in group) for group in groups.split(long, ci_plan.MOST_LONG_GROUPS, times)]
     assert max(totals) < 1.2 * min(totals)
 
 

@@ -15,7 +15,7 @@ READ_FROM_PICTURES = ("rms_flux_density_teeth_T", "rms_flux_density_yoke_T", "ma
 
 
 def _config(**changes):
-    config = config_from(SPM, rotor_step_deg=15.0, rotor_sweep_range_deg=165.0, **changes)
+    config = config_from(SPM, **{"rotor_step_deg": 15.0, "rotor_sweep_range_deg": 165.0, **changes})
     options = config.solve_options
     options.thd_analysis = options.cogging_torque = options.back_emf = False
     options.torque_sweep = options.losses_efficiency = True
@@ -37,11 +37,15 @@ def _numbers(result) -> dict:
     return _without_file_names(data)
 
 
-@pytest.mark.parametrize("changes", [{}, {"symmetry": "auto"}], ids=["full", "sector"])
-def test_every_number_is_the_same_and_no_run_is_stored(stored_runs, changes) -> None:
+@pytest.mark.parametrize(("changes", "positions"), [
+    ({"symmetry": "full", "rotor_step_deg": 30.0, "rotor_sweep_range_deg": 150.0}, 6),
+    ({"symmetry": "auto"}, 12),
+], ids=["full", "sector"])
+def test_every_number_is_the_same_and_no_run_is_stored(stored_runs, changes, positions) -> None:
     full = solver.Magneto2DSolver(launch_surface=True).solve(_config(**changes))
     kept = sorted(stored_runs.glob("magneto2d-*"))
-    assert len(kept) == 1 and len(full.field_line_frames) == 12
+    assert len(kept) == 1 and len(full.field_line_frames) == positions
+    assert ((full.solve_metadata.sector_repeats or 1) > 1) == (changes["symmetry"] == "auto")
     for at_once in (None, 1):
         solver.clear_per_angle_gmsh_mesh_cache()
         result = solver.Magneto2DSolver(launch_surface=True, max_positions=at_once).numbers_only().solve(_config(**changes))

@@ -7,7 +7,7 @@ import tempfile
 
 import pytest
 
-from backend import field_artifacts, flux_linkage_map, solver
+from backend import field_artifacts, flux_linkage_map, rotor_loss_solver, solver
 from backend.flux_linkage_map import MapStore, map_scope_key, point_config, point_from_result
 from backend.models.config import MotorConfig, SolveOptionsConfig, TorqueSpeedAnalysisConfig
 from backend.run_field_playback import run_playback_dir
@@ -34,7 +34,7 @@ def _config(*, with_map: bool, sweep: bool = True):
 def runs(monkeypatch, tmp_path):
     """An empty store of runs, and a map of four points instead of 29."""
 
-    monkeypatch.setitem(flux_linkage_map._PRESETS, "preview", {"currents": 2, "gamma_step_deg": 45.0, "sweep_step_deg": 15.0})
+    monkeypatch.setitem(flux_linkage_map._PRESETS, "preview", {"currents": 2, "gamma_step_deg": 45.0, "sweep_step_deg": 30.0})
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path / "data"))
     monkeypatch.setenv("COILEM_SOLVE_CACHE_ROOT", str(tmp_path / "runs"))
     (tmp_path / "runs").mkdir()
@@ -99,9 +99,11 @@ def test_a_run_stores_and_shows_its_pictures_and_the_ten_latest_runs_keep_theirs
 
 
 @pytest.mark.parametrize(("gamma_deg", "rotor_loss"), [(0.0, True), (45.0, False)], ids=["rotor-and-magnet-loss", "without"])
-def test_a_map_point_is_the_same_with_and_without_the_pictures(runs, gamma_deg, rotor_loss) -> None:
+def test_a_map_point_is_the_same_with_and_without_the_pictures(monkeypatch, runs, gamma_deg, rotor_loss) -> None:
+    monkeypatch.setattr(rotor_loss_solver, "POSITIONS", 32)  # enough to compare two solves
     config = MotorConfig.model_validate(RAW)
-    config.solve_params = config.solve_params.model_copy(update={"mesh_density": "coarse", "symmetry": "full"})
+    # The rotor loss needs the whole motor.
+    config.solve_params = config.solve_params.model_copy(update={"mesh_density": "coarse", "symmetry": "full" if rotor_loss else "auto"})
     config.solve_options = SolveOptionsConfig(torque_speed_envelope=True, rotor_iron_loss=True)
 
     def point(run) -> dict:

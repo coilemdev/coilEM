@@ -687,7 +687,7 @@ def test_default_analyses_preserve_losses_and_flux_statistics_without_pictures(t
     motor = _spm_motor()
     options = {
         "quality": "custom", "mesh": "coarse",
-        "solve_params": {"rotor_step_deg": 30, "rotor_sweep_range_deg": 360},
+        "solve_params": {"rotor_step_deg": 30, "rotor_sweep_range_deg": 360, "symmetry": "auto"},
     }
     point = coilem.OperatingPoint(current_A=20, current_angle_deg=30)
     lean = coilem.solve(motor, point, **options)
@@ -762,6 +762,7 @@ def test_a_small_real_solve_reads_torque_back_emf_dq_and_cogging(tmp_path, monke
         analyses=["torque", "back_emf", "cogging"],
         quality="quick",
         mesh="coarse",
+        solve_params={"symmetry": "auto"},
         on_progress=lambda done, total, stage: progress.append((done, total, stage)),
     )
     assert progress and progress[-1][0] <= progress[-1][1]
@@ -797,6 +798,7 @@ def test_a_small_real_solve_reads_torque_back_emf_dq_and_cogging(tmp_path, monke
         analyses=["torque", "back_emf", "cogging"],
         quality="quick",
         mesh="coarse",
+        solve_params={"symmetry": "auto"},
     )
     assert lookups and all(lookups)  # every no-load position came from the first solve
     assert again.back_emf.a.tolist() == result.back_emf.a.tolist()

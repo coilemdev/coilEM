@@ -79,7 +79,9 @@ def test_the_map_says_that_its_magnet_loss_reads_high_at_high_speed():
 
     assert drive_performance._OWN_FIELD_WORTH_SAYING_PCT == magnet_loss._WORTH_SAYING_PCT
     kwargs = dict(phase_resistance_ohm=R, winding_temperature_C=80, speed_points=4, torque_points=4, copper_active_fraction=0.6)
-    top = efficiency_map(magnet_map(), LIMITS, **kwargs).speed_rpm[-1]
+    top = efficiency_map(rotor_map(), LIMITS, **kwargs)
+    assert "eddy currents' own field" not in top.status_reason
+    top = top.speed_rpm[-1]
     assert top > 3000, "the map must go beyond the speed that was solved"
     grows = (top / 3000) ** 2
     for at_the_solve in (None, 0.9 * 5 / grows, 1.1 * 5 / grows, 8.0):
@@ -92,7 +94,6 @@ def test_the_map_says_that_its_magnet_loss_reads_high_at_high_speed():
         assert "reads high at high speed. No speed range has been checked yet." in reason
         said = f"An estimate puts it up to about {(at_the_solve or 0) * grows:.0f}% high at the map's top speed, {top:.0f} rpm."
         assert (said in reason) == ((at_the_solve or 0) * grows >= 5) == ("An estimate puts it" in reason)
-    assert "eddy currents' own field" not in efficiency_map(rotor_map(), LIMITS, **kwargs).status_reason
 
 
 def test_one_point_without_magnet_loss_withholds_the_efficiency_and_says_why():

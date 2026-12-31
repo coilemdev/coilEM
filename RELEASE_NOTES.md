@@ -40,8 +40,9 @@ draw and store the field at all its rotor positions, although no page shows it. 
 only the run itself does. A **Preview** map of a small motor takes about 80 seconds
 instead of 140 on an Apple Silicon Mac, and no longer writes several GB to the disk.
 The field playback of your last runs also stays ready. A map used to remove the
-oldest of them, and coilEM drew them again when you opened the run. Every torque,
-loss and efficiency is the same.
+oldest of them, and coilEM drew them again when you opened the run. Working out
+the torque-speed curve and the efficiency map from the solved points also takes
+about 40 % less time. Every torque, loss and efficiency is the same.
 
 **The saved geometry of a motor with the rotor outside has the right air gap.** The
 record used the formula of an inner rotor and gave the robot-joint example a gap of

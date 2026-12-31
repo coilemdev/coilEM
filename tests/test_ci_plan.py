@@ -104,6 +104,14 @@ def test_the_long_tests_wait_for_the_full_lane_unless_a_number_or_a_test_changed
     assert any('test_halbach_solver' in name for name in grouped(ci_plan.select(['backend/halbach/solver.py']), 'linux', 'weekly'))
 
 
+def test_no_job_of_an_app_change_waits_for_a_computer():
+    """One job too many starts when another has ended, and then installs everything first. Packaging changes do have more."""
+    plan = ci_plan.select(['backend/solver/__init__.py', 'frontend/src/public/App.tsx'])
+    single = sum(plan[name] for name in ('cancellation', 'frontend', 'native', 'audit'))  # these start with the builds
+    groups = sum(len(plan[name]['include']) for name in ('runtime_linux', 'runtime_windows', 'runtime_macos', 'browser_matrix'))
+    assert 10 < single + groups <= ci_plan.JOBS_AT_A_TIME
+
+
 def test_every_long_mark_is_one_that_the_groups_can_find():
     """A mark inside a class or on one parameter would leave its test out of both kinds of groups."""
     for file in ALL_TESTS:
@@ -236,6 +244,32 @@ def test_main_writes_boolean_and_matrix_outputs(monkeypatch, tmp_path, capsys):
     assert set(re.findall(r'steps\.select\.outputs\.(\w+)', workflow)) == set(values)
     assert set(re.findall(r'needs\.changes\.outputs\.(\w+)', workflow)) == set(values)
     assert json.loads(capsys.readouterr().out)['runtime'] is True
+
+
+def test_tests_without_a_recorded_time_are_named(monkeypatch, tmp_path, capsys):
+    (tmp_path / 'tests/deeper').mkdir(parents=True)
+    (tmp_path / 'tools').mkdir()
+    for name in ('test_old.py', 'test_new.py', 'deeper/test_other.py'):
+        (tmp_path / 'tests' / name).write_text('def test_a():\n    pass\n')
+    (tmp_path / ci_test_groups.TIMES_FILE).write_text(json.dumps({'seconds': {'tests/test_old.py': 1.0}}))
+    assert ci_plan.without_a_time(tmp_path) == ['tests/test_new.py']
+    for name in ('GITHUB_EVENT_PATH', 'GITHUB_OUTPUT'):
+        (tmp_path / name).write_text('{}')
+        monkeypatch.setenv(name, str(tmp_path / name))
+    monkeypatch.setenv('GITHUB_EVENT_NAME', 'workflow_dispatch')
+    monkeypatch.setattr(ci_plan, 'plan', lambda *_: {})
+    monkeypatch.setattr(ci_plan, 'without_a_time', lambda: ['tests/test_new.py'])
+    ci_plan.main()
+    warning = capsys.readouterr().err
+    assert warning.startswith('::warning file=tools/ci_test_times.json::') and warning.endswith('tests/test_new.py\n')
+
+
+def test_a_changed_frontend_file_is_searched_again(tmp_path):
+    source = tmp_path / 'frontend/src/a.ts'
+    source.parent.mkdir(parents=True)
+    for name in ('one', 'two', 'one'):
+        source.write_text(f"import data from '../../docs/{name}.json'\n")
+        assert ci_plan._frontend_reads(tmp_path) == {f'docs/{name}.json'}
 
 
 def jobs():

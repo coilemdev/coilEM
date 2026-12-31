@@ -60,28 +60,27 @@ def _is_long(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     return any(ast.unparse(decorator).split("(")[0] == f"pytest.mark.{LONG_MARK}" for decorator in function.decorator_list)
 
 
+@functools.lru_cache(maxsize=None)
+def _read_marks(text: str) -> tuple[tuple[str, ...], bool]:
+    """The long tests in the text of a test file, and whether it holds a test that is not long."""
+    if f"mark.{LONG_MARK}" not in text:
+        return (), True
+    tree = ast.parse(text)
+    functions = (ast.FunctionDef, ast.AsyncFunctionDef)
+    return (
+        tuple(node.name for node in tree.body if isinstance(node, functions) and _is_long(node)),
+        any(isinstance(node, functions) and node.name.startswith("test") and not _is_long(node) for node in ast.walk(tree)),
+    )
+
+
 def long_tests(files: list[str], root: Path = ROOT) -> list[str]:
     """The long tests of these files, as pytest names them: ``tests/test_x.py::test_y``."""
-    found = []
-    for file in files:
-        text = (root / file).read_text(encoding="utf-8")
-        if f"mark.{LONG_MARK}" in text:
-            found += [f"{file}::{node.name}" for node in ast.parse(text).body
-                      if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and _is_long(node)]
-    return sorted(found)
+    return sorted(f"{file}::{name}" for file in files for name in _read_marks((root / file).read_text(encoding="utf-8"))[0])
 
 
 def ordinary_files(files: list[str], root: Path = ROOT) -> list[str]:
     """The files that hold at least one test that is not long."""
-    found = []
-    for file in files:
-        text = (root / file).read_text(encoding="utf-8")
-        if f"mark.{LONG_MARK}" not in text or any(
-            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test") and not _is_long(node)
-            for node in ast.walk(ast.parse(text))
-        ):
-            found.append(file)
-    return found
+    return [file for file in files if _read_marks((root / file).read_text(encoding="utf-8"))[1]]
 
 
 def _modules(root: Path) -> list[str]:
@@ -94,12 +93,14 @@ def _modules(root: Path) -> list[str]:
     return sorted(path for path in found if not path.startswith(SKIPPED_FOLDERS))
 
 
-def _walks_the_repository(tree: ast.AST) -> bool:
+def _walks_the_repository(nodes: list[ast.AST]) -> bool:
     """Whether the code lists files below a constant or root folder, as opposed to a temporary one."""
-    for node in ast.walk(tree):
+    # Most files do not hold the word, and looking for it in every call is slow.
+    lists_files = any(isinstance(node, ast.Constant) and node.value == "ls-files" for node in nodes)
+    for node in nodes:
         if not isinstance(node, ast.Call):
             continue
-        if any(isinstance(arg, ast.Constant) and arg.value == "ls-files" for arg in ast.walk(node)):
+        if lists_files and any(isinstance(arg, ast.Constant) and arg.value == "ls-files" for arg in ast.walk(node)):
             return True
         if not (isinstance(node.func, ast.Attribute) and node.func.attr in _WALKS):
             continue
@@ -109,14 +110,14 @@ def _walks_the_repository(tree: ast.AST) -> bool:
     return False
 
 
-def _strings(tree: ast.AST) -> list[str]:
+def _strings(nodes: list[ast.AST]) -> list[str]:
     """Every string in the code, without the docstrings."""
     documented = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
     docstrings = {
-        id(node.body[0].value) for node in ast.walk(tree)
+        id(node.body[0].value) for node in nodes
         if isinstance(node, documented) and node.body and isinstance(node.body[0], ast.Expr)
     }
-    return [node.value for node in ast.walk(tree)
+    return [node.value for node in nodes
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings]
 
 
@@ -159,10 +160,10 @@ class Graph:
 
     def _references(self, path: str) -> tuple[set[str], set[str]]:
         text = (self.root / path).read_text(encoding="utf-8")
-        tree = ast.parse(text)
+        nodes = list(ast.walk(ast.parse(text)))
         runs: set[str] = set()
         named: set[str] = set()
-        for node in ast.walk(tree):
+        for node in nodes:
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     runs |= self._resolve(alias.name.split("."))
@@ -172,7 +173,7 @@ class Graph:
                     base = [*path.split("/")[: -node.level], *base]
                 for alias in node.names:
                     runs |= self._resolve([*base, alias.name])
-        for string in _strings(tree):
+        for string in _strings(nodes):
             for match in _DOTTED.finditer(string):
                 runs |= self._resolve(match.group().split("."), least=2)
             for match in _FROM.finditer(string):
@@ -189,7 +190,7 @@ class Graph:
                 runs |= self._folder(parts[0]) if len(parts) == 1 else self._resolve(parts)
         for match in _COMPUTED.finditer(text):
             runs |= self._folder(match.group(1))
-        if _walks_the_repository(tree):
+        if _walks_the_repository(nodes):
             self.walkers.add(path)
         return runs - {path}, named - {path}
 

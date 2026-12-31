@@ -99,9 +99,10 @@ One job per system builds Magneto2D and MagnetoMesh and hands them to that syste
 the quick lane it takes an earlier build of exactly the same sources; the full lane always builds. After
 a merge that changes the solver, pull requests build it themselves until the nightly run has stored it.
 
-The Python tests run in up to 4 groups on Linux, 6 on Windows and 4 on macOS, about two minutes of
-tests each when fewer are selected, and the long tests in up to 3 more. A test file is not split, but
-for its long tests. Each group stores its test times. To
+The Python tests run in up to 3 groups on Linux, 5 on Windows and 4 on macOS, about two minutes of
+tests each when fewer are selected, and the long tests in up to 2 more. GitHub runs 20 of our jobs at a
+time. With more groups than that a pull request takes longer, because the last ones wait for a computer
+and then still install everything. A test file is not split, but for its long tests. Each group stores its test times. To
 balance the groups with them, download the `python-times-…` files of a full run and record them, those
 of Linux as the common times and those of another system under its own name:
 
@@ -114,6 +115,7 @@ A record replaces the times of the tests it ran and keeps the others. Where a sy
 test, the common time stands in, at the pace of that system.
 
 Until times are recorded in `tools/ci_test_times.json`, the size of a test file stands in.
+A run warns about test files that have no time there yet; the groups count them as average ones.
 
 ## Parallel Python audit
 

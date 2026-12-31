@@ -251,8 +251,9 @@ def test_holem50_solves_do_not_depend_on_the_order_they_run_in(tmp_path, monkeyp
 
     def run(name: str) -> tuple[int, list[float]]:
         body = json.loads((PHASE_B_REQUESTS / f"{name}.json").read_text(encoding="utf-8"))
-        body["solve_params"].update(current_amplitude_A=0.0, mesh_density="coarse", rotor_sweep_range_deg=30.0)
-        body["solve_options"]["torque_sweep"] = False
+        # Another rotor's mesh shows at every position, so 12 of them are enough.
+        body["solve_params"].update(current_amplitude_A=0.0, mesh_density="coarse", rotor_step_deg=30.0, rotor_sweep_range_deg=30.0)
+        body["solve_options"].update(torque_sweep=False, losses_efficiency=False)
         result = experimental_solve.solve(body)["result"]
         return result["solve_metadata"]["mesh_element_count"], result["back_emf_waveform"]["phase_a_V"]
 
