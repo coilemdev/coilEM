@@ -2,6 +2,7 @@
 
     python -m tools.ci_test_groups changed --base origin/main
     python -m tools.ci_test_groups record --system windows-latest --junit junit.xml
+    python -m tools.ci_test_groups browser --shares 4 --logs workflows-1.log workflows-2.log
 
 ``changed`` prints the test files that the difference to ``--base`` can break, ready for pytest.
 ``record`` stores the time of every test file, and of every long test, from runs with ``--junitxml``;
@@ -9,6 +10,8 @@ the groups of ``tools/ci_plan.py`` are balanced with it. The common times come f
 ``--system``. The same test can take twice as long on one system and half as long on another, so another system
 can have its own times. Where one is missing, the common time stands in, at the pace of that system. Without the
 file, the size of a test file does. A new record replaces the times of the tests it ran and keeps the others.
+``browser`` prints how many browser tests each share of ``tools/ci_plan.py`` needs for the same time. It reads the
+logs of the ``workflows-…`` jobs of one run, in the order of their numbers.
 
 A long test carries ``@pytest.mark.weekly``. The quick lane runs it only when the change can move a solved
 number. The groups hold such a test by itself, so that one file full of them does not become one long job.
@@ -269,12 +272,39 @@ def split(files: list[str], count: int, times: dict[str, float]) -> list[list[st
     return [sorted(group) for group in groups]
 
 
+def browser_times(log: str) -> list[float]:
+    """Seconds of each passed browser test, in the order in which Playwright's list reporter names them."""
+    unit = {"ms": 0.001, "s": 1.0, "m": 60.0}
+    return [float(value) * unit[name] for value, name in re.findall(r"✓ .*\(([\d.]+)(ms|s|m)\)$", log, re.M)]
+
+
+def browser_shares(seconds: list[float], count: int) -> list[int]:
+    """How many tests in a row each of ``count`` shares takes, so that the longest share is as short as possible."""
+    if not 1 <= count <= len(seconds):
+        raise ValueError("Need at least one browser test for each share")
+    ends = [0.0]
+    for value in seconds:
+        ends.append(ends[-1] + value)
+    # best[n] is the longest share, and the sizes, when the shares so far take the first n tests.
+    best: list[tuple[float, list[int]]] = [(total, [n]) for n, total in enumerate(ends)]
+    for share in range(2, count + 1):
+        best = [
+            min((max(best[start][0], ends[n] - ends[start]), [*best[start][1], n - start]) for start in range(share - 1, n))
+            if n >= share else (float("inf"), [])
+            for n in range(len(ends))
+        ]
+    return best[-1][1]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     record = commands.add_parser("record", help="store the time of every test file and long test")
     record.add_argument("--junit", type=Path, required=True, nargs="+")
     record.add_argument("--system", help="the runner these times are from, such as ubuntu-24.04")
+    browser = commands.add_parser("browser", help="print how many browser tests each share takes for equal times")
+    browser.add_argument("--logs", type=Path, required=True, nargs="+", help="the logs of all workflows jobs of one run, in order")
+    browser.add_argument("--shares", type=int, default=4)
     changed = commands.add_parser("changed", help="print the test files that your change can break")
     changed.add_argument("--base", default="origin/main")
     args = parser.parse_args(argv)
@@ -290,6 +320,14 @@ def main(argv: list[str] | None = None) -> int:
             stored["seconds"] = merged_times(stored["seconds"], times, ROOT)
         path.write_text(json.dumps(stored, indent=2) + "\n", encoding="utf-8")
         print(f"{len(times)} test files and long tests, {sum(times.values()) / 60:.1f} minutes")
+        return 0
+    if args.command == "browser":
+        seconds = [value for path in args.logs for value in browser_times(path.read_text(encoding="utf-8"))]
+        sizes = browser_shares(seconds, args.shares)
+        starts = [sum(sizes[:i]) for i in range(len(sizes))]
+        print(f"{len(seconds)} tests, {sum(seconds) / 60:.1f} minutes")
+        print("tests per share:", ", ".join(map(str, sizes)))
+        print("seconds per share:", ", ".join(f"{sum(seconds[start:start + size]):.0f}" for start, size in zip(starts, sizes)))
         return 0
     from tools import ci_plan
 

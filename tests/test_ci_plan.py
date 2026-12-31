@@ -116,8 +116,11 @@ def test_every_browser_test_runs_in_exactly_one_group():
     solves = [title for titles in ci_plan._SOLVES.values() for title in titles.split('|')] + [ci_plan._MAP]
     commands = {group['suite']: group['command'] for group in ci_plan.BROWSER_GROUPS}
     shares = [command for suite, command in commands.items() if suite.startswith('workflows-')]
-    # The equal shares take every file of the configuration and leave out by title what the other groups run.
+    # The shares take every file of the configuration and leave out by title what the other groups run.
     assert [command.rpartition(' --shard=')[2] for command in shares] == [f'{i}/{len(shares)}' for i in range(1, len(shares) + 1)]
+    # Playwright gives each share its part of the tests only if every job names the same sizes.
+    sizes = {re.match(r'PWTEST_SHARD_WEIGHTS=([\d:]+) ', command).group(1) for command in shares}
+    assert len(sizes) == 1 and len(sizes.pop().split(':')) == len(shares)
     for command in shares:
         assert '.spec.ts' not in command
         assert re.search(r'--grep-invert "([^"]+)"', command).group(1).split('|') == [ci_plan._MAP, *solves[:-1]]
