@@ -160,11 +160,11 @@ class MapModel:
             grids["fe"] += grids["re"]
         slot_orders = slot_squared = None
         # Every point of a map sweeps the same positions, so they share one set of orders.
-        if len(slot_fields) == grids["torque"].size and len({tuple(field.orders) for field in slot_fields.values()}) == 1:
+        if len(slot_fields) == grids["torque"].size and len({tuple(point.orders) for point in slot_fields.values()}) == 1:
             slot_orders = np.asarray(slot_fields[(0, 0)].orders)
             slot_squared = np.empty((*shape, slot_orders.size))
-            for at, field in slot_fields.items():
-                slot_squared[at] = field.mean_squared_peak_T2
+            for at, point in slot_fields.items():
+                slot_squared[at] = point.mean_squared_peak_T2
         return cls(
             pole_pairs=flux_map.pole_pairs,
             currents_A=currents,

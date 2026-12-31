@@ -394,7 +394,9 @@ def test_a_limited_solve_lets_go_of_the_meshes_of_solved_positions(monkeypatch) 
     def counted(*args):
         for group in groups(*args):
             held.append(sum(type(item) is PackedSolveMesh for item in gc.get_objects()))
-            entries = [item for item in gc.get_objects() if type(item) is dict and "n_slots" in item and item.get("artifact") is not None]
+            # Newer Python versions also list plain tables of names, whose "job" is a text.
+            entries = [item for item in gc.get_objects() if type(item) is dict and "n_slots" in item
+                       and item.get("artifact") is not None and type(item.get("job")) is dict]
             copies.append({entry["job"]["angle_elec_deg"] for entry in entries})
             yield group
 
