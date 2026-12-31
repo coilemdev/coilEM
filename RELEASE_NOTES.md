@@ -1,10 +1,10 @@
-# coilEM 0.7.1 Developer Preview — release candidate
+# coilEM 0.8.0 Developer Preview — release candidate
 
-This candidate is not published. It bundles Magneto2D 0.7.0, the same solver as
-coilEM 0.7.0. The benchmarks on the final build, platform wheel acceptance and
+This candidate is not published. It bundles Magneto2D 0.8.0, which calculates
+motors as in coilEM 0.7.0. The benchmarks on the final build, platform wheel acceptance and
 the release review are pending; see [release status](PUBLICATION_STATUS.md).
 
-coilEM 0.7.1 adds the losses that 0.7.0 left out, turns every calculated loss
+coilEM 0.8.0 adds the losses that 0.7.0 left out, turns every calculated loss
 into heat, and gives the efficiency at the temperature the motor runs at. The
 following changes build on 0.7.0.
 
@@ -88,10 +88,13 @@ magnifier.
   efficiency at all, in the PDF and CSV reports too. The map is also in
   `coilem thermal-curve` and in `coilem.thermal_curve`. Calculate a saved torque
   curve again to get its map.
-- **Steel flux in the lessons no longer depends on the mesh.** The lessons show how
-  hard the steel works in its busiest tenth. That tenth is now counted by area
-  instead of by number of elements, so small elements at a tooth tip no longer
-  raise it. No torque, loss or temperature uses this figure.
+- **The lessons mesh with MagnetoMesh.** They no longer need Gmsh. Some of their
+  numbers change a little. The cogging torque of the lesson motor drops from 1.92
+  to 1.75 N·m, nearer to what much finer meshes give.
+- **Average fields in the lessons no longer depend on the mesh.** The mean field in
+  a gap, outside the magnets and in the steel, and the steel's busiest tenth, are
+  now counted by area instead of by number of elements, so small elements at a
+  corner no longer pull them. No torque, loss or temperature uses these figures.
 - **MagnetoMesh is no longer called experimental.** The Experimental label stays on
   Triangle meshes, one-sector solves and the experimental shapes. Cogging torque
   below about 2% of the loaded torque, and torque ripple, still need the Very

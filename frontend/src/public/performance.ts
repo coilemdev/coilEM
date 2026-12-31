@@ -269,7 +269,7 @@ export interface EfficiencyMap {
   efficiency_pct: Array<Array<number | null>>;
   copper_loss_W: Array<Array<number | null>>;
   iron_loss_W: Array<Array<number | null>>;
-  /** Stator iron on its own and the copper loss's share inside the stack; absent on maps saved before 0.7.1. */
+  /** Stator iron on its own and the copper loss's share inside the stack; absent on maps saved before 0.8.0. */
   stator_iron_loss_W?: Array<Array<number | null>> | null;
   copper_active_fraction?: number | null;
   loss_scope?: 'stator_only' | 'stator_and_rotor';

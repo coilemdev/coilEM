@@ -338,6 +338,35 @@ def test_solver_program_builds_the_same_mesh_as_the_library(monkeypatch: pytest.
     assert without_library == with_library
 
 
+def test_solver_program_meshes_a_plain_drawing_like_the_library(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drawings without a motor, such as a lesson's, must also mesh in an installed coilEM."""
+    corners = [(-20.0, -20.0), (20.0, -20.0), (20.0, 20.0), (-20.0, 20.0), (-5.0, 0.0), (5.0, 0.0)]
+    drawing = {
+        "points": [{"id": tag, "x": x, "y": y} for tag, (x, y) in enumerate([*corners, (0.0, 0.0)], 1)],
+        "curves": [
+            *({"id": side, "kind": "line", "start": side, "end": side % 4 + 1} for side in range(1, 5)),
+            {"id": 5, "kind": "arc", "start": 5, "end": 6, "center": 7},
+            {"id": 6, "kind": "arc", "start": 6, "end": 5, "center": 7},
+        ],
+        "loops": [{"id": 1, "curves": [1, 2, 3, 4]}, {"id": 2, "curves": [5, 6]}],
+        "surfaces": [{"id": 1, "loops": [1, 2]}, {"id": 2, "loops": [2]}],
+        "options": {"size_max": 3.0},
+    }
+
+    def mesh() -> dict:
+        made = magnetomesh_native.generate_raw_mesh_native(drawing)
+        return {key: value for key, value in made.items() if key != "stats"}
+
+    with_library = mesh()
+    monkeypatch.setattr(magnetomesh_native, "_load_cdylib", lambda: None)
+    assert mesh() == with_library
+    assert set(with_library["triangle_surface"]) == {1, 2}
+
+    drawing["curves"][0]["end"] = 99
+    with pytest.raises(RuntimeError, match="--mesh-drawing failed"):
+        magnetomesh_native.generate_raw_mesh_native(drawing)
+
+
 def test_solver_program_saves_the_mesh_it_solved(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     import subprocess
 

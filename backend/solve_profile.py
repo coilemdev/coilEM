@@ -282,7 +282,7 @@ _STEPS: tuple[tuple[str, str, tuple[str, ...], tuple[tuple[str, str, int], ...]]
             ("rotor: prepare material mesh", "Build the fixed rotor material mesh", 0),
             ("mesh: describe the geometry", "Describe the geometry", 1),
             ("mesh: start Gmsh", "Start Gmsh", 1),
-            ("mesh: build geometry and size fields", "Hand Gmsh the geometry and element sizes", 1),
+            ("mesh: build geometry and size fields", "Hand over the geometry and element sizes", 1),
             ("mesh: Gmsh generates the mesh", "Gmsh generates the mesh", 1),
             ("mesh: copy triangles out of Gmsh", "Copy the triangles out of Gmsh", 1),
             ("mesh: build the solve mesh record", "Label regions, currents and magnets", 1),

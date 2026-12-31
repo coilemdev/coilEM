@@ -263,6 +263,10 @@ def build_mesh_policy_provenance(
     # identical; MagnetoMesh (chosen in the design or by COILEM_MESHER) gets its own.
     if effective_mesh_generator(config) == "magnetomesh":
         policy["mesh_generator"] = "magnetomesh"
+        # A design that names no largest element adds no key, so its meshes keep their signatures.
+        largest = _value(solve_params, "largest_element_mm")
+        if largest is not None:
+            policy["largest_element_mm"] = float(largest)
     return policy
 
 

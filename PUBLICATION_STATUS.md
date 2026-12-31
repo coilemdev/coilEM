@@ -3,10 +3,10 @@
 The latest release is **coilEM 0.7.0 Developer Preview** with **Magneto2D 0.7.0**.
 See the [release notes](RELEASE_NOTES.md) for changes and known limitations.
 
-## 0.7.1 release candidate
+## 0.8.0 release candidate
 
-coilEM 0.7.1 is a release candidate and is not published. It builds on 0.7.0 and
-bundles the same solver, Magneto2D 0.7.0.
+coilEM 0.8.0 is a release candidate and is not published. It builds on 0.7.0 and
+bundles Magneto2D 0.8.0. No version 0.7.1 was published.
 Still pending: the benchmarks and the installed-package checks on the final
 build, the merge of the release into `main`, the release review of that exact
 commit, the TestPyPI rehearsal, platform wheel acceptance, the tag and the PyPI

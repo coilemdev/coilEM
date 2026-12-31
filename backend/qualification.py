@@ -78,7 +78,7 @@ _MEASURED_V_ANGLE_RANGE_DEG = (45.0, 75.0)
 
 
 def record_mesher() -> str:
-    """The mesher that made the registered record's meshes. A record that names none is from before 0.7.1: Gmsh."""
+    """The mesher that made the registered record's meshes. A record that names none is from before 0.8.0: Gmsh."""
 
     return str(_QUALIFICATION_RECORD.get("mesher", "gmsh"))
 

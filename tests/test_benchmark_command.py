@@ -85,7 +85,7 @@ def test_a_record_names_the_mesher_its_solves_used(graded) -> None:
 
 @pytest.mark.parametrize("silent", ["one solve", "every solve", "no metadata left"])
 def test_a_new_record_is_refused_when_a_solve_does_not_name_its_mesher(graded, silent) -> None:
-    """A record without a mesher is read as Gmsh, so only one from before 0.7.1 may leave it out."""
+    """A record without a mesher is read as Gmsh, so only one from before 0.8.0 may leave it out."""
     summary = copy.deepcopy(graded["windows-x86_64"])
     results = [result for row in summary["rows"] for result in row["measurements"].values() if "solve_metadata" in result]
     for result in results[:1] if silent == "one solve" else results:

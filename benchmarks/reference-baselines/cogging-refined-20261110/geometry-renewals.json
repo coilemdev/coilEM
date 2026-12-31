@@ -648,6 +648,30 @@
           "old_graph_projection_differences": 0
         }
       }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "7715766ba54571ba9c3995787f2cadcb075f10cbbc2ccc7ebd2032fdbe92be45",
+      "renewed_sha256": "c46e934ac87868a7cb5317791a9940c6e0d5264edd555edc2fbe80ebc211eb58",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-30",
+      "change": "Adds the optional solve_params.largest_element_mm, which limits the element size of MagnetoMesh. It is unset by default, and an unset value is left out of the config dump. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py before and after the change, with the settings file at the two checksums above, in the same environment. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-30 to remove Gmsh from coilEM, the lessons included."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
     }
   ]
 }

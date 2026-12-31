@@ -531,6 +531,15 @@ class SolveParams(BaseModel):
             "'triangle' is an experimental Triangle stator with a Gmsh rotor."
         ),
     )
+    largest_element_mm: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description=(
+            "Largest element MagnetoMesh may use, in millimetres. None keeps the "
+            "mesh level's own size. The lessons set it, so that a field drawn on a "
+            "coarse mesh stays smooth in the steel."
+        ),
+    )
     corner_refinement: bool = Field(
         default=False,
         description=(
@@ -783,7 +792,7 @@ class SolveParams(BaseModel):
         data = handler(self)
         if data.get("symmetry") == "full":
             del data["symmetry"]
-        for key in ("mechanical_reference_speed_rpm", "mechanical_air_drag_share"):
+        for key in ("mechanical_reference_speed_rpm", "mechanical_air_drag_share", "largest_element_mm"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data

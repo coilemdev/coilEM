@@ -63,7 +63,7 @@ class CouplingSettings(ThermalModel):
 class CoupledPoint(ThermalModel):
     status: Literal["experimental", "unavailable"]
     status_reason: str
-    # None on a record saved before 0.7.1.
+    # None on a record saved before 0.8.0.
     state: SettledState | None = None
     speed_rpm: float
     current_peak_A: float

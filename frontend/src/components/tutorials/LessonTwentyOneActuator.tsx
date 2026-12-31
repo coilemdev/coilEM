@@ -448,7 +448,7 @@ export const LearningLessonTwentyOneActuator: React.FC<LearningLessonTwentyOneAc
             badge: 'L19–20',
             title: 'Bare motor maps on 48 V',
             tone: 'cyan',
-            body: <>Holds 8.69 N·m up to 1,064 rpm (1,081 W peak) with ~94% peak efficiency near base speed.</>,
+            body: <>Holds 8.69 N·m up to 1,064 rpm (1,080 W peak) with ~94% peak efficiency near base speed.</>,
           },
           {
             badge: 'L21 · Actuator',
@@ -553,7 +553,7 @@ export const LearningLessonTwentyOneActuator: React.FC<LearningLessonTwentyOneAc
               <ul className="ch3-verdict-list">
                 <li><strong>Ceiling here:</strong> {fmtTorque(shownCheck.availableNm)} motor ({fmtTorque(shownCheck.jointAvailableNm)} joint) · {(GEARBOX_STAGES[ratio] ?? []).length > 1 ? `${(GEARBOX_STAGES[ratio] ?? []).map((s) => `${s}:1`).join('→')} stages` : '1 stage'}.</li>
                 {shownCheck.verdict === 'torque' ? <li><strong>Fails on heat:</strong> {fmtTorque(shownCheck.motorTorqueNm)} exceeds the 8.69 N·m continuous limit.</li> : null}
-                {shownCheck.verdict === 'speed' ? <li><strong>Fails on volts:</strong> {fmtRpm(shownCheck.motorSpeedRpm)} exceeds the 3,274 rpm voltage ceiling.</li> : null}
+                {shownCheck.verdict === 'speed' ? <li><strong>Fails on volts:</strong> {fmtRpm(shownCheck.motorSpeedRpm)} exceeds the 3,270 rpm voltage ceiling.</li> : null}
                 {shownCheck.verdict === 'fits' ? <li><strong>Fits envelope!</strong> {ratio === 10 ? 'Lands squarely in flat MTPA.' : 'Lands in field weakening with spare stall torque.'}</li> : null}
               </ul>
             </Ch3Verdict>
@@ -570,7 +570,7 @@ export const LearningLessonTwentyOneActuator: React.FC<LearningLessonTwentyOneAc
         <Ch3Verdict tone="good" title="Feasible window: 10:1 and 20:1 both clear 48 V" tag="2 winners">
           <ul className="ch3-verdict-list">
             <li><strong>5:1 fails (heat):</strong> asks the motor for 12.0 N·m, above its 8.69 N·m all-day limit.</li>
-            <li><strong>40:1 fails (volts):</strong> spins the motor to 3,600 rpm, past its 3,274 rpm ceiling.</li>
+            <li><strong>40:1 fails (volts):</strong> spins the motor to 3,600 rpm, past its 3,270 rpm ceiling.</li>
             <li><strong>10:1 &amp; 20:1 both fit:</strong> next we compare their reflected feel, holding heat, and moving efficiency.</li>
           </ul>
         </Ch3Verdict>
@@ -817,7 +817,7 @@ export const LearningLessonTwentyOneActuator: React.FC<LearningLessonTwentyOneAc
       motorTorqueNm: c.motorTorqueNm,
       motorSpeedRpm: c.motorSpeedRpm,
       fits: c.verdict === 'fits',
-      verdictText: c.verdict === 'fits' ? 'Fits envelope' : c.verdict === 'torque' ? 'Overheats (τ > 8.7 N·m)' : 'Out of volts (> 3,274 rpm)',
+      verdictText: c.verdict === 'fits' ? 'Fits envelope' : c.verdict === 'torque' ? 'Overheats (τ > 8.7 N·m)' : 'Out of volts (> 3,270 rpm)',
       reflectedKgM2: refJ,
       feelMultiple: refJ / LINK_INERTIA_KG_M2,
       movingEtaPct: mv ? mv.efficiencyPct : null,

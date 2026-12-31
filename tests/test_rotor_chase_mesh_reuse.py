@@ -54,7 +54,7 @@ def test_angles_fold_onto_the_first_quarter_turn(
         built.append(kwargs)
         return {"nodes_mm": [[1.0, 0.0], [3.0, 0.0], [1.0, 1.0]], "triangles": [[0, 1, 2]], "boundary_nodes": [0]}
 
-    monkeypatch.setattr(tutorial_fields, "_build_rotor_chase_gmsh_mesh", fake_build)
+    monkeypatch.setattr(tutorial_fields, "_build_rotor_chase_mesh", fake_build)
 
     mesh = tutorial_fields._rotor_chase_mesh(
         rotor_angle_deg=requested_deg, pole_gap_mm=8.0, source_kind="pm", mesh_density="normal"

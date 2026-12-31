@@ -1,4 +1,4 @@
-"""One set of part temperatures, and the inputs the 0.7.1 loss models read."""
+"""One set of part temperatures, and the inputs the 0.8.0 loss models read."""
 
 from __future__ import annotations
 

@@ -130,6 +130,17 @@ where
         return write_rendered(&options.output_path, &rendered);
     }
 
+    if let Some(drawing_path) = options.mesh_drawing_path.as_deref() {
+        let mut drawing: magnetomesh::model::Model =
+            serde_json::from_str(&fs::read_to_string(drawing_path)?)?;
+        if drawing.options.threads == 0 {
+            drawing.options.threads = options.effective_workers().unwrap_or(0);
+        }
+        let mesh = magnetomesh::generate(&drawing)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        return write_rendered(&options.mesh_output_path, &serde_json::to_string(&mesh)?);
+    }
+
     if let (Some(req_path), Some(out_path)) = (
         options.mesh_request_path.as_deref(),
         options.mesh_output_path.as_deref(),

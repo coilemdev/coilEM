@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 
 from backend import tutorial_fields
-from backend.gmsh_solver import GMSH_AVAILABLE
 from backend.tutorial_fields import encode_sweep_response
 
 # Chrome and Edge cannot hold a string longer than this, and a lesson reads its
@@ -150,16 +149,15 @@ def _solved_frame_like(mesh: dict[str, Any], seed: int) -> dict[str, Any]:
     }
 
 
-@pytest.mark.skipif(not GMSH_AVAILABLE, reason="gmsh is not installed")
 @pytest.mark.parametrize(
     ("build_mesh", "frame_count"),
     [
         # Lesson 6, the two-phase field: the combined view and each phase.
-        ("_build_rotating_field_gmsh_mesh", 3 * len(tutorial_fields._ROTATING_FIELD_ANGLES_DEG)),
+        ("_build_rotating_field_mesh", 3 * len(tutorial_fields._ROTATING_FIELD_ANGLES_DEG)),
         # Lesson 6, the four-pole motor.
-        ("_build_rotating_field_motor_gmsh_mesh", len(tutorial_fields._ROTATING_FIELD_MOTOR_ANGLES_DEG)),
+        ("_build_rotating_field_motor_mesh", len(tutorial_fields._ROTATING_FIELD_MOTOR_ANGLES_DEG)),
         # Lesson 7, the three-phase motor.
-        ("_build_three_phase_motor_gmsh_mesh", len(tutorial_fields._THREE_PHASE_MOTOR_ANGLES_DEG)),
+        ("_build_three_phase_motor_mesh", len(tutorial_fields._THREE_PHASE_MOTOR_ANGLES_DEG)),
     ],
 )
 def test_a_lesson_sweep_stays_under_half_the_browser_string_limit(build_mesh: str, frame_count: int) -> None:

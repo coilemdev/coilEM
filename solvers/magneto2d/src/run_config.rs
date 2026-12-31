@@ -17,6 +17,8 @@ pub struct CliOptions {
     pub input_path: String,
     pub mesh_input_path: Option<String>,
     pub mesh_request_path: Option<String>,
+    /// A plain drawing (points, curves, surfaces, sizes) to mesh without a motor.
+    pub mesh_drawing_path: Option<String>,
     pub mesh_output_path: Option<String>,
     pub save_mesh_path: Option<String>,
     pub batch_input_path: Option<String>,
@@ -147,6 +149,7 @@ impl CliOptions {
             input_path: DEFAULT_FIXTURE.to_string(),
             mesh_input_path: None,
             mesh_request_path: None,
+            mesh_drawing_path: None,
             mesh_output_path: None,
             save_mesh_path: None,
             batch_input_path: None,
@@ -254,6 +257,13 @@ impl CliOptions {
                         i += 1;
                     }
                 }
+                "--mesh-drawing" => {
+                    options.help_topic = HelpTopic::Single;
+                    if i + 1 < args.len() {
+                        options.mesh_drawing_path = Some(args[i + 1].clone());
+                        i += 1;
+                    }
+                }
                 "--mesh-output" => {
                     if i + 1 < args.len() {
                         options.mesh_output_path = Some(args[i + 1].clone());
@@ -357,6 +367,7 @@ Options:
   --workers N                Use N rayon worker threads for sweep positions
   --rotor-angle-deg DEG      Single-solve rotor angle in mechanical degrees
   --mesh-input PATH          Reuse a solve mesh artifact JSON
+  --mesh-drawing PATH        Mesh a plain drawing JSON; --mesh-output PATH names the mesh JSON
   --batch-input PATH         Run imported-mesh jobs from a batch JSON
   --field-diagnostics        Emit high-volume airgap field diagnostics
   --assert-symmetry          Enable per-quadrant symmetry assertions

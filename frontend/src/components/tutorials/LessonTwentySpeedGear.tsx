@@ -169,7 +169,7 @@ const KNOWLEDGE_CHECK: KnowledgeCheckQuestion[] = [
       'Inverters automatically cap peak speed to half of continuous speed.',
     ],
     correctIndex: 0,
-    explanation: 'The SVPWM voltage ceiling (V_dc / √3) is shared between back-EMF, I·R, and ω·L·I. Tripling current increases resistive and inductive drops so the voltage ceiling is hit at a lower speed (738 rpm vs. 1,064 rpm).',
+    explanation: 'The SVPWM voltage ceiling (V_dc / √3) is shared between back-EMF, I·R, and ω·L·I. Tripling current increases resistive and inductive drops so the voltage ceiling is hit at a lower speed (737 rpm vs. 1,064 rpm).',
   },
   {
     id: 'halve-bus',

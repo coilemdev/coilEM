@@ -638,7 +638,7 @@ and with the textbook limits for thin wire.
 - **In the efficiency map:** each map point keeps its slot field, and the loss
   is worked out from it at every speed. Where the strand is too thick, at high
   speed, the map leaves the loss out, says from which speed, and its efficiency
-  there reads too high. Maps saved before 0.7.1 have no slot field.
+  there reads too high. Maps saved before 0.8.0 have no slot field.
 - **Not included:** AC loss in the end turns, and current that circulates
   between parallel strands or paths. With parallel strands the real loss can be
   higher, and the result says so.

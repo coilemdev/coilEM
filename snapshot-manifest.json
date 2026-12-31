@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "9f3a0d91010cf9f28562592cb710ed97527605d8",
+  "source_commit": "0fae965b49d5086707a83be58dc0e76a65c9597b",
   "history_transferred": false,
   "files": [
     {
@@ -46,7 +46,7 @@
     {
       "path": "CITATION.cff",
       "bytes": 580,
-      "sha256": "671337ad7d36812fb541d45d191308bf05ee1dbb5a24ff12f91af841e0ad76df"
+      "sha256": "50041f2c82aecb822639d75fd546702254971eb379289d04183ed1cf7d01b5f2"
     },
     {
       "path": "LICENSE",
@@ -60,18 +60,18 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 14746,
-      "sha256": "b7ec57617188d2d5770547ea8b3d3c849765fb54eb798f1559f3a87c14601c29"
+      "bytes": 14761,
+      "sha256": "08b83eaa7a51f9360a59ac6bc8384e6461750d7d52bb3f13f596268974609fb6"
     },
     {
       "path": "README.md",
       "bytes": 8333,
-      "sha256": "e0d0903bfe021572dfc23cec67e244caea207d8bb790184222547023f10ae14a"
+      "sha256": "1a9279270d7edf4ded787e27b927772a8daa2373a01b92ebaef60810fd599716"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 82613,
-      "sha256": "aedaae0414371528461c62889b8672a9bfb1c72279ddff1ee43e56f62017a1fd"
+      "bytes": 82865,
+      "sha256": "f4b04598155f9d07f1f500182afc5d2766689af7c406959197ffd2101fec9361"
     },
     {
       "path": "SECURITY.md",
@@ -96,7 +96,7 @@
     {
       "path": "backend/__init__.py",
       "bytes": 53,
-      "sha256": "36279742ccee565a98c72f7e9387b8bc3cd2f7f2090fb64a8d35c5f000b19c5f"
+      "sha256": "2e9aea0d03f888b144f8dce8c959cf1d05c56c21beefb50d4499c2b29ae0d035"
     },
     {
       "path": "backend/airgap_sampling.py",
@@ -166,7 +166,7 @@
     {
       "path": "backend/benchmark_suite/record.py",
       "bytes": 13339,
-      "sha256": "c9ad32cefb32f9621abba1cc6ec28606c514faac3cd8fabc93015d547239654f"
+      "sha256": "9548b21411d0c98775d2c7ba1667404088a3557edb977de2094427b8716957f7"
     },
     {
       "path": "backend/benchmark_suite/references.py",
@@ -211,7 +211,7 @@
     {
       "path": "backend/drive_performance.py",
       "bytes": 39989,
-      "sha256": "f6ad1c723c9c3c91927b62fd9ca110437709a388c8380cf78ef9e9b3457d2918"
+      "sha256": "8c75c8ec7e9cd48b45aac027bc8a372cb6ac8bafbec4ddde413ae2974c3163d8"
     },
     {
       "path": "backend/elmer/__init__.py",
@@ -470,8 +470,8 @@
     },
     {
       "path": "backend/models/config.py",
-      "bytes": 50659,
-      "sha256": "7715766ba54571ba9c3995787f2cadcb075f10cbbc2ccc7ebd2032fdbe92be45"
+      "bytes": 51026,
+      "sha256": "c46e934ac87868a7cb5317791a9940c6e0d5264edd555edc2fbe80ebc211eb58"
     },
     {
       "path": "backend/models/errors.py",
@@ -496,7 +496,7 @@
     {
       "path": "backend/models/performance.py",
       "bytes": 43894,
-      "sha256": "c9d404db65e386101adf10f6ee8a2ba2bea9d7e984debf8213cf9623f58c6a91"
+      "sha256": "aa542e9593d2eb96797663fb4f9485e74aeafd24ef93f27591c3f3184a8e9c42"
     },
     {
       "path": "backend/models/result.py",
@@ -590,8 +590,8 @@
     },
     {
       "path": "backend/public_routes/tutorials.py",
-      "bytes": 141079,
-      "sha256": "76d637fca524736f6e1737b50c41affd415e7fc90eae4036505ee53a9a7efa5b"
+      "bytes": 141146,
+      "sha256": "af79af9b575e474c45729a7ae51950648291f3ab6b70c73447ab63d4276f3641"
     },
     {
       "path": "backend/public_security.py",
@@ -606,7 +606,7 @@
     {
       "path": "backend/qualification.py",
       "bytes": 14578,
-      "sha256": "36dc7f7e0d5bf3fa505e1a26a42c03d7896faca3d2b36ef83bd8923e13b2d4cb"
+      "sha256": "aae33cf4492cf51e8106f34e017e54203231e34504e6bcf4513024e321d72ac1"
     },
     {
       "path": "backend/reference_models/__init__.py",
@@ -630,8 +630,8 @@
     },
     {
       "path": "backend/resources.py",
-      "bytes": 14182,
-      "sha256": "e5c6df61ff2e075f0155b4738e09668bd404749c2645c780b75eec698bf63a5d"
+      "bytes": 14199,
+      "sha256": "455ea8ec2d2ebc2493011032f958a6d439c2950d1ab93ac731c2b88e99b207e5"
     },
     {
       "path": "backend/solve_estimate.py",
@@ -646,7 +646,7 @@
     {
       "path": "backend/solver/__init__.py",
       "bytes": 218921,
-      "sha256": "b1c91f163a12293cab690ba085cbab35b909cda5c067c72e858f07459dd53d18"
+      "sha256": "362538caa292be7761eded558de4ea7eb942a9c9383f5196a9227e0d908d2ac0"
     },
     {
       "path": "backend/solver/_helpers.py",
@@ -690,8 +690,8 @@
     },
     {
       "path": "backend/topology_provenance.py",
-      "bytes": 15031,
-      "sha256": "3c9f11a378b15d3ced6a3eea451d74860e68c18b5fe93440ca1dd2f418398367"
+      "bytes": 15281,
+      "sha256": "a8d98a057132a77ef6a70aacc84bcda1b5e8e7f7c3225927cc026e9e0218b15a"
     },
     {
       "path": "backend/torque_metrics.py",
@@ -700,8 +700,8 @@
     },
     {
       "path": "backend/tutorial_fields.py",
-      "bytes": 207384,
-      "sha256": "fdb3ce390311ad8258cac77f20501387ae91cf9d0517ae3db73cf124cd349099"
+      "bytes": 157939,
+      "sha256": "e1266d212d6121de494d8672ec5dc483f54c8212e8e76aae50cef1f3ac46b562"
     },
     {
       "path": "backend/winding_resistance.py",
@@ -5961,7 +5961,7 @@
     {
       "path": "docs/GETTING_STARTED.md",
       "bytes": 19415,
-      "sha256": "a7d8614d444566cf66cc8a435e7f3af8ce04a0183f5ad40eb00dbdb8a02ba3b8"
+      "sha256": "74c5bacd77b914195c5f1de22330137e24b156f839b4b35b19163c58e6998c41"
     },
     {
       "path": "docs/HALBACH_ARRAY.md",
@@ -5975,8 +5975,8 @@
     },
     {
       "path": "docs/MAGNETO2D.md",
-      "bytes": 57093,
-      "sha256": "e8aabb88059e79482fe1e119b070b93236ac6ae9a9df38c01d6c005a9201e81c"
+      "bytes": 57149,
+      "sha256": "1c40560adb04cfe31e4fcf8ebaaf1149b0bc4b9cd2b6e116dc892b6a4e6f9242"
     },
     {
       "path": "docs/NONLINEAR_CONVERGENCE.md",
@@ -6030,8 +6030,8 @@
     },
     {
       "path": "docs/PUBLIC_BOUNDARY.md",
-      "bytes": 22109,
-      "sha256": "537a41e6b55d0b7b622b84398e6831c806953c1c7160fe8d8f27a2f35df4f942"
+      "bytes": 22111,
+      "sha256": "441064281331dbe13c9b58a5efa34805303e3b62a6c7d4698efc15ff918a070c"
     },
     {
       "path": "docs/RELEASE_0_4_0.md",
@@ -6066,7 +6066,7 @@
     {
       "path": "docs/VALIDATION.md",
       "bytes": 61996,
-      "sha256": "ce0b233617f790306d110e83ccf7a4d7b4c782e7ec3320d4764990aaef36f974"
+      "sha256": "0e3d1a39c11233e0960ddbf6afae21a3f17f09e5044feb3a6a147f08f84a195d"
     },
     {
       "path": "docs/VERIFICATION.md",
@@ -6165,8 +6165,8 @@
     },
     {
       "path": "docs/examples/follow-flux-magnet-iron-report.json",
-      "bytes": 2897435,
-      "sha256": "25bbe57352a4307d176d0dcc8c22f1c1466922dcad4092bff63c5f14b2d901d3"
+      "bytes": 3152787,
+      "sha256": "405d751b6c106daebbf158dcb1ef2363fe83d912b41e31a809b922d33dde5b69"
     },
     {
       "path": "docs/hardware-validation/honda-accord-2005/README.md",
@@ -6395,8 +6395,8 @@
     },
     {
       "path": "docs/images/magneto2d-follow-flux-fields.png",
-      "bytes": 997263,
-      "sha256": "47c522c43bfbe07c74cb0644244869baad5f824b2dc7dd530a266995fe9cbef0"
+      "bytes": 1971030,
+      "sha256": "583ac85b8257867b56e29c65ad2cec13d4e81d15e16c9b9a6ad73785738451f8"
     },
     {
       "path": "docs/images/magneto2d-p1-element.png",
@@ -6416,12 +6416,12 @@
     {
       "path": "frontend/package-lock.json",
       "bytes": 64759,
-      "sha256": "5f8b55ea1f70756e3978a800666fb1c2d95eecca41f276e2d8ec38fba0ed5a56"
+      "sha256": "1886beffe670d5c3fcefb749d5c86fe54fddb7c6d090cf77cf9295fe07f548f0"
     },
     {
       "path": "frontend/package.json",
       "bytes": 6359,
-      "sha256": "b1fecdde7d5dadd09f39714a1c80b00609603784341d72c607862babe73d7d86"
+      "sha256": "1c872ba66cb5ff9e5b4bddc5f31660370d7c0938faa6a73e4b16aff69541c55a"
     },
     {
       "path": "frontend/playwright.public.config.ts",
@@ -6775,8 +6775,8 @@
     },
     {
       "path": "frontend/src/components/tutorials/LessonTwoMagneticCircuit.tsx",
-      "bytes": 103731,
-      "sha256": "d5a59583156a68e9dd3c5dc596b64e88885855b7dd0d2336985f470ceb77da14"
+      "bytes": 103962,
+      "sha256": "9b131ada52f106b33578768b7ae72a2ee92f10fa480bf9fcfa9e70f784285724"
     },
     {
       "path": "frontend/src/components/tutorials/LinearMotorCapstone3D.tsx",
@@ -6885,8 +6885,8 @@
     },
     {
       "path": "frontend/src/components/tutorials/lab/LessonLab.tsx",
-      "bytes": 37868,
-      "sha256": "28e2f73ea11ecfb71fa988d8399d981c6da5921d26533f175892b4d8bf53297d"
+      "bytes": 38130,
+      "sha256": "baec1d76279cac3b1e7bf8be3e45ca09aa88148267f227c3d809ee50b158e496"
     },
     {
       "path": "frontend/src/components/tutorials/index.ts",
@@ -6920,8 +6920,8 @@
     },
     {
       "path": "frontend/src/components/tutorials/lessonOneOpenAirField.ts",
-      "bytes": 11296,
-      "sha256": "3cbc61883e3eade7bd513be5e97886297130284582b5f60b0504fe45d1a27c67"
+      "bytes": 13909,
+      "sha256": "8af7db93cdc0ef6c3d2148b456c623b966af9c4397a3122e95ed0e8668aa7604"
     },
     {
       "path": "frontend/src/components/tutorials/lessonSolveClient.ts",
@@ -6990,8 +6990,8 @@
     },
     {
       "path": "frontend/src/public/App.tsx",
-      "bytes": 93781,
-      "sha256": "d21024cf9a91861e659d11c0ec47ec0edaa646d7c91edecd9972fd1f5a94340d"
+      "bytes": 93795,
+      "sha256": "210d818ca48ac531f409a085a38da8135ff70182df6545f7c1f92deff5bae2aa"
     },
     {
       "path": "frontend/src/public/BldcTorqueCurrentChart.tsx",
@@ -7186,7 +7186,7 @@
     {
       "path": "frontend/src/public/designFile.ts",
       "bytes": 23149,
-      "sha256": "8fb59523082e5de3b108e8a0d2c7e4802a68dff0d6296141f4f6147bfb97d918"
+      "sha256": "597ca80adf88c21ac135695ecdefebe5a232c3a179128a0db171f0cfbe3f309e"
     },
     {
       "path": "frontend/src/public/designViewMemory.ts",
@@ -7426,7 +7426,7 @@
     {
       "path": "frontend/src/public/model.ts",
       "bytes": 28990,
-      "sha256": "f21e2f800d0e392d59ff6cd191454a142d337f92a351e27aa4fedd56c01f4c8b"
+      "sha256": "fa2b3cde6ff3b4b10ecab60e68eab4d6b3ba91d18ea4c7c79b5dcafc8340818a"
     },
     {
       "path": "frontend/src/public/motor3DCamera.ts",
@@ -7461,7 +7461,7 @@
     {
       "path": "frontend/src/public/performance.ts",
       "bytes": 14693,
-      "sha256": "eda7c7f498b6e41c2046b1222673cf1bb4f3261c57081579ef2a83a89cc9cee2"
+      "sha256": "3340d2222fb5376ac123f371a7d04d1822ad0631a4a16b1b02e4d6a114d422dd"
     },
     {
       "path": "frontend/src/public/performanceView.ts",
@@ -7686,12 +7686,12 @@
     {
       "path": "solvers/magneto2d/Cargo.lock",
       "bytes": 28662,
-      "sha256": "acd195988d223aa9efb173c278b952d1f66110547904b18b0cd2cccf6edbe665"
+      "sha256": "a32c44e19e3bec09a2a75b1bb835dd30b48cbababbaeda3ea3b9a2573a9102b2"
     },
     {
       "path": "solvers/magneto2d/Cargo.toml",
       "bytes": 564,
-      "sha256": "2bf897f2ffcbf7309c0176c206b3cfa3280e52782c3a220099b001c915025d4c"
+      "sha256": "0e6d66ce551ed84d57f0e8d69253ddf5caaf7b53c547a20a318944f79c96d5ed"
     },
     {
       "path": "solvers/magneto2d/build.rs",
@@ -7710,8 +7710,8 @@
     },
     {
       "path": "solvers/magneto2d/src/lib.rs",
-      "bytes": 9022,
-      "sha256": "f5c1fca6f245851189f9bb9c05a8ffe41af44385a35a2767d137c54f9ffd12b0"
+      "bytes": 9568,
+      "sha256": "a72fc71ba09389cb40c9a7a45d6e3cfa3d28c312ce38adaddad1b7b6fe7731d4"
     },
     {
       "path": "solvers/magneto2d/src/magnet_fraction.rs",
@@ -7770,8 +7770,8 @@
     },
     {
       "path": "solvers/magneto2d/src/run_config.rs",
-      "bytes": 27368,
-      "sha256": "b51a5c3ff9c3a9ab1ed523424b4ce6947fe6fdbd264b77db3619f96d2d848262"
+      "bytes": 27919,
+      "sha256": "44b207c89e17100543ffaf9d8c3a3d8311d048c75a6454544107027e7c9a7152"
     },
     {
       "path": "solvers/magneto2d/src/schema.rs",
@@ -7855,8 +7855,8 @@
     },
     {
       "path": "solvers/magneto2d/src/teaching.rs",
-      "bytes": 127055,
-      "sha256": "069e4bb52eb87f8f17662ee303dc90ada9fa1d1c4a21066fddd8a73ebd3dc32e"
+      "bytes": 127596,
+      "sha256": "fa2b498c3b4085608736376df1cff29c1e12c196ee2a7a59ea226e7d25e36366"
     },
     {
       "path": "solvers/magneto2d/src/thermal/assembly.rs",
@@ -7971,7 +7971,7 @@
     {
       "path": "tests/test_benchmark_command.py",
       "bytes": 26591,
-      "sha256": "f0be62416a43a59e90e8fda72faf9c930579d66efdf95073f17020e30d813123"
+      "sha256": "3c0ab9c0c8e8b0c054b09ba2ce8ec9d163dd72fd70180e5b9ea692ba4da250c2"
     },
     {
       "path": "tests/test_benchmark_runtime.py",
@@ -8231,7 +8231,7 @@
     {
       "path": "tests/test_public_candidate.py",
       "bytes": 20769,
-      "sha256": "bd0b0c6eabc537260ff9408e73d93b1fc3e841f09ecb72031206724fae86979e"
+      "sha256": "6ce4c287ea5c6fca8489f436d171392fca34dc3ca44719a77c84755454066095"
     },
     {
       "path": "tests/test_public_field_playback.py",
@@ -8421,7 +8421,7 @@
     {
       "path": "tools/build_benchmark_record.py",
       "bytes": 10475,
-      "sha256": "b1a9b38ef22d7ca8cca7bd53dafa063a5be28aa9676e6922481f94923a7615e6"
+      "sha256": "35b2ee3ba541c3efba4699ffe317c45af99b905505a89ed6ae01c93bde3ddbdb"
     },
     {
       "path": "tools/compare_pyleecan_bemf.py",
@@ -15505,13 +15505,13 @@
     },
     {
       "path": "tests/test_rotor_chase_mesh_reuse.py",
-      "bytes": 3269,
-      "sha256": "eab3a8cf75a60f46d55d13bc7b539b297e26937a0b7fc4d3a0bba3d87e61aec5"
+      "bytes": 3264,
+      "sha256": "f3bbde95f9ec144f0a104fa166578a667dd90b5360a84b13671976bedff0c8f3"
     },
     {
       "path": "tests/test_tutorial_sweep_encoding.py",
-      "bytes": 7494,
-      "sha256": "b1a990d33e0b7bfc27fb544bec15ef3faac0d0112ab0f685b58f2bae1e3fdec5"
+      "bytes": 7360,
+      "sha256": "9a048c8f49f13205c549c55b65d4d888202f51d450d04cf55886a6460152f560"
     },
     {
       "path": "tools/cogging_qualification.py",
@@ -17596,7 +17596,7 @@
     {
       "path": "backend/solve_profile.py",
       "bytes": 19457,
-      "sha256": "3db5521d6a306add757416dc69f650642d450104138b01f3f2e63dc188e8190a"
+      "sha256": "97038e2373c9e180b21f05ee45ab5a8682d5db6044ce41b71d5b2db25a99dcdb"
     },
     {
       "path": "backend/stator_construction_preview.py",
@@ -18856,7 +18856,7 @@
     {
       "path": "tests/fixtures/run_setup_parity.json",
       "bytes": 240485,
-      "sha256": "29458262f27e2c87d4a51a7b61ed75b829ef1d6893ba66a76a5bccfc6144038f"
+      "sha256": "445978f4f39e22ab07dac170057e7e51fd557dd472a1819093c3a574da150ad0"
     },
     {
       "path": "tests/test_cli.py",
@@ -20170,8 +20170,8 @@
     },
     {
       "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
-      "bytes": 39205,
-      "sha256": "2aea1d130d74e8640a583e61a12748d07c77edf938d16b5fbda89a56c0a62d3d"
+      "bytes": 40628,
+      "sha256": "5e830be6c83cf6730b2b2d5dc072b7462a51e4752e132fd3363760cd64e14e81"
     },
     {
       "path": "docs/ROTOR_IRON_LOSS.md",
@@ -20496,7 +20496,7 @@
     {
       "path": "backend/thermal_rating.py",
       "bytes": 41466,
-      "sha256": "624f127d326ff04972c670a9265d070198aea62d54a22088fb9fcbfbbd5d5fdf"
+      "sha256": "95df7a853752ce67daf95589ed21664f8b9b787f66a426b91fb8b01294487684"
     },
     {
       "path": "backend/thermal_reporting.py",
@@ -21451,7 +21451,7 @@
     {
       "path": "frontend/src/components/tutorials/LessonTwentySpeedGear.tsx",
       "bytes": 45789,
-      "sha256": "7a5d6fd9995616879862f888a05ed8f478170526794b45217ed33759c65d2caf"
+      "sha256": "7c4e5d6ebad1224becaaf919b73d89d6630e1e862630e120921108365b327eba"
     },
     {
       "path": "frontend/src/components/tutorials/speedGearLab.ts",
@@ -21630,13 +21630,13 @@
     },
     {
       "path": "backend/tutorial_coil_field.py",
-      "bytes": 11668,
-      "sha256": "32792adae9dfc107a2db8feeab4068928134e4c66e8179525b3d6b516fcd2fa0"
+      "bytes": 8244,
+      "sha256": "e3b8f8bb5142fda3e756efdb65fbcd2489e6942779bc0785022880c6ca69bc4c"
     },
     {
       "path": "tests/test_tutorial_coil_field.py",
-      "bytes": 2338,
-      "sha256": "3bb7e5e14da1533e7253e17d2421c18017e48311a87431a3ad99654dd4849827"
+      "bytes": 2261,
+      "sha256": "dca74ad0bcead5c180a1af1a29c25b9a18b7cade8ec3dab185f0e97a0a9bceb7"
     },
     {
       "path": "frontend/src/components/tutorials/FluxGateFieldView.tsx",
@@ -21761,7 +21761,7 @@
     {
       "path": "frontend/src/components/tutorials/LessonTwentyOneActuator.tsx",
       "bytes": 53887,
-      "sha256": "0f93659a17a6942df40ad71c49ec8a9161b91d8e338f2edc379fe2167955789e"
+      "sha256": "55d45670663ca2f5a84ab61513c70b037f922538b27c8c303a2bd922f867b297"
     },
     {
       "path": "frontend/src/components/tutorials/actuatorLab.ts",
@@ -22230,8 +22230,8 @@
     },
     {
       "path": "backend/magnetomesh_native.py",
-      "bytes": 7927,
-      "sha256": "69e03e11ee76fd9a82d31742a0b7df78b536374539c2f5562086479dd9da7aa7"
+      "bytes": 7224,
+      "sha256": "0076de3b37155906678070be052ba617420e03408fa357b07315e665b948c51c"
     },
     {
       "path": "backend/magnetomesh_shim.py",
@@ -22315,8 +22315,8 @@
     },
     {
       "path": "tests/test_magnetomesh.py",
-      "bytes": 33432,
-      "sha256": "8d2922f66eb41c315a68c58c76258bbc435b8470e2d81c159085f3cc7ea1a759"
+      "bytes": 34872,
+      "sha256": "da326abd45ba312cdb3d3019cebf137ecabc2f917958e13589e8a91ce8fdfa99"
     },
     {
       "path": "backend/packed_mesh.py",
@@ -22370,8 +22370,8 @@
     },
     {
       "path": "backend/magnetomesh_sizes.py",
-      "bytes": 5518,
-      "sha256": "839a94076b598a9182f1b4cbc799d6081eb528e95594fdadf5b1e838c5903bd2"
+      "bytes": 5655,
+      "sha256": "360e08e54e9e3975431ae228762d8e1c47f0318aa168871e427111b8abbeebc7"
     },
     {
       "path": "tests/fixtures/mesh_robustness.json",
@@ -22380,8 +22380,8 @@
     },
     {
       "path": "tests/test_magnetomesh_sizes.py",
-      "bytes": 6509,
-      "sha256": "1a4814e41e454a2e85c9b64c842b45c53f7249fac71e1309f2a0f5cd8e26df7b"
+      "bytes": 8694,
+      "sha256": "eb10f2a26ef9ffeba29e8a6b59ef247a0c248211147af4a689e41313576e5a9d"
     },
     {
       "path": "tests/test_mesh_robustness.py",
@@ -22531,7 +22531,7 @@
     {
       "path": "tests/test_part_temperatures.py",
       "bytes": 6025,
-      "sha256": "584bb7739f3c081455a62f9a20604a39a853593fd45417330f419f4949757d88"
+      "sha256": "e855b8cbe37116c198f7196b1cc19b7628fe31a05f26b2b1c9a8f1bf75682f62"
     },
     {
       "path": "backend/models/winding_ac.py",
@@ -22839,24 +22839,39 @@
       "sha256": "edb5405f488c410d3c092a799616cb6c257c5dbf981f85229b0f945cef2590ea"
     },
     {
-      "path": "frontend/scripts/test-live-solve-curves.mjs",
-      "bytes": 3558,
-      "sha256": "da76c45e59ca9158c368d50509dc6751280b251b8e09f564aabf277fe62c500d"
-    },
-    {
       "path": "frontend/src/public/compactFieldFrame.ts",
       "bytes": 3165,
       "sha256": "a71ad12ae26f326bb6a6a1d36a7b748f924a53af2f34604f191eb72d8ac5e4ca"
     },
     {
-      "path": "frontend/src/public/liveSolveCurves.ts",
-      "bytes": 4249,
-      "sha256": "b3efe07df7e614c2e59eeee1752c59c1d414a3962a506984bf7d8486bc643c19"
-    },
-    {
       "path": "frontend/src/public/useRunningSolveField.ts",
       "bytes": 3655,
       "sha256": "d2e693bf3128dd50ee974cf2ecc7203cce602942eaaac32c226dc3c25b78f48d"
+    },
+    {
+      "path": "backend/teaching_mesh.py",
+      "bytes": 17593,
+      "sha256": "5147062ee2c91949e58db7ea7f74d646fe7a6bfd95999da8637f31d25f5e21a6"
+    },
+    {
+      "path": "tests/test_teaching_mesh.py",
+      "bytes": 5473,
+      "sha256": "e6f686a95a603854c43688b95b1b11b9ed07b4b1e8a2bd4ca5fae05d0b777354"
+    },
+    {
+      "path": "tools/bake_lesson_one_field.py",
+      "bytes": 5506,
+      "sha256": "f90233f9fcc9330d751226feb7b8f3cf4713117475c36af76759e30a5e5f7de8"
+    },
+    {
+      "path": "frontend/scripts/test-live-solve-curves.mjs",
+      "bytes": 3558,
+      "sha256": "da76c45e59ca9158c368d50509dc6751280b251b8e09f564aabf277fe62c500d"
+    },
+    {
+      "path": "frontend/src/public/liveSolveCurves.ts",
+      "bytes": 4249,
+      "sha256": "b3efe07df7e614c2e59eeee1752c59c1d414a3962a506984bf7d8486bc643c19"
     },
     {
       "path": "tests/test_live_curves.py",
@@ -64255,177 +64270,1305 @@
     },
     {
       "base_commit": "fb5ac57e2fa2d3451d345e3bb8161780c4f093fe",
+      "path": "solvers/magneto2d/src/lib.rs",
+      "source_sha256": "f5c1fca6f245851189f9bb9c05a8ffe41af44385a35a2767d137c54f9ffd12b0",
+      "reason": "Let the solver program mesh a plain drawing, so an installed coilEM can mesh drawings without a motor"
+    },
+    {
+      "base_commit": "fb5ac57e2fa2d3451d345e3bb8161780c4f093fe",
+      "path": "solvers/magneto2d/src/run_config.rs",
+      "source_sha256": "b51a5c3ff9c3a9ab1ed523424b4ce6947fe6fdbd264b77db3619f96d2d848262",
+      "reason": "Let the solver program mesh a plain drawing, so an installed coilEM can mesh drawings without a motor"
+    },
+    {
+      "base_commit": "fb5ac57e2fa2d3451d345e3bb8161780c4f093fe",
+      "path": "backend/magnetomesh_native.py",
+      "source_sha256": "69e03e11ee76fd9a82d31742a0b7df78b536374539c2f5562086479dd9da7aa7",
+      "reason": "Let the solver program mesh a plain drawing, so an installed coilEM can mesh drawings without a motor"
+    },
+    {
+      "base_commit": "fb5ac57e2fa2d3451d345e3bb8161780c4f093fe",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "8d2922f66eb41c315a68c58c76258bbc435b8470e2d81c159085f3cc7ea1a759",
+      "reason": "Let the solver program mesh a plain drawing, so an installed coilEM can mesh drawings without a motor"
+    },
+    {
+      "base_commit": "a33e5303cfb177815318b3d5cec008816b0e52e3",
       "path": "tests/test_launcher_shutdown.py",
       "source_sha256": "a358dc686db4793f9163e1d1ab98f6bc7773f98cf6da13fb0fce0231480b3bdc",
-      "reason": "Order the frame failure test and give the thread tests time"
+      "reason": "Give the thread tests time on a busy computer"
     },
     {
-      "base_commit": "fb5ac57e2fa2d3451d345e3bb8161780c4f093fe",
+      "base_commit": "a33e5303cfb177815318b3d5cec008816b0e52e3",
       "path": "tests/test_field_frame_pipeline.py",
       "source_sha256": "e900d03973b4849ab4b5c7209f29c76e1b0b8eb5c756610472bffd25d315acf0",
-      "reason": "Order the frame failure test and give the thread tests time"
+      "reason": "Give the thread tests time on a busy computer"
     },
     {
-      "base_commit": "fb5ac57e2fa2d3451d345e3bb8161780c4f093fe",
+      "base_commit": "a33e5303cfb177815318b3d5cec008816b0e52e3",
       "path": "tests/test_parallel_fallback_solves.py",
       "source_sha256": "2b77a24632d2bec7b5264220795d78ddb713c8b0fc085c3a3da1b8cb822ddf8b",
-      "reason": "Order the frame failure test and give the thread tests time"
+      "reason": "Give the thread tests time on a busy computer"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "RELEASE_NOTES.md",
       "source_sha256": "2763dd67b59f99a1e91dab54c1ed138a8fc5e050698d4aa789b1b3d758794acf",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "backend/field_artifacts.py",
       "source_sha256": "829a6f9b93643a0cbcdb6568ca1dbff7bd85d30764d1096281c7b1a589bde4ea",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "backend/public_main.py",
       "source_sha256": "2e2658e1d4bbd16b708efa167357d8dd284cca349679f6a5f1312808b725c890",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "backend/public_routes/solve.py",
       "source_sha256": "6810ebd8570107db58d52de91cd0bf31e6810e3254589d4cc617f855a696afe9",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "backend/solver/__init__.py",
       "source_sha256": "a3406209c9eb1030795cb3ec127b1cff7203001d420921185cf7c96f6830cb3f",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
-      "path": "backend/solver/_helpers.py",
-      "source_sha256": "23180d87427c68d37d64c4874ec4ad351dd7b7e46fcdaf217c6379576eeb484e",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
-    },
-    {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "docs/PUBLIC_BOUNDARY.md",
       "source_sha256": "084a3c1e0eeef9ab6eb435075f5226cfbb87f75e448b9e07da3d5d9ac82a10fb",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/package.json",
       "source_sha256": "ed57ab009e431a2f83d5f6664da3f88b869108ed603652681928d5cc59e6405c",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/scripts/test-public-ui-contract.mjs",
       "source_sha256": "d1d3dcbd21435fd587233a8f0dfc3d29209954f505462d2ee0426cc2eae7900c",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/scripts/test-solve-progress.mjs",
       "source_sha256": "79a539b97571eaf7d46aeed494ef6eabf399c567f1c21f6e70218876ed95f9d0",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/src/public/App.tsx",
       "source_sha256": "a10272b708be46f30c0865735f0978adb3633c791db0b2aabeee4b6687be7ae9",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/src/public/CoilEmWorkspace.tsx",
       "source_sha256": "ab1cc6608927bf08dc0f3a14d7286fae0f9c5354e74e8518205ebe3c4d485e0a",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/src/public/SolvedFieldViewer.tsx",
       "source_sha256": "25f402d3e1824f441abbe7b9e78ca65e6d00f51b0e026728e57d5634e3a594fd",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/src/public/api.ts",
       "source_sha256": "5d317269d2019863ce7f87be25c342baf8e544c978c645d19302e6353b102c5a",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/src/public/solveViewMemory.ts",
       "source_sha256": "11914194c97711d961f190931405611d4bcb21f8283afc0bdc82a908e6aa8002",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/src/public/solveProgress.ts",
       "source_sha256": "a570ee1b23a82d6b373c42ac3ce7502a52eefaa763857b7c066bf0fcad0d3265",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/src/public/styles.css",
       "source_sha256": "fcb91d3414381eca5c2194e315cd42951891704a6fc0b93d94a3d3bc85ddd0d6",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "frontend/tests/public-release.spec.ts",
       "source_sha256": "3a20f2f1288b0764cc3e9157a94a13cadf2e6cb33070f547f7a7ca520383b340",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "tests/test_field_frame_storage.py",
       "source_sha256": "6c6ffddd56a6bf855b07ffc193de57a6017d8e72de9ada6c476fd48e928d46d6",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "backend/field_frame_codec.py",
       "source_sha256": "a89edd0f2b437b5f001a0f7c2469c54df703efec5652077fa851ebf562d9524f",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "tests/test_compact_run_storage.py",
       "source_sha256": "bea035098c3d79bb2c0205a77a23d295c6449f3b97d08b4463fb9d3e8544fb56",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "tests/test_field_frame_pipeline.py",
-      "source_sha256": "5e190ab9c09384e7549f3147f70761b70794d513f9af6f8088aa5fba1d0e97e1",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "source_sha256": "fa330e2d4467b9a99f19539a15780f09366a219b84f81fd22d477d6f9b6f445a",
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "tests/test_packed_mesh.py",
       "source_sha256": "f46b2421262bb862a3e3a1dccef1c8a412ea1372b4e3f5761fdae560550b9dd0",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9e7c65d36f7054f989ba0861cf33335d04f7b7fc",
+      "base_commit": "00a091578a7d9d2d8688e334d6ffa82afe674d33",
       "path": "tests/test_solve_memory.py",
       "source_sha256": "86b0190fd181bcc1ce61a1cdb49f9fb01e9275b35b5b9f1e93bb41b29f5a23fd",
-      "reason": "Show the field, torque and back EMF while a motor is solved"
+      "reason": "Show the field of a running solve from its first solved position, and let the map follow the torque"
     },
     {
-      "base_commit": "9efd74cad906de6f6a0013ca1ee9695dddf3dfff",
-      "path": "tests/test_field_frame_pipeline.py",
-      "source_sha256": "91dd589fd692f2556fe7d726cd14ab07122f12a2a091f6d7d741dbfc26e2592a",
-      "reason": "Let the first-picture tests wait for the picture's thread"
+      "base_commit": "1fe618a5baddb7659ccc9be2e59bbad03e0dd0c0",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "d874a6eb802f516107e4be5e319bca48d482aa4e26b9ec85b1f0c5a6a0bd960e",
+      "reason": "Test a page reload and the 3D view while a running solve shows its field"
     },
     {
-      "base_commit": "9eff78661a529e0205ae3dac102c5ea15ded91b4",
+      "base_commit": "94aee55c326f589bf8acccc4536d9dadce289be8",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "94d01686e0e96cb030204afd1434fe0db7fff987ff5a627ed0e4c4fe5e1fe843",
+      "reason": "Keep the running field going when a position is solved while a picture is drawn"
+    },
+    {
+      "base_commit": "94aee55c326f589bf8acccc4536d9dadce289be8",
+      "path": "frontend/src/public/useRunningSolveField.ts",
+      "source_sha256": "9a503d7f8d9bc17869ad26dcf0ed4b58dc9871eaf626361b42b12f76c80fc226",
+      "reason": "Keep the running field going when a position is solved while a picture is drawn"
+    },
+    {
+      "base_commit": "0ba53777c60508745f25c1d3cd840248901aeaec",
       "path": "tests/test_field_frame_pipeline.py",
-      "source_sha256": "91dd589fd692f2556fe7d726cd14ab07122f12a2a091f6d7d741dbfc26e2592a",
-      "reason": "coilEM 0.7.1 public export of private commit 9f3a0d91010cf9f28562592cb710ed97527605d8; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "ad6b2a7f42a49b218ac748eb26ae97fd9fa2533b4f1dc797d264c676d552fb61",
+      "reason": "Order the frame failure test"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "CITATION.cff",
+      "source_sha256": "671337ad7d36812fb541d45d191308bf05ee1dbb5a24ff12f91af841e0ad76df",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "b7ec57617188d2d5770547ea8b3d3c849765fb54eb798f1559f3a87c14601c29",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "README.md",
+      "source_sha256": "e0d0903bfe021572dfc23cec67e244caea207d8bb790184222547023f10ae14a",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "6d35264626486271666736fd45deb925701f57a99a1cdd3b2ae21ef3a367e3ea",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "backend/__init__.py",
+      "source_sha256": "36279742ccee565a98c72f7e9387b8bc3cd2f7f2090fb64a8d35c5f000b19c5f",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "backend/benchmark_suite/record.py",
+      "source_sha256": "c9ad32cefb32f9621abba1cc6ec28606c514faac3cd8fabc93015d547239654f",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "backend/drive_performance.py",
+      "source_sha256": "f6ad1c723c9c3c91927b62fd9ca110437709a388c8380cf78ef9e9b3457d2918",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "backend/models/performance.py",
+      "source_sha256": "c9d404db65e386101adf10f6ee8a2ba2bea9d7e984debf8213cf9623f58c6a91",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "backend/qualification.py",
+      "source_sha256": "36dc7f7e0d5bf3fa505e1a26a42c03d7896faca3d2b36ef83bd8923e13b2d4cb",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "a7d8614d444566cf66cc8a435e7f3af8ce04a0183f5ad40eb00dbdb8a02ba3b8",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "ce0b233617f790306d110e83ccf7a4d7b4c782e7ec3320d4764990aaef36f974",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "5f8b55ea1f70756e3978a800666fb1c2d95eecca41f276e2d8ec38fba0ed5a56",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "frontend/package.json",
+      "source_sha256": "d6cda75729cd651d1f92eb6f1c765162bdf500761544efe117c9abd68acce955",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "8fb59523082e5de3b108e8a0d2c7e4802a68dff0d6296141f4f6147bfb97d918",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "f21e2f800d0e392d59ff6cd191454a142d337f92a351e27aa4fedd56c01f4c8b",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "frontend/src/public/performance.ts",
+      "source_sha256": "eda7c7f498b6e41c2046b1222673cf1bb4f3261c57081579ef2a83a89cc9cee2",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "tests/test_benchmark_command.py",
+      "source_sha256": "f0be62416a43a59e90e8fda72faf9c930579d66efdf95073f17020e30d813123",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "tools/build_benchmark_record.py",
+      "source_sha256": "b1a9b38ef22d7ca8cca7bd53dafa063a5be28aa9676e6922481f94923a7615e6",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "29458262f27e2c87d4a51a7b61ed75b829ef1d6893ba66a76a5bccfc6144038f",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "backend/thermal_rating.py",
+      "source_sha256": "624f127d326ff04972c670a9265d070198aea62d54a22088fb9fcbfbbd5d5fdf",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "13cf2d2eac233bc516063e84fdc97424400361bc",
+      "path": "tests/test_part_temperatures.py",
+      "source_sha256": "584bb7739f3c081455a62f9a20604a39a853593fd45417330f419f4949757d88",
+      "reason": "Name the coming version 0.8.0"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/models/config.py",
+      "source_sha256": "7715766ba54571ba9c3995787f2cadcb075f10cbbc2ccc7ebd2032fdbe92be45",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/public_routes/tutorials.py",
+      "source_sha256": "76d637fca524736f6e1737b50c41affd415e7fc90eae4036505ee53a9a7efa5b",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/resources.py",
+      "source_sha256": "e5c6df61ff2e075f0155b4738e09668bd404749c2645c780b75eec698bf63a5d",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "3c9f11a378b15d3ced6a3eea451d74860e68c18b5fe93440ca1dd2f418398367",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/tutorial_fields.py",
+      "source_sha256": "fdb3ce390311ad8258cac77f20501387ae91cf9d0517ae3db73cf124cd349099",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "537a41e6b55d0b7b622b84398e6831c806953c1c7160fe8d8f27a2f35df4f942",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "frontend/src/components/tutorials/lab/LessonLab.tsx",
+      "source_sha256": "28e2f73ea11ecfb71fa988d8399d981c6da5921d26533f175892b4d8bf53297d",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "frontend/src/components/tutorials/lessonOneOpenAirField.ts",
+      "source_sha256": "3cbc61883e3eade7bd513be5e97886297130284582b5f60b0504fe45d1a27c67",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "5b4eaf4a68de995d4b879458ff8755d4b2f14741d388281c8096a2869f94cadb",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "tests/test_rotor_chase_mesh_reuse.py",
+      "source_sha256": "eab3a8cf75a60f46d55d13bc7b539b297e26937a0b7fc4d3a0bba3d87e61aec5",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "tests/test_tutorial_sweep_encoding.py",
+      "source_sha256": "b1a990d33e0b7bfc27fb544bec15ef3faac0d0112ab0f685b58f2bae1e3fdec5",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "3db5521d6a306add757416dc69f650642d450104138b01f3f2e63dc188e8190a",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "2aea1d130d74e8640a583e61a12748d07c77edf938d16b5fbda89a56c0a62d3d",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "frontend/src/components/tutorials/LessonTwentySpeedGear.tsx",
+      "source_sha256": "7a5d6fd9995616879862f888a05ed8f478170526794b45217ed33759c65d2caf",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/tutorial_coil_field.py",
+      "source_sha256": "32792adae9dfc107a2db8feeab4068928134e4c66e8179525b3d6b516fcd2fa0",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "tests/test_tutorial_coil_field.py",
+      "source_sha256": "3bb7e5e14da1533e7253e17d2421c18017e48311a87431a3ad99654dd4849827",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "frontend/src/components/tutorials/LessonTwentyOneActuator.tsx",
+      "source_sha256": "0f93659a17a6942df40ad71c49ec8a9161b91d8e338f2edc379fe2167955789e",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "backend/magnetomesh_sizes.py",
+      "source_sha256": "839a94076b598a9182f1b4cbc799d6081eb528e95594fdadf5b1e838c5903bd2",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "tests/test_magnetomesh_sizes.py",
+      "source_sha256": "1a4814e41e454a2e85c9b64c842b45c53f7249fac71e1309f2a0f5cd8e26df7b",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "frontend/src/components/tutorials/LessonTwoMagneticCircuit.tsx",
+      "source_sha256": "d5a59583156a68e9dd3c5dc596b64e88885855b7dd0d2336985f470ceb77da14",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "e8aabb88059e79482fe1e119b070b93236ac6ae9a9df38c01d6c005a9201e81c",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "67cd058f502be565dfef1223035d68b633005024",
+      "path": "solvers/magneto2d/src/teaching.rs",
+      "source_sha256": "069e4bb52eb87f8f17662ee303dc90ada9fa1d1c4a21066fddd8a73ebd3dc32e",
+      "reason": "Report the mesher that made a lesson mesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "f531fcda45b1cc3f8b1ac84ebe914c8fb7b896a6344b4f33376ad77656b46f02",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "README.md",
+      "source_sha256": "5d884c2dce5ed96f2e527f65e6c6618f4b540d7a50321d1405fb25aac3b75895",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "ca17b96ef1c8ad6f7003dc0cabb5f2babb84666974ae82a30d123d87c8db0c53",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "ee1c0fc129996d35fd5e55fa6ccd9814e1641b8f293bf1c1d39b7d3722cc211a",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "c53a8ec7f7a9ba730c8908c3db61060a17fa49508eb67dea70d046c7821a8f8c",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "0b060ab351a28d19f65e95ce4a578158c8774ceea0abee9a2481752b5ab949f0",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "docs/examples/follow-flux-magnet-iron-report.json",
+      "source_sha256": "25bbe57352a4307d176d0dcc8c22f1c1466922dcad4092bff63c5f14b2d901d3",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "docs/images/magneto2d-follow-flux-fields.png",
+      "source_sha256": "47c522c43bfbe07c74cb0644244869baad5f824b2dc7dd530a266995fe9cbef0",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "acd195988d223aa9efb173c278b952d1f66110547904b18b0cd2cccf6edbe665",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "2bf897f2ffcbf7309c0176c206b3cfa3280e52782c3a220099b001c915025d4c",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "3b9e2212709bbc5e9ec5682f037c999e647a9845",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "bd0b0c6eabc537260ff9408e73d93b1fc3e841f09ecb72031206724fae86979e",
+      "reason": "Renew the manual's lesson example and picture with MagnetoMesh"
+    },
+    {
+      "base_commit": "62f24830fb51710bddc5fad7aabbad32b4eb57bd",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "f531fcda45b1cc3f8b1ac84ebe914c8fb7b896a6344b4f33376ad77656b46f02",
+      "reason": "Name the solver Magneto2D 0.8.0"
+    },
+    {
+      "base_commit": "62f24830fb51710bddc5fad7aabbad32b4eb57bd",
+      "path": "README.md",
+      "source_sha256": "5d884c2dce5ed96f2e527f65e6c6618f4b540d7a50321d1405fb25aac3b75895",
+      "reason": "Name the solver Magneto2D 0.8.0"
+    },
+    {
+      "base_commit": "62f24830fb51710bddc5fad7aabbad32b4eb57bd",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "ee1c0fc129996d35fd5e55fa6ccd9814e1641b8f293bf1c1d39b7d3722cc211a",
+      "reason": "Name the solver Magneto2D 0.8.0"
+    },
+    {
+      "base_commit": "62f24830fb51710bddc5fad7aabbad32b4eb57bd",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "c53a8ec7f7a9ba730c8908c3db61060a17fa49508eb67dea70d046c7821a8f8c",
+      "reason": "Name the solver Magneto2D 0.8.0"
+    },
+    {
+      "base_commit": "62f24830fb51710bddc5fad7aabbad32b4eb57bd",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "acd195988d223aa9efb173c278b952d1f66110547904b18b0cd2cccf6edbe665",
+      "reason": "Name the solver Magneto2D 0.8.0"
+    },
+    {
+      "base_commit": "62f24830fb51710bddc5fad7aabbad32b4eb57bd",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "2bf897f2ffcbf7309c0176c206b3cfa3280e52782c3a220099b001c915025d4c",
+      "reason": "Name the solver Magneto2D 0.8.0"
+    },
+    {
+      "base_commit": "62f24830fb51710bddc5fad7aabbad32b4eb57bd",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "bd0b0c6eabc537260ff9408e73d93b1fc3e841f09ecb72031206724fae86979e",
+      "reason": "Name the solver Magneto2D 0.8.0"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "f531fcda45b1cc3f8b1ac84ebe914c8fb7b896a6344b4f33376ad77656b46f02",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "README.md",
+      "source_sha256": "5d884c2dce5ed96f2e527f65e6c6618f4b540d7a50321d1405fb25aac3b75895",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "c9fb3192e6c3f98febf6d3c6dee239c66aeba810e5ef420e18e552771f7ca1eb",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/models/config.py",
+      "source_sha256": "7715766ba54571ba9c3995787f2cadcb075f10cbbc2ccc7ebd2032fdbe92be45",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/public_routes/tutorials.py",
+      "source_sha256": "76d637fca524736f6e1737b50c41affd415e7fc90eae4036505ee53a9a7efa5b",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/resources.py",
+      "source_sha256": "e5c6df61ff2e075f0155b4738e09668bd404749c2645c780b75eec698bf63a5d",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "b1c91f163a12293cab690ba085cbab35b909cda5c067c72e858f07459dd53d18",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "3c9f11a378b15d3ced6a3eea451d74860e68c18b5fe93440ca1dd2f418398367",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/tutorial_fields.py",
+      "source_sha256": "fdb3ce390311ad8258cac77f20501387ae91cf9d0517ae3db73cf124cd349099",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "c53a8ec7f7a9ba730c8908c3db61060a17fa49508eb67dea70d046c7821a8f8c",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "e8aabb88059e79482fe1e119b070b93236ac6ae9a9df38c01d6c005a9201e81c",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "537a41e6b55d0b7b622b84398e6831c806953c1c7160fe8d8f27a2f35df4f942",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "docs/examples/follow-flux-magnet-iron-report.json",
+      "source_sha256": "25bbe57352a4307d176d0dcc8c22f1c1466922dcad4092bff63c5f14b2d901d3",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "docs/images/magneto2d-follow-flux-fields.png",
+      "source_sha256": "47c522c43bfbe07c74cb0644244869baad5f824b2dc7dd530a266995fe9cbef0",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "frontend/src/components/tutorials/LessonTwoMagneticCircuit.tsx",
+      "source_sha256": "d5a59583156a68e9dd3c5dc596b64e88885855b7dd0d2336985f470ceb77da14",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "frontend/src/components/tutorials/lab/LessonLab.tsx",
+      "source_sha256": "28e2f73ea11ecfb71fa988d8399d981c6da5921d26533f175892b4d8bf53297d",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "frontend/src/components/tutorials/lessonOneOpenAirField.ts",
+      "source_sha256": "3cbc61883e3eade7bd513be5e97886297130284582b5f60b0504fe45d1a27c67",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "d21024cf9a91861e659d11c0ec47ec0edaa646d7c91edecd9972fd1f5a94340d",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "acd195988d223aa9efb173c278b952d1f66110547904b18b0cd2cccf6edbe665",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "2bf897f2ffcbf7309c0176c206b3cfa3280e52782c3a220099b001c915025d4c",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "solvers/magneto2d/src/teaching.rs",
+      "source_sha256": "069e4bb52eb87f8f17662ee303dc90ada9fa1d1c4a21066fddd8a73ebd3dc32e",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "bd0b0c6eabc537260ff9408e73d93b1fc3e841f09ecb72031206724fae86979e",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "tests/test_rotor_chase_mesh_reuse.py",
+      "source_sha256": "eab3a8cf75a60f46d55d13bc7b539b297e26937a0b7fc4d3a0bba3d87e61aec5",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "tests/test_tutorial_sweep_encoding.py",
+      "source_sha256": "b1a990d33e0b7bfc27fb544bec15ef3faac0d0112ab0f685b58f2bae1e3fdec5",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "3db5521d6a306add757416dc69f650642d450104138b01f3f2e63dc188e8190a",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "2aea1d130d74e8640a583e61a12748d07c77edf938d16b5fbda89a56c0a62d3d",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "frontend/src/components/tutorials/LessonTwentySpeedGear.tsx",
+      "source_sha256": "7a5d6fd9995616879862f888a05ed8f478170526794b45217ed33759c65d2caf",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/tutorial_coil_field.py",
+      "source_sha256": "32792adae9dfc107a2db8feeab4068928134e4c66e8179525b3d6b516fcd2fa0",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "tests/test_tutorial_coil_field.py",
+      "source_sha256": "3bb7e5e14da1533e7253e17d2421c18017e48311a87431a3ad99654dd4849827",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "frontend/src/components/tutorials/LessonTwentyOneActuator.tsx",
+      "source_sha256": "0f93659a17a6942df40ad71c49ec8a9161b91d8e338f2edc379fe2167955789e",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "backend/magnetomesh_sizes.py",
+      "source_sha256": "839a94076b598a9182f1b4cbc799d6081eb528e95594fdadf5b1e838c5903bd2",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "5ed41b19afdda764c36c23fc8f92e256fe593e0d",
+      "path": "tests/test_magnetomesh_sizes.py",
+      "source_sha256": "1a4814e41e454a2e85c9b64c842b45c53f7249fac71e1309f2a0f5cd8e26df7b",
+      "reason": "Bring the lessons onto the live view of a solve"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "f531fcda45b1cc3f8b1ac84ebe914c8fb7b896a6344b4f33376ad77656b46f02",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "README.md",
+      "source_sha256": "5d884c2dce5ed96f2e527f65e6c6618f4b540d7a50321d1405fb25aac3b75895",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "c9fb3192e6c3f98febf6d3c6dee239c66aeba810e5ef420e18e552771f7ca1eb",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/models/config.py",
+      "source_sha256": "7715766ba54571ba9c3995787f2cadcb075f10cbbc2ccc7ebd2032fdbe92be45",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/public_routes/tutorials.py",
+      "source_sha256": "76d637fca524736f6e1737b50c41affd415e7fc90eae4036505ee53a9a7efa5b",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/resources.py",
+      "source_sha256": "e5c6df61ff2e075f0155b4738e09668bd404749c2645c780b75eec698bf63a5d",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "b1c91f163a12293cab690ba085cbab35b909cda5c067c72e858f07459dd53d18",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "3c9f11a378b15d3ced6a3eea451d74860e68c18b5fe93440ca1dd2f418398367",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/tutorial_fields.py",
+      "source_sha256": "fdb3ce390311ad8258cac77f20501387ae91cf9d0517ae3db73cf124cd349099",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "c53a8ec7f7a9ba730c8908c3db61060a17fa49508eb67dea70d046c7821a8f8c",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "e8aabb88059e79482fe1e119b070b93236ac6ae9a9df38c01d6c005a9201e81c",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "537a41e6b55d0b7b622b84398e6831c806953c1c7160fe8d8f27a2f35df4f942",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "docs/examples/follow-flux-magnet-iron-report.json",
+      "source_sha256": "25bbe57352a4307d176d0dcc8c22f1c1466922dcad4092bff63c5f14b2d901d3",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "docs/images/magneto2d-follow-flux-fields.png",
+      "source_sha256": "47c522c43bfbe07c74cb0644244869baad5f824b2dc7dd530a266995fe9cbef0",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "frontend/src/components/tutorials/LessonTwoMagneticCircuit.tsx",
+      "source_sha256": "d5a59583156a68e9dd3c5dc596b64e88885855b7dd0d2336985f470ceb77da14",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "frontend/src/components/tutorials/lab/LessonLab.tsx",
+      "source_sha256": "28e2f73ea11ecfb71fa988d8399d981c6da5921d26533f175892b4d8bf53297d",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "frontend/src/components/tutorials/lessonOneOpenAirField.ts",
+      "source_sha256": "3cbc61883e3eade7bd513be5e97886297130284582b5f60b0504fe45d1a27c67",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "d21024cf9a91861e659d11c0ec47ec0edaa646d7c91edecd9972fd1f5a94340d",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "acd195988d223aa9efb173c278b952d1f66110547904b18b0cd2cccf6edbe665",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "2bf897f2ffcbf7309c0176c206b3cfa3280e52782c3a220099b001c915025d4c",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "solvers/magneto2d/src/teaching.rs",
+      "source_sha256": "069e4bb52eb87f8f17662ee303dc90ada9fa1d1c4a21066fddd8a73ebd3dc32e",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "bd0b0c6eabc537260ff9408e73d93b1fc3e841f09ecb72031206724fae86979e",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "tests/test_rotor_chase_mesh_reuse.py",
+      "source_sha256": "eab3a8cf75a60f46d55d13bc7b539b297e26937a0b7fc4d3a0bba3d87e61aec5",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "tests/test_tutorial_sweep_encoding.py",
+      "source_sha256": "b1a990d33e0b7bfc27fb544bec15ef3faac0d0112ab0f685b58f2bae1e3fdec5",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "3db5521d6a306add757416dc69f650642d450104138b01f3f2e63dc188e8190a",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "2aea1d130d74e8640a583e61a12748d07c77edf938d16b5fbda89a56c0a62d3d",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "frontend/src/components/tutorials/LessonTwentySpeedGear.tsx",
+      "source_sha256": "7a5d6fd9995616879862f888a05ed8f478170526794b45217ed33759c65d2caf",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/tutorial_coil_field.py",
+      "source_sha256": "32792adae9dfc107a2db8feeab4068928134e4c66e8179525b3d6b516fcd2fa0",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "tests/test_tutorial_coil_field.py",
+      "source_sha256": "3bb7e5e14da1533e7253e17d2421c18017e48311a87431a3ad99654dd4849827",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "frontend/src/components/tutorials/LessonTwentyOneActuator.tsx",
+      "source_sha256": "0f93659a17a6942df40ad71c49ec8a9161b91d8e338f2edc379fe2167955789e",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "backend/magnetomesh_sizes.py",
+      "source_sha256": "839a94076b598a9182f1b4cbc799d6081eb528e95594fdadf5b1e838c5903bd2",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "675d60e5202fb80d2c879daffcb76986883504bc",
+      "path": "tests/test_magnetomesh_sizes.py",
+      "source_sha256": "1a4814e41e454a2e85c9b64c842b45c53f7249fac71e1309f2a0f5cd8e26df7b",
+      "reason": "Bring the lessons onto the corrected first-picture tests"
+    },
+    {
+      "base_commit": "715d5998d245ed4975c4c4007283560781a04af2",
+      "path": "backend/teaching_mesh.py",
+      "source_sha256": "7f5e168441f89e3557d6091b706a76c2da3b8fa14beb66ca3b49f66d4b0985e9",
+      "reason": "Let a round part touch a magnet's side in a lesson drawing"
+    },
+    {
+      "base_commit": "715d5998d245ed4975c4c4007283560781a04af2",
+      "path": "tests/test_teaching_mesh.py",
+      "source_sha256": "c4974d7708700a8acee26606844c9cec27ae1ebf466fb1c799a808c520959c38",
+      "reason": "Let a round part touch a magnet's side in a lesson drawing"
+    },
+    {
+      "base_commit": "aad0b6d4d6adb6a20e30b08b5b3ee569eb8fa3aa",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "a8a31f6662e2ce0aea50a04590612f9055e5cb2d9cd868b0fc52a72866360f81",
+      "reason": "Cut a lesson's parts at the edge of the drawing, with their fine corners"
+    },
+    {
+      "base_commit": "aad0b6d4d6adb6a20e30b08b5b3ee569eb8fa3aa",
+      "path": "backend/teaching_mesh.py",
+      "source_sha256": "c11c73fdb656b18ef71ed33cc58ffa61699fc4e54c064f86ccd165dc711d7b23",
+      "reason": "Cut a lesson's parts at the edge of the drawing, with their fine corners"
+    },
+    {
+      "base_commit": "aad0b6d4d6adb6a20e30b08b5b3ee569eb8fa3aa",
+      "path": "tests/test_teaching_mesh.py",
+      "source_sha256": "59af51245a5dc7da39ddb6a7e4a73f4413098483b379f9acc1b4d02e1762c93c",
+      "reason": "Cut a lesson's parts at the edge of the drawing, with their fine corners"
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "CITATION.cff",
+      "source_sha256": "671337ad7d36812fb541d45d191308bf05ee1dbb5a24ff12f91af841e0ad76df",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "b7ec57617188d2d5770547ea8b3d3c849765fb54eb798f1559f3a87c14601c29",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "README.md",
+      "source_sha256": "e0d0903bfe021572dfc23cec67e244caea207d8bb790184222547023f10ae14a",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "aedaae0414371528461c62889b8672a9bfb1c72279ddff1ee43e56f62017a1fd",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/__init__.py",
+      "source_sha256": "36279742ccee565a98c72f7e9387b8bc3cd2f7f2090fb64a8d35c5f000b19c5f",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/benchmark_suite/record.py",
+      "source_sha256": "c9ad32cefb32f9621abba1cc6ec28606c514faac3cd8fabc93015d547239654f",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/drive_performance.py",
+      "source_sha256": "f6ad1c723c9c3c91927b62fd9ca110437709a388c8380cf78ef9e9b3457d2918",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/models/config.py",
+      "source_sha256": "7715766ba54571ba9c3995787f2cadcb075f10cbbc2ccc7ebd2032fdbe92be45",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/models/performance.py",
+      "source_sha256": "c9d404db65e386101adf10f6ee8a2ba2bea9d7e984debf8213cf9623f58c6a91",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/public_routes/tutorials.py",
+      "source_sha256": "76d637fca524736f6e1737b50c41affd415e7fc90eae4036505ee53a9a7efa5b",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/qualification.py",
+      "source_sha256": "36dc7f7e0d5bf3fa505e1a26a42c03d7896faca3d2b36ef83bd8923e13b2d4cb",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/resources.py",
+      "source_sha256": "e5c6df61ff2e075f0155b4738e09668bd404749c2645c780b75eec698bf63a5d",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "b1c91f163a12293cab690ba085cbab35b909cda5c067c72e858f07459dd53d18",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "3c9f11a378b15d3ced6a3eea451d74860e68c18b5fe93440ca1dd2f418398367",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/tutorial_fields.py",
+      "source_sha256": "fdb3ce390311ad8258cac77f20501387ae91cf9d0517ae3db73cf124cd349099",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "a7d8614d444566cf66cc8a435e7f3af8ce04a0183f5ad40eb00dbdb8a02ba3b8",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "e8aabb88059e79482fe1e119b070b93236ac6ae9a9df38c01d6c005a9201e81c",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "537a41e6b55d0b7b622b84398e6831c806953c1c7160fe8d8f27a2f35df4f942",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "ce0b233617f790306d110e83ccf7a4d7b4c782e7ec3320d4764990aaef36f974",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "docs/examples/follow-flux-magnet-iron-report.json",
+      "source_sha256": "25bbe57352a4307d176d0dcc8c22f1c1466922dcad4092bff63c5f14b2d901d3",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "docs/images/magneto2d-follow-flux-fields.png",
+      "source_sha256": "47c522c43bfbe07c74cb0644244869baad5f824b2dc7dd530a266995fe9cbef0",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/package-lock.json",
+      "source_sha256": "5f8b55ea1f70756e3978a800666fb1c2d95eecca41f276e2d8ec38fba0ed5a56",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/package.json",
+      "source_sha256": "b1fecdde7d5dadd09f39714a1c80b00609603784341d72c607862babe73d7d86",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/components/tutorials/LessonTwoMagneticCircuit.tsx",
+      "source_sha256": "d5a59583156a68e9dd3c5dc596b64e88885855b7dd0d2336985f470ceb77da14",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/components/tutorials/lab/LessonLab.tsx",
+      "source_sha256": "28e2f73ea11ecfb71fa988d8399d981c6da5921d26533f175892b4d8bf53297d",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/components/tutorials/lessonOneOpenAirField.ts",
+      "source_sha256": "3cbc61883e3eade7bd513be5e97886297130284582b5f60b0504fe45d1a27c67",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "d21024cf9a91861e659d11c0ec47ec0edaa646d7c91edecd9972fd1f5a94340d",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "8fb59523082e5de3b108e8a0d2c7e4802a68dff0d6296141f4f6147bfb97d918",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "f21e2f800d0e392d59ff6cd191454a142d337f92a351e27aa4fedd56c01f4c8b",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/public/performance.ts",
+      "source_sha256": "eda7c7f498b6e41c2046b1222673cf1bb4f3261c57081579ef2a83a89cc9cee2",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "solvers/magneto2d/Cargo.lock",
+      "source_sha256": "acd195988d223aa9efb173c278b952d1f66110547904b18b0cd2cccf6edbe665",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "solvers/magneto2d/Cargo.toml",
+      "source_sha256": "2bf897f2ffcbf7309c0176c206b3cfa3280e52782c3a220099b001c915025d4c",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "solvers/magneto2d/src/lib.rs",
+      "source_sha256": "f5c1fca6f245851189f9bb9c05a8ffe41af44385a35a2767d137c54f9ffd12b0",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "solvers/magneto2d/src/run_config.rs",
+      "source_sha256": "b51a5c3ff9c3a9ab1ed523424b4ce6947fe6fdbd264b77db3619f96d2d848262",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "solvers/magneto2d/src/teaching.rs",
+      "source_sha256": "069e4bb52eb87f8f17662ee303dc90ada9fa1d1c4a21066fddd8a73ebd3dc32e",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_benchmark_command.py",
+      "source_sha256": "f0be62416a43a59e90e8fda72faf9c930579d66efdf95073f17020e30d813123",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "bd0b0c6eabc537260ff9408e73d93b1fc3e841f09ecb72031206724fae86979e",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tools/build_benchmark_record.py",
+      "source_sha256": "b1a9b38ef22d7ca8cca7bd53dafa063a5be28aa9676e6922481f94923a7615e6",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_rotor_chase_mesh_reuse.py",
+      "source_sha256": "eab3a8cf75a60f46d55d13bc7b539b297e26937a0b7fc4d3a0bba3d87e61aec5",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_tutorial_sweep_encoding.py",
+      "source_sha256": "b1a990d33e0b7bfc27fb544bec15ef3faac0d0112ab0f685b58f2bae1e3fdec5",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "3db5521d6a306add757416dc69f650642d450104138b01f3f2e63dc188e8190a",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "29458262f27e2c87d4a51a7b61ed75b829ef1d6893ba66a76a5bccfc6144038f",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "benchmarks/reference-baselines/cogging-refined-20261110/geometry-renewals.json",
+      "source_sha256": "2aea1d130d74e8640a583e61a12748d07c77edf938d16b5fbda89a56c0a62d3d",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/thermal_rating.py",
+      "source_sha256": "624f127d326ff04972c670a9265d070198aea62d54a22088fb9fcbfbbd5d5fdf",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/components/tutorials/LessonTwentySpeedGear.tsx",
+      "source_sha256": "7a5d6fd9995616879862f888a05ed8f478170526794b45217ed33759c65d2caf",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/tutorial_coil_field.py",
+      "source_sha256": "32792adae9dfc107a2db8feeab4068928134e4c66e8179525b3d6b516fcd2fa0",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_tutorial_coil_field.py",
+      "source_sha256": "3bb7e5e14da1533e7253e17d2421c18017e48311a87431a3ad99654dd4849827",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "frontend/src/components/tutorials/LessonTwentyOneActuator.tsx",
+      "source_sha256": "0f93659a17a6942df40ad71c49ec8a9161b91d8e338f2edc379fe2167955789e",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/magnetomesh_native.py",
+      "source_sha256": "69e03e11ee76fd9a82d31742a0b7df78b536374539c2f5562086479dd9da7aa7",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "8d2922f66eb41c315a68c58c76258bbc435b8470e2d81c159085f3cc7ea1a759",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "backend/magnetomesh_sizes.py",
+      "source_sha256": "839a94076b598a9182f1b4cbc799d6081eb528e95594fdadf5b1e838c5903bd2",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_magnetomesh_sizes.py",
+      "source_sha256": "1a4814e41e454a2e85c9b64c842b45c53f7249fac71e1309f2a0f5cd8e26df7b",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "ad252e68bc721a16873a229a50fa97f593052c7d",
+      "path": "tests/test_part_temperatures.py",
+      "source_sha256": "584bb7739f3c081455a62f9a20604a39a853593fd45417330f419f4949757d88",
+      "reason": "coilEM 0.8.0 public export of private commit 0fae965b49d5086707a83be58dc0e76a65c9597b; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

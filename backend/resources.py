@@ -79,9 +79,9 @@ FROZEN_PUBLIC_PLATFORMS = ("windows-x86_64", "macos-arm64")
 # Only the default geometry renewal metadata changed since the 0.5.11 pin
 # b2352e24a04c324b04909ec28ea950f756a6cefdd58edc53e48d0ef2941c90cd.
 # The Triangle, inset, radial, Prius Gen 4, MagnetoMesh, outer flat-magnet
-# clearance, N38SH, loss-input and mesher-text reviews cover the unchanged Gmsh defaults. The frozen platform
+# clearance, N38SH, loss-input, mesher-text and largest-element reviews cover the unchanged Gmsh defaults. The frozen platform
 # records, cases and reference measurements are unchanged.
-FROZEN_BENCHMARK_DATA_SHA256 = "f70e148d4e541c153a4e02aea9e56044319cc15df74a271fa874d249a3905ee2"
+FROZEN_BENCHMARK_DATA_SHA256 = "be52a74db9a3efef839b484b7371ead77be7306c0c3a8dd6f701cfd8c9938314"
 
 
 def package_resource(*parts: str) -> Traversable:

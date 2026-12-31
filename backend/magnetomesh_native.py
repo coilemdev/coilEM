@@ -4,9 +4,10 @@ Loads ``libmagnetomesh.{dylib,so,dll}`` directly into the Python process so
 meshing, node compaction, boundary/sector pairing, coil current calculation,
 and QA run in compiled Rust with the Python GIL released — eliminating Gmsh
 startup, process pools, and temp-file I/O. If the shared library has not been
-built, or is older than the mesher's sources, falls back transparently to
-``magneto2d --mesh-request ... --mesh-output ...``. An installed coilEM has only
-the solver program, and a source checkout rebuilds that program when it is stale.
+built, or is older than the mesher's sources, falls back transparently to the
+solver program: ``magneto2d --mesh-request`` for a motor and ``--mesh-drawing``
+for a plain drawing. An installed coilEM has only that program, and a source
+checkout rebuilds it when it is stale.
 """
 
 from __future__ import annotations
@@ -14,7 +15,6 @@ from __future__ import annotations
 import ctypes
 import logging
 import os
-import subprocess
 import sys
 import tempfile
 import threading
@@ -144,42 +144,8 @@ def _call_cdylib_json(lib: ctypes.CDLL, fn_name: str, payload: dict[str, Any]) -
     return fast_json.loads(raw)
 
 
-def generate_raw_mesh_native(model: dict[str, Any]) -> dict[str, Any]:
-    """Generate a raw magnetomesh MeshOut dict from a Model dict."""
-    lib = _load_cdylib()
-    if lib is not None:
-        return _call_cdylib_json(lib, "magnetomesh_generate_json", model)
-
-    # CLI fallback if shared library is unavailable.
-    cli = _REPO_ROOT / "solvers" / "magnetomesh" / "target" / "release" / "magnetomesh"
-    if not cli.is_file():
-        raise RuntimeError(
-            "magnetomesh native library/binary not found. Build with: "
-            "cargo build --release --manifest-path solvers/magnetomesh/Cargo.toml"
-        )
-    with tempfile.TemporaryDirectory(prefix="openem_magnetomesh_") as tmp_dir:
-        tmp = Path(tmp_dir)
-        in_path = tmp / "model.json"
-        out_path = tmp / "mesh.json"
-        in_path.write_bytes(fast_json.dumps_bytes(model))
-        completed = subprocess.run(
-            [str(cli), str(in_path), str(out_path)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if completed.returncode != 0:
-            raise RuntimeError(f"magnetomesh CLI failed: {completed.stderr.strip()}")
-        return fast_json.loads(out_path.read_bytes())
-
-
-def build_mesh_artifact_native(request: dict[str, Any]) -> dict[str, Any]:
-    """Execute a ``MeshRequest`` and return the ``ArtifactResponse`` dict."""
-    lib = _load_cdylib()
-    if lib is not None:
-        return _call_cdylib_json(lib, "magnetomesh_build_artifact_json", request)
-
-    # Fallback through the magneto2d binary (--mesh-request --mesh-output).
+def _mesh_with_solver_program(option: str, request: dict[str, Any]) -> dict[str, Any]:
+    """Run ``magneto2d <option> request --mesh-output mesh``, the only mesher an installed coilEM has."""
     from backend.magneto2d_adapter import _summarize_process_failure, ensure_magneto2d_binary, run_native_process
     from backend.solver_environment import solver_process_environment
 
@@ -191,10 +157,26 @@ def build_mesh_artifact_native(request: dict[str, Any]) -> dict[str, Any]:
         req_path.write_bytes(fast_json.dumps_bytes(request))
         # The shared runner lets Cancel and application exit stop it, like a solve.
         completed = run_native_process(
-            [str(binary), "--mesh-request", str(req_path), "--mesh-output", str(out_path)],
+            [str(binary), option, str(req_path), "--mesh-output", str(out_path)],
             cwd=tmp, env=solver_process_environment(), motor=True,
         )
         if completed.returncode != 0:
             failure = _summarize_process_failure(completed.stderr, completed.stdout, completed.returncode)
-            raise RuntimeError(f"magneto2d --mesh-request failed: {failure}")
+            raise RuntimeError(f"magneto2d {option} failed: {failure}")
         return fast_json.loads(out_path.read_bytes())
+
+
+def generate_raw_mesh_native(model: dict[str, Any]) -> dict[str, Any]:
+    """Mesh a plain drawing: a ``Model`` dict in, a ``MeshOut`` dict out."""
+    lib = _load_cdylib()
+    if lib is not None:
+        return _call_cdylib_json(lib, "magnetomesh_generate_json", model)
+    return _mesh_with_solver_program("--mesh-drawing", model)
+
+
+def build_mesh_artifact_native(request: dict[str, Any]) -> dict[str, Any]:
+    """Execute a ``MeshRequest`` and return the ``ArtifactResponse`` dict."""
+    lib = _load_cdylib()
+    if lib is not None:
+        return _call_cdylib_json(lib, "magnetomesh_build_artifact_json", request)
+    return _mesh_with_solver_program("--mesh-request", request)

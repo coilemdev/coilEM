@@ -53,7 +53,7 @@ _MAP_CURRENT_SAMPLES = 201
 _BOUNDARY = 1.0 - 1e-6
 # From here up the map says how much too high its magnet loss reads. The single solve uses the same limit.
 _OWN_FIELD_WORTH_SAYING_PCT = 5.0
-NO_SLOT_FIELD_REASON = "This map has no slot field, which the AC winding loss needs. Maps saved before 0.7.1 have none: solve the map again."
+NO_SLOT_FIELD_REASON = "This map has no slot field, which the AC winding loss needs. Maps saved before 0.8.0 have none: solve the map again."
 
 
 @dataclass(frozen=True)
