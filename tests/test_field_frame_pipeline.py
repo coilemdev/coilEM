@@ -399,20 +399,24 @@ def test_the_first_picture_is_named_while_a_later_mesh_is_still_being_built(fram
 
 def test_the_first_picture_goes_ahead_of_all_others_and_needs_no_partner(frame_pipeline):
     state = frame_pipeline
-    release_partner, release_first_picture = threading.Event(), threading.Event()
+    release_partner, release_first_picture, drawing = threading.Event(), threading.Event(), threading.Event()
 
     def native_hook(lane, angle):
         if (lane, angle) != ("loaded", 60.0):
             assert release_partner.wait(10), "the other solves were never released"
 
     state.native_hook = native_hook
-    state.first_picture_hook = lambda: release_first_picture.wait(10)
+    state.first_picture_hook = lambda: (drawing.set(), release_first_picture.wait(10))
     thread, result = _start_pipeline(state)
     try:
         _wait_for(state.accepted["loaded", 60.0], result, "the first solved position was not handled")
         release_partner.set()
-        _wait_for(state.accepted["noload", 0.0], result, "the other solves were not handled")
-        assert state.first_pictures == [60.0] and not state.frame_calls, "a picture started beside the first"
+        for accepted in state.accepted.values():
+            _wait_for(accepted, result, "the other solves were not handled")
+        # A busy computer may take a moment to start the thread of a picture.
+        _wait_for(drawing, result, "the first picture was not started")
+        beside = [index for index, started in state.frame_started.items() if started.wait(0.3)]
+        assert state.first_pictures == [60.0] and not beside, "a picture started beside the first"
         release_first_picture.set()
     finally:
         release_partner.set()
@@ -436,15 +440,15 @@ def test_no_solve_starts_while_the_first_picture_is_drawn_unless_that_takes_too_
     monkeypatch.setattr(solver, "_gmsh_pipeline_worker_count", lambda *args, **kwargs: 1)
     monkeypatch.setattr(solver, "_field_preview_worker_count", lambda *args: 2 if own_worker else 1)
     monkeypatch.setattr(solver, "FIRST_PICTURE_WAIT_S", 0.2 if stuck else 10.0)
-    started, drawing, next_started, seen = [], threading.Event(), threading.Event(), []
+    started, next_started, seen = [], threading.Event(), []
 
     def native_hook(lane, angle):
         started.append((lane, angle))
-        if drawing.is_set():
+        # The first solve is the one that is drawn.
+        if len(started) > 1:
             next_started.set()
 
     def first_picture_hook():
-        drawing.set()
         seen.append(next_started.wait(5 if stuck else 0.3))
 
     state.native_hook, state.first_picture_hook = native_hook, first_picture_hook
