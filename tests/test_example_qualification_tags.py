@@ -62,7 +62,9 @@ def test_the_menu_lists_the_motor_examples_this_test_checks() -> None:
 @pytest.mark.parametrize("example_id,path,tagged", [pytest.param(*example, id=example[0]) for example in _motor_examples()])
 def test_a_motor_example_is_tagged_experimental_exactly_when_its_design_is(monkeypatch, example_id, path, tagged) -> None:
     # Rate the design, not this build: a build whose physics differ from the record rates everything experimental.
+    # The examples name MagnetoMesh, and the registered record measured Gmsh meshes.
     monkeypatch.setattr(qualification_module, "evidence_matches_runtime", lambda: True)
+    monkeypatch.setattr(qualification_module, "record_mesher", lambda: "magnetomesh")
     rating = qualification_module.classify_qualification(MotorConfig.model_validate(_design_config(path)))
     assert rating["status"] in {"qualified", "experimental"}, f"{example_id}: {rating['reason']}"
     assert tagged == (rating["status"] == "experimental"), f"{example_id}: Design Health says {rating['status']}: {rating['reason']}"

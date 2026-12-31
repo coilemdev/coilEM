@@ -23,6 +23,7 @@ from backend.magneto2d_adapter import get_magneto2d_support_error, run_magneto2d
 from backend.magnetomesh_native import magnetomesh_cdylib_available
 from backend.mesh_generator import effective_mesh_generator, is_magnetomesh_enabled
 from backend.models import MotorConfig
+from backend.public_policy import GMSH_DESIGN_NOTE
 from backend.qualification import BUILD_NOT_PUBLICLY_QUALIFIED_REASON, classify_qualification
 from backend.rotor_motion_mesh import FixedMaterialRotorMesh
 from backend.solver import Magneto2DSolver
@@ -657,7 +658,7 @@ def test_public_routes_and_config_mesher_selection(monkeypatch: pytest.MonkeyPat
     assert preview["mesh_info"]["num_triangles"] > 5000
     assert isinstance(preview.get("solve_mesh_key"), str) and preview["solve_mesh_key"]
 
-    # An unpublished build gets the same informational note for both meshers.
+    # A design that names Gmsh gets the same answers, and a note that MagnetoMesh meshes it.
     monkeypatch.setattr("backend.qualification.evidence_matches_runtime", lambda: False)
     full_gmsh_payload = deepcopy(base_payload)
     full_gmsh_payload["solve_params"]["symmetry"] = "full"
@@ -675,7 +676,8 @@ def test_public_routes_and_config_mesher_selection(monkeypatch: pytest.MonkeyPat
     assert gmsh_val_resp.status_code == 200, gmsh_val_resp.text
     gmsh_val = gmsh_val_resp.json()
     assert gmsh_val["qualification"]["reason"] == BUILD_NOT_PUBLICLY_QUALIFIED_REASON
-    assert mm_val["estimated_solve_time_s"] < gmsh_val["estimated_solve_time_s"]
+    assert mm_val["estimated_solve_time_s"] == gmsh_val["estimated_solve_time_s"]
+    assert GMSH_DESIGN_NOTE in gmsh_val["input_notes"] and GMSH_DESIGN_NOTE not in mm_val["input_notes"]
 
     # 3. Unknown mesher is rejected with field='solve_params.mesher'
     bad_payload = deepcopy(base_payload)

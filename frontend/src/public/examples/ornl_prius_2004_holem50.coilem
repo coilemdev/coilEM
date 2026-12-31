@@ -62,7 +62,7 @@
     "max_nonlinear_iterations": 200,
     "mesh_density": "normal",
     "mesh_source": "native",
-    "mesher": "gmsh",
+    "mesher": "magnetomesh",
     "motor_input_dc_bus_V": 500.0,
     "nonlinear_solver": "newton",
     "rated_speed_rpm": 3000,

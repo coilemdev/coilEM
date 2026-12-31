@@ -27,7 +27,8 @@ const ABSENT = Symbol('absent');
 const NAMED_MAPS = new Set(['config.materials.custom_steels']);
 /** Fields a saved config leaves out at their default (backend/models/config.py), so a run that
  * lacks one solved with that default, including runs saved before the field existed. A request
- * leaves rotor_iron_loss out whenever it is off (publicRequest.ts), so absent reads as Off (#333). */
+ * leaves rotor_iron_loss out whenever it is off (publicRequest.ts), so absent reads as Off (#333).
+ * A saved run names the mesher it used, so one that names none is from before that field: Gmsh. */
 const OMITTED_DEFAULTS: Record<string, string | boolean | number> = {
   'config.solve_params.symmetry': 'full', 'config.solve_params.mesher': 'gmsh', 'config.rotor_layout': 'inner', 'config.solve_options.rotor_iron_loss': false,
   'config.rotor.magnet_segments_across_width': 1, 'config.rotor.magnet_segments_along_stack': 1, 'config.materials.magnet_resistivity_uohm_m': 'The grade\'s own value',

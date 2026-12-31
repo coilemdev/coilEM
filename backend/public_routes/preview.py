@@ -19,6 +19,7 @@ from backend.models import ErrorResponse, GeometryPreview, MotorConfig
 from backend.preview import generate_preview
 from backend.public_policy import (
     PublicConfigError,
+    meshed_by_magnetomesh,
     normalize_public_mesh_preview_config,
     parse_public_motor_config,
     public_config_support_error,
@@ -144,7 +145,7 @@ async def preview(body: dict[str, Any], construction: bool = False, stator_only:
 
 @router.post("/solver/mesh-preview", tags=["solver"])
 async def mesh_preview(body: dict[str, Any]) -> dict[str, Any]:
-    """Generate a native Gmsh mesh preview for Magneto2D."""
+    """Mesh the design for Magneto2D and return the mesh."""
 
     try:
         config = parse_public_motor_config(body)
@@ -152,7 +153,7 @@ async def mesh_preview(body: dict[str, Any]) -> dict[str, Any]:
         support_error = public_config_support_error(config, require_solve_params=True)
         if support_error is not None:
             raise support_error
-        config = normalize_public_mesh_preview_config(config)
+        config = meshed_by_magnetomesh(normalize_public_mesh_preview_config(config))
         magneto2d_error = get_magneto2d_support_error(config)
         if magneto2d_error is not None:
             raise PublicConfigError(

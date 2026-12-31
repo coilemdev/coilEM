@@ -257,6 +257,13 @@ assert.equal(parseDesignFile(serializeDesignFile(magnetoMeshDesign, 'MagnetoMesh
 const oddMesher = JSON.parse(serializeDesignFile(cloneDefaultConfig(), 'Odd mesher'));
 oddMesher.solve_params.mesher = 'spade';
 assert.equal(parseDesignFile(JSON.stringify(oddMesher)).config.solve_params.mesher, 'gmsh');
+// Every bundled example names the mesher that new designs use, so its runs carry no note about another one.
+for (const folder of ['examples', 'surfaceExamples']) {
+  const directory = new URL(`../src/public/${folder}/`, import.meta.url);
+  for (const name of (await readdir(directory)).filter(entry => /\.(coilem|openem)$/.test(entry))) {
+    assert.equal(parseDesignFile(await readFile(new URL(name, directory), 'utf8')).config.solve_params.mesher, 'magnetomesh', name);
+  }
+}
 console.log('mesher defaults passed');
 
 // Solved region: new designs and files saved before it existed solve the full

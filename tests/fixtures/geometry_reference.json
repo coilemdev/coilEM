@@ -227,7 +227,7 @@
     }
   },
   "geometry_ir_version": "geometry_ir/v0",
-  "mesh": {
+  "gmsh_mesh": {
     "counts": {
       "flat_ipm@coarse": [
         9371,
@@ -265,6 +265,44 @@
     "gmsh": "4.15.2",
     "platform": "darwin-arm64-27",
     "policy": "gmsh-sizing/2"
+  },
+  "mesh": {
+    "counts": {
+      "flat_ipm@coarse": [
+        41022,
+        81969
+      ],
+      "flat_ipm@normal": [
+        100518,
+        200897
+      ],
+      "inner_spm_arc@coarse": [
+        12865,
+        25655
+      ],
+      "inner_spm_arc@normal": [
+        39997,
+        79849
+      ],
+      "outer_spm_arc@coarse": [
+        25431,
+        50544
+      ],
+      "outer_spm_arc@normal": [
+        79294,
+        157862
+      ],
+      "v_ipm@coarse": [
+        37306,
+        74537
+      ],
+      "v_ipm@normal": [
+        81518,
+        162897
+      ]
+    },
+    "platform": "darwin-arm64-27",
+    "policy": "magnetomesh/0.3.1"
   },
   "platform": "darwin-arm64-27",
   "product": {
@@ -459,5 +497,5 @@
       }
     }
   },
-  "schema": "coilem.geometry_reference/v2"
+  "schema": "coilem.geometry_reference/v3"
 }

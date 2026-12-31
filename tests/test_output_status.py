@@ -262,7 +262,9 @@ def test_distributed_cogging_requires_the_registered_mesh_and_matching_evidence(
         config.solve_params = None
     else:
         config.solve_params.mesh_density = density
-    assert qualification.classify_qualification(config)["status"] == ("qualified" if measured else "experimental")
+    # Without solve settings the design is meshed by MagnetoMesh, and the registered record measured Gmsh meshes.
+    covered = measured and density is not None
+    assert qualification.classify_qualification(config)["status"] == ("qualified" if covered else "experimental")
     expected = (
         ("qualified", COGGING_TORQUE_QUALIFIED_REASON)
         if measured and density == "very_fine" else ("experimental", COGGING_TORQUE_STATUS_REASON)

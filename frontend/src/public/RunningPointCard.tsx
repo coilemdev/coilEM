@@ -23,6 +23,7 @@ export function RunningPointCard({ analysis, stale = false }: { analysis: Therma
         <th scope="row">{row.label} <small>{row.unit}</small></th><td>{row.entered}</td><td>{row.running}</td><td>{row.change}</td>
       </tr>)}</tbody>
     </table></div>
+    {point.mesher_note && <p className="running-point-mesher" role="note">{point.mesher_note}</p>}
     <p className="motor-constants-note">{leftOut ? `${leftOut} ` : ''}The running temperatures come from the cooling you entered. They have not been compared with a measured motor.</p>
   </section>;
 }

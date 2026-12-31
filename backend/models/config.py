@@ -521,13 +521,13 @@ class SolveParams(BaseModel):
     )
     mesh_source: Literal["native"] = Field(
         default="native",
-        description="Gmsh-native Magneto2D mesh source.",
+        description="Mesh the design itself. Imported meshes are not accepted.",
     )
     mesher: Literal["gmsh", "triangle", "magnetomesh"] = Field(
-        default="gmsh",
+        default="magnetomesh",
         description=(
-            "2D mesh generator. 'gmsh' is used when none is named; "
-            "'magnetomesh' is the native Rust mesher new designs in the app start with; "
+            "2D mesh generator. 'magnetomesh', the native Rust mesher, is used when none is named. "
+            "The app and the Python client also use it for a design that names 'gmsh', and note that on the run; "
             "'triangle' is an experimental Triangle stator with a Gmsh rotor."
         ),
     )
@@ -537,7 +537,8 @@ class SolveParams(BaseModel):
         description=(
             "Largest element MagnetoMesh may use, in millimetres. None keeps the "
             "mesh level's own size. The lessons set it, so that a field drawn on a "
-            "coarse mesh stays smooth in the steel."
+            "coarse mesh stays smooth in the steel. It must be at least 1/400 of the "
+            "motor's outside diameter, because a smaller one makes a mesh too large to solve."
         ),
     )
     corner_refinement: bool = Field(
@@ -922,6 +923,18 @@ class MotorConfig(BaseModel):
             or params.rotor_rotation_model != "remesh_per_step"
         ):
             raise ValueError("Triangle requires a generated full-circle SPM design with remesh_per_step.")
+        return self
+
+    @model_validator(mode="after")
+    def largest_element_must_be_solvable(self):
+        """1/400 of the diameter gives about 300,000 triangles. Halving the size makes four times as many."""
+        size = self.solve_params.largest_element_mm if self.solve_params else None
+        smallest = max(self.stator.OD_mm, self.rotor.OD_mm) / 400
+        if size is not None and size < smallest:
+            raise ValueError(
+                f"solve_params.largest_element_mm must be at least {smallest:.3g} mm for this motor, "
+                "1/400 of its outside diameter"
+            )
         return self
 
     @field_validator("schema_version")

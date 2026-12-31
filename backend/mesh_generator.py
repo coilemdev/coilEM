@@ -1,11 +1,12 @@
 """Select which 2D mesh generator produces geometry-IR meshes.
 
-The app writes ``solve_params.mesher = "magnetomesh"`` for new designs.
-Older requests that omit the field keep Gmsh. MagnetoMesh uses the native Rust
+MagnetoMesh meshes every design that names no mesher. It uses the native Rust
 ``magnetomesh`` engine (in-process via ctypes or embedded directly inside
-``magneto2d``). In a source checkout, ``COILEM_MESHER=magnetomesh`` (aliases
-``rust`` / ``native``) does the same for every design that names Gmsh. An
-installed coilEM ignores that variable: its meshes come from the design alone.
+``magneto2d``). The app and the Python client also give it the designs that name
+Gmsh (``backend/public_policy.py``), so only Elmer and a benchmark request that
+names Gmsh still get a Gmsh mesh. In a source checkout,
+``COILEM_MESHER=magnetomesh`` (aliases ``rust`` / ``native``) replaces it there
+too. An installed coilEM ignores that variable.
 
 The experimental Triangle stator (``solve_params.mesher = "triangle"``) is its own
 choice: chosen in the design, it is never overridden by ``COILEM_MESHER``.
@@ -47,7 +48,7 @@ def required_mesh_generator(mesher: MeshGenerator) -> Iterator[None]:
 
 
 def mesher_from_environment() -> MeshGenerator:
-    """The mesher ``COILEM_MESHER`` names in a source checkout; ``'gmsh'`` when it is unset."""
+    """The mesher for a design that names Gmsh: ``COILEM_MESHER`` in a source checkout, ``'gmsh'`` when it is unset."""
     raw = os.environ.get("COILEM_MESHER", "").strip().lower()
     if not raw or source_checkout_root() is None:
         return "gmsh"
@@ -75,9 +76,9 @@ def _config_mesher(config: Any) -> str | None:
 def effective_mesh_generator(config: Any = None) -> MeshGenerator:
     """Return the active mesh generator (``'gmsh'``, ``'triangle'`` or ``'magnetomesh'``).
 
-    Explicit ``solve_params.mesher = "magnetomesh"`` or ``"triangle"`` on ``config``
-    always selects that mesher; otherwise ``COILEM_MESHER`` can override the
-    default ``'gmsh'`` with MagnetoMesh in a source checkout.
+    A design without a mesher gets MagnetoMesh. ``"magnetomesh"`` and ``"triangle"``
+    are never overridden. For ``"gmsh"``, ``COILEM_MESHER`` can choose MagnetoMesh
+    in a source checkout.
     """
     required = _REQUIRED.get()
     if required is not None:
@@ -85,7 +86,7 @@ def effective_mesh_generator(config: Any = None) -> MeshGenerator:
     cfg_mesher = _config_mesher(config)
     if cfg_mesher == "triangle":
         return "triangle"
-    if cfg_mesher is not None and _ALIASES.get(cfg_mesher) == "magnetomesh":
+    if cfg_mesher is None or _ALIASES.get(cfg_mesher) == "magnetomesh":
         return "magnetomesh"
     return mesher_from_environment()
 

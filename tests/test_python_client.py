@@ -670,6 +670,18 @@ def test_the_real_app_refuses_an_unsupported_design_with_the_field(tmp_path, mon
 # -- One real solve -----------------------------------------------------------------------
 
 
+def _assert_same_values(found, expected) -> None:
+    """Equal but for rounding: the second solve reads the first one's meshes back, which moves the last digits."""
+    if isinstance(expected, dict):
+        assert found.keys() == expected.keys()
+        for key in expected:
+            _assert_same_values(found[key], expected[key])
+    elif isinstance(expected, float):
+        assert found == pytest.approx(expected, rel=1e-9)
+    else:
+        assert found == expected
+
+
 def test_default_analyses_preserve_losses_and_flux_statistics_without_pictures(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path))
     motor = _spm_motor()
@@ -683,7 +695,7 @@ def test_default_analyses_preserve_losses_and_flux_statistics_without_pictures(t
     assert lean.summary["iron_loss"]["iron_loss_W"] > 0
     assert lean.summary["loss_breakdown"]["efficiency_pct"] > 0
     for name in ("iron_loss", "loss_breakdown", "rms_flux_density_teeth_T", "rms_flux_density_yoke_T"):
-        assert lean.summary[name] == full.summary[name]
+        _assert_same_values(lean.summary[name], full.summary[name])
     assert not set(FIELD_KEYS) & set(lean.data)
     assert full.data["field_line_frames"]
 
@@ -698,11 +710,13 @@ def test_a_script_result_reports_qualification_as_the_app_does(monkeypatch, evid
     # Client/app parity must hold for both a measured build and a candidate
     # whose changed physics correctly remains experimental pending collection.
     monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: evidence_matches)
+    # The registered record measured Gmsh meshes, and a script solves with MagnetoMesh.
+    monkeypatch.setattr(qualification, "record_mesher", lambda: "magnetomesh")
     expected_status = "qualified" if evidence_matches else "experimental"
     motor = coilem.Motor.load(SPM_FIXTURE)
     solved = result_for(motor.config)
     solved.summary.cogging = {"peak_to_peak_Nm": 0.01, "first_harmonic_Nm": 0.005, "status": "experimental"}
-    monkeypatch.setattr(selected_analyses, "solve_selected_analyses", lambda solver, config, on_progress=None: solved)
+    monkeypatch.setattr(selected_analyses, "solve_selected_analyses", lambda solver, config, **_: solved)
     monkeypatch.setattr(_solve, "check_main_module", lambda: None)
     result = coilem.solve(motor, quality="quick", mesh="coarse")
     config = _solve.prepared_config(coilem.prepare(motor, quality="quick", mesh="coarse").request)
@@ -721,7 +735,7 @@ def test_script_solves_keep_their_cache_apart_from_the_apps(tmp_path, monkeypatc
     assert field_artifacts.solve_cache_root() == tmp_path / "solve_cache", "the app's cache"
     seen = []
 
-    def stop(solver, config, on_progress=None):
+    def stop(solver, config, **_):
         seen.append(field_artifacts.solve_cache_root())
         raise RuntimeError("stop before solving")
 

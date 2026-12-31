@@ -172,7 +172,6 @@ export function createPublicExampleDesign(exampleId: PublicExampleId): { name: s
   // The file spells out the Standard plan's sweep as a custom one.
   if (exampleId === STARTER_EXAMPLE_ID) {
     config = applyPublicSolvePreset(fileConfig, 'standard', capturePublicPresetSweep(fileConfig));
-    config.solve_params.mesher = DEFAULT_CONFIG.solve_params.mesher;
   }
   // These validation files were saved on the Preview plan with Picard. They open on the
   // app's defaults, so the recommended plan is selected and Newton-only options are offered.

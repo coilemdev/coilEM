@@ -672,6 +672,30 @@
           "old_graph_projection_differences": 0
         }
       }
+    },
+    {
+      "source": "backend/models/config.py",
+      "reviewed_sha256": "c46e934ac87868a7cb5317791a9940c6e0d5264edd555edc2fbe80ebc211eb58",
+      "renewed_sha256": "d5da9d297989fd84e7183526b9c40606774b6ba92622a4dd70146b32983b3b9d",
+      "decision": "GEOMETRY_UNCHANGED",
+      "date": "2026-12-31",
+      "change": "The default of solve_params.mesher changes from 'gmsh' to 'magnetomesh', with its description and that of solve_params.mesh_source. solve_params.largest_element_mm gets a lower limit, 1/400 of the motor's outside diameter; the field stays unset by default. The registered defaults name Gmsh and set no largest element, so neither change reaches them. backend/geometry_ir.py and backend/geometry_drawer.py are unchanged.",
+      "method": "Ran tools/rotor_default_geometry_proof.py before and after the change, with the settings file at the two checksums above, in the same environment. All three registered defaults matched exactly for fixture bytes, config dump, full geometry IR and zero-angle Gmsh solve mesh.",
+      "reviewer": {
+        "name": "Claude (Claude Code)",
+        "owner_authorization": "Owner asked on 2026-12-30 to remove Gmsh from coilEM."
+      },
+      "cases": {
+        "spm_8p24s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_8p48s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        },
+        "spm_12p36s_distributed_femm_validation__cogging": {
+          "old_graph_projection_differences": 0
+        }
+      }
     }
   ]
 }

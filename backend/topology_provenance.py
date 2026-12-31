@@ -198,8 +198,8 @@ def uses_sliding_airgap(config: MotorConfig | Mapping[str, Any]) -> bool:
     COILEM_MESHER chooses it for a design that names Gmsh.
     """
     params = _section(config, "solve_params")
-    # A plain dict may leave the mesher out; it is Gmsh then, as in the mesh policy below.
-    mesher = _value(params, "mesher") or "gmsh"
+    # A plain dict may leave the mesher out; it is MagnetoMesh then, as in the mesh policy below.
+    mesher = _value(params, "mesher") or "magnetomesh"
     if mesher == "triangle":
         return (
             _value(config, "topology") == "SPM"
@@ -226,7 +226,7 @@ def build_mesh_policy_provenance(
     policy = {
         "mesh_source": _value(solve_params, "mesh_source", "native"),
         "mesh_density": _value(solve_params, "mesh_density", "normal"),
-        "mesher": _value(solve_params, "mesher", "gmsh"),
+        "mesher": _value(solve_params, "mesher", "magnetomesh"),
         "corner_refinement": bool(_value(solve_params, "corner_refinement", False)),
         "slot_sidewall_refinement": bool(
             _value(solve_params, "slot_sidewall_refinement", False)

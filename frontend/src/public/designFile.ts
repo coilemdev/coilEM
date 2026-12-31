@@ -17,8 +17,8 @@ import { PUBLISHED_REFERENCES, publishedReference, type PublishedReferenceId } f
  * `{ openem_schema_version, openem_version, name, ...config }`. Loading is
  * shape-tolerant on purpose: unknown keys are ignored, missing sections fall
  * back to the example design, a stator without tooth-shoe settings loads
- * without shoes (`LOADED_STATOR_FALLBACKS`), legacy solver choices normalize
- * to the supported Gmsh-native path, and files stamped by a newer schema
+ * without shoes (`LOADED_STATOR_FALLBACKS`), legacy mesher names are
+ * read as Gmsh, and files stamped by a newer schema
  * still load with their unknown settings dropped.
  *
  * It is the *same* format the desktop workflow reads, so the version and the
@@ -148,7 +148,8 @@ export function parseDesignFile(text: string): ParsedDesignFile {
     rotor: mergeSection(defaults.rotor, source.rotor),
     winding: mergeSection(defaults.winding, source.winding),
     materials: mergeSection(defaults.materials, source.materials),
-    // A design saved before the mesher field existed was solved with Gmsh.
+    // A design saved before the mesher field existed was made for Gmsh. It keeps that name: the
+    // server meshes it with MagnetoMesh and notes on the run that the mesher changed.
     solve_params: mergeSection({ ...defaults.solve_params, mesher: 'gmsh' as const }, source.solve_params),
     solve_options: mergeSection(defaults.solve_options, source.solve_options),
   };

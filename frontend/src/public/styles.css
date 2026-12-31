@@ -5778,6 +5778,7 @@ button.performance-tag { cursor: help; }
 .thermal-summary-card { margin: 0; }
 .running-point-card { min-width: 0; margin: 0; }
 .running-point-headline { margin: 0 0 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.running-point-mesher { margin: 8px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
 .running-point-headline strong { color: var(--text-primary); }
 .running-point-headline.needs-attention strong { color: #ffb193; }
 .running-point-table { width: 100%; border-collapse: collapse; font-size: 11px; }

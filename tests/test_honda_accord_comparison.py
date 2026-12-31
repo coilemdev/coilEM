@@ -59,7 +59,10 @@ def test_app_example_is_the_as_wound_request_and_previews():
 
     example = read(REPO_ROOT / "frontend/src/public/examples/honda_accord_2005.coilem")
     design = {k: v for k, v in example.items() if k not in {"openem_schema_version", "openem_version", "name", "description", "debug"}}
-    assert design == as_wound_request()
+    # The published comparison keeps the mesher it was measured with, and the app meshes with MagnetoMesh.
+    request = as_wound_request()
+    assert request["solve_params"].pop("mesher") == "gmsh"
+    assert design == {**request, "solve_params": {**request["solve_params"], "mesher": "magnetomesh"}}
     response = TestClient(app, base_url="http://127.0.0.1").post("/preview", json=design)
     assert response.status_code == 200, response.text
     assert response.json()["metadata"]["qualification"]["status"] == "experimental"

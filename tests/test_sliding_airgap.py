@@ -127,15 +127,17 @@ def test_ring_pitch_and_mesh_cache_policy(monkeypatch):
 
 @pytest.mark.parametrize("layout", ["inner", "outer"])
 def test_a_plain_dict_without_a_mesher_gets_the_same_mesh_policy(layout):
-    """A request dict may omit the mesher. It is Gmsh then, so its mesh signature is the model's."""
+    """A request dict may omit the mesher. It is MagnetoMesh then, so its mesh signature is the model's."""
     from backend.topology_provenance import build_mesh_policy_provenance
 
     config = config_for(layout, "bread_loaf", 10)
+    # Gmsh turns this rotor on a sliding band. MagnetoMesh meshes the whole motor again at each position.
     assert uses_sliding_airgap(config)
+    assert build_mesh_policy_provenance(config)["motion_interface"] == SLIDING_AIRGAP
+    config.solve_params.mesher = "magnetomesh"
     raw = config.model_dump(mode="json")
     del raw["solve_params"]["mesher"]
-    assert uses_sliding_airgap(raw)
+    assert not uses_sliding_airgap(raw) and not uses_sliding_airgap(config)
     assert build_mesh_policy_provenance(raw) == build_mesh_policy_provenance(config)
-    assert build_mesh_policy_provenance(raw)["motion_interface"] == SLIDING_AIRGAP
     raw["solve_params"]["mesher"] = None
-    assert uses_sliding_airgap(raw)
+    assert not uses_sliding_airgap(raw)

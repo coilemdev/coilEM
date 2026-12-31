@@ -71,6 +71,8 @@ class RunningPoint(ThermalModel):
     field_solves: int = 0
     # The magnet temperature of each field, and where the magnets settle with it.
     magnet_steps_C: list[tuple[float, float]] = Field(default_factory=list)
+    # Shown beside the two columns when their fields come from different meshers.
+    mesher_note: str | None = None
     notes: list[str] = Field(default_factory=list)
 
 
@@ -93,6 +95,16 @@ def field_from_summary(config: MotorConfig, summary: Mapping[str, Any]) -> Field
     ac = summary.get("winding_ac_loss")
     return FieldAtPoint(config, float(torque), IronLoss.model_validate(iron), rotor,
                         WindingAcLoss.model_validate(ac).slot_field if ac else None)
+
+
+def mesher_note(point: RunningPoint, result: Mapping[str, Any]) -> str | None:
+    """What stands beside the two columns when Gmsh meshed the run as solved: its later fields are MagnetoMesh's."""
+
+    metadata = result.get("solve_metadata")
+    if not isinstance(metadata, Mapping) or metadata.get("mesher") != "gmsh" or point.running is None or not point.field_solves:
+        return None
+    return ("Gmsh meshed the run as solved, and MagnetoMesh its fields at the running temperatures. "
+            "Part of each change can come from the mesh.")
 
 
 def run_losses(config: MotorConfig, summary: Mapping[str, Any]) -> tuple[LossBreakdown, LossTable]:

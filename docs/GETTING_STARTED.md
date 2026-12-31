@@ -205,17 +205,12 @@ For the first run, keep **Accuracy plan → Standard**:
 - damped Newton nonlinear iteration, with Picard as the per-position fallback; and
 - direct Cholesky linear solve.
 
-New designs, the robot-joint starter and the SPM 8p/12s example use
-**MagnetoMesh** with Magneto2D. On some motors, including
-the starter, MagnetoMesh creates more elements than Gmsh and the solve
-takes longer. To repeat a Gmsh result, choose **Gmsh** under **Mesher**
-in the advanced Solve settings. Saved designs keep their choice. Older
-files without a mesher use Gmsh. Elmer always meshes with Gmsh.
-
-With Gmsh selected, **Mesh build → Fast** places boundary nodes less
-exactly. Gmsh builds the mesh about four times faster with nearly the
-same element count. Results move at mesh-noise level. The benchmark measured Precise
-meshes, so a Fast run is experimental.
+Magneto2D meshes every design with **MagnetoMesh**. A design file that names
+Gmsh, or an older one that names no mesher, still opens and solves. It is
+meshed with MagnetoMesh too, and the run says so under **Notes on this run's
+inputs**: its values can differ slightly from an earlier Gmsh run. Saved runs
+do not change. Each one keeps its results and the name of the mesher it used.
+Elmer always meshes with Gmsh.
 
 **Solved region → One sector (Experimental)** meshes and solves a repeating
 part of the motor, then reconstructs the full field view. coilEM checks whether
@@ -264,9 +259,8 @@ reports Back-EMF THD and the H1-H12 spectrum. **High accuracy** is the UI name
 for the `fine` preset; it uses a fine mesh and extends the spectrum through H24,
 but it is not a separate launch benchmark requirement. **Maximum accuracy** is High
 accuracy's angle grid on the Very fine mesh. Compared with Medium, Very fine
-typically uses about 3 times as many elements with MagnetoMesh and 3–6 times
-as many with Gmsh. The ratio depends on the motor. Use Very fine to check
-how sensitive a result is to mesh density.
+typically uses about 3 times as many elements. The ratio depends on the motor.
+Use Very fine to check how sensitive a result is to mesh density.
 
 ## 9. Review the result
 

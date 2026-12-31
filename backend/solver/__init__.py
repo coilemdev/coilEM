@@ -428,7 +428,7 @@ class _MeshProducer(Protocol):
 
 class _GmshMeshProducer:
     source = "gmsh"
-    display_name = "Gmsh"
+    display_name = "Mesh generation"
 
     @staticmethod
     def build(
@@ -442,7 +442,7 @@ class _GmshMeshProducer:
         )
         artifact = mesh_preview.get("solve_mesh_artifact")
         if not isinstance(artifact, dict):
-            raise ValueError("Gmsh mesh preview did not include a solve mesh artifact")
+            raise ValueError("The mesh preview did not include a solve mesh artifact")
         generation_time_ms = int(mesh_preview.get("generation_time_ms", 0) or 0)
         return artifact, generation_time_ms
 
@@ -881,7 +881,7 @@ def _assert_imported_mesh_consumed_by_rust(
     density = str((loaded_report.get("mesh_info") or {}).get("mesh_density") or "").lower()
     if producer.source not in density:
         raise ValueError(
-            f"Magneto2D did not consume the {producer.display_name}-imported "
+            f"Magneto2D did not consume the imported "
             f"mesh artifact at sweep position {idx}: expected mesh_density "
             f"containing {producer.source!r}, got {density!r}. The "
             f"--mesh-input handshake with the magneto2d Rust binary may have "
@@ -1208,7 +1208,7 @@ def _config_with_gmsh_remesh_per_step(config: MotorConfig) -> MotorConfig:
         return config
     topology = str(getattr(config, "topology", "") or "").upper()
     mesh_source = getattr(solve_params, "mesh_source", "native")
-    mesher = getattr(solve_params, "mesher", "gmsh")
+    mesher = getattr(solve_params, "mesher", "magnetomesh")
     rotor_rotation_model = getattr(solve_params, "rotor_rotation_model", "fixed_mesh")
     if (
         topology == "SPM"
@@ -2811,7 +2811,7 @@ def _solve_with_per_angle_producer_meshes(
             start_waiting_frames()
             emit_timing_delta(
                 f"{producer.source}_mesh",
-                f"{producer.display_name} mesh",
+                producer.display_name,
                 (mesh_done_at - pipeline_start) * 1000.0,
                 None,
             )
@@ -2991,7 +2991,7 @@ def _solve_with_per_angle_producer_meshes(
             mesh_generation_time_ms += gen_ms
             emit_timing_delta(
                 f"{producer.source}_mesh",
-                f"{producer.display_name} mesh",
+                producer.display_name,
                 float(gen_ms),
                 angle_elec_deg,
             )
@@ -3095,7 +3095,7 @@ def _solve_with_per_angle_producer_meshes(
                 mesh_generation_time_ms += gen_ms
                 emit_timing_delta(
                     f"{producer.source}_mesh",
-                    f"{producer.display_name} mesh",
+                    producer.display_name,
                     float(gen_ms),
                     angle_elec_deg,
                 )
@@ -3229,7 +3229,7 @@ def _solve_with_per_angle_producer_meshes(
             mesh_generation_time_ms += gen_ms
             emit_timing_delta(
                 f"{producer.source}_mesh",
-                f"{producer.display_name} mesh",
+                producer.display_name,
                 float(gen_ms),
                 angle_elec_deg,
             )
@@ -3355,7 +3355,7 @@ def _solve_with_per_angle_producer_meshes(
                 mesh_generation_time_ms += gen_ms
                 emit_timing_delta(
                     f"{producer.source}_mesh",
-                    f"{producer.display_name} mesh",
+                    producer.display_name,
                     float(gen_ms),
                     angle_elec_deg,
                 )
@@ -3488,7 +3488,7 @@ def _solve_with_per_angle_producer_meshes(
         mesh_generation_time_ms += gen_ms
         emit_timing_delta(
             f"{producer.source}_mesh",
-            f"{producer.display_name} mesh",
+            producer.display_name,
             float(gen_ms),
             angle_elec_deg,
         )
@@ -3603,7 +3603,7 @@ def _solve_with_per_angle_producer_meshes(
         mesh_generation_time_ms += gen_ms
         emit_timing_delta(
             f"{producer.source}_mesh",
-            f"{producer.display_name} mesh",
+            producer.display_name,
             float(gen_ms),
             angle_elec_deg,
         )
@@ -4620,7 +4620,7 @@ class Magneto2DSolver(Solver):
             if solve_params is None:
                 raise ValueError("magneto2d solve requires solve_params")
             mesh_source = getattr(solve_params, "mesh_source", "native")
-            mesher = getattr(solve_params, "mesher", "gmsh")
+            mesher = getattr(solve_params, "mesher", "magnetomesh")
             uses_remesh_per_step = getattr(solve_params, "rotor_rotation_model", "fixed_mesh") == "remesh_per_step"
             per_angle_gmsh_mesh = mesh_source == "native" and mesher in {"gmsh", "triangle", "magnetomesh"} and uses_remesh_per_step
             solve_mesh_artifact = None if uses_remesh_per_step else get_cached_solve_mesh_artifact(solve_mesh_key, config)
@@ -4662,12 +4662,12 @@ class Magneto2DSolver(Solver):
                 _emit_solver_timing(
                     on_progress,
                     "gmsh_mesh",
-                    "Gmsh mesh",
+                    "Mesh generation",
                     (time.perf_counter() - gmsh_start) * 1000.0,
                 )
                 solve_mesh_artifact = gmsh_mesh.get("solve_mesh_artifact")
                 if not isinstance(solve_mesh_artifact, dict):
-                    raise ValueError("Gmsh mesh preview did not include a solve mesh artifact")
+                    raise ValueError("The mesh preview did not include a solve mesh artifact")
 
             sweep_steps = estimate_magneto2d_sweep_positions(config)
             cogging_steps = estimate_magneto2d_cogging_positions(config)

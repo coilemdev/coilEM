@@ -200,7 +200,7 @@
     "rotor_step_deg": 7.5,
     "mesh_density": "normal",
     "mesh_source": "native",
-    "mesher": "gmsh",
+    "mesher": "magnetomesh",
     "corner_refinement": false,
     "mesh_build": "precise",
     "slot_sidewall_refinement": false,

@@ -90,6 +90,10 @@ states are those of the table above. Magnets that would settle above their
 grade's limit give `overheats` and no efficiency. A magnet grade without
 temperature coefficients cannot be used here.
 
+A run that an earlier version meshed with Gmsh gets its new fields from
+MagnetoMesh. Part of each change can then come from the mesh, and a note beside
+the two columns says so.
+
 A saved run keeps its last result. The run's PDF and CSV reports include it,
 with the losses that are left out, and Compare shows it for each run that has
 one. `coilem.thermal_efficiency` ([Python client](PYTHON_CLIENT.md)) and

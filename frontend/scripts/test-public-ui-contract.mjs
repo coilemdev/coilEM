@@ -454,7 +454,7 @@ assert.match(appSource, /slotShapes: \(capabilities as PublicJson\)\.experimenta
 assert.match(appSource, /surfaceMagnets: \(capabilities as PublicJson\)\.experimental_surface_magnets === true/);
 // The Triangle stator mesher is offered only where the backend reports the optional package.
 assert.match(appSource, /triangleMesher: \(capabilities as PublicJson\)\.triangle_mesher === true/);
-// It is one choice of the single Mesher picker, next to Gmsh and MagnetoMesh.
+// It is one choice of the single Mesher picker, next to MagnetoMesh.
 assert.match(workspaceSource, /const triangleOffered = Boolean\(\(config\.topology === 'SPM' && !config\.geometry_reference && selectedSolver !== 'elmer' && experimentalRotors\?\.triangleMesher\) \|\| triangleStator\);/);
 assert.match(workspaceSource, /\.\.\.\(triangleOffered \? \[\{ value: 'triangle' as const, label: 'Triangle \(experimental\)'/);
 assert.equal(workspaceSource.split('id="public-mesher-label"').length - 1, 1);
@@ -501,6 +501,9 @@ for (const fixtureName of [
 ]) {
   const bundledFixture = JSON.parse(await readFile(path.join(frontendRoot, 'src/public/examples', fixtureName), 'utf8'));
   const referenceFixture = JSON.parse(await readFile(path.join(frontendRoot, '../references/benchmark_configs', fixtureName), 'utf8'));
+  // The reference file keeps the mesher it was measured with. The app's copy names the one the app uses.
+  assert.equal(bundledFixture.solve_params.mesher, 'magnetomesh', fixtureName);
+  referenceFixture.solve_params.mesher = 'magnetomesh';
   assert.deepEqual(bundledFixture, referenceFixture, `${fixtureName} public copy must match the validation fixture`);
 }
 assert.match(runComparisonSource, /run\.status === 'complete' && isMagneto2dRun\(run\)/);
@@ -964,7 +967,9 @@ assert.match(workspaceSource, /id="public-mesher-label">Mesher<\/span>/);
 assert.match(workspaceSource, /onMeshSettingChange\('mesher', choice\.value\)/);
 assert.doesNotMatch(workspaceSource, /MagnetoMesh \(Experimental\)/i);
 assert.match(workspaceSource, /const magnetomeshChoiceLabel = 'MagnetoMesh';/);
-assert.match(workspaceSource, /const mesherChoices:[^\n]+\[\s*\{ value: 'magnetomesh',[^\n]+\s*\{ value: 'gmsh',/);
+// Gmsh is offered for Elmer only. A design made for Gmsh says which mesher it gets.
+assert.match(workspaceSource, /const mesherChoices:[^\n]+\[\s*selectedSolver === 'elmer'\s*\? \{ value: 'gmsh',[^\n]+\s*: \{ value: 'magnetomesh',/);
+assert.match(workspaceSource, /const madeForGmsh = activeMesher === 'magnetomesh' && config\.solve_params\.mesher === 'gmsh';/);
 assert.doesNotMatch(workspaceSource, /defaultChecked/);
 assert.match(workspaceSource, /onSolvePlanChange\(plan\.value\)/);
 assert.match(workspaceSource, /lossesFullCycle \? 'Full-cycle step' : 'Custom\.\.\.'/);

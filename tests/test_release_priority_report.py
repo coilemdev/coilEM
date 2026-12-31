@@ -89,5 +89,5 @@ def test_input_interpretation_is_reported_as_information():
     args = report_arguments()
     args["result"]["input_notes"] = ["Actual outer bridge: 3.36 mm; the requested clearance is a minimum."]
     text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(build_public_run_pdf(**args))).pages)
-    assert "Interpreted rotor inputs" in text
+    assert "Notes on this run's inputs" in text
     assert "Actual outer bridge: 3.36 mm" in text

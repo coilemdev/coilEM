@@ -30,8 +30,9 @@ def test_example_is_the_frozen_benchmark_request_on_a_full_cycle():
     for section in ("stator", "rotor", "winding", "materials", "solve_options"):
         assert design[section] == frozen[section]
     # A public design carries no FEMM settings; the grid covers one full electrical cycle.
+    # The frozen request keeps the mesher it was measured with, and the app meshes with MagnetoMesh.
     expected = {k: v for k, v in frozen["solve_params"].items() if k != "femm_workers"}
-    expected.update(rotor_sweep_range_deg=360.0, torque_method="weighted_stress", linear_solver_preconditioner="direct")
+    expected.update(mesher="magnetomesh", rotor_sweep_range_deg=360.0, torque_method="weighted_stress", linear_solver_preconditioner="direct")
     assert design["solve_params"] == expected
 
 

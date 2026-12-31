@@ -3781,7 +3781,7 @@ function LiveSolveMonitor({ config, busy, progress, liveCurves, progressPercent,
 
 function ResultInputNotes({ result }: { result: SolveResult }) {
   if (!result.input_notes?.length) return null;
-  return <details className="performance-message"><summary>Interpreted rotor inputs</summary>
+  return <details className="performance-message"><summary>Notes on this run’s inputs</summary>
     {result.input_notes.map((note) => <p key={note}>{humanizeGeometryMessage(note)}</p>)}
   </details>;
 }
@@ -4205,10 +4205,10 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   const sixStepSupported = config.topology === 'SPM' && selectedSolver === 'magneto2d';
   const solverLabel = selectedSolver === 'elmer' ? 'Elmer FEM' : 'Magneto2D';
   const triangleStator = config.solve_params.mesher === 'triangle';
-  const mesher = config.solve_params.mesher ?? 'gmsh';
-  // Elmer meshes with Gmsh, so a MagnetoMesh design shows Gmsh there. A design saved
-  // with Triangle keeps showing it, so it can be switched back to Gmsh.
-  const activeMesher: MotorConfig['solve_params']['mesher'] = selectedSolver === 'elmer' && mesher === 'magnetomesh' ? 'gmsh' : mesher;
+  // The mesher that runs: MagnetoMesh for Magneto2D, also for a design made for Gmsh, and Gmsh for Elmer.
+  // A design saved with Triangle keeps showing it, so it can be switched back.
+  const activeMesher: MotorConfig['solve_params']['mesher'] = triangleStator ? 'triangle' : selectedSolver === 'elmer' ? 'gmsh' : 'magnetomesh';
+  const madeForGmsh = activeMesher === 'magnetomesh' && config.solve_params.mesher === 'gmsh';
   const veryFineHint = activeMesher === 'magnetomesh'
     ? 'Very fine typically uses about 3× as many elements as Medium.'
     : activeMesher === 'gmsh'
@@ -4224,8 +4224,9 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   const triangleOffered = Boolean((config.topology === 'SPM' && !config.geometry_reference && selectedSolver !== 'elmer' && experimentalRotors?.triangleMesher) || triangleStator);
   const magnetomeshChoiceLabel = 'MagnetoMesh';
   const mesherChoices: Array<{ value: MotorConfig['solve_params']['mesher']; label: string; title: string }> = [
-    { value: 'magnetomesh', label: magnetomeshChoiceLabel, title: 'The native Rust mesher used for new Magneto2D designs.' },
-    { value: 'gmsh', label: 'Gmsh', title: 'Use Gmsh to reproduce an earlier Gmsh run.' },
+    selectedSolver === 'elmer'
+      ? { value: 'gmsh', label: 'Gmsh', title: 'Elmer meshes with Gmsh.' }
+      : { value: 'magnetomesh', label: magnetomeshChoiceLabel, title: 'The native Rust mesher for Magneto2D.' },
     ...(triangleOffered ? [{ value: 'triangle' as const, label: 'Triangle (experimental)', title: 'Triangle meshes the stator and Gmsh the rotor, joined by a sliding air gap. Full-circle SPM designs only. Requires the optional Triangle package.' }] : []),
   ];
   const meshBuild = config.solve_params.mesh_build ?? 'precise';
@@ -4899,10 +4900,10 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
               <label className="public-check-row"><input type="checkbox" checked={config.solve_params.corner_refinement} disabled={busy !== null} onChange={(event) => onMeshSettingChange('corner_refinement', event.target.checked)} /> Corner refinement</label>
               <div className="public-mesh-build" role="group" aria-labelledby="public-mesher-label">
                 <span id="public-mesher-label">Mesher</span>
-                <div className="mesh-segmented-control">{mesherChoices.map((choice) => <button type="button" className={activeMesher === choice.value ? 'active' : ''} aria-pressed={activeMesher === choice.value} title={choice.title} disabled={busy !== null || (selectedSolver === 'elmer' && choice.value !== 'gmsh')} onClick={() => onMeshSettingChange('mesher', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
+                <div className="mesh-segmented-control">{mesherChoices.map((choice) => <button type="button" className={activeMesher === choice.value ? 'active' : ''} aria-pressed={activeMesher === choice.value} title={choice.title} disabled={busy !== null || selectedSolver === 'elmer'} onClick={() => onMeshSettingChange('mesher', choice.value)} key={choice.value}>{choice.label}</button>)}</div>
               </div>
               {triangleStator && <p className="public-mesh-build-note">Triangle meshes the stator. Gmsh meshes the rotor. A sliding air gap connects them across the full motor. Requires the optional Triangle package.</p>}
-              {activeMesher === 'magnetomesh' && <p className="public-mesh-build-note">MagnetoMesh is the default for new Magneto2D designs.</p>}
+              {madeForGmsh && <p className="public-mesh-build-note" role="note">This design was made for the Gmsh mesher. coilEM meshes it with MagnetoMesh instead, so its values can differ slightly from an earlier Gmsh run.</p>}
               {activeMesher !== 'magnetomesh' && <>
                 <div className="public-mesh-build" role="group" aria-labelledby="public-mesh-build-label">
                   <span id="public-mesh-build-label">Mesh build</span>
