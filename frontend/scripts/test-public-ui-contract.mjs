@@ -53,7 +53,7 @@ const landingPreviewModeControlSource = await readFile(
   'utf8',
 );
 const landingHalbachMeshFixture = JSON.parse(await readFile(
-  path.join(frontendRoot, 'src/components/landing-3d/hero_linear_halbach_mesh.gmsh.json'),
+  path.join(frontendRoot, 'src/components/landing-3d/hero_linear_halbach_mesh.magnetomesh.json'),
   'utf8',
 ));
 const landingHalbachFieldFixture = JSON.parse(await readFile(
@@ -1970,7 +1970,7 @@ assert.match(landingHalbachPreviewSource, /'field'/);
 assert.match(landingHalbachPreviewSource, /prefers-reduced-motion: reduce/);
 assert.match(landingHalbachPreviewSource, /viewportMode={viewportMode}/);
 assert.match(landingHalbachPreviewSource, /showFieldLines={activeMode === 'field'}/);
-assert.match(landingHalbachPreviewSource, /hero_linear_halbach_mesh\.gmsh\.json/);
+assert.match(landingHalbachPreviewSource, /hero_linear_halbach_mesh\.magnetomesh\.json/);
 assert.match(landingHalbachPreviewSource, /hero_linear_halbach_field\.magneto2d\.json/);
 assert.match(landingHalbachPreviewSource, /data-mesh-source={previewData\?\.mesh\.mesh_info\.mesh_source}/);
 assert.match(landingHalbachPreviewSource, /showMeshOverlay={activeMode === 'field'}/);
@@ -1992,23 +1992,22 @@ assert.match(landingPreviewModeControlSource, /label: 'Geometry'/);
 assert.match(landingPreviewModeControlSource, /label: 'Mesh'/);
 assert.match(landingPreviewModeControlSource, /label: 'Field'/);
 assert.match(landingPreviewModeControlSource, /aria-pressed={mode\.id === activeMode}/);
-assert.equal(landingHalbachMeshFixture.provenance.mesh_engine, 'Gmsh');
-assert.equal(landingHalbachMeshFixture.mesh_info.mesh_source, 'gmsh_occ');
+assert.equal(landingHalbachMeshFixture.provenance.mesh_engine, 'MagnetoMesh');
+assert.equal(landingHalbachMeshFixture.mesh_info.mesh_source, 'magnetomesh');
 assert.equal(landingHalbachMeshFixture.mesh_info.mesh_density, 'normal');
-assert.equal(landingHalbachMeshFixture.mesh_info.minimum_elements_across_magnet, 6);
+assert.equal(landingHalbachMeshFixture.mesh_info.minimum_elements_across_magnet, 4);
 assert.equal(landingHalbachMeshFixture.mesh_info.outer_padding_factor, 2.5);
-assert.equal(landingHalbachMeshFixture.mesh_info.gmsh_version, '4.15.2');
 assert.equal(landingHalbachMeshFixture.mesh_qa.all_triangles_mapped_once, true);
-assert.equal(landingHalbachMeshFixture.mesh_qa.area_relative_error, 0);
-assert.ok(landingHalbachMeshFixture.nodes_mm.length > 6_000);
-assert.ok(landingHalbachMeshFixture.triangles.length > 12_000);
+assert.ok(landingHalbachMeshFixture.mesh_qa.area_relative_error < 1e-12);
+assert.ok(landingHalbachMeshFixture.nodes_mm.length > 5_000);
+assert.ok(landingHalbachMeshFixture.triangles.length > 10_000);
 assert.equal(
   landingHalbachMeshFixture.regions.length,
   landingHalbachMeshFixture.triangles.length,
 );
 assert.match(landingHalbachMeshFixture.mesh_hash, /^[0-9a-f]{64}$/);
 assert.equal(landingHalbachFieldFixture.provenance.solver, 'Magneto2D');
-assert.equal(landingHalbachFieldFixture.provenance.mesh_engine, 'Gmsh');
+assert.equal(landingHalbachFieldFixture.provenance.mesh_engine, 'MagnetoMesh');
 assert.equal(
   landingHalbachFieldFixture.provenance.mesh_hash,
   landingHalbachMeshFixture.mesh_hash,

@@ -669,7 +669,7 @@ def _stream_error_payload(exc: Exception) -> dict[str, Any]:
     if isinstance(exc, GmshUnavailableError):
         return {
             "error_code": "GMSH_UNAVAILABLE",
-            "message": "Gmsh is required for public electromagnetic solves.",
+            "message": str(exc),
         }
     if isinstance(exc, SolveWorkspaceCapacityError):
         return {
@@ -1299,13 +1299,13 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
     except GmshUnavailableError as exc:
         run_writer.fail(
             error_code="GMSH_UNAVAILABLE",
-            message=f"Gmsh is required for public {solver_label} solves.",
+            message=str(exc),
         )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "error_code": "GMSH_UNAVAILABLE",
-                "message": f"Gmsh is required for public {solver_label} solves.",
+                "message": str(exc),
             },
         ) from exc
     except Magneto2DExecutionError as exc:

@@ -2159,7 +2159,7 @@ def _solve_with_per_angle_producer_meshes(
                     for group in congruence_groups
                 }
                 print(
-                    "magneto2d: Gmsh slot-pitch mesh reuse — meshing "
+                    "magneto2d: slot-pitch mesh reuse — meshing "
                     f"{len(producer_jobs)} base angles, deriving "
                     f"{sum(len(group['derived']) for group in congruence_groups)} "
                     "congruent angles by rotation "

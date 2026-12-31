@@ -57,8 +57,8 @@ The efficiency map scales hysteresis with speed, and lamination eddy loss and
 magnet loss with the speed squared. Magnet loss has its own table,
 `magnet_loss_W`, and is not part of `iron_loss_W`. The scaling leaves out the
 eddy currents' own field, so the magnet loss reads high at high speed. No speed
-range has been checked yet. The map says so, and from 5% up it also gives an
-estimate for its top speed.
+range has been checked yet. The map says so, and from 5% up it also estimates up
+to how much too high the loss reads at its top speed.
 
 The thermal curve's two maps, with cold and with hot magnets, hold the same
 losses. Between their temperatures both are interpolated, and every point then
@@ -123,8 +123,10 @@ magnetic vector potential in the magnet, for every harmonic of the turn.
 - **What it leaves out:** the field of the eddy currents themselves, so the loss
   reads high. The effect is large for a field that is even across a wide piece at
   high speed, and small for the narrow ripple of the slots. From 5% up the
-  result gives an estimate of it, made from the field across each piece. It is
-  not a limit: the real difference can be larger.
+  result says up to how much too high the loss reads, an estimate made from the
+  field across each piece. It takes the easiest case, in which the flux of these
+  currents returns through steel only. An air gap in its way makes the
+  difference smaller, so do not divide the loss by it.
 - **Rotor positions:** 384 a turn. The result says so when the highest quarter
   of the harmonics carries 5% of the loss or more, because then some loss can
   be missing.

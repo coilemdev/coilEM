@@ -268,15 +268,6 @@ jobs:
         with:
           name: wheel-${{ matrix.target }}
           path: wheels
-      - name: Report a missing GLU library at startup
-        if: matrix.target == 'linux-x86_64' && matrix.python == '3.12'
-        run: |
-          if ldconfig -p | grep -q 'libGLU.so.1'; then echo "GLU is preinstalled on this image; skipping"; exit 0; fi
-          python -m venv "$RUNNER_TEMP/glu-check"
-          "$RUNNER_TEMP/glu-check/bin/python" -m pip install --quiet wheels/*.whl
-          if "$RUNNER_TEMP/glu-check/bin/coilem" --no-browser 2> "$RUNNER_TEMP/glu.err"; then echo "coilem started without GLU"; exit 1; fi
-          cat "$RUNNER_TEMP/glu.err"
-          grep -q "sudo apt-get install libglu1-mesa" "$RUNNER_TEMP/glu.err"
       - name: Install the documented Linux libraries
         if: matrix.target == 'linux-x86_64'
         run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
@@ -289,9 +280,10 @@ jobs:
 
   acceptance-bare-linux:
     # The hosted images already have every library Gmsh loads, so the jobs
-    # above cannot catch a gap in the documented list (#77). Start from a bare
-    # container, check that coilem names the packages to install, then install
-    # exactly those and run the acceptance test.
+    # above cannot show that coilem works without them, nor catch a gap in the
+    # documented list (#77). Start from a bare container and run the acceptance
+    # test. Then check that a run that needs Gmsh names the packages to install,
+    # install exactly those and load Gmsh.
     name: Acceptance (bare ubuntu:22.04 container, Python 3.12)
     needs: wheel
     runs-on: ubuntu-24.04
@@ -315,21 +307,26 @@ jobs:
           echo "PYTHON=$(uv python find 3.12)" >> "$GITHUB_ENV"
           apt-get update
           apt-get install -y --no-install-recommends procps
-      - name: Report every package to install when Gmsh cannot load
-        run: |
-          "$PYTHON" -m venv "$RUNNER_TEMP/bare"
-          "$RUNNER_TEMP/bare/bin/python" -m pip install --quiet wheels/*.whl
-          if timeout 120 "$RUNNER_TEMP/bare/bin/coilem" --no-browser 2> "$RUNNER_TEMP/missing.err"; then echo "coilem started without Gmsh's libraries"; exit 1; fi
-          cat "$RUNNER_TEMP/missing.err"
-          grep -qF "sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1" "$RUNNER_TEMP/missing.err"
-      - name: Install only the Linux libraries the README documents
-        run: apt-get install -y --no-install-recommends libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
-      - name: Run the installed-package acceptance test outside the checkout
+      - name: Run the installed-package acceptance test without Gmsh's libraries
         run: |
           wheel=$(ls "$PWD"/wheels/*.whl)
           cp tools/release/acceptance.py "$RUNNER_TEMP/"
           cd "$RUNNER_TEMP"
           "$PYTHON" -I acceptance.py --install "$wheel"
+      - name: Report every package to install when a run needs Gmsh
+        run: |
+          "$PYTHON" -m venv "$RUNNER_TEMP/bare"
+          "$RUNNER_TEMP/bare/bin/python" -m pip install --quiet wheels/*.whl
+          if "$RUNNER_TEMP/bare/bin/python" -c "import gmsh"; then echo "Gmsh loads in the bare container; this check needs an image without its libraries"; exit 1; fi
+          cd "$RUNNER_TEMP"
+          if timeout 120 "$RUNNER_TEMP/bare/bin/coilem" benchmark --smoke --mesher gmsh > missing.txt; then echo "the benchmark ran without Gmsh's libraries"; exit 1; fi
+          cat missing.txt
+          grep -qF "sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1" missing.txt
+      - name: Install only the Linux libraries the README documents
+        run: apt-get install -y --no-install-recommends libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
+      - name: Load Gmsh with only those libraries
+        run: |
+          "$RUNNER_TEMP/bare/bin/python" -c "import gmsh; gmsh.initialize(); gmsh.finalize(); print('Gmsh', gmsh.__version__)"
 
   publish-testpypi:
     name: Publish to TestPyPI

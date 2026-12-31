@@ -159,8 +159,8 @@ def test_missing_optional_dependency_is_actionable(monkeypatch):
     data = design()
     data["solve_params"]["mesher"] = "triangle"
     problem = public_config_support_error(parse_public_motor_config(data), require_solve_params=True)
-    assert problem and "select Gmsh" in str(problem)
-    with pytest.raises(ValueError, match="triangle==20250106 or select Gmsh"):
+    assert problem and "select MagnetoMesh" in str(problem)
+    with pytest.raises(ValueError, match="triangle==20250106 or select MagnetoMesh"):
         stator_mesh(None, "normal", False)
 
 

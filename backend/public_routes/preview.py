@@ -186,7 +186,7 @@ async def mesh_preview(body: dict[str, Any]) -> dict[str, Any]:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "error_code": "GMSH_UNAVAILABLE",
-                "message": "Gmsh is required for public mesh preview.",
+                "message": str(exc),
             },
         ) from exc
     except GmshMeshQAError as exc:

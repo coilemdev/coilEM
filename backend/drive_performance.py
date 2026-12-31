@@ -51,7 +51,7 @@ _CURRENT_SAMPLES = 401
 _MAP_ANGLE_STEP_DEG = 0.1
 _MAP_CURRENT_SAMPLES = 201
 _BOUNDARY = 1.0 - 1e-6
-# From here up the map says how much too high its magnet loss reads. The single solve uses the same limit.
+# From here up the map says up to how much too high its magnet loss reads. The single solve uses the same limit.
 _OWN_FIELD_WORTH_SAYING_PCT = 5.0
 NO_SLOT_FIELD_REASON = "This map has no slot field, which the AC winding loss needs. Maps saved before 0.8.0 have none: solve the map again."
 
@@ -81,7 +81,7 @@ class MapModel:
     magnet_W: np.ndarray
     magnet_loss_recorded: bool
     magnet_loss_available: bool
-    # How much too high the magnet loss reads at the reference speed without the eddy currents' own field. An estimate,
+    # Up to how much too high the magnet loss reads at the reference speed without the eddy currents' own field. An estimate,
     # the largest of the solved points. None when no point carries one.
     magnet_own_field_pct: float | None = None
     # The field in the coil sides, squared, over (current, angle, order): None on a map without it at every point.
@@ -709,7 +709,7 @@ def efficiency_map(
         # The part that is left out also grows with the speed squared.
         too_high = (model.magnet_own_field_pct or 0.0) * (top_speed / flux_map.reference_speed_rpm) ** 2
         if too_high >= _OWN_FIELD_WORTH_SAYING_PCT:
-            notes.append(f"An estimate puts it about {too_high:.0f}% high at the map's top speed, {top_speed:.0f} rpm.")
+            notes.append(f"An estimate puts it up to about {too_high:.0f}% high at the map's top speed, {top_speed:.0f} rpm.")
     elif model.magnet_loss_recorded:
         efficiency[:] = np.nan
         missing_requested_loss = True

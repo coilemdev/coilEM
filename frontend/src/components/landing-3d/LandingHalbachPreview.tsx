@@ -31,13 +31,10 @@ const PREVIEW_STAGES = [
   'field',
 ] as const satisfies readonly LandingPreviewMode[];
 
-type LandingGmshMeshFixture = LinearHalbachMeshPreview & {
+type LandingMeshFixture = LinearHalbachMeshPreview & {
   provenance: {
     generator: string;
-    mesh_engine: 'Gmsh';
-    gmsh_version: string;
-    geometry_pipeline: string;
-    mesh_pipeline: string;
+    mesh_engine: 'MagnetoMesh';
     runtime_use: string;
   };
 };
@@ -48,8 +45,7 @@ interface LandingMagneto2dFieldFixture {
   provenance: {
     generator: string;
     solver: 'Magneto2D';
-    mesh_engine: 'Gmsh';
-    gmsh_version: string;
+    mesh_engine: 'MagnetoMesh';
     problem_sha256: string;
     geometry_hash: string;
     mesh_hash: string;
@@ -72,7 +68,7 @@ interface LandingMagneto2dFieldFixture {
 
 function buildLandingPreviewData(
   config: LinearHalbachArrayConfig,
-  mesh: LandingGmshMeshFixture,
+  mesh: LandingMeshFixture,
   fieldFixture: LandingMagneto2dFieldFixture,
 ): {
   mesh: LinearHalbachMeshPreview;
@@ -83,7 +79,7 @@ function buildLandingPreviewData(
     || mesh.geometry_hash !== fieldFixture.provenance.geometry_hash
     || mesh.magnetostatic_problem_sha256 !== fieldFixture.provenance.problem_sha256
   ) {
-    throw new Error('Landing Halbach field fixture does not match its Gmsh inputs');
+    throw new Error('Landing Halbach field fixture does not match its mesh');
   }
   if (
     fieldFixture.field_data.element_fields_t.length !== mesh.triangles.length
@@ -150,14 +146,14 @@ export function LandingHalbachPreview() {
   React.useEffect(() => {
     let cancelled = false;
     Promise.all([
-      import('./hero_linear_halbach_mesh.gmsh.json'),
+      import('./hero_linear_halbach_mesh.magnetomesh.json'),
       import('./hero_linear_halbach_field.magneto2d.json'),
     ])
       .then(([meshModule, fieldModule]) => {
         if (cancelled) return;
         setPreviewData(buildLandingPreviewData(
           LANDING_LINEAR_HALBACH_CONFIG,
-          meshModule.default as unknown as LandingGmshMeshFixture,
+          meshModule.default as unknown as LandingMeshFixture,
           fieldModule.default as unknown as LandingMagneto2dFieldFixture,
         ));
       })

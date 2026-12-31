@@ -41,6 +41,12 @@ the axis of the whole sweep, with gaps where positions are still to come. Every
 value shown is already the final one. The back EMF of a position appears once the
 positions on both sides of it are solved.
 
+**On Linux, coilEM starts without extra system libraries.** It used to stop at the
+start when a library that Gmsh needs was missing. Motors, Halbach arrays and lessons
+are meshed by MagnetoMesh and need none of them. A run that does need Gmsh, such as
+the experimental Triangle stator, now names the missing library and the command that
+installs it.
+
 **The magnifier starts off.** The field of a new solve opens without it; turn it on
 under **More**. The **Field data** card beside the motor comes and goes with the
 magnifier.
@@ -62,7 +68,8 @@ magnifier.
   unless you say how it is cut: under **Magnet loss** in the rotor section of
   Design, in the design file or in the Python client. The magnets' resistivity
   can be entered there too. The estimate leaves out the field of the eddy
-  currents themselves, so it reads high at high speed. See [Magnet loss](docs/ROTOR_IRON_LOSS.md#magnet-loss).
+  currents themselves, so it reads high at high speed, and from 5% up it says up
+  to how much. See [Magnet loss](docs/ROTOR_IRON_LOSS.md#magnet-loss).
 - **Rotor iron and magnet loss take fewer solves.** coilEM solves only the part of
   a turn that repeats, and checks that it closes. Torque-speed maps solve these
   losses at nine points and check the estimate for the others. If a check
@@ -109,7 +116,11 @@ magnifier.
   fine mesh.
 - **Halbach arrays use MagnetoMesh.** Round and linear arrays are meshed with
   MagnetoMesh instead of Gmsh. Their fields change slightly. In linear arrays the
-  weak side changes most, because its field is small.
+  weak side changes most, because its field is small. The array on the start page
+  is solved again with it.
+- **The mesh on screen always belongs to the open design.** If another design was
+  loaded while the last one was still being meshed, the old mesh could appear under
+  the new name. Results were not affected: a run never used that mesh.
 
 ## Known limitations
 

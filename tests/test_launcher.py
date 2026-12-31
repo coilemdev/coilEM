@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import __version__, launcher
+from backend import __version__, gmsh_solver, launcher
 from backend.launcher import LaunchError, RunningCoilem
 
 
@@ -260,23 +260,22 @@ def test_missing_ui_bundle_is_a_clear_error(monkeypatch, capsys) -> None:
     assert "no built UI" in capsys.readouterr().err
 
 
-def test_linux_reports_a_missing_system_library_before_serving() -> None:
-    def missing(library: str):
-        def load() -> None:
-            raise OSError(f"{library}: cannot open shared object file: No such file or directory")
-
-        return load
-
+def test_a_run_that_needs_gmsh_names_the_missing_linux_library() -> None:
     # Whichever library is missing first, the message names it and every package to install (#77).
     for library in ("libGLU.so.1", "libGL.so.1", "libXft.so.2", "libgomp.so.1"):
-        message = launcher.linux_mesher_problem(platform="linux", load=missing(library))
-        assert library in message and _debian_command() in message
-    assert launcher.linux_mesher_problem(platform="linux", load=lambda: None) is None
-    assert launcher.linux_mesher_problem(platform="darwin", load=missing("libGLU.so.1")) is None
+        error = OSError(f"{library}: cannot open shared object file: No such file or directory")
+        message = gmsh_solver.gmsh_unavailable_message(error, platform="linux")
+        assert library in message and _debian_command() in message and "MagnetoMesh" in message
+        assert "apt-get" not in gmsh_solver.gmsh_unavailable_message(error, platform="darwin")
+    # Another failure names no local folder, on any system.
+    hidden = OSError("/opt/tools/lib/libgmsh.so.4.15: undefined symbol: x")
+    assert "/opt" not in gmsh_solver.gmsh_unavailable_message(hidden, platform="linux")
+    absent = gmsh_solver.gmsh_unavailable_message(ModuleNotFoundError("No module named 'gmsh'"), platform="linux")
+    assert "pip install gmsh" in absent and "apt-get" not in absent
 
 
 def _debian_command() -> str:
-    return re.search(r"Debian/Ubuntu: (sudo apt-get install [^\n]+)", launcher._LINUX_MESHER_HELP)[1]
+    return re.search(r"Debian/Ubuntu: (sudo apt-get install [^\n]+)", gmsh_solver.LINUX_LIBRARIES_HELP)[1]
 
 
 def test_the_launcher_docs_and_ci_install_the_same_linux_libraries() -> None:
@@ -289,14 +288,6 @@ def test_the_launcher_docs_and_ci_install_the_same_linux_libraries() -> None:
     assert f"sudo apt-get install -y {packages}" in workflow
     assert f"apt-get install -y --no-install-recommends {packages}" in workflow
     assert f'grep -qF "{command}"' in workflow
-
-
-def test_launch_stops_with_the_mesher_message(monkeypatch, tmp_path: Path, capsys) -> None:
-    monkeypatch.setattr("backend.resources.ui_bundle_root", lambda: tmp_path)
-    monkeypatch.setattr(launcher, "linux_mesher_problem", lambda: "the Gmsh mesher needs the GLU library (libGLU.so.1).")
-    monkeypatch.setattr(launcher, "acquire_root_lock", lambda root: pytest.fail("must stop before taking the lock"))
-    assert launcher.main(["--no-browser"]) == 1
-    assert "needs the GLU library" in capsys.readouterr().err
 
 
 def test_ctrl_break_ends_like_ctrl_c() -> None:

@@ -185,7 +185,7 @@ def require_triangle():
     try:
         import triangle
     except (ImportError, OSError) as exc:
-        raise ValueError("Triangle stator meshing requires the optional triangle package. Install triangle==20250106 or select Gmsh.") from exc
+        raise ValueError("Triangle stator meshing requires the optional triangle package. Install triangle==20250106 or select MagnetoMesh.") from exc
     return triangle
 
 

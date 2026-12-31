@@ -3,12 +3,12 @@
 Magneto2D 0.8.0 is coilEM's native Rust 2D magnetostatic finite-element solver
 and postprocessor. It is bundled by the coilEM source application; the solver
 and application have separate version numbers. The 0.5.9 candidate has changed physics relative to the last public A-F measurement. See [validation](VALIDATION.md#qualification-status) for the measured source and scope. The public application uses
-Python and Gmsh to build tagged solve meshes, then invokes Magneto2D for field
+Python and MagnetoMesh to build tagged solve meshes, then invokes Magneto2D for field
 solving and electromagnetic postprocessing.
 
 Most users should run Magneto2D through the coilEM application. Its
 `magnetostatic` mode accepts a motor configuration plus a backend-produced
-Gmsh solve-mesh artifact. The same binary also exposes `field`, a lower-level
+solve-mesh artifact. The same binary also exposes `field`, a lower-level
 interface for a prepared, non-motor magnetostatic problem.
 
 This guide explains the complete solver and how those two entry points meet.
@@ -56,8 +56,8 @@ and numerical infrastructure:
 ```mermaid
 flowchart TB
     subgraph Inputs["Solve inputs"]
-        MotorInput["Motor config JSON +<br/>Gmsh SolveMeshArtifact"]
-        HalbachInput["Halbach config<br/>planar geometry + Gmsh lowering"]
+        MotorInput["Motor config JSON +<br/>SolveMeshArtifact"]
+        HalbachInput["Halbach config<br/>planar geometry + MagnetoMesh mesh"]
         FieldInput["magnetostatic_problem v1 JSON"]
     end
 
@@ -111,7 +111,7 @@ their inputs into the neutral Rust contracts.
 
 The [cylindrical Halbach workspace](HALBACH_ARRAY.md) is a first-party producer
 of field-mode input. Its Python application layer owns annular geometry,
-material resolution, Gmsh meshing, and Halbach report metrics; Magneto2D still
+material resolution, meshing with MagnetoMesh, and Halbach report metrics; Magneto2D still
 receives only the same generic problem and its numerical physics is unchanged.
 
 In either path, Magneto2D solves for the out-of-plane magnetic vector
@@ -186,7 +186,7 @@ magnetic poles.
 ### 1. Load and validate the solve problem
 
 The two adapters begin with different public documents. In the motor
-workflow, the Gmsh `SolveMeshArtifact` supplies:
+workflow, the `SolveMeshArtifact` supplies:
 
 - node coordinates in millimeters;
 - triangles as three node indices;
@@ -713,7 +713,7 @@ stays whole. The rotor is cut between two poles, along a line that turns with
 it, so no magnet or pocket is ever cut whatever the rotor angle. The two wedges
 therefore start at different angles and meet on a circle in the middle of the
 air gap. Where they do not overlap, the stator-only arc of that circle and the
-rotor-only arc are exactly one sector apart. Gmsh gives every cut edge, and
+rotor-only arc are exactly one sector apart. The mesher gives every cut edge, and
 those two arcs, matching nodes one sector apart; the artifact lists them in
 `sector_edge_pairs` and describes the wedges in `mesh.info.sector`. Where the
 two cuts would leave an arc too short to mesh well (under half the air-gap
@@ -752,7 +752,7 @@ freely would mesh its stator differently at most positions, and looking each
 element's flux density up in a different triangle each time reads as extra
 harmonics and overestimate loss. The
 sector's stator iron (teeth and yoke) is therefore cut into slot pitches at the
-tooth centres. Gmsh meshes the first pitch and makes each next one an exact
+tooth centres. The mesher meshes the first pitch and makes each next one an exact
 turned copy (periodic surfaces, each chained to the one before, so every curve
 has one master). Gmsh meshes a turned copy of a shape differently, so the
 sector is meshed in a frame turned to put its stator cut on the same tooth
@@ -892,7 +892,7 @@ cargo run --release --locked --manifest-path solvers/magneto2d/Cargo.toml -- --m
 ## Command forms
 
 The examples below use placeholders because the mesh artifact is produced by
-the Python/Gmsh layer and is specific to the motor configuration.
+the Python backend and is specific to the motor configuration.
 
 ### Single rotor angle
 
@@ -911,7 +911,7 @@ cargo run --release --locked --manifest-path solvers/magneto2d/Cargo.toml -- pat
 
 `--sweep-span-deg` is electrical. A fixed mesh is valid only when the artifact
 and requested rotor-motion policy permit reuse. The public application normally
-uses per-angle Gmsh remeshing for motor sweeps.
+makes a new mesh per angle for motor sweeps.
 
 ### Imported per-angle batch
 
@@ -955,7 +955,7 @@ to illustrate the container shape.
 | `-o PATH` | Write the JSON report to a file. Without `-o`, JSON is written to standard output. |
 
 Do not use `--mesh-only` or `--mesher`; both were removed from the Rust CLI.
-Mesh creation and mesh preview belong to the Python/Gmsh backend.
+Mesh creation and mesh preview belong to the Python backend.
 
 The batch, sweep, and single-angle forms are alternatives. Avoid combining
 them in one command.
@@ -1327,7 +1327,7 @@ development dependencies:
 python tools/smoke_public_runtime.py
 ```
 
-Use `--mesh-only` on the Python smoke tool to stop after Gmsh mesh generation:
+Use `--mesh-only` on the Python smoke tool to stop after mesh generation:
 
 ```text
 python tools/smoke_public_runtime.py --mesh-only

@@ -763,7 +763,6 @@ if __name__ == "__main__":
     stage = sys.argv[1]
     cache = Path(os.environ["COILEM_TEST_CACHE"])
     resources.ui_bundle_root = lambda: Path(os.environ["COILEM_TEST_UI"])
-    launcher.linux_mesher_problem = lambda: None
     routes._create_public_solver = lambda *args: PoolHoldingSolver(stage)
     stop_pools = process_pool.terminate_process_pools
     process_pool.terminate_process_pools = lambda: stop_pools_then_release(stop_pools)

@@ -407,6 +407,13 @@ def run_command(args, parser):
                   f"{plan_['seconds'][cell_id]:.0f} s")
         print(f"{len(selected)} cells, about {_minutes(expected)}")
         return 0
+    if mesher == "gmsh":
+        from backend import gmsh_solver  # loads Gmsh, which a list or a run on MagnetoMesh does without
+
+        if not gmsh_solver.GMSH_AVAILABLE:
+            other = "" if args.resume else "\nTo run the benchmark on MagnetoMesh, add --mesher magnetomesh."
+            print(f"coilem benchmark refused: {gmsh_solver.gmsh_unavailable_message()}{other}")
+            return 2
     output = (args.out or Path.cwd() / f"coilem-benchmark-{datetime.now():%Y%m%d-%H%M%S}").resolve()
     print(f"coilEM {__version__} benchmark {version} on {platform_key()}: {len(selected)} cells ({scope}), "
           f"meshed by {grid.MESHERS[mesher]}.", flush=True)
