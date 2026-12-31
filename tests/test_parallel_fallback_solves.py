@@ -19,6 +19,11 @@ from backend.solver_contract import SolveCancelledError
 pytestmark = pytest.mark.pr
 FIXTURE = Path(__file__).parent / "fixtures" / "spm_4p12s_simple.json"
 
+# Seconds a thread may need to get going on a busy computer, and how long a held solve waits
+# for its release. The second must outlast every START_S of one test; a passing test waits for neither.
+START_S = 20
+HELD_S = 120
+
 
 @pytest.fixture
 def fallback_pipeline(monkeypatch, tmp_path):
@@ -176,7 +181,7 @@ def _start(state):
 
 
 def _wait_for(event, result, message):
-    if not event.wait(3):
+    if not event.wait(START_S):
         if result.done():
             result.result()
         pytest.fail(message)
@@ -197,7 +202,7 @@ def test_failed_congruence_fallbacks_execute_concurrently_and_are_fully_drained(
     def native_hook(lane, angle):
         if angle != 0.0:
             (first_started if angle == 60.0 else second_started).set()
-            assert gate.wait(10), "fallback gate was never released"
+            assert gate.wait(HELD_S), "fallback gate was never released"
 
     state.native_hook = native_hook
     thread, result = _start(state)
@@ -207,7 +212,7 @@ def test_failed_congruence_fallbacks_execute_concurrently_and_are_fully_drained(
         assert state.max_active == 2
     finally:
         gate.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive()
     report, _ = result.result(timeout=0)
@@ -227,7 +232,7 @@ def test_dynamic_fallbacks_wait_for_their_own_partner_and_preserve_angle_order(f
 
     def native_hook(lane, angle):
         if lane == blocked_lane and angle == 60.0:
-            assert gate.wait(10), "paired fallback gate was never released"
+            assert gate.wait(HELD_S), "paired fallback gate was never released"
 
     state.native_hook = native_hook
     thread, result = _start(state)
@@ -239,7 +244,7 @@ def test_dynamic_fallbacks_wait_for_their_own_partner_and_preserve_angle_order(f
         assert not _frame_event(state, 1).is_set()
     finally:
         gate.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive()
     report, _ = result.result(timeout=0)
@@ -261,11 +266,11 @@ def test_dynamic_fallback_error_is_observed_and_queued_work_cancelled_before_nat
 
     def native_hook(lane, angle):
         if angle == 60.0:
-            assert blocked.wait(3), "another fallback did not start"
+            assert blocked.wait(START_S), "another fallback did not start"
             raise RuntimeError("dynamic fallback failed")
         if angle > 60.0:
             blocked.set()
-            assert gate.wait(10), "remaining native fallback gate was never released"
+            assert gate.wait(HELD_S), "remaining native fallback gate was never released"
 
     state.native_hook = native_hook
     thread, result = _start(state)
@@ -276,7 +281,7 @@ def test_dynamic_fallback_error_is_observed_and_queued_work_cancelled_before_nat
         assert not gate.is_set()
     finally:
         gate.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive()
     with pytest.raises(RuntimeError, match="dynamic fallback failed"):
@@ -294,7 +299,7 @@ def test_compact_no_frame_path_cancels_queued_fallbacks_before_joining_running_w
     def native_hook(lane, angle):
         if angle != 0.0:
             (first_started if angle == 60.0 else second_started).set()
-            assert gate.wait(10), "running fallback gate was never released"
+            assert gate.wait(HELD_S), "running fallback gate was never released"
 
     state.native_hook = native_hook
     thread, result = _start(state)
@@ -308,7 +313,7 @@ def test_compact_no_frame_path_cancels_queued_fallbacks_before_joining_running_w
         assert state.frame_pool_entries == 0
     finally:
         gate.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive()
     with pytest.raises(SolveCancelledError, match="cancel fallback work"):

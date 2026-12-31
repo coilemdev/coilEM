@@ -562,8 +562,8 @@ def test_exit_stops_a_worker_polling_cancellation(tmp_path):
             time.sleep(0.02)
         assert marker.exists(), "the worker must be polling the real cancellation signal"
         stopper.start()
-        assert stopped.wait(timeout=3), "exit waited for the running worker"
-        assert unwound.wait(timeout=3), "pool did not unwind after the worker was killed"
+        assert stopped.wait(timeout=20), "exit waited for the running worker"
+        assert unwound.wait(timeout=20), "pool did not unwind after the worker was killed"
         assert len(outcomes) == 1
         assert not _process_pool._LIVE_POOLS
     finally:

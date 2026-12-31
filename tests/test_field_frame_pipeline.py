@@ -18,6 +18,11 @@ from backend.models import MotorConfig, SolveOptionsConfig
 pytestmark = pytest.mark.pr
 FIXTURE = Path(__file__).parent / "fixtures" / "spm_4p12s_simple.json"
 
+# Seconds a thread may need to get going on a busy computer, and how long a held solve waits
+# for its release. The second must outlast every START_S of one test; a passing test waits for neither.
+START_S = 20
+HELD_S = 120
+
 
 @pytest.fixture
 def frame_pipeline(monkeypatch, tmp_path):
@@ -160,7 +165,7 @@ def _start_pipeline(state):
 
 
 def _wait_for(event, result, message):
-    if not event.wait(3):
+    if not event.wait(START_S):
         if result.done():
             result.result()
         pytest.fail(message)
@@ -176,16 +181,16 @@ def test_pm_frame_starts_after_both_lanes_while_later_native_solves_are_blocked(
     def native_hook(lane, angle):
         if angle != 0.0:
             later_started.set()
-            assert release_later.wait(10), "later native solve was never released"
+            assert release_later.wait(HELD_S), "later native solve was never released"
         elif lane == partner:
             partner_started.set()
-            assert release_partner.wait(10), "first frame's other solve was never released"
+            assert release_partner.wait(HELD_S), "first frame's other solve was never released"
 
     state.native_hook = native_hook
     thread, result = _start_pipeline(state)
     try:
         _wait_for(state.accepted[first_lane, 0.0], result, "first native report was not handled")
-        assert partner_started.wait(3) and later_started.wait(3)
+        assert partner_started.wait(START_S) and later_started.wait(START_S)
         assert not state.frame_started[0].is_set(), "PM frame ran without its no-load/loaded pair"
         release_partner.set()
         _wait_for(state.frame_started[0], result, "eligible frame waited for unrelated later native solves")
@@ -194,7 +199,7 @@ def test_pm_frame_starts_after_both_lanes_while_later_native_solves_are_blocked(
     finally:
         release_partner.set()
         release_later.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive(), "pipeline did not join after all native gates were released"
     report, _ = result.result(timeout=0)
@@ -210,7 +215,7 @@ def test_out_of_order_ready_frames_are_dispatched_once_and_aggregated_in_angle_o
 
     def native_hook(lane, angle):
         if angle == 0.0:
-            assert release_first.wait(10), "first native solve was never released"
+            assert release_first.wait(HELD_S), "first native solve was never released"
 
     state.native_hook = native_hook
     thread, result = _start_pipeline(state)
@@ -219,7 +224,7 @@ def test_out_of_order_ready_frames_are_dispatched_once_and_aggregated_in_angle_o
         assert not state.frame_started[0].is_set()
     finally:
         release_first.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive(), "pipeline did not join after its native gate was released"
     report, _ = result.result(timeout=0)
@@ -234,7 +239,10 @@ def test_completed_frame_failure_is_observed_while_an_unrelated_native_solve_is_
     def native_hook(lane, angle):
         if angle != 0.0:
             later_started.set()
-            assert release_later.wait(10), "later native solve was never released"
+            assert release_later.wait(HELD_S), "later native solve was never released"
+        else:
+            # The failure cancels every solve that has not started, so the first frame must not come before the later solve.
+            assert later_started.wait(HELD_S), "later native solve did not start"
 
     class ObservedFailure(Future):
         def result(self, *args, **kwargs):
@@ -257,13 +265,13 @@ def test_completed_frame_failure_is_observed_while_an_unrelated_native_solve_is_
     monkeypatch.setattr(solver, "cancellable_process_pool", failing_frame_pool)
     thread, result = _start_pipeline(state)
     try:
-        assert later_started.wait(3), "later native solve did not start"
+        assert later_started.wait(START_S), "later native solve did not start"
         _wait_for(error_observed, result, "completed frame failure waited for unrelated native solves")
         assert not release_later.is_set()
         assert ("loaded", 60.0) not in state.native_returned
     finally:
         release_later.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive(), "failed pipeline did not join after its native gate was released"
     with pytest.raises(RuntimeError, match="field frame failed"):
@@ -278,7 +286,7 @@ def test_pm_stream_flag_does_not_wait_for_a_no_load_solve_that_was_not_scheduled
 
     def native_hook(lane, angle):
         if angle != 0.0:
-            assert release_later.wait(10), "later native solve was never released"
+            assert release_later.wait(HELD_S), "later native solve was never released"
 
     state.native_hook = native_hook
     thread, result = _start_pipeline(state)
@@ -288,7 +296,7 @@ def test_pm_stream_flag_does_not_wait_for_a_no_load_solve_that_was_not_scheduled
         assert ("loaded", 60.0) not in state.native_returned
     finally:
         release_later.set()
-        thread.join(timeout=15)
+        thread.join(timeout=START_S)
 
     assert not thread.is_alive(), "pipeline did not join after its native gate was released"
     report, _ = result.result(timeout=0)
