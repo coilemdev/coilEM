@@ -47,6 +47,47 @@ def test_times_come_from_junit_and_the_file_size_stands_in_without_them(tmp_path
     assert groups.estimate(['tests/test_two.py'], times) == {'tests/test_two.py': 3.8}
 
 
+def test_each_system_has_its_own_times(tmp_path, monkeypatch):
+    (tmp_path / 'tools').mkdir()
+    (tmp_path / 'tests').mkdir()
+    for name in ('one', 'two'):
+        (tmp_path / 'tests' / f'test_{name}.py').write_text('def test_a():\n    pass\n')
+    junit = tmp_path / 'junit.xml'
+    junit.write_text("<testsuite/>")
+    (tmp_path / groups.TIMES_FILE).write_text(json.dumps({'seconds': {'tests/test_one.py': 1.0, 'tests/test_two.py': 2.0}}))
+    monkeypatch.setattr(groups, 'ROOT', tmp_path)
+    monkeypatch.setattr(groups, 'junit_times', lambda path: {'tests/test_one.py': 9.0})
+    assert groups.main(['record', '--system', 'windows-latest', '--junit', str(junit)]) == 0
+    # A test without a time on that system gets its common time at the pace of that system, here nine times slower.
+    assert groups.read_times(tmp_path, 'windows-latest') == {'tests/test_one.py': 9.0, 'tests/test_two.py': 18.0}
+    assert groups.read_times(tmp_path, 'macos-latest') == groups.read_times(tmp_path) == {'tests/test_one.py': 1.0, 'tests/test_two.py': 2.0}
+
+
+def test_a_new_record_keeps_the_times_of_the_tests_it_did_not_run(tmp_path, monkeypatch):
+    (tmp_path / 'tools').mkdir()
+    (tmp_path / 'tests').mkdir()
+    (tmp_path / 'tests/test_one.py').write_text('def test_a():\n    pass\n')
+    (tmp_path / 'tests/test_two.py').write_text(f'import pytest\n\n\n@pytest.mark.{groups.LONG_MARK}\ndef test_long():\n    pass\n')
+    earlier = {'tests/test_gone.py': 5.0, 'tests/test_one.py': 1.0, 'tests/test_two.py': 2.0, 'tests/test_two.py::test_long': 60.0}
+    (tmp_path / groups.TIMES_FILE).write_text(json.dumps({'seconds': earlier, 'systems': {'windows-latest': earlier}}))
+    monkeypatch.setattr(groups, 'ROOT', tmp_path)
+    monkeypatch.setattr(groups, 'junit_times', lambda path: {'tests/test_one.py': 3.0})
+    expected = {'tests/test_one.py': 3.0, 'tests/test_two.py': 2.0, 'tests/test_two.py::test_long': 60.0}
+    assert groups.main(['record', '--system', 'windows-latest', '--junit', 'junit.xml']) == 0
+    assert groups.main(['record', '--junit', 'junit.xml']) == 0
+    stored = json.loads((tmp_path / groups.TIMES_FILE).read_text())
+    assert stored == {'seconds': expected, 'systems': {'windows-latest': expected}}
+
+
+@pytest.mark.parametrize('system', ['ubuntu-24.04', 'windows-latest', 'macos-latest'])
+def test_every_long_test_has_a_real_time_on_every_system(system):
+    long = groups.long_tests(groups.test_files())
+    times = groups.read_times(system=system)
+    assert long and not [test for test in long if not times.get(test)]
+    totals = [sum(times[test] for test in group) for group in groups.split(long, 3, times)]
+    assert max(totals) < 1.2 * min(totals)
+
+
 def write(root, files):
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)

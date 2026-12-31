@@ -522,6 +522,7 @@ def test_corners_a_rounding_error_apart_are_one_point(
 
 
 HIGH_POLE_FIXTURE = next(REPO_ROOT.glob("benchmarks/*/fixtures/bldc_spm_14p12s_high_pole_native-standard.json"))
+HIGH_POLE_COGGING_NM = 0.0667  # the Fine solve of 31 December 2026; Normal gives 0.0676
 
 
 @pytest.mark.parametrize(
@@ -548,21 +549,27 @@ def test_no_two_poles_or_slots_meet_a_gap_circle_at_the_same_offset(
             assert max(steps) == pytest.approx(min(steps), rel=1e-4)
 
 
-@pytest.mark.weekly
-def test_cogging_of_a_high_pole_motor_is_not_mesh_noise(monkeypatch: pytest.MonkeyPatch) -> None:
-    """All 14 poles used to share one offset to the mid-gap circle, which overstated the cogging torque at Normal."""
+def _high_pole_cogging(monkeypatch: pytest.MonkeyPatch, mesh_density: str) -> float:
     monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
+    cfg = _load_config(HIGH_POLE_FIXTURE, mesh_density=mesh_density)
+    cfg.solve_params.current_amplitude_A = 0.0
+    cfg.solve_params.nonlinear_solver = "newton"
+    cfg.solve_options = cfg.solve_options.model_copy(
+        update={"torque_sweep": False, "back_emf": False, "thd_analysis": False, "cogging_torque": True}
+    )
+    return Magneto2DSolver().solve(cfg).summary.cogging.peak_to_peak_Nm
 
-    def swing(mesh_density: str) -> float:
-        cfg = _load_config(HIGH_POLE_FIXTURE, mesh_density=mesh_density)
-        cfg.solve_params.current_amplitude_A = 0.0
-        cfg.solve_params.nonlinear_solver = "newton"
-        cfg.solve_options = cfg.solve_options.model_copy(
-            update={"torque_sweep": False, "back_emf": False, "thd_analysis": False, "cogging_torque": True}
-        )
-        return Magneto2DSolver().solve(cfg).summary.cogging.peak_to_peak_Nm
 
-    assert swing("normal") == pytest.approx(swing("fine"), rel=0.15)
+# All 14 poles used to share one offset to the mid-gap circle, which overstated the cogging torque at Normal. Each mesh
+# level has a test of its own, so that CI can run them side by side. Their limits keep the two within 15 % of each other.
+@pytest.mark.weekly
+def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_normal(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _high_pole_cogging(monkeypatch, "normal") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
+
+
+@pytest.mark.weekly
+def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_fine(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _high_pole_cogging(monkeypatch, "fine") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
 
 
 def test_worker_process_builds_the_same_meshes_as_a_worker_thread(monkeypatch: pytest.MonkeyPatch) -> None:

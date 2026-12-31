@@ -15,6 +15,8 @@ from tools.release.qualification import PRIUS_EXTRA_PHYSICS, check
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = 'backend/benchmark_suite/physics.py'
+# The registered suite and references, and the checksum of their files.
+BENCHMARK_REGISTRATION = ('backend/resources.py', 'backend/benchmark_data.sha256')
 
 
 def git(root, *args):
@@ -65,8 +67,8 @@ def changed_physics(root, base):
         if old != new:
             changed.append(name)
     # Changing benchmark contracts also requires fresh, reviewed evidence.
-    changes = git(root, 'diff', '--name-only', base, '--', 'benchmarks', 'backend/resources.py').decode().splitlines()
-    changed.extend(name for name in changes if name == 'backend/resources.py' or name.startswith((
+    changes = git(root, 'diff', '--name-only', base, '--', 'benchmarks', *BENCHMARK_REGISTRATION).decode().splitlines()
+    changed.extend(name for name in changes if name in BENCHMARK_REGISTRATION or name.startswith((
         'benchmarks/abcd-v', 'benchmarks/af-v', 'benchmarks/cogging-refined-v1/', 'benchmarks/reference-baselines/')))
     return sorted(set(changed))
 
@@ -74,7 +76,7 @@ def changed_physics(root, base):
 def measurement_key(root, ref=None):
     """Collection cache key, not a replacement for the runtime physics guard."""
     names = registry_sources(root) | set(PRIUS_EXTRA_PHYSICS) | {REGISTRY, 'requirements.lock',
-        'solvers/magneto2d/Cargo.toml', '.github/workflows/release-benchmarks.yml', 'backend/resources.py',
+        'solvers/magneto2d/Cargo.toml', '.github/workflows/release-benchmarks.yml', *BENCHMARK_REGISTRATION,
         'tools/benchmark_prius.py', 'tools/prius_benchmark_contract.py', 'tools/report_prius_benchmark.py'}
     current = git(root, 'ls-tree', '-r', '--name-only', 'HEAD').decode().splitlines()
     names.update(n for n in current if n.startswith(('benchmarks/abcd-v1.6/', 'benchmarks/abcd-v1.9/', 'benchmarks/af-v1.10/',

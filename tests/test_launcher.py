@@ -284,7 +284,7 @@ def test_the_launcher_docs_and_ci_install_the_same_linux_libraries() -> None:
     for doc in ("README.md", "docs/GETTING_STARTED.md"):
         assert set(re.findall(r"sudo apt-get install libglu1-mesa[^`\n]*", (repo / doc).read_text(encoding="utf-8"))) == {command}, doc
     packages = command.removeprefix("sudo apt-get install ")
-    workflow = (repo / ".github/workflows/release-wheels.yml").read_text(encoding="utf-8")
+    workflow = (repo / ".github/workflows/release-package.yml").read_text(encoding="utf-8")
     assert f"sudo apt-get install -y {packages}" in workflow
     assert f"apt-get install -y --no-install-recommends {packages}" in workflow
     assert f'grep -qF "{command}"' in workflow

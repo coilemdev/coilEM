@@ -162,6 +162,22 @@ def test_the_environment_switch_turns_it_off(monkeypatch: pytest.MonkeyPatch, va
     assert update_check.check_if_due(_refuse) is None
 
 
+@pytest.mark.parametrize(("checkout", "asks"), [(None, True), (Path("coilem"), False)], ids=["installed", "source checkout"])
+def test_a_copy_run_from_its_source_is_not_counted(monkeypatch: pytest.MonkeyPatch, checkout: Path | None, asks: bool) -> None:
+    from backend import crash_report, launcher
+
+    started: list[bool] = []
+    monkeypatch.setattr("backend.resources.source_checkout_root", lambda: checkout)
+    monkeypatch.setattr(crash_report, "arm", lambda: None)
+    monkeypatch.setattr(update_check, "check_if_due", lambda: started.append(update_check._armed))
+    monkeypatch.setattr(update_check, "_armed", False)
+
+    launcher._start_update_check()
+
+    assert started == ([True] if asks else [])
+    assert update_check._armed is asks
+
+
 def test_ci_never_asks(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CI", "true")
 

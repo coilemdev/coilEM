@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { coggingPlanNote, sectorCoggingNote } from './coggingView';
+import { AnalysisIcon } from './AnalysisIcons';
 import { rotorIronLossUnavailableReason, type AnalysisKey } from './analysisOptions';
 import type { MotorConfig, PublicSolverId } from './model';
 import { InfoTip } from './Popover';
@@ -20,6 +21,7 @@ export function AnalysisOptions({ config, solver, busy, coggingPositions, onChan
   const options = config.solve_options;
   const elmer = solver === 'elmer';
   const rotorLossUnavailable = rotorIronLossUnavailableReason(config, solver);
+  const rotorLossSelected = !rotorLossUnavailable && Boolean(options.rotor_iron_loss);
   const rows: Array<{ key: AnalysisKey; label: string; hint: string; unavailable?: boolean; experimentalReason?: string }> = [
     { key: 'torque_sweep', label: 'Torque', hint: 'Loaded torque waveform, mean torque and ripple.' },
     { key: 'back_emf', label: 'Back EMF', hint: 'No-current voltage waveform at the rated speed.' },
@@ -32,14 +34,15 @@ export function AnalysisOptions({ config, solver, busy, coggingPositions, onChan
   return (
     <div className="public-analysis-options" role="group" aria-label="Analyses to run">
       {rows.map((row) => (
-        <div className="public-analysis-option" key={row.key}>
+        <div className={`public-analysis-option${!row.unavailable && options[row.key] ? ' is-selected' : ''}`} key={row.key}>
           <div className="public-analysis-heading">
             <label className="public-check-row">
               <input type="checkbox" checked={!row.unavailable && options[row.key]} disabled={busy || row.unavailable}
                 aria-describedby={`${id}-${row.key}`} onChange={(event) => onChange(row.key, event.target.checked)} />
+              <AnalysisIcon analysis={row.key} />
               <span>{row.label}</span>
             </label>
-            {row.experimentalReason && <StatusBadge status="experimental" title={row.experimentalReason} />}
+            {row.experimentalReason && <span className="public-analysis-badge"><StatusBadge status="experimental" /></span>}
             <InfoTip label={`${row.label} analysis help`} align="end">
               <div id={`${id}-${row.key}`} className="public-analysis-help">
                 <p>{row.key === 'cogging_torque' && !elmer
@@ -54,18 +57,20 @@ export function AnalysisOptions({ config, solver, busy, coggingPositions, onChan
             <p className="public-plan-advisory" role="note">{sectorCoggingNote(config, solver)}</p>
           )}
           {row.key === 'losses_efficiency' && !elmer && options.losses_efficiency && (
-            <div className="public-losses-full-cycle">
-              <p role="note">Full 360° electrical sweep selected for stator losses and efficiency.</p>
+            <div className={`public-analysis-extra${rotorLossSelected ? ' is-selected' : ''}`}>
               <div className="public-analysis-heading">
                 <label className="public-check-row">
-                  <input type="checkbox" checked={!rotorLossUnavailable && Boolean(options.rotor_iron_loss)} disabled={busy || rotorLossUnavailable !== null}
+                  <input type="checkbox" checked={rotorLossSelected} disabled={busy || rotorLossUnavailable !== null}
                     aria-describedby={`${id}-rotor-loss-status ${id}-rotor-loss-note`} onChange={(event) => onChange('rotor_iron_loss', event.target.checked)} />
+                  <AnalysisIcon analysis="rotor_iron_loss" />
                   <span>Include rotor iron loss</span>
                 </label>
-                <span id={`${id}-rotor-loss-status`}><StatusBadge status="experimental" /></span>
+                <span className="public-analysis-badge" id={`${id}-rotor-loss-status`}><StatusBadge status="experimental" /></span>
+                <InfoTip label="Rotor iron loss help" align="end">
+                  <p id={rotorLossUnavailable ? undefined : `${id}-rotor-loss-note`}>Adds a separate set of rotor positions, 65 for many motors and at most 385. The run plan shows how many.</p>
+                </InfoTip>
               </div>
-              <p role="note" id={`${id}-rotor-loss-note`}>{rotorLossUnavailable
-                ?? 'Adds a separate set of rotor positions, 65 for many motors and at most 385. The run plan shows how many.'}</p>
+              {rotorLossUnavailable && <p className="public-analysis-reason" role="note" id={`${id}-rotor-loss-note`}>{rotorLossUnavailable}</p>}
             </div>
           )}
           {row.key === 'torque_speed_envelope' && !elmer && options.torque_speed_envelope && (

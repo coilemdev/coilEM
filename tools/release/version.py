@@ -18,17 +18,22 @@ from collections.abc import Mapping
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+VERSION_FILE = "backend/__init__.py"
 
 
 class VersionError(Exception):
     pass
 
 
-def application_version(root: Path = ROOT) -> str:
-    match = re.search(r'^__version__ = "([^"]+)"$', (root / "backend" / "__init__.py").read_text(encoding="utf-8"), re.MULTILINE)
+def version_in(source: str) -> str:
+    match = re.search(r'^__version__ = "([^"]+)"$', source, re.MULTILINE)
     if match is None:
-        raise VersionError("backend/__init__.py does not define __version__")
+        raise VersionError(f"{VERSION_FILE} does not define __version__")
     return match[1]
+
+
+def application_version(root: Path = ROOT) -> str:
+    return version_in((root / VERSION_FILE).read_text(encoding="utf-8"))
 
 
 def package_version(environ: Mapping[str, str] = os.environ, root: Path = ROOT) -> str:

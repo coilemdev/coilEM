@@ -78,9 +78,10 @@ test('losses request a full cycle while mesh choices, saved setups and legacy fi
   await openAnalysis();
   const losses = analysis.getByRole('checkbox', { name: 'Losses & efficiency', exact: true });
   await losses.check();
-  // The rotor-loss option adds its own note under the full-cycle one.
-  const fullCycleNote = analysis.getByRole('note').filter({ hasText: 'Full 360°' });
-  await expect(fullCycleNote).toHaveText('Full 360° electrical sweep selected for stator losses and efficiency.');
+  // Every analysis has its icon, and what it adds to the run is in its "i", not in text below it.
+  await expect(analysis.locator('.public-analysis-icon')).toHaveCount(await analysis.getByRole('checkbox').count());
+  await expect(analysis.getByRole('note')).toHaveCount(0);
+  await expect(losses).toHaveAccessibleDescription(/full 360° electrical sweep/);
   await openPlan();
   const plan = page.locator('[data-guide="solve-plan"]');
   const planHeader = page.locator('button[aria-controls="param-group-content-plan"]');
@@ -109,7 +110,6 @@ test('losses request a full cycle while mesh choices, saved setups and legacy fi
   await expect(partialWarning).toBeVisible();
   await selectSetup(page, ''); await selectSetup(page, id);
   await openAnalysis(); await expect(losses).toBeChecked();
-  await expect(analysis.getByRole('note').filter({ hasText: 'Full 360°' })).toContainText('360°');
   const legacy = structuredClone(file);
   Object.assign(legacy.solve_params, { solve_quality: 'standard', rotor_sweep_range_deg: 60 });
   legacy.run_setups.scope += '-legacy';
@@ -150,7 +150,10 @@ test('rotor iron loss is offered for an outer-rotor motor on a sinusoidal drive'
   await expect(page.getByText(/not available for outer-rotor/)).toHaveCount(0);
   await rotor.check();
   await expect(rotor).toBeChecked();
-  await expect(page.getByText('Adds a separate set of rotor positions, 65 for many motors and at most 385. The run plan shows how many.', { exact: true })).toBeVisible();
+  const rotorCost = page.getByText('Adds a separate set of rotor positions, 65 for many motors and at most 385. The run plan shows how many.', { exact: true });
+  await expect(rotorCost).toBeHidden();
+  await page.getByRole('button', { name: 'Rotor iron loss help', exact: true }).hover();
+  await expect(rotorCost).toBeVisible();
   await expect(page.getByText(/Supports full-motor SPM and flat-IPM models/)).toHaveCount(0);
   // A six-step drive is what the rotor stage does not cover yet, for any rotor.
   await (await operating(page)).getByRole('radio', { name: /^Ideal six-step/ }).click();

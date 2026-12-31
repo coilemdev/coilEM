@@ -2642,7 +2642,7 @@ def _speed_gear_flux_map(solver: Magneto2DSolver, config: MotorConfig, peak_curr
     flux_map = store.covering_map(peak_current_a)
     if flux_map is None:
         flux_map = run_flux_linkage_map(
-            config, solve=solver.solve, peak_current_A=peak_current_a, preset="preview", store=store,
+            config, solve=solver.numbers_only().solve, peak_current_A=peak_current_a, preset="preview", store=store,
         )
     if any(point.status != "ok" for point in flux_map.points):
         raise ValueError("Some of the map's solves did not finish. Try the solve again.")

@@ -768,17 +768,10 @@ def _keep_frame_az_nodal() -> bool:
     return os.environ.get("COILEM_KEEP_FRAME_AZ_NODAL") == "1"
 
 
-def build_field_line_plot(raw_report: dict[str, Any]) -> FieldLinePlot | None:
-    """Build a SolveResult-ready field-line payload from a raw magneto2d report."""
+def _whole_motor_plot(raw_report: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """A report's mesh and potentials for the full motor, with its mesh record; None when it has none."""
     raw_plot = raw_report.get("field_plot")
-    if not raw_plot:
-        return None
-
-    nodes_mm = raw_plot.get("nodes_mm") or []
-    triangles = raw_plot.get("triangles") or []
-    regions = raw_plot.get("regions") or []
-    az_nodal = raw_plot.get("az_nodal") or []
-    if not nodes_mm or not triangles or not regions or not az_nodal:
+    if not raw_plot or not all(raw_plot.get(name) for name in ("nodes_mm", "triangles", "regions", "az_nodal")):
         return None
 
     mesh_info = raw_report.get("mesh_info") or {}
@@ -786,17 +779,40 @@ def build_field_line_plot(raw_report: dict[str, Any]) -> FieldLinePlot | None:
     if isinstance(sector, dict) and float(raw_plot.get("total_span_deg", 360.0)) < 360.0:
         # A sector solve is drawn, and post-processed, as the full motor.
         raw_plot = tile_sector_field_plot(raw_plot, sector)
-        nodes_mm = raw_plot["nodes_mm"]
-        triangles = raw_plot["triangles"]
-        regions = raw_plot["regions"]
-        az_nodal = raw_plot["az_nodal"]
         mesh_info = {
             **mesh_info,
-            "num_nodes": len(nodes_mm),
-            "num_triangles": len(triangles),
+            "num_nodes": len(raw_plot["nodes_mm"]),
+            "num_triangles": len(raw_plot["triangles"]),
             "n_pole_pitches": int(mesh_info["n_pole_pitches"]) * int(sector["repeats"]),
             "total_span_deg": 360.0,
         }
+    return raw_plot, mesh_info
+
+
+def element_flux_density(raw_report: dict[str, Any]) -> dict[str, Any] | None:
+    """The mesh and flux density of a field frame without its field lines, with the frame's own numbers."""
+    whole = _whole_motor_plot(raw_report)
+    if whole is None:
+        return None
+    raw_plot, mesh_info = whole
+    bx, by = generate_element_b_components(raw_plot["nodes_mm"], raw_plot["triangles"], raw_plot["az_nodal"])
+    return {
+        "nodes_mm": raw_plot["nodes_mm"],
+        "triangles": raw_plot["triangles"],
+        "regions": raw_plot["regions"],
+        "element_bx_t": bx,
+        "element_by_t": by,
+        "n_pole_pitches": raw_plot.get("n_pole_pitches", mesh_info.get("n_pole_pitches")),
+    }
+
+
+def build_field_line_plot(raw_report: dict[str, Any]) -> FieldLinePlot | None:
+    """Build a SolveResult-ready field-line payload from a raw magneto2d report."""
+    whole = _whole_motor_plot(raw_report)
+    if whole is None:
+        return None
+    raw_plot, mesh_info = whole
+    nodes_mm, triangles, regions, az_nodal = (raw_plot[name] for name in ("nodes_mm", "triangles", "regions", "az_nodal"))
     config_summary = raw_report.get("config_summary") or {}
     element_b_mag_t, element_bx_t, element_by_t, contours = _field_line_plot_fields(
         nodes_mm,

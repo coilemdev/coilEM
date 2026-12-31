@@ -1,13 +1,16 @@
 name: coilEM release wheels
 
 # Builds one py3-none-<platform> wheel per supported platform, checks it, and
-# runs the installed-package acceptance test on every platform and supported
-# Python version. A manual run with `publish: testpypi` then uploads the wheels
-# to TestPyPI as a unique .devN rehearsal version and repeats the acceptance
-# test against the TestPyPI install. Only a pushed vX.Y.Z tag that matches the
-# package version uploads to PyPI, after every acceptance job passes and a
-# reviewer approves the `pypi` environment; the acceptance test then runs
-# against the PyPI install and the wheels go to a draft GitHub release.
+# runs the installed-package acceptance test on it (release-package.yml). Tags,
+# manual runs, the nightly run and pull requests that change the version test
+# every platform with every supported Python version. Other pull requests take
+# the few versions that tools/release/coverage.py names. A manual run with
+# `publish: testpypi` then uploads the wheels to TestPyPI as a unique .devN
+# rehearsal version and repeats the acceptance test against the TestPyPI
+# install. Only a pushed vX.Y.Z tag that matches the package version uploads to
+# PyPI, after every acceptance job passes and a reviewer approves the `pypi`
+# environment; the acceptance test then runs against the PyPI install and the
+# wheels go to a draft GitHub release.
 
 on:
   workflow_dispatch:
@@ -19,12 +22,16 @@ on:
         default: none
   push:
     tags: ["v*"]
+  schedule:
+    - cron: '13 9 * * *'
   pull_request:
     paths:
       - .github/workflows/release-wheels.yml
+      - .github/workflows/release-package.yml
       - setup.py
       - pyproject.toml
       - requirements.lock
+      - backend/__init__.py
       - backend/launcher.py
       - backend/resources.py
       - tools/release/**
@@ -36,11 +43,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-wheels-${{ github.ref }}
+  # The nightly run must not cancel a rehearsal of the same branch.
+  group: release-wheels-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
   cancel-in-progress: true
 
 env:
-  RUST_TOOLCHAIN: "1.94.0"
   NODE_VERSION: "24"
   BUILD_PYTHON: "3.12"
   # TestPyPI never accepts a version twice; rehearsals publish <version>.dev<run><attempt>.
@@ -58,9 +65,15 @@ jobs:
     outputs:
       policy: ${{ steps.policy.outputs.policy }}
       version: ${{ steps.version.outputs.version }}
+      version_suffix: ${{ env.COILEM_VERSION_SUFFIX }}
       commit: ${{ steps.source.outputs.commit }}
+      coverage: ${{ steps.coverage.outputs.coverage }}
+      pythons: ${{ steps.coverage.outputs.pythons }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # A pull request is compared with its base branch, the first parent of the merge.
+          fetch-depth: 2
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: ${{ env.BUILD_PYTHON }}
@@ -85,6 +98,9 @@ jobs:
       - name: Compute platform floors from the pinned runtime wheels
         id: policy
         run: python -m tools.release.policy --github-output "$GITHUB_OUTPUT"
+      - name: Choose the Python versions to test
+        id: coverage
+        run: python -m tools.release.coverage --github-output "$GITHUB_OUTPUT"
 
   ui:
     name: UI bundle
@@ -109,229 +125,52 @@ jobs:
             dist/release/ui.build.json
           if-no-files-found: error
 
-  magneto2d:
-    name: Magneto2D (${{ matrix.target }})
-    needs: policy
+  package:
+    # One chain of build and acceptance per platform; none waits for another one.
+    name: Package (${{ matrix.target }})
+    needs: [policy, ui]
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: linux-x86_64
             triple: x86_64-unknown-linux-gnu
-            runner: ubuntu-24.04
+            builder: ubuntu-24.04
+            tester: ubuntu-22.04
+            executable: magneto2d
           - target: macos-arm64
             triple: aarch64-apple-darwin
-            runner: macos-15
+            builder: macos-15
+            tester: macos-15
+            executable: magneto2d
           - target: macos-x86_64
             triple: x86_64-apple-darwin
-            runner: macos-15-intel
+            builder: macos-15-intel
+            tester: macos-15-intel
+            executable: magneto2d
           - target: windows-amd64
             triple: x86_64-pc-windows-msvc
-            runner: windows-2022
-    runs-on: ${{ matrix.runner }}
-    env:
-      TARGET_POLICY: ${{ toJSON(fromJSON(needs.policy.outputs.policy)[matrix.target]) }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Build in the manylinux image at or below the glibc floor
-        if: matrix.target == 'linux-x86_64'
-        run: |
-          image=$(python3 -c 'import json, os; print(json.loads(os.environ["TARGET_POLICY"])["build_image"])')
-          docker run --rm -v "$PWD":/io -w /io -e RUST_TOOLCHAIN "$image" bash -euo pipefail -c '
-            git config --global --add safe.directory /io
-            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$RUST_TOOLCHAIN"
-            export PATH="$HOME/.cargo/bin:$PATH"
-            /opt/python/cp312-cp312/bin/python -m tools.release.artifacts magneto2d \
-              --target ${{ matrix.triple }} --out dist/release/magneto2d'
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        if: matrix.target != 'linux-x86_64'
-        with:
-          python-version: ${{ env.BUILD_PYTHON }}
-      - name: Build with the pinned toolchain
-        if: matrix.target != 'linux-x86_64'
-        run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target ${{ matrix.triple }}
-          rustup default "$RUST_TOOLCHAIN"
-          deployment_target=$(python -c 'import json, os; print(json.loads(os.environ["TARGET_POLICY"]).get("macosx_deployment_target", ""))')
-          python -m tools.release.artifacts magneto2d --target ${{ matrix.triple }} --out dist/release/magneto2d \
-            ${deployment_target:+--macos-deployment-target "$deployment_target"}
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: magneto2d-${{ matrix.target }}
-          path: dist/release/magneto2d
-          if-no-files-found: error
-
-  wheel:
-    name: Wheel (${{ matrix.target }})
-    needs: [policy, ui, magneto2d]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: linux-x86_64
-            runner: ubuntu-24.04
-            executable: magneto2d
-          - target: macos-arm64
-            runner: macos-15
-            executable: magneto2d
-          - target: macos-x86_64
-            runner: macos-15-intel
-            executable: magneto2d
-          - target: windows-amd64
-            runner: windows-2022
+            builder: windows-2022
+            tester: windows-2022
             executable: magneto2d.exe
-    runs-on: ${{ matrix.runner }}
-    env:
-      COILEM_BUILD_COMMIT: ${{ needs.policy.outputs.commit }}
-      PLATFORM_TAG: ${{ fromJSON(needs.policy.outputs.policy)[matrix.target].platform_tag }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: ${{ env.BUILD_PYTHON }}
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: ui
-          path: dist/release
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: magneto2d-${{ matrix.target }}
-          path: dist/release/magneto2d
-      - name: Package the prebuilt UI and binary
-        env:
-          COILEM_BUILD_UI_DIST: dist/release/ui
-          COILEM_BUILD_MAGNETO2D_BINARY: dist/release/magneto2d/${{ matrix.executable }}
-          COILEM_WHEEL_PLATFORM_TAG: ${{ env.PLATFORM_TAG }}
-        run: python -m pip wheel . --no-deps --wheel-dir dist/wheels
-      - name: Check metadata, contents and build identity
-        run: |
-          python -m pip install packaging
-          python -m tools.release.verify_wheel dist/wheels/*.whl --platform-tag "$PLATFORM_TAG" --expect-commit "$COILEM_BUILD_COMMIT"
-      - name: Check native dependencies (auditwheel)
-        if: matrix.target == 'linux-x86_64'
-        run: |
-          python -m pip install auditwheel
-          auditwheel show dist/wheels/*.whl
-          python -m tools.release.native_deps dist/wheels/*.whl
-      - name: Check native dependencies (delocate)
-        if: startsWith(matrix.target, 'macos')
-        run: |
-          python -m pip install delocate
-          external=$(delocate-listdeps dist/wheels/*.whl)
-          if [ -n "$external" ]; then echo "non-system libraries: $external"; exit 1; fi
-          python -m tools.release.native_deps dist/wheels/*.whl
-      - name: Check native dependencies (dumpbin)
-        if: matrix.target == 'windows-amd64'
-        shell: pwsh
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
-            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
-          $env:PATH = "$($dumpbin.DirectoryName);$env:PATH"
-          $wheel = Get-ChildItem dist\wheels\*.whl | Select-Object -First 1
-          python -m tools.release.native_deps $wheel.FullName
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: wheel-${{ matrix.target }}
-          path: dist/wheels/*.whl
-          if-no-files-found: error
-
-  acceptance:
-    name: Acceptance (${{ matrix.target }}, Python ${{ matrix.python }})
-    needs: wheel
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [linux-x86_64, macos-arm64, macos-x86_64, windows-amd64]
-        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-        # The oldest supported OS that has a hosted runner.
-        include:
-          - target: linux-x86_64
-            runner: ubuntu-22.04
-          - target: macos-arm64
-            runner: macos-15
-          - target: macos-x86_64
-            runner: macos-15-intel
-          - target: windows-amd64
-            runner: windows-2022
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          sparse-checkout: tools/release/acceptance.py
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: ${{ matrix.python }}
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: wheel-${{ matrix.target }}
-          path: wheels
-      - name: Install the documented Linux libraries
-        if: matrix.target == 'linux-x86_64'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
-      - name: Run the installed-package acceptance test outside the checkout
-        run: |
-          wheel=$(python -c 'import glob, os; print(os.path.abspath(glob.glob("wheels/*.whl")[0]))')
-          cp tools/release/acceptance.py "$RUNNER_TEMP/"
-          cd "$RUNNER_TEMP"
-          python -I acceptance.py --install "$wheel"
-
-  acceptance-bare-linux:
-    # The hosted images already have every library Gmsh loads, so the jobs
-    # above cannot show that coilem works without them, nor catch a gap in the
-    # documented list (#77). Start from a bare container and run the acceptance
-    # test. Then check that a run that needs Gmsh names the packages to install,
-    # install exactly those and load Gmsh.
-    name: Acceptance (bare ubuntu:22.04 container, Python 3.12)
-    needs: wheel
-    runs-on: ubuntu-24.04
-    container: ubuntu:22.04
-    timeout-minutes: 45
-    env:
-      DEBIAN_FRONTEND: noninteractive
-    steps:
-      # The container has no git, so checkout downloads the tree through the API.
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: wheel-linux-x86_64
-          path: wheels
-      # Ubuntu 22.04's own python3.11 is a 3.11.0 release candidate, which does
-      # not satisfy coilEM's Requires-Python; uv brings a standalone build.
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-      - name: Install Python 3.12, and procps for the acceptance test's process checks
-        run: |
-          uv python install 3.12
-          echo "PYTHON=$(uv python find 3.12)" >> "$GITHUB_ENV"
-          apt-get update
-          apt-get install -y --no-install-recommends procps
-      - name: Run the installed-package acceptance test without Gmsh's libraries
-        run: |
-          wheel=$(ls "$PWD"/wheels/*.whl)
-          cp tools/release/acceptance.py "$RUNNER_TEMP/"
-          cd "$RUNNER_TEMP"
-          "$PYTHON" -I acceptance.py --install "$wheel"
-      - name: Report every package to install when a run needs Gmsh
-        run: |
-          "$PYTHON" -m venv "$RUNNER_TEMP/bare"
-          "$RUNNER_TEMP/bare/bin/python" -m pip install --quiet wheels/*.whl
-          if "$RUNNER_TEMP/bare/bin/python" -c "import gmsh"; then echo "Gmsh loads in the bare container; this check needs an image without its libraries"; exit 1; fi
-          cd "$RUNNER_TEMP"
-          if timeout 120 "$RUNNER_TEMP/bare/bin/coilem" benchmark --smoke --mesher gmsh > missing.txt; then echo "the benchmark ran without Gmsh's libraries"; exit 1; fi
-          cat missing.txt
-          grep -qF "sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1" missing.txt
-      - name: Install only the Linux libraries the README documents
-        run: apt-get install -y --no-install-recommends libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
-      - name: Load Gmsh with only those libraries
-        run: |
-          "$RUNNER_TEMP/bare/bin/python" -c "import gmsh; gmsh.initialize(); gmsh.finalize(); print('Gmsh', gmsh.__version__)"
+    uses: ./.github/workflows/release-package.yml
+    with:
+      target: ${{ matrix.target }}
+      triple: ${{ matrix.triple }}
+      builder: ${{ matrix.builder }}
+      tester: ${{ matrix.tester }}
+      executable: ${{ matrix.executable }}
+      policy: ${{ needs.policy.outputs.policy }}
+      commit: ${{ needs.policy.outputs.commit }}
+      version_suffix: ${{ needs.policy.outputs.version_suffix }}
+      pythons: ${{ toJSON(fromJSON(needs.policy.outputs.pythons)[matrix.target]) }}
+      # Only a pull request; a tag, a manual start and the nightly run compile.
+      reuse_solver: ${{ github.event_name == 'pull_request' }}
 
   publish-testpypi:
     name: Publish to TestPyPI
-    needs: [policy, acceptance, acceptance-bare-linux]
-    if: inputs.publish == 'testpypi'
+    needs: [policy, package]
+    if: inputs.publish == 'testpypi' && needs.policy.outputs.coverage == 'full'
     runs-on: ubuntu-24.04
     environment:
       name: testpypi
@@ -402,9 +241,9 @@ jobs:
 
   publish-pypi:
     name: Publish to PyPI
-    needs: [policy, acceptance, acceptance-bare-linux]
+    needs: [policy, package]
     # Only a pushed release tag; the policy job has checked that it names the version.
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.policy.outputs.coverage == 'full'
     runs-on: ubuntu-24.04
     environment:
       name: pypi

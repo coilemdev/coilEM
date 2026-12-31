@@ -251,8 +251,9 @@ hashes. Downloads are served from this stored run and do not start a solver.
   `.coilem-ran-here` marker in the user's default data folder, so a second
   data folder is not counted again), with no
   identifier; the answer is one version number. It
-  is off under `COILEM_UPDATE_CHECK=0`, under CI, for unreleased builds and for
-  the development API, and the app works the same without it.
+  is off under `COILEM_UPDATE_CHECK=0`, under CI, for unreleased builds, for a
+  source checkout and for the development API, and the app works the same
+  without it.
 - **Upgrade and restart** (`backend/self_upgrade.py`, `POST /updates/upgrade`)
   is done by the launcher, not the server: the route only asks the launcher to
   stop serving. The launcher then runs one fixed upgrade command for the

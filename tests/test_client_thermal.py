@@ -388,18 +388,12 @@ def fake_curve_solver(monkeypatch):
     """The curve's maps and direct solves answered by the tests' temperature-aware fake solver."""
 
     import backend.solver
+    from tests.test_flux_linkage_map import PointSolver
     from tests.test_temperature_maps import TemperatureSolver
 
     solver = TemperatureSolver()
 
-    class Fake:
-        def __init__(self, **_):
-            self.solve = solver
-
-        def cancel_active_solve(self):
-            pass
-
-    monkeypatch.setattr(backend.solver, "Magneto2DSolver", Fake)
+    monkeypatch.setattr(backend.solver, "Magneto2DSolver", lambda **_: PointSolver(solver))
     monkeypatch.setattr(_solve, "check_main_module", lambda: None)
     return solver
 

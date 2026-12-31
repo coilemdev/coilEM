@@ -16,8 +16,9 @@ request it makes on its own, so the rules are kept in one place:
   number and nothing else.
 - **When.** Once per UTC calendar day, so each day's requests at coilem.com
   are that day's running installs. Only when the ``coilem`` launcher has started the app (see
-  :func:`arm`), only for a released version, and never under CI. The
-  development API and the test suite therefore never call out.
+  :func:`arm`), only for a released version, and never under CI or from a
+  source checkout. The development API and the test suite therefore never
+  call out.
 - **How to turn it off.** ``COILEM_UPDATE_CHECK=0`` where coilEM is started.
 
 The check runs on a daemon thread and every failure is silent: being offline

@@ -10,6 +10,7 @@ from backend import client
 from backend.client import _cli, _solve
 from backend.running_point import run_losses, settle_running_point
 from tests.test_client_thermal import SPLIT, SPLIT_OPTION, design, run  # noqa: F401 - design is a fixture
+from tests.test_flux_linkage_map import PointSolver
 from tests.test_running_point import RunSolver as PeakCurrentSolver
 
 
@@ -36,14 +37,7 @@ def solver(monkeypatch):
 
     solve = RunSolver()
 
-    class Fake:
-        def __init__(self, **_):
-            self.solve = solve
-
-        def cancel_active_solve(self):
-            pass
-
-    monkeypatch.setattr(backend.solver, "Magneto2DSolver", Fake)
+    monkeypatch.setattr(backend.solver, "Magneto2DSolver", lambda **_: PointSolver(solve))
     monkeypatch.setattr(_solve, "check_main_module", lambda: None)
 
     def solve_in_process(body, on_progress, *, fields=False):

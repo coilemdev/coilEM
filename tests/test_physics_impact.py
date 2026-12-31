@@ -70,6 +70,19 @@ def test_prius_specific_sources_are_guarded(repo):
     assert name in physics_impact.changed_physics(root, base)
 
 
+@pytest.mark.parametrize('name', ['backend/resources.py', 'backend/benchmark_data.sha256'])
+def test_the_benchmark_registration_and_its_checksum_are_guarded(repo, name):
+    root, _ = repo
+    put(root, name, 'registered')
+    git(root, 'add', '.')
+    git(root, 'commit', '-m', 'registered')
+    base = git(root, 'rev-parse', 'HEAD')
+    before = physics_impact.measurement_key(root)
+    put(root, name, 'changed')
+    assert physics_impact.changed_physics(root, base) == [name]
+    assert physics_impact.measurement_key(root) != before
+
+
 def test_metadata_push_reuses_the_same_measurement_identity(repo):
     root, base = repo
     original = physics_impact.measurement_key(root)

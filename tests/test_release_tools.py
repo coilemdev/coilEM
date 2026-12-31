@@ -571,7 +571,7 @@ def test_release_workflow_publishes_only_after_acceptance() -> None:
     assert workflow.count("id-token: write") == 2
 
     testpypi = _job(workflow, "publish-testpypi")
-    assert "needs: [policy, acceptance, acceptance-bare-linux]" in testpypi
+    assert "needs: [policy, package]" in testpypi
     assert "if: inputs.publish == 'testpypi'" in testpypi
     assert "repository-url: https://test.pypi.org/legacy/" in testpypi
     assert "id-token: write" in testpypi and "name: testpypi" in testpypi
@@ -580,11 +580,14 @@ def test_release_workflow_publishes_only_after_acceptance() -> None:
     # PyPI: only a pushed tag (checked against the version by the policy job),
     # only after acceptance, and only through the reviewed `pypi` environment.
     pypi = _job(workflow, "publish-pypi")
-    assert "needs: [policy, acceptance, acceptance-bare-linux]" in pypi
+    assert "needs: [policy, package]" in pypi
     assert "if: github.event_name == 'push' && github.ref_type == 'tag'" in pypi
     assert "name: pypi" in pypi and "id-token: write" in pypi
     assert "repository-url" not in pypi
-    assert '--expect-commit "$COILEM_BUILD_COMMIT"' in _job(workflow, "wheel")
+    package = (REPO_ROOT / ".github/workflows/release-package.yml").read_text()
+    assert '--expect-commit "$COILEM_BUILD_COMMIT"' in _job(package, "build")
+    assert "commit: ${{ needs.policy.outputs.commit }}" in _job(workflow, "package")
+    assert "id-token" not in package and "contents: write" not in package
     assert pypi.index("&verify-live-tag") < pypi.index("pypa/gh-action-pypi-publish")
     assert 'args=(--tag "$GITHUB_REF_NAME")' in _job(workflow, "policy")
     assert "--index-url https://pypi.org/simple/ --expect-sha256" in _job(workflow, "pypi-acceptance")

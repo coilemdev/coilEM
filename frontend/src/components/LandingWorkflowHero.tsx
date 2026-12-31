@@ -73,13 +73,13 @@ export function LandingWorkflowHero({
           <button
             className="btn-sample btn-sample-primary"
             type="button"
-            onClick={isMotor ? onStartMotor : onOpenHalbach}
+            onClick={isMotor ? onUseExampleMotor : onOpenHalbach}
           >
-            {isMotor ? 'Start a design' : 'Design a Halbach array'}
+            {isMotor ? 'Use Example Motor' : 'Design a Halbach array'}
           </button>
           {isMotor && (
-            <button className="btn-sample" type="button" onClick={onUseExampleMotor}>
-              Use Example Motor
+            <button className="btn-sample" type="button" onClick={onStartMotor}>
+              Start a design
             </button>
           )}
           <button className="btn-sample" type="button" onClick={onOpenTutorials}>

@@ -91,7 +91,7 @@ def _attach_map_analysis(solver, config, result, on_progress, should_stop, start
                 })
 
         flux_map = run_flux_linkage_map(
-            config, solve=solver.solve, peak_current_A=settings.limits.peak_winding_current_A,
+            config, solve=solver.numbers_only().solve, peak_current_A=settings.limits.peak_winding_current_A,
             preset=settings.preset, store=store, progress=progress, should_stop=should_stop,
         )
     if should_stop():

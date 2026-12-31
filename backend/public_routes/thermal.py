@@ -268,7 +268,8 @@ async def running_point_stream(body: ThermalPointRequest):
     solve_routes._claim_solve(solver)
 
     def work(progress, should_stop, closed):
-        result = settle_running_point(config, summary, body.inputs, solve=solver.solve, should_stop=should_stop, progress=progress)
+        result = settle_running_point(config, summary, body.inputs, solve=solver.numbers_only().solve, should_stop=should_stop,
+                                      progress=progress)
         if closed():
             raise SolveCancelledError("The stream closed before the calculation finished.")
         result.mesher_note = mesher_note(result, saved["result"] if saved else body.source)
@@ -305,14 +306,14 @@ async def thermal_stream(body: ThermalRatingRequest):
         progress("Solving the cold and hot torque-speed maps")
         # Both maps have the same grid, so the two counts run on as one.
         bracket = solve_temperature_bracket(config, body.low_C, body.high_C, peak_current_A=limits.peak_winding_current_A,
-            solve=solver.solve, store_root=user_data_root() / "performance_maps", preset=body.preset,
+            solve=solver.numbers_only().solve, store_root=user_data_root() / "performance_maps", preset=body.preset,
             should_stop=should_stop,
             progress=lambda index, done, total: progress(f"Solving the {'hot' if index else 'cold'} map", done + index * total, 2 * total))
         progress("Finding the torque each speed can hold")
         rating = thermal_rating(bracket, body.inputs, limits, coupling=body.coupling, control=body.control,
             speed_samples=body.speed_samples, running_torque_points=body.running_torque_points,
             user_magnet_C=body.user_magnet_C, acceptance=_acceptance(bracket),
-            direct_solve=solver.solve, should_stop=should_stop,
+            direct_solve=solver.numbers_only().solve, should_stop=should_stop,
             progress=lambda done, total: progress("Checking each speed's limiting point with a direct solve", done, total))
         if closed():
             # Nobody receives a record for a job the client walked away from.

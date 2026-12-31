@@ -13,9 +13,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
-
 from backend.magneto2d_adapter import ensure_magneto2d_binary, start_native_process, track_native_process
 from backend.resources import read_data_json
 from backend.solver_environment import solver_process_environment
@@ -25,21 +22,17 @@ from .materials import ResolvedMagnetMaterial, resolve_magnet_material
 from .mesh import HalbachMesh, build_magnetostatic_problem, canonical_json_bytes, generate_halbach_mesh
 from .models import HalbachArrayConfig
 from .postprocess import build_halbach_report, field_comparison_metrics
+from .schema_check import SchemaCheck, schema_registry
 
 PROBLEM_SCHEMA = read_data_json("schemas/v1/magnetostatic_problem.schema.json")
 FIELD_REPORT_SCHEMA = read_data_json("schemas/v1/field_solution_report.schema.json")
 HALBACH_CONFIG_SCHEMA = read_data_json("schemas/v1/halbach_array_config.schema.json")
 HALBACH_REPORT_SCHEMA = read_data_json("schemas/v1/halbach_solution_report.schema.json")
-HALBACH_SCHEMA_REGISTRY = Registry().with_resource(
-    "https://coilem.com/schemas/v1/halbach_array_config.schema.json",
-    Resource.from_contents(HALBACH_CONFIG_SCHEMA),
-).with_resource(
-    "halbach_array_config.schema.json",
-    Resource.from_contents(HALBACH_CONFIG_SCHEMA),
-).with_resource(
-    "https://coilem.com/schemas/v1/magnetostatic_problem.schema.json",
-    Resource.from_contents(PROBLEM_SCHEMA),
-)
+HALBACH_SCHEMA_REGISTRY = schema_registry({
+    "https://coilem.com/schemas/v1/halbach_array_config.schema.json": HALBACH_CONFIG_SCHEMA,
+    "halbach_array_config.schema.json": HALBACH_CONFIG_SCHEMA,
+    "https://coilem.com/schemas/v1/magnetostatic_problem.schema.json": PROBLEM_SCHEMA,
+})
 
 ProgressCallback = Callable[[str, float], None]
 
@@ -108,7 +101,7 @@ def _run_field_problem(
                 f"{stderr.strip() or stdout.strip() or process.returncode}"
             )
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        Draft202012Validator(FIELD_REPORT_SCHEMA).validate(report)
+        SchemaCheck(FIELD_REPORT_SCHEMA).validate(report)
         input_hash = report.get("openem_provenance", {}).get("fixture_sha256")
         expected_hash = problem_path_identity(problem)
         if input_hash is not None and input_hash != expected_hash:
@@ -214,7 +207,7 @@ def solve_halbach(
         mesh,
         magnet_mu_r=material.relative_permeability,
     )
-    Draft202012Validator(PROBLEM_SCHEMA).validate(problem)
+    SchemaCheck(PROBLEM_SCHEMA).validate(problem)
     lowering_finished = time.perf_counter()
 
     _emit(progress_callback, "Solving Magneto2D field", 0.55)
@@ -326,7 +319,7 @@ def solve_halbach(
     report["timings_ms"]["total_wall"] = (
         postprocess_finished - total_started
     ) * 1000.0
-    Draft202012Validator(
+    SchemaCheck(
         HALBACH_REPORT_SCHEMA,
         registry=HALBACH_SCHEMA_REGISTRY,
     ).validate(report)

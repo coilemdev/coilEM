@@ -16,6 +16,7 @@ from backend.solver_contract import SolveCancelledError
 from backend.sweep_planning import loaded_angle_grid
 from backend.temperature_maps import at_temperature
 from backend.thermal_rating import coupled_point
+from tests.test_flux_linkage_map import PointSolver
 from tests.test_performance_routes import _events
 from tests.test_settled_point import AT, EveryLossSolver, cooling, design, solved
 
@@ -248,7 +249,7 @@ def api(monkeypatch, tmp_path):
     """The app with a test solver in place of the native one. ``api.solver`` is that solver."""
 
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path))
-    solver = SimpleNamespace(solve=RunSolver(), cancel_active_solve=lambda: None)
+    solver = PointSolver(RunSolver())
     monkeypatch.setattr(solve_routes, "_create_public_solver", lambda *args: solver)
     with TestClient(app, base_url="http://127.0.0.1") as client:
         client.solver = solver
@@ -270,7 +271,7 @@ def test_the_route_solves_records_and_frees_the_lane(api):
     result = record["result"]
     assert (record["kind"], result["kind"], result["state"]) == ("running", "running_point", "settled")
     assert result["running"]["efficiency_pct"] != result["entered"]["efficiency_pct"]
-    assert result["field_solves"] == len(api.solver.solve.designs) > 0
+    assert result["field_solves"] == len(api.solver.points.designs) > 0
     assert any("magnets at" in data["stage"] for name, data in events if name == "progress")
     assert "running_point.py" in record["computation_identity"]["thermal_running_processing"]
     assert not solve_routes._ACTIVE_SOLVE["running"]
@@ -280,7 +281,7 @@ def test_the_route_solves_records_and_frees_the_lane(api):
 
 def test_the_route_refuses_a_run_without_losses_before_it_takes_the_lane(api):
     answer = api.post("/performance/thermal/running/stream", json=request_body(iron_loss=None))
-    assert answer.status_code == 422 and "Losses & efficiency" in answer.text and not api.solver.solve.designs
+    assert answer.status_code == 422 and "Losses & efficiency" in answer.text and not api.solver.points.designs
     assert not solve_routes._ACTIVE_SOLVE["running"]
 
 
@@ -288,6 +289,6 @@ def test_a_solve_that_fails_ends_the_stream_with_its_reason(api):
     def failing(config):
         raise RuntimeError("no mesh")
 
-    api.solver.solve = failing
+    api.solver.points = failing
     events = _events(api.post("/performance/thermal/running/stream", json=request_body()).text)
     assert events[-1][0] == "error" and events[-1][1]["message"] == "no mesh" and not solve_routes._ACTIVE_SOLVE["running"]

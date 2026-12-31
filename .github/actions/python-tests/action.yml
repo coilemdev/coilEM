@@ -48,7 +48,7 @@ runs:
         MARKS: ${{ inputs.marks }}
         WORKERS: ${{ inputs.workers }}
         TIMES: ${{ runner.temp }}/python-times.xml
-      run: python -m pytest -q $TEST_FILES -m "$MARKS" -n "$WORKERS" --dist loadfile --junitxml="$TIMES"
+      run: python -m pytest -q $TEST_FILES -m "$MARKS" -n "$WORKERS" --dist loadfile --durations=12 --durations-min=5 --junitxml="$TIMES"
     - name: Exercise real native mesh and sinusoidal and six-step solves
       if: inputs.smoke == 'true'
       shell: bash
