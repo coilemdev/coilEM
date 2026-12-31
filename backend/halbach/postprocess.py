@@ -7,13 +7,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from .geometry import AXIAL_END_EFFECTS_NOTICE, PlanarEmGeometryArtifact
-from .gmsh_adapter import HalbachMeshArtifact
 from .materials import ResolvedMagnetMaterial
+from .mesh import HalbachMesh
 from .models import HalbachArrayConfig
 
 if TYPE_CHECKING:
     from .linear_geometry import LinearPlanarGeometryArtifact
-    from .linear_gmsh_adapter import LinearHalbachMeshArtifact
 
 MU_0 = 4.0e-7 * math.pi
 
@@ -200,7 +199,7 @@ def _circle_samples(
 
 def field_comparison_metrics(
     config: HalbachArrayConfig,
-    mesh: HalbachMeshArtifact,
+    mesh: HalbachMesh,
     field_report: dict[str, Any],
 ) -> dict[str, float]:
     """Calculate the two metrics needed by an outer-boundary rerun."""
@@ -248,7 +247,7 @@ def _triangle_area(
 
 def _reverse_field_metrics(
     geometry: PlanarEmGeometryArtifact | LinearPlanarGeometryArtifact,
-    mesh: HalbachMeshArtifact | LinearHalbachMeshArtifact,
+    mesh: HalbachMesh,
     fields: list[dict[str, float]],
     material: ResolvedMagnetMaterial,
 ) -> dict[str, Any]:
@@ -384,7 +383,7 @@ def build_halbach_report(
     *,
     config: HalbachArrayConfig,
     geometry: PlanarEmGeometryArtifact,
-    mesh: HalbachMeshArtifact,
+    mesh: HalbachMesh,
     material: ResolvedMagnetMaterial,
     magnetostatic_problem: dict[str, Any],
     problem_hash: str,

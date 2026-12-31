@@ -8,9 +8,9 @@ from .linear_geometry import (
     LINEAR_MODEL_NOTICE,
     LinearPlanarGeometryArtifact,
 )
-from .linear_gmsh_adapter import LinearHalbachMeshArtifact
 from .linear_models import LinearHalbachArrayConfig
 from .materials import ResolvedMagnetMaterial
+from .mesh import HalbachMesh
 from .postprocess import (
     _contour_segments,
     _reverse_field_metrics,
@@ -56,7 +56,7 @@ def _line_metrics(samples: list[dict[str, float]]) -> dict[str, Any]:
 def linear_field_comparison_metrics(
     config: LinearHalbachArrayConfig,
     geometry: LinearPlanarGeometryArtifact,
-    mesh: LinearHalbachMeshArtifact,
+    mesh: HalbachMesh,
     field_report: dict[str, Any],
 ) -> dict[str, float]:
     """Return boundary-sensitivity headline values."""
@@ -99,7 +99,7 @@ def build_linear_halbach_report(
     *,
     config: LinearHalbachArrayConfig,
     geometry: LinearPlanarGeometryArtifact,
-    mesh: LinearHalbachMeshArtifact,
+    mesh: HalbachMesh,
     material: ResolvedMagnetMaterial,
     magnetostatic_problem: dict[str, Any],
     problem_hash: str,

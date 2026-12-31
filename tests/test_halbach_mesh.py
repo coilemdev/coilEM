@@ -1,24 +1,23 @@
-"""HAL-03 conforming Gmsh and generic field-problem lowering gates."""
+"""The round array's mesh and the field problem made from it."""
 
 from __future__ import annotations
 
 import copy
 import hashlib
 import json
+import math
+import shutil
 from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
 
-from backend.gmsh_solver import GMSH_AVAILABLE
+from backend import magnetomesh_native
 from backend.halbach.geometry import build_planar_geometry
-from backend.halbach.gmsh_adapter import (
-    build_magnetostatic_problem,
-    canonical_json_bytes,
-    generate_halbach_mesh,
-)
 from backend.halbach.materials import resolve_magnet_material
+from backend.halbach.mesh import build_magnetostatic_problem, canonical_json_bytes, generate_halbach_mesh
 from backend.halbach.models import HalbachArrayConfig
+from backend.magneto2d_adapter import MAGNETO2D_BINARY
 
 ROOT = Path(__file__).parents[1]
 EXAMPLE = json.loads(
@@ -31,8 +30,6 @@ PROBLEM_SCHEMA = json.loads(
         encoding="utf-8"
     )
 )
-
-requires_gmsh = pytest.mark.skipif(not GMSH_AVAILABLE, reason="Gmsh is required")
 
 
 def _lower(payload: dict):
@@ -50,7 +47,6 @@ def _lower(payload: dict):
     return config, material, geometry, mesh, problem, problem_hash
 
 
-@requires_gmsh
 @pytest.mark.parametrize("segment_count", [5, 8, 9, 16])
 @pytest.mark.parametrize("gap_angle", [0.0, 0.35])
 def test_full_360_mesh_maps_every_triangle_once(
@@ -70,7 +66,6 @@ def test_full_360_mesh_maps_every_triangle_once(
         assert "critical_gap" in mesh.feature_physical_groups
 
 
-@requires_gmsh
 def test_problem_validates_and_assigns_correct_element_physics() -> None:
     _config, material, _geometry, mesh, problem, problem_hash = _lower(
         copy.deepcopy(EXAMPLE)
@@ -93,7 +88,6 @@ def test_problem_validates_and_assigns_correct_element_physics() -> None:
             }
 
 
-@requires_gmsh
 @pytest.mark.weekly
 def test_canonical_geometry_hash_is_frozen_and_solver_hashes_are_consistent() -> None:
     _config, _material, geometry, mesh, problem, problem_hash = _lower(
@@ -107,7 +101,6 @@ def test_canonical_geometry_hash_is_frozen_and_solver_hashes_are_consistent() ->
     assert hashlib.sha256(canonical_json_bytes(problem)).hexdigest() == problem_hash
 
 
-@requires_gmsh
 def test_field_problem_and_mesh_are_independent_of_axial_length() -> None:
     first = copy.deepcopy(EXAMPLE)
     second = copy.deepcopy(EXAMPLE)
@@ -119,7 +112,6 @@ def test_field_problem_and_mesh_are_independent_of_axial_length() -> None:
     assert first_result[4] == second_result[4]
 
 
-@requires_gmsh
 def test_tag_driven_sizing_policy_has_no_segment_index_keys() -> None:
     _config, _material, _geometry, mesh, _problem, _hash = _lower(
         copy.deepcopy(EXAMPLE)
@@ -133,7 +125,6 @@ def test_tag_driven_sizing_policy_has_no_segment_index_keys() -> None:
     assert mesh.mesh_info["corner_size_mm"] < mesh.mesh_info["interface_size_mm"]
 
 
-@requires_gmsh
 def test_missing_or_unknown_region_mapping_fails_closed() -> None:
     config, material, geometry, mesh, _problem, _hash = _lower(
         copy.deepcopy(EXAMPLE)
@@ -150,7 +141,6 @@ def test_missing_or_unknown_region_mapping_fails_closed() -> None:
         )
 
 
-@requires_gmsh
 def test_numerical_sliver_gap_is_rejected() -> None:
     payload = copy.deepcopy(EXAMPLE)
     payload["geometry"]["segment_gap_angle"] = 1.0e-7
@@ -163,3 +153,22 @@ def test_numerical_sliver_gap_is_rejected() -> None:
     )
     with pytest.raises(ValueError, match="numerical sliver"):
         generate_halbach_mesh(config, geometry)
+
+
+def test_every_node_belongs_to_a_triangle_and_the_edge_lies_on_the_outer_circle() -> None:
+    _config, _material, geometry, mesh, _problem, _hash = _lower(copy.deepcopy(EXAMPLE))
+    assert {node for triangle in mesh.triangles for node in triangle} == set(range(len(mesh.nodes_mm)))
+    on_circle = {
+        index for index, (x, y) in enumerate(mesh.nodes_mm)
+        if math.hypot(x, y) == pytest.approx(geometry.outer_boundary_radius_mm)
+    }
+    assert set(mesh.outer_boundary_nodes) == on_circle
+
+
+def test_an_installed_coilem_makes_the_same_mesh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """It has only the solver program, not the mesher library."""
+    if not (Path(MAGNETO2D_BINARY).exists() or shutil.which("cargo")):
+        pytest.skip("A Magneto2D binary or Cargo is required")
+    here = _lower(copy.deepcopy(EXAMPLE))[3]
+    monkeypatch.setattr(magnetomesh_native, "_load_cdylib", lambda: None)
+    assert _lower(copy.deepcopy(EXAMPLE))[3].mesh_hash == here.mesh_hash

@@ -145,12 +145,12 @@ the pointwise maximum is mesh-sensitive.
 
 ## Mesh and solve
 
-The Halbach adapter creates a conforming first-order Gmsh mesh with physical
-groups for the bore, every magnet, every optional gap, exterior air, and the
-outer boundary. Application-neutral feature tags control bore, corner, gap,
+MagnetoMesh creates a conforming first-order mesh with physical groups for the
+bore, every magnet, every optional gap, exterior air, and the outer boundary.
+Application-neutral feature tags control bore, corner, gap,
 interface, and far-field sizing. No segment index controls mesh density.
 
-Every triangle maps to exactly one material/source record. The adapter then
+Every triangle maps to exactly one material/source record. The Halbach code then
 produces a strict, replayable `magnetostatic_problem` v1 document with SI
 remanence vectors and its SHA-256. The generic core remains unaware of Halbach
 geometry, catalog, metrics, or UX.
@@ -160,7 +160,7 @@ The Solve stage can generate a mesh preview and streams these progress stages:
 ```text
 Validating design
 Building cross-section
-Generating Gmsh mesh
+Generating mesh
 Assigning segment magnetization
 Solving Magneto2D field
 Sampling bore and leakage fields
@@ -169,7 +169,7 @@ Preparing report
 ```
 
 Quick, standard, and fine presets change mesh resolution, outer-boundary size,
-solver tolerance and sample counts without changing the physics contract. The report retains Gmsh CAD/mesh time, generic preparation,
+solver tolerance and sample counts without changing the physics contract. The report retains geometry and mesh time, generic preparation,
 assembly, linear solution, recovery, application postprocessing, total time,
 and peak process memory separately.
 Peak-memory measurement is best-effort and may be unavailable on the host.
@@ -294,8 +294,9 @@ The shipped cylindrical regression tests cover:
 
 Linear tests cover configuration, geometry and meshing, an independent
 rectangular-magnet analytical oracle, strong-side selection, and report/API
-contracts. Solver tests require Gmsh and the built native binary and may skip
-when those are unavailable. Public snapshot, boundary, and frontend contract
+contracts. A solver test also compares the solved field
+on both sides of the array with that oracle. Solver tests require the built
+native binary and may skip when it is unavailable. Public snapshot, boundary, and frontend contract
 checks also include these workspaces.
 
 Independent external-solver comparisons and final-candidate Halbach numerical

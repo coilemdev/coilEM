@@ -992,7 +992,7 @@ export function LinearHalbachWorkspace({
 
           {stage === 'solve' && (
             <div className="halbach-solve-setup">
-              <p className="halbach-panel-note">Gmsh mesh and linear A_z field solve with Magneto2D.</p>
+              <p className="halbach-panel-note">MagnetoMesh mesh and linear A_z field solve with Magneto2D.</p>
               <label className="halbach-field">
                 <span>Accuracy plan</span>
                 <select

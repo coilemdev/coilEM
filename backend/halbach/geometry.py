@@ -136,8 +136,7 @@ def build_planar_geometry(
     """Build the schedule-safe planar geometry contract.
 
     The contract is deliberately independent of the motor ``GeometryIR``.  A
-    Halbach-specific Gmsh adapter consumes it, but downstream work sees only
-    the stable ``magnetostatic_problem`` v1 artifact.
+    Halbach mesh is made from it, but downstream work sees only the stable ``magnetostatic_problem`` v1 artifact.
     """
 
     ri = config.geometry.inner_radius

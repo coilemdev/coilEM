@@ -15,7 +15,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import backend.public_routes.halbach as halbach_routes
-from backend.gmsh_solver import GMSH_AVAILABLE
 from backend.halbach.geometry import AXIAL_END_EFFECTS_NOTICE
 from backend.halbach.models import HalbachArrayConfig
 from backend.halbach.solver import solve_halbach
@@ -23,7 +22,6 @@ from backend.public_main import PUBLIC_API_PATHS
 
 ROOT = Path(__file__).parents[1]
 EXAMPLE = ROOT / "schemas" / "v1" / "examples" / "halbach_array_16_segment.json"
-requires_gmsh = pytest.mark.skipif(not GMSH_AVAILABLE, reason="Gmsh is required")
 
 
 def _payload() -> dict:
@@ -44,8 +42,6 @@ def client() -> Iterator[TestClient]:
 
 @pytest.fixture(scope="module")
 def solved_report() -> dict:
-    if not GMSH_AVAILABLE:
-        pytest.skip("Gmsh is required")
     return solve_halbach(HalbachArrayConfig.model_validate(_payload())).halbach_report
 
 
@@ -184,7 +180,6 @@ def test_validate_returns_field_addressable_errors(client: TestClient) -> None:
     )
 
 
-@requires_gmsh
 def test_mesh_preview_retains_groups_and_problem_hash(client: TestClient) -> None:
     response = client.post("/halbach/mesh-preview", json=_payload())
     assert response.status_code == 200
@@ -205,7 +200,7 @@ def test_solve_and_stream_share_the_same_report_contract(
 ) -> None:
     def fake_solve(_config, *, progress_callback=None):
         if progress_callback is not None:
-            progress_callback("Generating Gmsh mesh", 0.25)
+            progress_callback("Generating mesh", 0.25)
             progress_callback("Preparing report", 0.98)
         return SimpleNamespace(halbach_report=solved_report)
 
@@ -218,7 +213,7 @@ def test_solve_and_stream_share_the_same_report_contract(
     assert stream.status_code == 200
     assert stream.headers["content-type"].startswith("text/event-stream")
     assert "event: progress" in stream.text
-    assert "Generating Gmsh mesh" in stream.text
+    assert "Generating mesh" in stream.text
     assert "event: complete" in stream.text
     assert '"openem_schema_kind":"halbach_solution_report"' in stream.text
 

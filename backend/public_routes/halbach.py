@@ -30,17 +30,9 @@ from backend.halbach.geometry import (
     AXIAL_END_EFFECTS_NOTICE,
     build_planar_geometry,
 )
-from backend.halbach.gmsh_adapter import (
-    build_magnetostatic_problem,
-    generate_halbach_mesh,
-)
 from backend.halbach.linear_geometry import (
     LINEAR_MODEL_NOTICE,
     build_linear_planar_geometry,
-)
-from backend.halbach.linear_gmsh_adapter import (
-    build_linear_magnetostatic_problem,
-    generate_linear_halbach_mesh,
 )
 from backend.halbach.linear_models import LinearHalbachArrayConfig
 from backend.halbach.linear_solver import (
@@ -49,6 +41,7 @@ from backend.halbach.linear_solver import (
     solve_linear_halbach,
 )
 from backend.halbach.materials import resolve_magnet_material
+from backend.halbach.mesh import build_magnetostatic_problem, generate_halbach_mesh, generate_linear_halbach_mesh
 from backend.halbach.models import HalbachArrayConfig
 from backend.halbach.postprocess import segmented_analytical_factor
 from backend.halbach.solver import (
@@ -325,7 +318,7 @@ def linear_mesh_preview(config: LinearHalbachArrayConfig) -> dict[str, Any]:
         material_key=material.name,
     )
     mesh = generate_linear_halbach_mesh(config, geometry)
-    _problem, problem_hash = build_linear_magnetostatic_problem(
+    _problem, problem_hash = build_magnetostatic_problem(
         config,
         geometry,
         mesh,

@@ -439,7 +439,7 @@ export function Halbach2DViewport({
       if (viewportMode === 'mesh' && mesh) {
         // Draw every visible element into one connected path. Sampling whole
         // triangles made fine meshes look like disconnected fragments even
-        // though the underlying Gmsh topology was valid. Each triangle closes
+        // though the underlying mesh was valid. Each triangle closes
         // with an explicit edge: closePath() on a growing path is quadratic.
         context.save();
         context.beginPath();
