@@ -116,20 +116,6 @@ def test_results_name_the_mesher_that_ran_and_its_version(monkeypatch: pytest.Mo
     assert shape_metadata(cfg)["mesh"]["status"] == "experimental"
 
 
-def test_elmer_meshes_with_gmsh_whatever_the_variable_says(monkeypatch: pytest.MonkeyPatch) -> None:
-    if not GMSH_AVAILABLE:
-        pytest.skip("Gmsh not installed")
-    from backend.elmer.adapter import _gmsh_mesh
-
-    cfg = _load_config(SPM_8P12S_FIXTURE, mesh_density="coarse")
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        artifact = pool.submit(_gmsh_mesh, cfg, 0.0).result()["solve_mesh_artifact"]
-    assert artifact["mesh"]["info"]["mesh_source_detail"] == "geometry_ir"
-    assert "magnetomesh" not in json.dumps(artifact["mesh"]["info"])
-    assert effective_mesh_generator(cfg) == "magnetomesh"
-
-
 def _built_library(crate: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     library = crate / "target/release" / magnetomesh_native._shared_lib_filename()
     library.parent.mkdir(parents=True)

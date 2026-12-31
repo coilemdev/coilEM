@@ -79,7 +79,6 @@ def test_outer_rotor_is_spm_only():
 
 def test_paths_that_assume_an_inner_rotor_refuse_outer_rotors():
     config = MotorConfig.model_validate(outer_config())
-    assert public_config_support_error(config, solver_id="elmer").field == "solver"
     assert public_config_support_error(config, require_solve_params=True) is None
     fixed_mesh = config.model_copy(update={"solve_params": config.solve_params.model_copy(update={"rotor_rotation_model": "fixed_mesh"})})
     assert "remesh_per_step" in get_magneto2d_support_error(fixed_mesh)

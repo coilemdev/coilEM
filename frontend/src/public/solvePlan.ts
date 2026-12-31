@@ -1,4 +1,4 @@
-import type { MotorConfig, PublicSolverId, SolveQuality } from './model';
+import type { MotorConfig, SolveQuality } from './model';
 
 export type PublicSolvePreset = Exclude<SolveQuality, 'custom'>;
 
@@ -62,8 +62,8 @@ function planSolvesFullCycle(config: MotorConfig): boolean {
  * step and harmonic analysis; any other plan is requested as 360° at its own step. This shapes
  * requests only, so the plan the user chose is never rewritten.
  */
-export function ensureLossesFullCycle(config: MotorConfig, solver: PublicSolverId = 'magneto2d'): MotorConfig {
-  if (solver === 'elmer' || !config.solve_options.losses_efficiency || planSolvesFullCycle(config)) return config;
+export function ensureLossesFullCycle(config: MotorConfig): MotorConfig {
+  if (!config.solve_options.losses_efficiency || planSolvesFullCycle(config)) return config;
   const params = config.solve_params;
   const step = params.solve_quality !== 'custom' ? LOSSES_FULL_CYCLE_STEP_DEG[params.solve_quality]
     : Number.isFinite(params.rotor_step_deg) ? params.rotor_step_deg : PUBLIC_DEFAULT_PRESET_SWEEP.rotor_step_deg;

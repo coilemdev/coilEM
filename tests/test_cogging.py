@@ -229,11 +229,8 @@ def test_the_sweep_series_select_the_cogging_method_and_remove_only_the_period_m
     assert series["cogging_rotor_positions_elec_deg"] == angles
 
 
-def test_the_public_policy_accepts_cogging_on_magneto2d_only() -> None:
-    config = _config()
-    assert public_config_support_error(config, require_solve_params=True) is None
-    error = public_config_support_error(config, require_solve_params=True, solver_id="elmer")
-    assert error is not None and error.field == "solve_options.cogging_torque"
+def test_the_public_policy_accepts_cogging() -> None:
+    assert public_config_support_error(_config(), require_solve_params=True) is None
 
 
 def test_the_public_validate_route_accepts_cogging_and_states_its_positions() -> None:
@@ -453,31 +450,6 @@ def test_launch_surface_flips_the_cogging_waveform_before_summarizing_it():
         assert getattr(public.summary.cogging, field) == pytest.approx(getattr(mathematical.summary.cogging, field))
     assert public.summary.cogging_torque_Nm == public.summary.cogging.peak_to_peak_Nm
     assert report == original, 'postprocessing a stored report must not change its original sign or samples'
-
-
-@pytest.mark.parametrize('route', ['/solve/validate', '/solve', '/solve/stream'])
-def test_public_elmer_rejects_cogging_before_discovery_or_solver_launch(monkeypatch, route):
-    from backend.public_main import app
-    from backend.public_routes import solve as routes
-
-    def forbidden(*args, **kwargs):
-        pytest.fail('unsupported public cogging must not discover or launch Elmer')
-
-    monkeypatch.setenv('COILEM_ENABLE_ELMER', '1')
-    monkeypatch.setattr(routes, 'discover_elmer', forbidden)
-    monkeypatch.setattr(routes, '_create_public_solver', forbidden)
-    config = _config()
-    response = TestClient(app, base_url='http://127.0.0.1').post(route, json={'config': config.model_dump(mode='json'), 'solver': 'elmer'})
-    if route.endswith('/stream'):
-        assert response.status_code == 200
-        assert 'event: error' in response.text and 'event: complete' not in response.text
-        error = json.loads(next(line[6:] for line in response.text.splitlines() if line.startswith('data: ')))
-    else:
-        assert response.status_code == 400
-        error = response.json()['detail']
-    assert error['error_code'] == 'UNSUPPORTED_LAUNCH_CONFIG'
-    assert error['field'] == 'solve_options.cogging_torque'
-    assert 'Cogging' in error['message'] or 'cogging' in error['message']
 
 
 @pytest.mark.parametrize('has_cogging', [True, False], ids=['cogging', 'legacy'])

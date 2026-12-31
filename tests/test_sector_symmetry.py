@@ -11,7 +11,6 @@ import numpy as np
 import pytest
 
 from backend import sector_geometry as sg
-from backend.elmer.adapter import ElmerUnsupportedError
 from backend.geometry_drawer import compute_geometry
 from backend.geometry_ir import build_geometry_ir
 from backend.gmsh_mesh_rotation import derive_congruent_solve_report
@@ -166,7 +165,7 @@ def test_full_keeps_the_mesh_request_unchanged_and_auto_gets_its_own_signature()
     assert build_magneto2d_mesh_signature(full) != build_magneto2d_mesh_signature(auto)
 
 
-def test_a_sector_solve_is_experimental_and_elmer_refuses_it(monkeypatch) -> None:
+def test_a_sector_solve_is_experimental(monkeypatch) -> None:
     monkeypatch.setattr("backend.qualification.evidence_matches_runtime", lambda: True)
     qualified = MotorConfig.model_validate_json(
         Path("benchmarks/main-20261009-bad71d9/fixtures/spm_8p12s_concentrated__baseline.json").read_text(encoding="utf-8")
@@ -175,22 +174,6 @@ def test_a_sector_solve_is_experimental_and_elmer_refuses_it(monkeypatch) -> Non
     sector = qualified.model_copy(update={"solve_params": qualified.solve_params.model_copy(update={"symmetry": "auto"})})
     result = classify_qualification(sector)
     assert (result["status"], result["reason"]) == ("experimental", "Sector solve: the benchmark measured full-circle solves.")
-
-    from types import SimpleNamespace
-
-    from backend.elmer.adapter import ElmerSolver
-
-    elmer = ElmerSolver.__new__(ElmerSolver)
-    elmer.capabilities = SimpleNamespace(require_available=lambda: None)
-    elmer_request = sector.model_copy(
-        update={
-            "solve_params": sector.solve_params.model_copy(
-                update={"nonlinear_solver": "picard", "rotor_rotation_model": "remesh_per_step", "torque_method": "arkkio"}
-            )
-        }
-    )
-    with pytest.raises(ElmerUnsupportedError, match="symmetry='auto'"):
-        elmer._validate_config(elmer_request, None)
 
 
 def _mesh(fixture: str, symmetry: str, rotor_angle_deg: float = 3.7, **solve_params) -> tuple[MotorConfig, dict]:

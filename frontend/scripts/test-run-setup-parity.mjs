@@ -44,23 +44,24 @@ const highSpeed = P.captureProfile(edit(starter, (c) => {
   });
   Object.assign(c.solve_options, { cogging_torque: true, losses_efficiency: true, torque_speed_envelope: true });
   c.torque_speed_analysis = { preset: 'standard', control: 'mtpa', limits: limits() };
-}), 'High Speed', true, 'magneto2d', 'user-high-speed', 3);
+}), 'High Speed', true, 'user-high-speed', 3);
 const hot = P.captureProfile(edit(starter, (c) => {
   Object.assign(c.solve_params, { magnet_temperature_C: 120, winding_temperature_C: 90, current_angle_deg: 30, rated_speed_rpm: 1500 });
   c.solve_options.back_emf = false;
-}), 'Hot operating point', false, 'magneto2d', 'user-hot', 1);
+}), 'Hot operating point', false, 'user-hot', 1);
 const mapOperatingOnly = P.captureProfile(edit(starter, (c) => {
   c.solve_params.current_amplitude_A = 25;
   c.solve_options.torque_speed_envelope = true;
   c.torque_speed_analysis = { preset: 'standard', control: 'least_loss', limits: limits({ dc_bus_V: 120, continuous_current_A: null }) };
-}), 'Map, operating point only', false, 'magneto2d', 'user-map-operating', 2);
-const elmer = P.captureProfile(starter, 'Elmer numerics', true, 'elmer', 'user-elmer', 1);
+}), 'Map, operating point only', false, 'user-map-operating', 2);
+// As versions before 0.8.0 saved it. It solves with Magneto2D now.
+const elmer = { ...P.captureProfile(starter, 'Elmer numerics', true, 'user-elmer', 1), solver: 'elmer' };
 const priusUser = P.captureProfile(edit(priusLoaded, (c) => {
   c.solve_params.current_angle_deg += 10;
-}), 'Prius advanced angle', true, 'magneto2d', 'user-prius', 1);
-const lrkSetup = P.captureProfile(lrk, 'LRK as saved', true, 'magneto2d', 'user-lrk', 1);
+}), 'Prius advanced angle', true, 'user-prius', 1);
+const lrkSetup = P.captureProfile(lrk, 'LRK as saved', true, 'user-lrk', 1);
 const sectorDesign = edit(starter, (c) => { c.solve_params.symmetry = 'auto'; });
-const sector = P.captureProfile(sectorDesign, 'One sector', true, 'magneto2d', 'user-sector', 1);
+const sector = P.captureProfile(sectorDesign, 'One sector', true, 'user-sector', 1);
 assert.equal(sector.parameters.symmetry, 'auto');
 assert.equal('symmetry' in highSpeed.parameters, false, 'a full-motor setup leaves the solved region out');
 const setups = {
@@ -104,9 +105,9 @@ for (const [designName, config] of Object.entries(designs)) {
     cases.push({
       design: designName, setup: setupName, compatible,
       applied: applied ? picked(applied) : null,
-      matches_saved: P.profileMatches(setup, config, 'magneto2d'),
-      matches_applied: applied ? P.profileMatches(setup, applied, 'magneto2d') : null,
-      provenance_applied: applied ? P.profileProvenance(setup, applied, 'magneto2d') : null,
+      matches_saved: P.profileMatches(setup, config),
+      matches_applied: applied ? P.profileMatches(setup, applied) : null,
+      provenance_applied: applied ? P.profileProvenance(setup, applied) : null,
     });
   }
 }
@@ -140,7 +141,7 @@ const parseInputs = {
   string_number: variant((raw) => { raw.parameters.rated_speed_rpm = '6000'; }),
   builtin_flag: variant((raw) => { raw.builtin = true; }),
   builtin_id: variant((raw) => { raw.id = 'builtin:prius-2004-tutorial-bemf-v1'; }),
-  elmer_reference: variant((raw) => { raw.solver = 'elmer'; raw.referenceModel = 'pyleecan_prius_2004'; raw.referenceCase = 'prius-2004-loaded-torque-v1'; }),
+  elmer: variant((raw) => { raw.solver = 'elmer'; }),
   unknown_solver: variant((raw) => { raw.solver = 'femm'; }),
   missing_output: variant((raw) => { delete raw.outputs.cogging_torque; }),
   extra_output: variant((raw) => { raw.outputs.extra = true; }),

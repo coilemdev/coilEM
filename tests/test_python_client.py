@@ -252,7 +252,7 @@ def test_the_losses_sweep_leaves_the_setup_comparison_alone() -> None:
     shaped = _solve.losses_full_cycle(body)
     assert shaped["solve_params"]["rotor_step_deg"] == 0.5 and shaped["solve_options"]["thd_analysis"] is False
     assert body["solve_params"]["rotor_step_deg"] == 0.1, "the input mapping is not changed"
-    assert _solve.losses_full_cycle({**body, "solver": "elmer"}) == {**body, "solver": "elmer"}
+    assert _solve.losses_full_cycle({**body, "solver": "elmer"}) == {**shaped, "solver": "elmer"}, "an older request solves like any other"
 
 
 @pytest.mark.parametrize(

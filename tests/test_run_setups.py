@@ -143,7 +143,6 @@ def test_a_reference_setup_fits_only_the_unchanged_published_motor() -> None:
     ("design", "requested", "code"),
     [
         ("starter", "No such setup", "SETUP_NOT_FOUND"),
-        ("starter", "Elmer numerics", "SETUP_SOLVER_UNAVAILABLE"),
         ("starter", "Prius advanced angle", "SETUP_NOT_FOUND"),
         ("starter", "  ", "SETUP_NOT_FOUND"),
         ("lrk", "High Speed", "SETUP_NOT_FOUND"),
@@ -195,7 +194,7 @@ def test_setups_lists_every_saved_setup_with_whether_it_can_be_used() -> None:
         "High Speed": (True, True, True),
         "Hot operating point": (True, False, False),
         "Map, operating point only": (True, False, False),
-        "Elmer numerics": (False, False, False),
+        "Elmer numerics": (True, False, False),
     }
     listed = statuses[0].to_dict()
     assert listed["name"] == "High Speed" and listed["parameters"]["solve_quality"] == "fine" and listed["reason"] is None

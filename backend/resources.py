@@ -55,7 +55,6 @@ PACKAGED_DATA_FILES = (
 )
 # Data files that already live inside the package; declared as package data.
 PACKAGE_DATA_FILES = (
-    "backend/elmer/profiles/v1.json",
     "backend/mesh_profiles/gmsh_profiles.json",
     "backend/reference_models/pyleecan_prius_2004.json",
     "backend/reference_models/pyleecan_prius_2004_config.json",

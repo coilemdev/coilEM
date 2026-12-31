@@ -89,8 +89,8 @@ back-EMF and torque tests, with the paper's −0.12 %/°C for Br.
 ### Halbach coercivity and temperature policy
 
 Cylindrical and linear Halbach workspaces resolve magnets from the legacy
-`backend/material_catalog.py` table. The optional Elmer case builder also uses
-that table. These inputs differ from the public Magneto2D motor catalog above:
+`backend/material_catalog.py` table. These inputs differ from the public
+Magneto2D motor catalog above:
 
 | Grade | Public motor Br (T) / relative permeability | Legacy Br (T) / relative permeability |
 | --- | --- | --- |
@@ -217,7 +217,7 @@ Custom steel currently uses Magneto2D's static isotropic nonlinear B-H model.
 Above the final B value, the solver extrapolates the last segment. Lamination
 thickness is recorded as metadata; on its own it does not add a lamination-loss
 model. Hysteresis loops, temperature dependence and measurement certification are
-not provided by this import. Optional Elmer execution rejects custom steels.
+not provided by this import.
 
 ### A core-loss table for a custom steel
 

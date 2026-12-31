@@ -116,7 +116,6 @@ def test_unselected_map_never_starts_fields_and_completed_map_reuses_across_anal
     assert reused.torque_speed_analysis.map.scope_key == first.torque_speed_analysis.map.scope_key
     assert reused.torque_speed_analysis.envelope.limits.dc_bus_V == 60
     assert first.torque_speed_analysis.settings.limits.dc_bus_V == 48
-    assert solve_selected_analyses(solver, cfg, map_supported=False).torque_speed_analysis is None
     from backend import selected_analyses
 
     def unusable(*args, **kwargs):

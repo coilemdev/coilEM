@@ -22,7 +22,8 @@ completed Magneto2D run in the same saved project as Run A, with the result you
 opened as Run B. Selection uses recorded completion times. Failed, running,
 cancelled, newer and other-project runs are excluded. If there is no earlier
 run or the current result was removed from storage, an explanation is shown;
-you can choose two runs manually. Unsaved and Elmer results cannot use this shortcut.
+you can choose two runs manually. Unsaved results, and older runs solved with
+Elmer, cannot use this shortcut.
 
 **What changed?** lists differing geometry, winding, materials, operating point,
 accuracy/solver settings, requested analyses and saved setup identity/version.

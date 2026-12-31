@@ -87,7 +87,7 @@ def _parse_map_request(body: dict[str, Any]):
         )
     try:
         settings = MapSettings.model_validate(body.get("map") or {})
-        config, _mesh_key, solver_id, _capabilities = solve_routes._validated_solve_request(body["request"], allow_elmer=False)
+        config, _mesh_key = solve_routes._validated_solve_request(body["request"])
     except ValidationError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -95,11 +95,6 @@ def _parse_map_request(body: dict[str, Any]):
         ) from exc
     except PublicConfigError as exc:
         raise solve_routes._public_config_http_error(exc) from exc
-    if solver_id != "magneto2d":
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"error_code": "UNSUPPORTED_MAP_SOLVER", "message": "The flux-linkage map uses the built-in Magneto2D solver."},
-        )
     return config, settings
 
 
@@ -148,7 +143,7 @@ async def stream_map(body: dict[str, Any]) -> StreamingResponse:
 
     config, settings = _parse_map_request(body)
     store = _map_store(config, settings.preset)
-    solver = solve_routes._create_public_solver("magneto2d")
+    solver = solve_routes._create_public_solver()
     solve_routes._claim_solve(solver)
 
     async def events():

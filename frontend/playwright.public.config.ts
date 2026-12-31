@@ -60,7 +60,6 @@ export default defineConfig({
       env: {
         COILEM_LOCAL_UI_ORIGIN: uiUrl,
         COILEM_USER_DATA_ROOT: join(runtimeRoot, 'user-data'),
-        COILEM_ENABLE_ELMER: '0',
         PYTHONUNBUFFERED: '1',
       },
     },

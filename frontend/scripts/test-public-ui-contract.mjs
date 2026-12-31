@@ -176,19 +176,9 @@ assert.match(appSource, /void prepareMesh\(/);
 assert.match(appSource, /const refreshSolveValidation = useCallback/);
 assert.match(appSource, /void refreshSolveValidation\(config, mesh\?\.solve_mesh_key\)/);
 assert.match(appSource, /validationChecking=\{validationChecking\}/);
-assert.match(appSource, /useState<PublicSolverId>\(initialSetup\.solver \?\? 'magneto2d'\)/);
-assert.match(appSource, /elmerCapabilityFromHealth/);
-assert.match(appSource, /elmerCapabilityIsReady/);
-assert.match(appSource, /feature_enabled: payload\.feature_enabled === true/);
-assert.match(appSource, /adapter_ready: payload\.adapter_ready === true/);
-assert.match(appSource, /solver: selectedSolver/);
-assert.match(appSource, /selectedSolver === 'magneto2d' && preparedMesh\.solve_mesh_key/);
-assert.match(appSource, /Elmer remeshes each rotor position/);
-const selectSolverBlock = appSource.slice(
-  appSource.indexOf('const selectSolver'),
-  appSource.indexOf('const updateSolvePlan'),
-);
-assert.doesNotMatch(selectSolverBlock, /setConfig/, 'Solver selection must not overwrite project settings');
+// Every request names the one solver.
+assert.match(appSource, /solver: 'magneto2d'/);
+assert.doesNotMatch(appSource, /solver: (?!'magneto2d')/);
 assert.match(workspaceSource, /aria-pressed=\{entry \? entry\.topology === topology : config\.topology === topology\}/);
 // Hovering opens the Examples submenu; a click must not toggle it closed again (#22).
 assert.match(workspaceSource, /onMouseEnter=\{\(\) => setExamplesMenuOpen\(true\)\}/);
@@ -329,12 +319,9 @@ assert.match(workspaceSource, /Valid to solve · review design/);
 assert.match(workspaceSource, /checks passed/);
 assert.doesNotMatch(workspaceSource, /public-score-ring/);
 assert.match(workspaceSource, /Advanced options/);
-assert.match(workspaceSource, /aria-label="Electromagnetic solver"/);
-assert.match(workspaceSource, /Elmer FEM/);
-assert.match(workspaceSource, /elmerAvailable \? `Version \$\{elmerCapability\.solver_version/);
-assert.match(workspaceSource, /&& elmerCapability\.adapter_ready/);
-assert.match(workspaceSource, /Qualified Elmer 26\.2 profile/);
-assert.match(workspaceSource, /magnetoCompositionAvailable=\{selectedSolver === 'magneto2d'\}/);
+// There is one solver, so nothing to choose. A run saved with Elmer still opens and names it.
+assert.doesNotMatch(workspaceSource, /Electromagnetic solver"/);
+assert.match(workspaceSource, /const reportSolverLabel = resultUsesElmer \? 'Elmer FEM' : 'Magneto2D';/);
 // #333: mesh settings re-mesh on their own, so there is no separate mesh button; with no mesh the
 // run button prepares one (Regenerate after a failed attempt), then becomes Run analysis.
 assert.doesNotMatch(workspaceSource, /public-prepare-mesh-btn/);
@@ -401,7 +388,6 @@ assert.match(workspaceSource, />Open project</);
 assert.match(workspaceSource, />Rerun settings</);
 assert.match(workspaceSource, />Compare runs</);
 assert.match(workspaceSource, /PublicRunComparison/);
-assert.match(workspaceSource, /elmerCapability\.feature_enabled && <ParameterSectionBlock id="solver" label="Solver"/);
 assert.match(workspaceSource, /aria-label="Previous runs"/);
 // Previous runs is the list of saved runs and nothing else; comparing runs is done in Results.
 assert.match(workspaceSource, /Every analysis saved on this computer, newest first\. Click a run to open its results\./);
@@ -455,7 +441,7 @@ assert.match(appSource, /surfaceMagnets: \(capabilities as PublicJson\)\.experim
 // The Triangle stator mesher is offered only where the backend reports the optional package.
 assert.match(appSource, /triangleMesher: \(capabilities as PublicJson\)\.triangle_mesher === true/);
 // It is one choice of the single Mesher picker, next to MagnetoMesh.
-assert.match(workspaceSource, /const triangleOffered = Boolean\(\(config\.topology === 'SPM' && !config\.geometry_reference && selectedSolver !== 'elmer' && experimentalRotors\?\.triangleMesher\) \|\| triangleStator\);/);
+assert.match(workspaceSource, /const triangleOffered = Boolean\(\(config\.topology === 'SPM' && !config\.geometry_reference && experimentalRotors\?\.triangleMesher\) \|\| triangleStator\);/);
 assert.match(workspaceSource, /\.\.\.\(triangleOffered \? \[\{ value: 'triangle' as const, label: 'Triangle \(experimental\)'/);
 assert.equal(workspaceSource.split('id="public-mesher-label"').length - 1, 1);
 assert.doesNotMatch(workspaceSource, /aria-label="Stator mesher"/);
@@ -967,8 +953,8 @@ assert.match(workspaceSource, /id="public-mesher-label">Mesher<\/span>/);
 assert.match(workspaceSource, /onMeshSettingChange\('mesher', choice\.value\)/);
 assert.doesNotMatch(workspaceSource, /MagnetoMesh \(Experimental\)/i);
 assert.match(workspaceSource, /const magnetomeshChoiceLabel = 'MagnetoMesh';/);
-// Gmsh is offered for Elmer only. A design made for Gmsh says which mesher it gets.
-assert.match(workspaceSource, /const mesherChoices:[^\n]+\[\s*selectedSolver === 'elmer'\s*\? \{ value: 'gmsh',[^\n]+\s*: \{ value: 'magnetomesh',/);
+// Gmsh is not offered. A design made for Gmsh says which mesher it gets.
+assert.match(workspaceSource, /const mesherChoices:[^\n]+\[\s*\{ value: 'magnetomesh',/);
 assert.match(workspaceSource, /const madeForGmsh = activeMesher === 'magnetomesh' && config\.solve_params\.mesher === 'gmsh';/);
 assert.doesNotMatch(workspaceSource, /defaultChecked/);
 assert.match(workspaceSource, /onSolvePlanChange\(plan\.value\)/);

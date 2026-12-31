@@ -58,7 +58,7 @@ gap is `rotor.ID/2 − magnet thickness − stator.OD/2`, with a 0.1 mm minimum.
 - **Solver.** `MeshInfo.outer_rotor` tells Magneto2D to use the explicit A=0 nodes,
   skip the inner-rotor magnet re-tag band, weight the stator as the inner body in
   the weighted-stress torque and sample tooth/yoke flux at the given radii.
-- **Unsupported paths fail loudly** (`rotor_layout.require_inner_rotor`, Elmer, the
+- **Unsupported paths fail loudly** (`rotor_layout.require_inner_rotor`, the
   fixed-mesh lane, the radial magnetization fallback) instead of returning a
   silently wrong field.
 
@@ -77,8 +77,8 @@ redistribution rights of the source model's B-H curves are confirmed.
 ## Current limits
 
 - SPM only; two-layer windings must be tooth coils (side by side).
-- Elmer, the fixed-mesh rotation lane and the dimension overlay are not available
-  for outer rotors; the solved-field view omits the air-gap ring and stator pole
+- The fixed-mesh rotation lane and the dimension overlay are not available for
+  outer rotors; the solved-field view omits the air-gap ring and stator pole
   labels.
 
 ## Validation

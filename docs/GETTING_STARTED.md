@@ -46,8 +46,8 @@ python -m pip install -e ".[dev]"
 ```
 
 On Linux, coilEM starts and solves without further system libraries. Only runs
-that need Gmsh use some: the experimental Triangle stator, Elmer, and a benchmark
-on Gmsh meshes. For those, install the OpenGL and X11 libraries Gmsh needs. On
+that need Gmsh use some: the experimental Triangle stator and a benchmark on
+Gmsh meshes. For those, install the OpenGL and X11 libraries Gmsh needs. On
 Ubuntu/Debian, a desktop install usually has all but `libglu1-mesa`; a minimal
 one, such as a server or container, needs them all:
 
@@ -211,7 +211,11 @@ Gmsh, or an older one that names no mesher, still opens and solves. It is
 meshed with MagnetoMesh too, and the run says so under **Notes on this run's
 inputs**: its values can differ slightly from an earlier Gmsh run. Saved runs
 do not change. Each one keeps its results and the name of the mesher it used.
-Elmer always meshes with Gmsh.
+
+Earlier versions could also use the Elmer solver, when it was installed and
+switched on. coilEM no longer includes it. A design or run setup that names Elmer
+still opens and solves. Magneto2D solves it, and coilEM says so. Saved Elmer runs
+keep their results.
 
 **Solved region → One sector (Experimental)** meshes and solves a repeating
 part of the motor, then reconstructs the full field view. coilEM checks whether
@@ -403,8 +407,7 @@ root. The backend expects the binary built from
 
 ### Gmsh is unavailable
 
-Only the experimental Triangle stator, Elmer, and a benchmark on Gmsh meshes need
-Gmsh. On Linux, the message names the missing system library and the command that
+Only the experimental Triangle stator and a benchmark on Gmsh meshes need Gmsh. On Linux, the message names the missing system library and the command that
 installs it. Otherwise, confirm that the active virtual environment can import
 Gmsh:
 

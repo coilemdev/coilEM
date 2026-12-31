@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coilem"
-description = "Local, open-source motor design with Magneto2D and optional Elmer analysis"
+description = "Local, open-source motor design with Magneto2D"
 readme = "README.md"
 # Every supported version must have wheels for all locked runtime pins; see
 # tools/release/policy.py, which checks this.
@@ -46,7 +46,7 @@ include = ["backend*", "coilem*"]
 # setup.py also copies the schemas, the M350-50A curve, the built UI and the
 # Magneto2D binary into wheels; see backend/resources.py.
 [tool.setuptools.package-data]
-backend = ["client/*.json", "elmer/profiles/*.json", "mesh_profiles/*.json", "reference_models/*.json"]
+backend = ["client/*.json", "mesh_profiles/*.json", "reference_models/*.json"]
 
 [tool.ruff]
 target-version = "py310"

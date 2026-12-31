@@ -96,9 +96,8 @@ export const SECTOR_COGGING_NOTE = 'In the cogging cases tested, sector and full
 /** The warning for a one-sector Magneto2D request with cogging below the Very fine mesh, or null. */
 export function sectorCoggingNote(
   config: { solve_params: { symmetry?: string; mesh_density?: string }; solve_options: { cogging_torque?: boolean } },
-  solver: string = 'magneto2d',
 ): string | null {
-  return solver === 'magneto2d' && config.solve_params.symmetry === 'auto' && config.solve_options.cogging_torque
+  return config.solve_params.symmetry === 'auto' && config.solve_options.cogging_torque
     && config.solve_params.mesh_density !== 'very_fine' ? SECTOR_COGGING_NOTE : null;
 }
 

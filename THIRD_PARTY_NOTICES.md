@@ -232,28 +232,6 @@ its copyright and warranty notices, provide the corresponding source in a
 GPL-compliant manner, and carry forward the licenses/source for any exception
 libraries included in that Gmsh build.
 
-## Elmer FEM 26.2 (optional external program)
-
-This source snapshot contains a coilEM-owned adapter for Elmer, but it does not
-contain, install, link, or redistribute Elmer executables, libraries, source,
-or data. The adapter detects and invokes a separately installed `ElmerGrid`
-and `ElmerSolver` through local files and subprocesses.
-
-Elmer's upstream license policy states that the suite uses both GPL and LGPL.
-It identifies the ElmerSolver main library, `matc`, and `fhutiter` as LGPL, and
-identifies ElmerGrid, ElmerGUI, and most physical solver modules as GPL. The
-exact license of every redistributed component must be checked against the
-Elmer 26.2 source and license files.
-
-Official sources: [Elmer license policy](https://github.com/ElmerCSC/elmerfem/blob/devel/license_texts/ElmerLicensePolicy.md)
-and [Elmer FEM 26.2 release](https://github.com/ElmerCSC/elmerfem/releases/tag/release-26.2).
-
-Anyone who distributes an installer or binary bundle containing Elmer must
-include the applicable GPL/LGPL license texts and notices and satisfy the
-corresponding-source and relinking obligations for the exact components they
-ship. This notice records the current external-process boundary; it is not a
-substitute for legal review of a future bundled or linked distribution.
-
 ## Frontend runtime
 
 The browser application uses React 18.3.1, React DOM 18.3.1, and three.js

@@ -230,17 +230,6 @@ def test_only_a_rotor_meshed_at_each_position_is_solved():
     assert get_magneto2d_support_error(MotorConfig.model_validate(data)) is None
 
 
-def test_elmer_refuses_radial_magnets():
-    from types import SimpleNamespace
-
-    from backend.elmer.adapter import ElmerSolver, ElmerUnsupportedError
-
-    elmer = ElmerSolver.__new__(ElmerSolver)
-    elmer.capabilities = SimpleNamespace(require_available=lambda: None)
-    with pytest.raises(ElmerUnsupportedError, match="radial magnetization"):
-        elmer._validate_config(MotorConfig.model_validate(design(magnetization="radial")), None)
-
-
 def test_radial_magnets_never_share_a_mesh_with_parallel_ones():
     parallel = MotorConfig.model_validate(design())
     radial = MotorConfig.model_validate(design(magnetization="radial"))

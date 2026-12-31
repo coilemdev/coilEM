@@ -109,5 +109,5 @@ library is limited to 256 KB.
 
 THD availability follows the selected accuracy plan. When accuracy and solver
 settings are excluded, the torque-speed map's grid stays separately selectable;
-its drive limits and control choice are retained. Setups requesting analyses unavailable
-with Elmer require selecting Magneto2D rather than silently dropping outputs.
+its drive limits and control choice are retained. A setup saved for the Elmer solver of
+earlier versions is solved with Magneto2D, and the app says so when you apply it.

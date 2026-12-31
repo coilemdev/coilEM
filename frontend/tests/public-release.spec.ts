@@ -1493,69 +1493,6 @@ async function solveRehearsal(page: Page, mode: Excitation): Promise<void> {
   }
 }
 
-test('switches to Elmer with cogging enabled without submitting the unsupported option', async ({ page }) => {
-  // Exercise the browser's selection, validation and solve paths without an
-  // external Elmer installation or a field solve. Geometry and mesh use the real API.
-  await page.route('**/health', async (route) => {
-    const response = await route.fetch();
-    const health = await response.json();
-    health.capabilities.elmer = {
-      feature_enabled: true, available: true, qualified: true, adapter_ready: true,
-      solver_version: '26.2', grid_version: '26.2',
-    };
-    await route.fulfill({ response, json: health });
-  });
-  await page.route('**/solve/validate', async (route) => {
-    const body = route.request().postDataJSON();
-    if (body.solver !== 'elmer') return route.continue();
-    if (body.config.solve_options.cogging_torque) {
-      return route.fulfill({ status: 400, json: { detail: { message: 'Cogging torque is solved by Magneto2D only.' } } });
-    }
-    // Use real input validation for the normalized request; only the runtime
-    // capability is simulated in this browser regression.
-    const response = await route.fetch({ postData: { ...body, solver: 'magneto2d' } });
-    await route.fulfill({ response });
-  });
-  await page.route('**/solve/stream', (route) => route.fulfill({
-    contentType: 'text/event-stream',
-    body: 'event: error\ndata: {"message":"Cogging regression finished before solving."}\n\n',
-  }));
-  await page.goto('/');
-  await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-  await openSpmExample(page);
-  await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
-  await openSetupSection(page, 'analysis');
-  const cogging = page.getByRole('checkbox', { name: 'Cogging torque', exact: true });
-  await cogging.check();
-  await expect(cogging).toBeChecked();
-  await page.locator('button[aria-controls="param-group-content-solver"]').click();
-  const validated = page.waitForResponse((response) => (
-    response.url().endsWith('/solve/validate') && response.request().postDataJSON()?.solver === 'elmer'
-  ));
-  await page.getByRole('radio', { name: /Elmer FEM/ }).click();
-  const response = await validated;
-  expect(response.request().postDataJSON().config.solve_options.cogging_torque).toBe(false);
-  expect(response.ok()).toBe(true);
-  await openSetupSection(page, 'analysis');
-  await expect(cogging).toBeDisabled();
-  await expect(cogging).not.toBeChecked();
-  const run = page.getByRole('button', { name: '▶ Run analysis', exact: true });
-  await expect(run).toBeEnabled();
-  const submitted = page.waitForRequest((request) => request.url().endsWith('/solve/stream'));
-  await run.click();
-  const body = (await submitted).postDataJSON();
-  expect(body.solver).toBe('elmer');
-  expect(body.config.solve_options.cogging_torque).toBe(false);
-  await expect(page.getByRole('alert')).toContainText('Cogging regression finished before solving.');
-  await page.locator('button[aria-controls="param-group-content-solver"]').click();
-  await page.getByRole('radio', { name: /Magneto2D/ }).click();
-  await openSetupSection(page, 'analysis');
-  await expect(cogging).toBeChecked();
-  // The page polls /health every few seconds through the route above. Let a poll
-  // still in flight go when the page closes, so it cannot fail a test that passed.
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
-});
-
 test.describe('public developer preview release rehearsal', () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -1733,7 +1670,6 @@ test.describe('public developer preview release rehearsal', () => {
         await designInput.setInputFiles({ name: 'example.openem', mimeType: 'application/json', buffer: await readFile(savedDesign) });
         await expect(page.locator('.project-name')).toHaveText(saved.name);
         await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
-        await expect(page.getByRole('radio', { name: /Elmer FEM/ })).toHaveCount(0);
       });
 
       // The thermal setup, estimate, validation and reports are covered in thermal.spec.ts, where the
@@ -2510,9 +2446,68 @@ print(result_for(config(torque_sweep=True, back_emf=True)).model_dump_json())
   await page.getByRole('button', { name: 'View Results →', exact: true }).click();
   await openMoreRunActions(page);
   await page.getByRole('button', { name: 'Rerun settings', exact: true }).click();
-  await expect(page.getByText(/^Saved Magneto2D settings restored/)).toBeVisible();
+  await expect(page.getByText(/^Saved settings restored/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Electromagnetic performance', exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('a download message stays with its run when another saved run is opened', async ({ page }) => {
+  const fixture = JSON.parse(execFileSync(process.env.COILEM_TEST_PYTHON || 'python', ['-c', `
+from tests.test_analysis_options import config, result_for
+print(result_for(config(torque_sweep=True, back_emf=True)).model_dump_json())
+`], { cwd: fileURLToPath(new URL('../..', import.meta.url)), encoding: 'utf8' }));
+  const design = JSON.parse(await readFile(new URL('../../benchmarks/abcd-v1.5/fixtures/spm_8p12s_example_shoed.json', import.meta.url), 'utf8'));
+  const runs = ['first', 'second'].map(run_id => ({ project_slug: 'two-runs', run_id, project_name: 'Two runs', status: 'complete',
+    solver_name: fixture.solve_metadata.solver_name, completed_at: '2026-11-14T12:00:00Z', path: '' }));
+  await page.route('**/runs', route => route.fulfill({ json: {
+    storage: { used_bytes: 1000, max_bytes: 10000, available_bytes: 9000, accepting_new_runs: true }, runs,
+  } }));
+  for (const run of runs) {
+    await page.route(`**/runs/two-runs/${run.run_id}`, route => route.fulfill({ json: {
+      integrity: { valid: true }, project: { openem_schema_version: 4, name: 'Two runs', ...design },
+      request: { submitted: { solver: 'magneto2d' }, resolved_config: design }, result: fixture,
+      saved_run: { ...run, schema_version: 'coilem.solve_run.v2' },
+    } }));
+  }
+  // The first CSV arrives at once. The next one waits until the other run is on screen.
+  let held: Promise<void> | null = null;
+  await page.route('**/runs/two-runs/*/report.csv*', async route => {
+    await held;
+    await route.fulfill({ contentType: 'text/csv', body: 'report_schema,1\n' });
+  });
+  const saved = page.getByRole('region', { name: 'Saved solve run', exact: true });
+  const message = saved.locator('.public-export-status');
+  const openRun = async (id: string) => {
+    await page.getByRole('button', { name: 'Previous runs', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Previous runs', exact: true });
+    await dialog.locator(`[data-run-id="${id}"]`).getByRole('button', { name: 'Open results', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(saved.locator('.public-saved-run-summary')).toHaveAttribute('title', new RegExp(`Run ${id}\\.`));
+  };
+  const downloadCsv = async () => {
+    await openMoreRunActions(page);
+    await page.getByRole('button', { name: 'Download CSV', exact: true }).click();
+  };
+
+  await page.goto('/');
+  await openSpmExample(page);
+  await openRun('first');
+  await downloadCsv();
+  await expect(message).toHaveText('Downloaded the immutable CSV data.');
+  await openRun('second');
+  await expect(message).toHaveCount(0);
+
+  let release: () => void = () => {};
+  held = new Promise<void>(resolve => { release = resolve; });
+  await downloadCsv();
+  await expect(message).toHaveText('Preparing stored CSV…');
+  await openRun('first');
+  await expect(message).toHaveCount(0);
+  await expect(saved.getByRole('button', { name: 'Download PDF', exact: true })).toBeEnabled();
+  const late = page.waitForEvent('download');
+  release();
+  await late;
+  await expect(message).toHaveCount(0);
 });
 
 

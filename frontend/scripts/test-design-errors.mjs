@@ -17,7 +17,7 @@ const { cloneDefaultConfig } = await importTypeScriptModule(new URL('../src/publ
 
 // #369: "rotor steel" in a dimension error is not a material fault.
 assert.equal(designErrorTitle('Inset magnets need at least 0.5 mm of rotor steel between them, got 0.258 mm. Reduce magnet width.'), 'Geometry needs attention');
-assert.equal(designErrorTitle('Elmer v1 requires M350-50A stator and rotor steel'), 'Material not supported');
+assert.equal(designErrorTitle('coilEM requires M350-50A stator and rotor steel'), 'Material not supported');
 assert.equal(designErrorTitle('solve_params.rotor_step_deg: out of range'), 'Solve settings need attention');
 // #368: the shoe refusal (backend/geometry.py) is not a winding fault.
 assert.equal(designErrorTitle('The 2.5mm tooth shoe leaves 0.00mm of the 2.40mm slot depth. Use a shoe of at most 1.90mm or deepen the slots.'), 'Design needs attention');

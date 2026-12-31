@@ -179,7 +179,6 @@ interface SolvedFieldViewerProps {
   armature: PublicArmatureFieldComposition | null;
   armatureBusy: boolean;
   armatureError: string | null;
-  magnetoCompositionAvailable: boolean;
   /** Why this run has no stator-only field (for example a cogging-only run), or null. */
   statorFieldUnavailableReason?: string | null;
   onRequestArmature: () => void;
@@ -256,7 +255,6 @@ export function SolvedFieldViewer({
   armature: completedArmature,
   armatureBusy,
   armatureError,
-  magnetoCompositionAvailable: solverSupportsComposition,
   statorFieldUnavailableReason: completedStatorFieldUnavailableReason = null,
   onRequestArmature,
   positionLink,
@@ -601,7 +599,7 @@ export function SolvedFieldViewer({
     // the frame-zero polarity profile.
     ? -mechanicalAngleDeg
     : 0;
-  const magnetoCompositionAvailable = solverSupportsComposition && !statorFieldUnavailableReason;
+  const magnetoCompositionAvailable = !statorFieldUnavailableReason;
   const pmAvailable = resultantFrames.some((frame) => frame.has_pm_only);
   const hasMagnets = Boolean(geometry?.regions.some((region) => /magnet/i.test(region.region_type)));
   const desiredBufferFrames = Math.max(

@@ -68,10 +68,9 @@ def test_public_main_imports_with_private_integrations_blocked(monkeypatch) -> N
     assert public_main.app.title == "coilEM Local API"
 
 
-def test_public_api_is_allowlisted_and_local(monkeypatch) -> None:
+def test_public_api_is_allowlisted_and_local() -> None:
     from backend.public_main import PUBLIC_API_PATHS, app
 
-    monkeypatch.delenv("COILEM_ENABLE_ELMER", raising=False)
     client = TestClient(app, base_url="http://127.0.0.1")
     served_paths = set(client.get("/openapi.json").json()["paths"])
     assert served_paths | {"/openapi.json"} == PUBLIC_API_PATHS
@@ -79,45 +78,6 @@ def test_public_api_is_allowlisted_and_local(monkeypatch) -> None:
     assert health.status_code == 200
     assert health.json()["network_required"] is False
     assert health.json()["solver"] == "magneto2d"
-    assert health.json()["capabilities"]["elmer"]["feature_enabled"] is False
-
-
-def test_optional_elmer_capability_is_sanitized_and_selectable(monkeypatch) -> None:
-    from backend import public_main
-    from backend.elmer.capabilities import ElmerCapabilities
-    from backend.public_routes import solve as solve_routes
-
-    monkeypatch.setenv("COILEM_ENABLE_ELMER", "1")
-    capability = ElmerCapabilities(
-        available=True,
-        qualified=True,
-        solver_path="/private/runtime/bin/ElmerSolver",
-        grid_path="/private/runtime/bin/ElmerGrid",
-        solver_version="26.2",
-        grid_version="26.2",
-        platform="Darwin",
-        architecture="arm64",
-        solver_sha256="private-solver-hash",
-        grid_sha256="private-grid-hash",
-    )
-    monkeypatch.setattr(public_main, "discover_elmer", lambda: capability)
-    monkeypatch.setattr(solve_routes, "discover_elmer", lambda: capability)
-    client = TestClient(public_main.app, base_url="http://127.0.0.1")
-
-    health = client.get("/health").json()["capabilities"]["elmer"]
-    assert health["feature_enabled"] is True
-    assert health["available"] is True
-    assert health["qualified"] is True
-    assert health["solver_version"] == "26.2"
-    assert "solver_path" not in health
-    assert "solver_sha256" not in health
-
-    validation = client.post(
-        "/solve/validate",
-        json={"config": VALID_CONFIG, "solver": "elmer"},
-    )
-    assert validation.status_code == 200
-    assert validation.json()["solver_lane"]["lane"] == "elmer"
 
 
 def test_public_policy_rejects_femm_and_thermal() -> None:
@@ -229,7 +189,6 @@ def test_public_docs_match_reduced_release_contract() -> None:
             "SECURITY.md",
             "SUPPORT.md",
             "PUBLICATION_STATUS.md",
-            "docs/ELMER.md",
             "docs/GETTING_STARTED.md",
             "docs/MAGNETO2D.md",
             "docs/PUBLIC_BOUNDARY.md",
@@ -242,8 +201,6 @@ def test_public_docs_match_reduced_release_contract() -> None:
 
     assert f"coilEM {app.version}" in documents["README.md"]
     assert "Magneto2D 0.8.0" in documents["README.md"]
-    assert "COILEM_ENABLE_ELMER=1" in documents["docs/ELMER.md"]
-    assert "hidden, and not probed" in combined
     assert "H1-H12" in documents["docs/GETTING_STARTED.md"]
     assert "H24" in documents["docs/GETTING_STARTED.md"]
     guide_text = " ".join(documents["docs/GETTING_STARTED.md"].split())
@@ -382,8 +339,6 @@ def test_audited_dependency_notices_are_present() -> None:
         "Pillow's wheel is distributed under its MIT-CMU license",
         "| meshio | 5.3.5 | MIT |",
         "| rich | 15.0.0 | MIT |",
-        "Elmer FEM 26.2 (optional external program)",
-        "ElmerGrid, ElmerGUI, and most physical solver modules as GPL",
     ]:
         assert notice in notices
 

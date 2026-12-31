@@ -17,15 +17,9 @@ end in `.coilem`. Existing `.openem` files and lower-case schema keys remain com
 | `COILEM_LOCAL_API_PORT` | Select the loopback port for `coilem-serve`, or an exact port for the `coilem` launcher. |
 | `VITE_COILEM_LOCAL_API_BASE` | Select a loopback backend URL for the Vite development server; production bundles call their own origin. |
 | `COILEM_LOCAL_UI_ORIGIN` | Allow one additional HTTP loopback UI origin with an explicit port. |
-| `COILEM_ENABLE_ELMER` | Enable the optional external Elmer development lane when set to `1`. |
 | `COILEM_EXPERIMENTAL_ROTORS` | Accept experimental rotor families (the HoleM50 rotor of the ORNL 2004 Prius) when set to `1`. Off by default; results are labelled experimental and carry no qualification claim. |
 | `COILEM_SHARED_GEOMETRY` | Set to `0` to draw SPM, flat IPM and V-shape IPM designs with the per-topology drawing of 0.6.0, off the coordinate grid, instead of the shared builders. On by default; `0` is kept as a fallback for this release. A result records which drawing and mesh rules made it (`geometry_shapes` in its metadata), and meshes cached under one setting are not reused under the other. |
-| `COILEM_MESHER` | Source checkouts only: the app and the Python client already mesh a design that names Gmsh with MagnetoMesh. Set this to `magnetomesh` to do the same for tools and benchmark requests that name Gmsh. Each result records the mesher that ran. `gmsh` or unset follows the request, and any other value stops the backend at start. An installed app ignores it, and Elmer always uses Gmsh. |
-| `COILEM_ELMER_HOME` | Pin Elmer discovery to an installation root or executable directory. |
-| `COILEM_ELMER_RETAIN_ARTIFACTS` | Retain successful raw Elmer cases for diagnostics when set to `1`. |
-| `COILEM_ELMER_RUN_ROOT` | Override the raw Elmer case directory, which has rolling retention. |
-| `COILEM_ELMER_ANGLE_WORKERS` | Set development-lane parallel positions; positive integer, capped at 16. |
-| `COILEM_ELMER_ALLOW_UNQUALIFIED` | Bypass Elmer version qualification for development diagnostics when set to `1`; see [Elmer](ELMER.md). |
+| `COILEM_MESHER` | Source checkouts only: the app and the Python client already mesh a design that names Gmsh with MagnetoMesh. Set this to `magnetomesh` to do the same for tools and benchmark requests that name Gmsh. Each result records the mesher that ran. `gmsh` or unset follows the request, and any other value stops the backend at start. An installed app ignores it. |
 | `COILEM_BUILD_COMMIT` | Supply the application build identity; set at wheel build time, it is also stamped into the package. |
 | `COILEM_TEST_PYTHON` | Select the Python interpreter for browser tests. |
 | `COILEM_MAGNETO2D_BINARY` | Run this Magneto2D executable instead of the packaged or source-built one. |
@@ -89,10 +83,6 @@ process-pool compatibility controls below and, in a source checkout,
 `COILEM_MESHER`. Shaft material selection and
 numerical diagnostic switches remain isolated. Gmsh initialization skips machine-local
 configuration files; mesh options come from the application and request. Build-tool discovery is separate from solver execution.
-
-The optional Elmer development lane does not use this environment allowlist:
-its processes inherit the parent environment, with additional runtime-path
-setup on Windows. Do not apply the Magneto2D isolation guarantee to Elmer.
 
 New motor results include `solve_metadata.solver_environment`, with policy
 `request-only-v1` and explicit native options. Raw motor input/report artifacts

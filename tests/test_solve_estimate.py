@@ -147,8 +147,6 @@ def test_a_sector_solve_is_estimated_from_the_sector_without_a_prepared_mesh() -
     sector = _fixture(SPM_4P12S, mesh_density="coarse", symmetry="auto")
     assert solve_estimate.sector_repeats(full) == 1
     assert solve_estimate.sector_repeats(sector) == 4
-    # Elmer always solves the full motor.
-    assert solve_estimate.sector_repeats(sector, "elmer") == 1
     full_estimate, sector_estimate = estimate_solve(full), estimate_solve(sector)
     assert sector_estimate.mesh_elements == round(full_estimate.mesh_elements / 4)
     assert sector_estimate.seconds < full_estimate.seconds

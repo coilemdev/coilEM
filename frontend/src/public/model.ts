@@ -38,8 +38,6 @@ export function applyPublicSolverSettings(config: MotorConfig): MotorConfig {
     solve_params: { ...config.solve_params, ...PUBLIC_MAGNETO2D_SETTINGS },
   };
 }
-export type PublicSolverId = 'magneto2d' | 'elmer';
-
 export interface PublicExperimentalRotorCapability {
   slotShapes?: boolean;
   surfaceMagnets?: boolean;
@@ -48,18 +46,6 @@ export interface PublicExperimentalRotorCapability {
   enabled: boolean;
   families: IpMTopology[];
   switch: string;
-}
-
-export interface PublicElmerCapability {
-  feature_enabled: boolean;
-  available: boolean;
-  qualified: boolean;
-  adapter_ready: boolean;
-  gmsh_available?: boolean;
-  meshio_available?: boolean;
-  solver_version?: string | null;
-  grid_version?: string | null;
-  reason?: string | null;
 }
 
 // `bearing` and `endcap` are drawn by the 3D viewer only. They are illustrative

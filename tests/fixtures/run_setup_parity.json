@@ -2616,9 +2616,15 @@
         "torque_speed_analysis": null,
         "reference_case": null
       },
-      "matches_saved": false,
-      "matches_applied": false,
-      "provenance_applied": null
+      "matches_saved": true,
+      "matches_applied": true,
+      "provenance_applied": {
+        "id": "user-elmer",
+        "version": 1,
+        "name": "Elmer numerics",
+        "kind": "user",
+        "includes_numerics": true
+      }
     },
     {
       "design": "starter",
@@ -2950,8 +2956,14 @@
         "reference_case": null
       },
       "matches_saved": false,
-      "matches_applied": false,
-      "provenance_applied": null
+      "matches_applied": true,
+      "provenance_applied": {
+        "id": "user-elmer",
+        "version": 1,
+        "name": "Elmer numerics",
+        "kind": "user",
+        "includes_numerics": true
+      }
     },
     {
       "design": "high_speed_saved",
@@ -3293,8 +3305,14 @@
         "reference_case": null
       },
       "matches_saved": false,
-      "matches_applied": false,
-      "provenance_applied": null
+      "matches_applied": true,
+      "provenance_applied": {
+        "id": "user-elmer",
+        "version": 1,
+        "name": "Elmer numerics",
+        "kind": "user",
+        "includes_numerics": true
+      }
     },
     {
       "design": "high_speed_edited",
@@ -4177,8 +4195,14 @@
         "reference_case": null
       },
       "matches_saved": false,
-      "matches_applied": false,
-      "provenance_applied": null
+      "matches_applied": true,
+      "provenance_applied": {
+        "id": "user-elmer",
+        "version": 1,
+        "name": "Elmer numerics",
+        "kind": "user",
+        "includes_numerics": true
+      }
     },
     {
       "design": "sector",
@@ -5129,7 +5153,7 @@
       "parsed": null
     },
     {
-      "name": "elmer_reference",
+      "name": "elmer",
       "raw": {
         "id": "user-high-speed",
         "version": 3,
@@ -5181,12 +5205,64 @@
           }
         },
         "angleConvention": "q_axis",
-        "referenceModel": "pyleecan_prius_2004",
-        "solver": "elmer",
-        "referenceCase": "prius-2004-loaded-torque-v1"
+        "referenceModel": null,
+        "solver": "elmer"
       },
-      "valid": false,
-      "parsed": null
+      "valid": true,
+      "parsed": {
+        "id": "user-high-speed",
+        "version": 3,
+        "name": "High Speed",
+        "includesNumerics": true,
+        "angleConvention": "q_axis",
+        "referenceModel": null,
+        "parameters": {
+          "rated_speed_rpm": 6000,
+          "current_amplitude_A": 20,
+          "current_amplitude_convention": "rms",
+          "current_angle_deg": 25,
+          "magnet_temperature_C": 80,
+          "winding_temperature_C": null,
+          "mechanical_loss_W": 3,
+          "excitation_mode": "sinusoidal",
+          "phase_connection": "wye",
+          "commutation_advance_deg": 0,
+          "solve_quality": "fine",
+          "rotor_sweep_range_deg": 60,
+          "rotor_step_deg": 15,
+          "mesh_density": "fine",
+          "mesh_source": "native",
+          "mesher": "magnetomesh",
+          "corner_refinement": true,
+          "mesh_build": "precise",
+          "rotor_rotation_model": "remesh_per_step",
+          "torque_method": "weighted_stress",
+          "nonlinear_solver": "newton",
+          "linear_solver_preconditioner": "direct",
+          "max_nonlinear_iterations": 50
+        },
+        "outputs": {
+          "torque_sweep": true,
+          "back_emf": true,
+          "flux_density": true,
+          "cogging_torque": true,
+          "losses_efficiency": true,
+          "torque_speed_envelope": true,
+          "thd_analysis": true
+        },
+        "map": {
+          "preset": "standard",
+          "control": "mtpa",
+          "limits": {
+            "dc_bus_V": 96,
+            "peak_current_A": 60,
+            "continuous_current_A": 30,
+            "max_speed_rpm": 9000,
+            "modulation_index_max": 1.1547005383792517
+          }
+        },
+        "solver": "elmer"
+      }
     },
     {
       "name": "unknown_solver",

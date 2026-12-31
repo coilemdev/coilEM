@@ -1,4 +1,4 @@
-import type { MotorConfig, PublicSolverId, SolveResult, SolveValidation } from './model';
+import type { MotorConfig, SolveResult, SolveValidation } from './model';
 import { torqueSpeedSettings } from './torqueSpeedAnalysis';
 
 export type AnalysisKey = 'torque_sweep' | 'back_emf' | 'cogging_torque' | 'losses_efficiency' | 'rotor_iron_loss' | 'torque_speed_envelope';
@@ -15,9 +15,8 @@ export const ANALYSIS_LABELS: Record<AnalysisKey, string> = {
 /** Why rotor iron loss cannot be computed for this design, or null when it can.
  * Mirrors `unavailable_reason` in backend/rotor_loss_solver.py, in the same order, so the
  * option is only offered where a run would produce the number. */
-export function rotorIronLossUnavailableReason(config: MotorConfig, solver: PublicSolverId = 'magneto2d'): string | null {
+export function rotorIronLossUnavailableReason(config: MotorConfig): string | null {
   const params = config.solve_params;
-  if (solver === 'elmer') return 'Rotor iron loss is available with Magneto2D.';
   if (!(params.rated_speed_rpm > 0)) return 'Rotor iron loss needs a speed above zero.';
   if (params.symmetry !== 'full') return 'Rotor iron loss needs the full motor. Set Solved region to Full motor.';
   if (config.topology === 'IPM' && config.rotor.ipm_topology !== 'flat_buried') {
@@ -33,27 +32,27 @@ export function rotorIronLossUnavailableReason(config: MotorConfig, solver: Publ
 }
 
 /** Whether a run of this design will compute rotor iron loss: chosen, with losses, and supported. */
-export function rotorIronLossSelected(config: MotorConfig, solver: PublicSolverId = 'magneto2d'): boolean {
+export function rotorIronLossSelected(config: MotorConfig): boolean {
   return Boolean(config.solve_options.losses_efficiency && config.solve_options.rotor_iron_loss)
-    && rotorIronLossUnavailableReason(config, solver) === null;
+    && rotorIronLossUnavailableReason(config) === null;
 }
 
 /** Files, saved setups and requests carry only a rotor-loss stage this design can run. */
-export function effectiveRotorLossOptions(config: MotorConfig, solver: PublicSolverId) {
+export function effectiveRotorLossOptions(config: MotorConfig) {
   const options = { ...config.solve_options };
-  if (!rotorIronLossSelected(config, solver)) delete options.rotor_iron_loss;
+  if (!rotorIronLossSelected(config)) delete options.rotor_iron_loss;
   return options;
 }
 
-export function selectedAnalyses(config: MotorConfig, solver: PublicSolverId = 'magneto2d'): AnalysisKey[] {
+export function selectedAnalyses(config: MotorConfig): AnalysisKey[] {
   return (Object.keys(ANALYSIS_LABELS) as AnalysisKey[]).filter((key) => (
-    key === 'rotor_iron_loss' ? rotorIronLossSelected(config, solver)
-      : config.solve_options[key] && (solver !== 'elmer' || key === 'torque_sweep' || key === 'back_emf')
+    key === 'rotor_iron_loss' ? rotorIronLossSelected(config)
+      : config.solve_options[key]
   ));
 }
 
-export function analysisSummary(config: MotorConfig, solver: PublicSolverId = 'magneto2d'): string {
-  return selectedAnalyses(config, solver).map((key) => ANALYSIS_LABELS[key]).join(' · ') || 'Select analyses';
+export function analysisSummary(config: MotorConfig): string {
+  return selectedAnalyses(config).map((key) => ANALYSIS_LABELS[key]).join(' · ') || 'Select analyses';
 }
 
 /** A stored map, or the points a cancelled one finished, are reused, so only the rest are solved. */
@@ -67,9 +66,9 @@ function mapSolves(map: SolveValidation['torque_speed_map']): string {
   return rotor ? `${solves} + ${rotor} × ${map.rotor_loss_positions_per_point} rotor positions for rotor loss` : solves;
 }
 
-export function analysisPositions(config: MotorConfig, validation: SolveValidation, solver: PublicSolverId): string {
+export function analysisPositions(config: MotorConfig, validation: SolveValidation): string {
   if (!validation.analysis_positions) return `${validation.sweep_positions} rotor positions`;
-  return selectedAnalyses(config, solver).map((key) => key === 'torque_speed_envelope'
+  return selectedAnalyses(config).map((key) => key === 'torque_speed_envelope'
     ? mapSolves(validation.torque_speed_map)
     : `${ANALYSIS_LABELS[key]} ${validation.analysis_positions?.[key] ?? '—'}`).join(' · ');
 }
