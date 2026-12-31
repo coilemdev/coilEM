@@ -9,7 +9,7 @@ import math
 import os
 import re
 import threading
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -441,12 +441,12 @@ def compact_field_frame_path(path: Path) -> Path:
     return path.with_name(path.name.removesuffix(".json.gz") + field_frame_codec.SUFFIX)
 
 
-def _write_compact_field_frame(path: Path, payload: dict[str, Any]) -> bool:
+def _write_compact_field_frame(path: Path, payload: dict[str, Any], *, compressed: bool = True) -> bool:
     """Write a frame in the compact form; False if it could not be written."""
 
     staging = path.with_name(f".{path.name}.writing")
     try:
-        staging.write_bytes(field_frame_codec.encode_compact_field_frame(payload))
+        staging.write_bytes(field_frame_codec.encode_compact_field_frame(payload, compressed=compressed))
         os.replace(staging, path)
         return True
     except Exception:
@@ -475,6 +475,29 @@ def _field_line_frame_record_count(frame: dict[str, Any] | None) -> int:
     if isinstance(element_b, list) and element_b:
         return len(element_b)
     return _field_line_frame_segment_count(frame)
+
+
+FIRST_FIELD_FRAME_NAME = f"first_field_frame{field_frame_codec.SUFFIX}"
+
+
+def write_first_field_frame(frame: dict[str, Any], cache_dir: Path, elec_angle_deg: float) -> dict[str, Any] | None:
+    """Store the first solved field of a running solve so that it can be read at once, and name it; None if it cannot be.
+
+    It is only shown while the solve runs. ``remove_first_field_frame`` takes it away when the sweep is over; the
+    position's own frame is stored as every other one.
+    """
+
+    path = cache_dir / "field_line_frames" / FIRST_FIELD_FRAME_NAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"schema_version": FIELD_LINE_FRAME_ARTIFACT_SCHEMA, "field_line_frame": fold_sector_frame(dict(frame))}
+    if not _write_compact_field_frame(path, payload, compressed=False):
+        return None
+    return {"angle_deg": float(elec_angle_deg), "field_frame_artifact": {"artifact_id": encode_solve_cache_artifact_id(path)}}
+
+
+def remove_first_field_frame(cache_dir: Path) -> None:
+    with suppress(OSError):  # still being read: it goes with the folder
+        (cache_dir / "field_line_frames" / FIRST_FIELD_FRAME_NAME).unlink(missing_ok=True)
 
 
 def write_field_line_frame_artifact(

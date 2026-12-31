@@ -30,6 +30,10 @@ from typing import Any
 import numpy as np
 
 MAGIC = b"COILEMF1"
+# The same stream without compression: for a frame that is read once and then removed, and for one sent to the page,
+# which reads it in frontend/src/public/compactFieldFrame.ts.
+PLAIN_MAGIC = b"COILEMF0"
+PLAIN_MEDIA_TYPE = "application/x-coilem-field-frame"
 SCHEMA_VERSION = "coilem.compact_field_frame.v1"
 SUFFIX = ".f32.xz"
 MEDIA_TYPE = "application/x-coilem-field-frame+xz"
@@ -95,6 +99,8 @@ class _Encoder:
             return {_escape_key(str(key)): self.encode(child) for key, child in value.items()}
         if isinstance(value, (list, tuple)):
             return self._encode_list(list(value))
+        if isinstance(value, np.ndarray):  # a stored frame read with ``arrays``
+            return self._encode_strings(value.tolist()) if value.dtype == object else {_ARRAY_KEY: self._add(value)}
         return value
 
     def _encode_list(self, values: list[Any]) -> Any:
@@ -150,8 +156,11 @@ class _Encoder:
         return None
 
 
-def encode_compact_field_frame(payload: dict[str, Any]) -> bytes:
-    """Return ``payload`` (a JSON-compatible dict) as compact frame bytes."""
+def encode_compact_field_frame(payload: dict[str, Any], *, compressed: bool = True) -> bytes:
+    """Return ``payload`` (a JSON-compatible dict) as compact frame bytes.
+
+    Compressing takes most of the time. Without it the frame is about twice as large.
+    """
 
     encoder = _Encoder()
     tree = encoder.encode(payload)
@@ -165,6 +174,8 @@ def encode_compact_field_frame(payload: dict[str, Any]) -> bytes:
         allow_nan=True,
     ).encode("utf-8")
     body = b"".join([struct.pack("<Q", len(header)), header, *(array.tobytes() for array in encoder.arrays)])
+    if not compressed:
+        return PLAIN_MAGIC + body
     return MAGIC + lzma.compress(body, format=lzma.FORMAT_XZ, preset=_XZ_PRESET)
 
 
@@ -185,12 +196,15 @@ def decode_compact_field_frame(raw: bytes, *, arrays: bool = False) -> dict[str,
     make them that again: turning a frame into lists takes longer than unpacking it.
     """
 
-    if not raw.startswith(MAGIC):
+    if raw.startswith(PLAIN_MAGIC):
+        body = raw[len(PLAIN_MAGIC):]
+    elif raw.startswith(MAGIC):
+        try:
+            body = lzma.decompress(raw[len(MAGIC):], format=lzma.FORMAT_XZ)
+        except lzma.LZMAError as exc:
+            raise ValueError("compact field frame is corrupt") from exc
+    else:
         raise ValueError("not a compact field frame")
-    try:
-        body = lzma.decompress(raw[len(MAGIC):], format=lzma.FORMAT_XZ)
-    except lzma.LZMAError as exc:
-        raise ValueError("compact field frame is corrupt") from exc
     (header_length,) = struct.unpack_from("<Q", body, 0)
     offset = 8 + header_length
     header = json.loads(body[8:offset].decode("utf-8"))
@@ -228,6 +242,6 @@ def decode_compact_field_frame(raw: bytes, *, arrays: bool = False) -> dict[str,
 def is_compact_field_frame(path: Path) -> bool:
     try:
         with path.open("rb") as handle:
-            return handle.read(len(MAGIC)) == MAGIC
+            return handle.read(len(MAGIC)) in (MAGIC, PLAIN_MAGIC)
     except OSError:
         return False

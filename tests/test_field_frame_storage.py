@@ -126,3 +126,22 @@ def test_lossless_webp_layer_keeps_every_pixel(tmp_path: Path, monkeypatch: pyte
     with Image.open(cache / "layer.webp") as stored:
         assert stored.format == "WEBP"
         assert stored.convert("RGBA").tobytes() == image.tobytes()
+
+
+def test_the_first_picture_of_a_running_solve_reads_as_any_other_and_goes_when_the_sweep_is_over(cache_dir: Path) -> None:
+    frame = _frame()
+    named = field_artifacts.write_first_field_frame(frame, cache_dir, 22.5)
+    assert named is not None and named["angle_deg"] == 22.5
+    path = field_artifacts.resolve_solve_cache_artifact_id(named["field_frame_artifact"]["artifact_id"])
+    # The page asks for it by the same address as every stored picture.
+    assert path.parent.name == "field_line_frames" and path.name.endswith(field_frame_codec.SUFFIX)
+    assert path.read_bytes().startswith(field_frame_codec.PLAIN_MAGIC), "compressing would take most of its time"
+    assert read_field_line_frame_artifact(path)["field_line_frame"] == frame
+    with pytest.raises(ValueError):
+        field_frame_codec.decode_compact_field_frame(path.read_bytes()[:-4])
+
+    kept = write_field_line_frame_artifact(frame, cache_dir, pos_idx=3, elec_angle_deg=22.5)
+    field_artifacts.remove_first_field_frame(cache_dir)
+    field_artifacts.remove_first_field_frame(cache_dir)
+    assert not path.exists()
+    assert field_artifacts.resolve_solve_cache_artifact_id(kept["artifact_id"]).is_file()

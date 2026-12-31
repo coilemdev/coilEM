@@ -201,9 +201,9 @@ def test_a_solve_that_saves_memory_gives_the_same_numbers(monkeypatch, cogging_o
         swept.append((loaded, no_load or []))
         return real_aggregate(config, loaded, no_load, *args, **kwargs)
 
-    def groups(jobs, submit, solve_futures, limit, check_cancelled):
+    def groups(jobs, submit, solve_futures, limit, *args):
         limits.append(limit)
-        return real_groups(jobs, submit, solve_futures, limit, check_cancelled)
+        return real_groups(jobs, submit, solve_futures, limit, *args)
 
     def one_by_one(futures, workers, check_cancelled):
         limits.append(workers)

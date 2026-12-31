@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend import solve_memory, solver
+from backend import field_artifacts, solve_memory, solver
 from backend.benchmark_suite import worker
 from backend.client._solve import _solve_error
 from backend.magneto2d_adapter import Magneto2DExecutionError, _summarize_process_failure
@@ -165,6 +165,28 @@ def test_meshes_are_built_only_as_fast_as_they_are_solved() -> None:
             solves[solvers.submit(solve, job)] = job
     assert sorted(ready) == list(range(30))
     assert most <= 4, "two being built and two waiting for the solver"
+
+
+def test_no_mesh_is_built_while_too_many_solved_positions_wait_for_their_picture() -> None:
+    built, picture, undrawn = [], Future(), [2]
+
+    def submit(job: int) -> Future:
+        built.append(job)
+        mesh: Future = Future()
+        mesh.set_result(job)
+        return mesh
+
+    looks = []
+
+    def look() -> None:
+        looks.append(len(built))
+        if len(looks) == 3:
+            undrawn[0] = 1
+            picture.set_result(None)
+
+    groups = solver._mesh_groups_as_solved([1, 2], submit, [], 2, look, lambda: (undrawn[0], [picture]))
+    assert sorted(job for job, _ in groups) == [1, 2]
+    assert looks[:3] == [0, 0, 0], "a mesh was built although two positions waited to be drawn"
 
 
 def test_waiting_for_the_solver_can_be_cancelled() -> None:
@@ -324,6 +346,35 @@ def test_little_free_memory_changes_how_a_solve_runs_but_not_its_numbers(monkeyp
     assert "COILEM_SOLVE_MEMORY_GB is 0.5, so coilEM solved 1 rotor position at a time" in tight.warnings[-1]
 
 
+@pytest.mark.parametrize("at_once", [None, 1])
+def test_a_watched_solve_names_pictures_with_their_final_torque_and_gives_the_same_numbers(monkeypatch, tmp_path, sweeps, at_once) -> None:
+    monkeypatch.setenv("COILEM_SOLVE_CACHE_ROOT", str(tmp_path / "solve_cache"))
+    named = []
+
+    def watch(position, total, torque=None, stage="", angle=None, a=None, b=None, c=None, frame=None, detail=None):
+        if frame is None:
+            return
+        # What the page does with a name: read the picture while the solve runs.
+        path = field_artifacts.resolve_solve_cache_artifact_id(frame["field_frame_artifact"]["artifact_id"])
+        shown = field_artifacts.read_field_line_frame_artifact(path)["field_line_frame"]
+        assert shown["angle_deg"] == angle == frame["angle_deg"]
+        assert len(shown["element_b_mag_t"]) == len(shown["triangles"]) > 100
+        named.append((angle, torque, detail))
+
+    watched = solver.Magneto2DSolver(max_positions=at_once).solve(_small_solve(), on_progress=watch)
+    solver.clear_per_angle_gmsh_mesh_cache()
+    unwatched = solver.Magneto2DSolver(max_positions=at_once).solve(_small_solve())
+    assert _numbers(watched) == _numbers(unwatched)
+
+    waveform = watched.torque_waveform
+    final = dict(zip(waveform.electrical_angle_deg, waveform.torque_Nm, strict=True))
+    assert named and all(torque is None for _, torque, _ in named), "a picture is no second sample of the torque curve"
+    assert [detail["field_torque_Nm"] for _, _, detail in named] == pytest.approx([final[angle] for angle, _, _ in named], abs=0)
+    assert [angle for angle, _, _ in named] == sorted({angle for angle, _, _ in named}), "the view turns one way"
+    assert {detail["field_positions"] for _, _, detail in named} == {len(final)}
+    assert not list(tmp_path.rglob(field_artifacts.FIRST_FIELD_FRAME_NAME))
+
+
 @pytest.fixture(scope="module")
 def field_sweep():
     """The worker limit varies, but all five rotor-loss requests use the same field solution."""
@@ -387,7 +438,7 @@ def _limited_solve(step_deg: float):
 
 
 def test_a_limited_solve_lets_go_of_the_meshes_of_solved_positions(monkeypatch) -> None:
-    """Every position of this motor stands for two more, one and two slots on. Their turned meshes went only after the last mesh."""
+    """Every position of this motor stands for two more, one and two slots on. Their turned meshes go when it is solved."""
 
     held, copies, groups = [], [], solver._mesh_groups_as_solved
 
@@ -403,10 +454,9 @@ def test_a_limited_solve_lets_go_of_the_meshes_of_solved_positions(monkeypatch) 
     monkeypatch.setattr(solver, "_mesh_groups_as_solved", counted)
     _limited_solve(10.0)
     assert len(held) == 12, "36 positions, a third of them meshed"
-    # When the last mesh arrives, the copies of the position before it wait (220 and 340 degrees), and one of the first
-    # position (240 degrees): its report holds the picture the result shows, which is larger than the mesh.
-    assert copies[-1] == {220.0, 340.0, 240.0}
-    assert max(held) <= 9, f"two positions with four meshes each and that one copy, not the meshes of all: {held}"
+    # The next mesh is built when the last one is solved, and by then that position and its copies are taken in.
+    assert not any(copies), f"copies of solved positions waited: {copies}"
+    assert max(held) <= 8, f"two positions with four meshes each, not the meshes of all: {held}"
 
 
 def test_a_copy_whose_report_cannot_be_made_is_solved_with_its_own_mesh(monkeypatch) -> None:

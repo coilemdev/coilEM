@@ -24,9 +24,26 @@ rotor positions at once. It now looks at the free memory first and takes fewer
 when eight do not fit, and it keeps fewer meshes in memory between solves. The
 solve then takes longer and says so; the results are the same. A solve still
 needs room for one rotor position. On Windows, the helper processes of a solve
-also reserve far less memory. If memory still runs out, coilEM tries once more
-with one position at a time. If that fails too, it says what you can do instead
-of reporting an unknown error.
+also reserve far less memory. If memory still runs out, coilEM, if possible,
+retries with one position at a time. If that fails too, it says what you can do
+instead of reporting an unknown error.
+
+**See the field while the motor is still being solved.** The Solve page opens
+**Field solution** as soon as the first rotor position is solved, while the other
+meshes are still being made. The field then follows the sweep, with the angle and
+the torque of the position it shows, and the torque chart marks that position.
+Zoom and layers stay when the finished result arrives. If you open **Geometry** or
+**Mesh** during the solve, the page stays there. The results are the same.
+
+**Torque and back EMF appear while the motor is being solved.** The Run plan shows
+the newest torque with its angle and draws both curves as positions are solved, on
+the axis of the whole sweep, with gaps where positions are still to come. Every
+value shown is already the final one. The back EMF of a position appears once the
+positions on both sides of it are solved.
+
+**The magnifier starts off.** The field of a new solve opens without it; turn it on
+under **More**. The **Field data** card beside the motor comes and goes with the
+magnifier.
 
 - **Every loss, part by part.** Results lists copper in the stack and in the end
   turns, winding AC loss, stator iron, rotor iron, magnets and mechanical loss.

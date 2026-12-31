@@ -88,6 +88,7 @@ The coilEM launch service is local-only and exposes exactly these paths:
 - `POST /solve/field-composition/armature/stream`
 - `GET /solve/field-frame/{artifact_id}`
 - `GET /solve/field-frame/{artifact_id}/drawing`
+- `GET /solve/field-frame/{artifact_id}/loaded`
 - `GET /solve/playback-frame/{artifact_id}`
 - `GET /solve/playback-status/{artifact_id}`
 - `POST /solve/stream`
@@ -291,7 +292,9 @@ the frontend compatibility adapter. See `docs/FIELD_PLAYBACK_V2.md`. The image
 route serves only those local image layers; the numerical
 field-frame route remains the format fallback and inspection path. Its
 `/drawing` route returns the same frame as compact arrays, from which a zoomed
-view and the magnifier draw the field while it plays. The
+view and the magnifier draw the field while it plays. Its `/loaded` route
+returns the frame without the PM-only field, also as arrays: the Solve page
+shows it while the solve still runs. The
 composition route computes an exact Br=0 stator-current sweep for Magneto2D
 results; PM-only frames come from the normal Magneto2D solve's exact
 zero-current sweep. When the testing override is enabled, Elmer result

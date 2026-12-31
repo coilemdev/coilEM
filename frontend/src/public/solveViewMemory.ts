@@ -21,6 +21,8 @@ export const solveViewMemory = {
     solveView: 'geometry',
     meshDisplayMode: 'geometry',
     showMeshEdges: true,
+    /** Geometry or Mesh was opened while the solve ran, so the field does not take its place. */
+    stayOnView: false,
   },
   field: {
     showHeatmap: true,

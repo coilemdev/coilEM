@@ -1,7 +1,9 @@
 import { offerCrashReport } from './crashReport';
 import { validationErrorMessage } from './apiErrors';
+import { readCompactFieldFrame } from './compactFieldFrame';
 import type { RunSetupProvenance, SolveProfileDocument } from './solveProfiles';
-import type { SolveResult } from './model';
+import type { PublicFieldLinePlot, SolveResult } from './model';
+import type { PublicSolvedPosition } from './solveProgress';
 import { normalizeComparisonResult, type ComparisonFields, type ComparisonResult } from './runComparison';
 import type { ComparisonInputs } from './runInputChanges';
 import type { CustomSteel } from './customSteel';
@@ -48,6 +50,9 @@ export interface PublicSolveProgress {
   field_frame?: PublicJson;
   field_line_frame?: PublicJson;
   solver_detail?: PublicJson;
+  /** Kept by the page from earlier events of the same solve (withCarriedPublicSolveState), not sent by the server. */
+  solved_position?: PublicSolvedPosition;
+  mesh_fraction?: number;
 }
 
 export interface PublicSolveStreamHandlers {
@@ -312,6 +317,13 @@ async function saveDownload(response: Response, defaultName: string): Promise<vo
 
 export function getPublicFieldFrame(artifactId: string, signal?: AbortSignal): Promise<PublicJson> {
   return requestJson(`/solve/field-frame/${encodeURIComponent(artifactId)}`, { signal });
+}
+
+/** One solved position of a running solve, without its PM-only field. */
+export async function getPublicLoadedField(artifactId: string, signal?: AbortSignal): Promise<PublicFieldLinePlot> {
+  const response = await fetch(`${PUBLIC_API_BASE}/solve/field-frame/${encodeURIComponent(artifactId)}/loaded`, { signal });
+  if (!response.ok) throw await parseApiError(response);
+  return readCompactFieldFrame(await response.arrayBuffer()) as unknown as PublicFieldLinePlot;
 }
 
 /** One solved position, or its PM-only field, as the compact arrays playback draws (fieldDrawing.ts). */

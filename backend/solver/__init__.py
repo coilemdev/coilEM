@@ -123,10 +123,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 
-def _per_angle_grid_key(angle_deg: float) -> int:
-    return int(round(float(angle_deg) * 1_000_000.0))
-
-
 def _full_cycle_back_emf_angle_grid(
     config: MotorConfig,
     loaded_angles_elec_deg: list[float],
@@ -369,7 +365,10 @@ from backend.solver._helpers import (  # noqa: E402, F401  (re-exports for tests
     _finite_number,
     _finite_number_list,
     _fundamental_peak,
+    _live_curve_grid,
+    _LiveBackEmf,
     _optional_result_series,
+    _per_angle_grid_key,
     _requested_phase_current_peak_a,
     _require_cached_torque_method_available,
     _result_float,
@@ -573,6 +572,28 @@ def _torque_in_ui_direction(
     if value is not None and _ui_torque_flips(metric, clockwise_positive=clockwise_positive, outer_rotor=outer_rotor):
         return -float(value)
     return value
+
+
+def _position_torque_nm(report: dict[str, Any], config: MotorConfig, *, clockwise_positive: bool) -> float | None:
+    """The torque of one solved position as the result will show it, for the progress of a running solve.
+
+    A method that needs the whole sweep shows the contour torque until the result is there.
+    """
+
+    results = report.get("results", {})
+    contour = results.get("torque_contour_nm")
+    one_position = {
+        "rotor_positions_elec_deg": [0.0],
+        "torque_nm": [contour if contour is not None else results.get("torque_nm")],
+        "torque_mst_nm": [results.get("torque_area_mst_nm")],
+        "torque_arkkio_nm": [results.get("torque_arkkio_nm")],
+        "torque_weighted_stress_nm": [results.get("torque_weighted_stress_nm")],
+    }
+    method = config.solve_params.torque_method if config.solve_params is not None else "contour"
+    values, _, metric = _select_magneto2d_torque_series(one_position, method)
+    return _torque_in_ui_direction(
+        values[0] if values else None, clockwise_positive=clockwise_positive, metric=metric, outer_rotor=is_outer_rotor(config),
+    )
 
 
 def _ui_torque_flips(metric: str, *, clockwise_positive: bool, outer_rotor: bool) -> bool:
@@ -1261,10 +1282,12 @@ def _mesh_groups_as_solved(
     solve_futures: Iterable[Future[Any]],
     limit: int,
     check_cancelled: Callable[[], None] | None,
+    undrawn: Callable[[], tuple[int, Iterable[Future[Any]]]] = lambda: (0, ()),
 ) -> Iterator[tuple[dict[str, Any], Future[dict[str, Any]]]]:
     """Yield ``(job, mesh future)`` as meshes finish, building new ones only while fewer than ``limit`` solves wait.
 
-    Meshes can be built faster than they are solved, and on a very fine mesh those waiting would fill the memory.
+    Meshes can be built faster than they are solved, and on a very fine mesh those waiting would fill the memory. The
+    same goes for solved positions that wait for their picture: ``undrawn`` gives their number and the running jobs.
     """
     waiting = deque(jobs)
     building: dict[Future[dict[str, Any]], dict[str, Any]] = {}
@@ -1272,10 +1295,11 @@ def _mesh_groups_as_solved(
         if check_cancelled is not None:
             check_cancelled()
         unsolved = [future for future in solve_futures if not future.done()]
-        while waiting and len(building) < limit and len(unsolved) < limit:
+        undrawn_count, drawing = undrawn()
+        while waiting and len(building) < limit and len(unsolved) < limit and undrawn_count < limit:
             job = waiting.popleft()
             building[submit(job)] = job
-        completed, _ = wait(building or unsolved, timeout=0.1, return_when=FIRST_COMPLETED)
+        completed, _ = wait(building or unsolved or drawing, timeout=0.1, return_when=FIRST_COMPLETED)
         for future in completed:
             if future in building:
                 yield building.pop(future), future
@@ -1311,8 +1335,61 @@ def _should_stream_live_field_frame(index: int, total_positions: int) -> bool:
     return index % stride == 0
 
 
-def _live_field_frame_solver_detail() -> dict[str, Any]:
-    return {"stream_field_line_frame": True}
+def _live_field_frame_solver_detail(idx: int, positions: int, torque_nm: float | None) -> dict[str, Any]:
+    """Which position a field picture belongs to, and its torque: a view shows the two together."""
+
+    return {
+        "stream_field_line_frame": True,
+        "field_position": idx + 1,
+        "field_positions": positions,
+        **({} if torque_nm is None else {"field_torque_Nm": torque_nm}),
+    }
+
+
+def _stored_field_frame_reference(frame: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The name of a stored field picture, or None when it was not stored."""
+
+    names = {key: frame[key] for key in ("field_frame_artifact", "full_field_frame_artifact") if frame and frame.get(key)}
+    return {"angle_deg": frame.get("angle_deg"), **names} if frame and names else None
+
+
+# While meshes are still being built, only so many field pictures are drawn at once. That is enough to follow the sweep,
+# and the mesh workers and the picture workers together would need more memory.
+FRAMES_WHILE_MESHING = 2
+
+# The longest that solves wait for the first field picture. It takes well under a second when a processor core is free.
+FIRST_PICTURE_WAIT_S = 3.0
+
+
+class _FirstPictureTurn:
+    """Keeps the core of the first solved position free for its field picture.
+
+    Every core is busy during a solve, and the picture that someone waits for would take several times as long. Solves
+    that are running go on. One that would start now waits until the picture is drawn.
+    """
+
+    def __init__(self, wanted: bool) -> None:
+        self._wanted, self._lock, self._over = wanted, threading.Lock(), threading.Event()
+        self._over.set()
+
+    def position_solved(self) -> None:
+        with self._lock:
+            if self._wanted:
+                self._wanted = False
+                self._over.clear()
+
+    def wait(self) -> None:
+        if not self._over.wait(FIRST_PICTURE_WAIT_S):
+            self._over.set()
+
+    def end(self, _picture: object = None) -> None:
+        with self._lock:
+            self._wanted = False
+            self._over.set()
+
+
+def _field_worker_ready() -> None:
+    """The first job of a field worker: starting it takes longer than drawing a picture, so it starts with the sweep."""
 
 
 def _field_preview_worker_count(total_frames: int, solve_workers: int) -> int:
@@ -1491,6 +1568,21 @@ def _build_field_line_frame_from_sources_in_subprocess(
         capture_stator_field,
         capture_slot_field,
     )
+
+
+def _draw_first_field_frame(
+    loaded_source: dict[str, Any] | _FieldFrameReportSource, angle_elec_deg: float, solve_cache_dir_text: str,
+) -> dict[str, Any] | None:
+    """Draw the first solved position for a running solve, and only that: its loaded field, stored without compression."""
+
+    check_process_worker_cancelled()
+    with solve_profile.span("frame worker: first picture"):
+        frame = _field_line_frame_from_report(_read_field_frame_report(loaded_source), angle_elec_deg, None)
+        if frame is None:
+            return None
+        named = field_artifacts.write_first_field_frame(_field_line_frame_json(frame), Path(solve_cache_dir_text), angle_elec_deg)
+    solve_profile.mark("first picture finished")
+    return named
 
 
 def _build_field_line_frame_from_report_files_in_subprocess(
@@ -1754,6 +1846,11 @@ def _solve_with_per_angle_producer_meshes(
     summary_cache_dir = _magneto2d_summary_cache_dir(solve_cache_dir)
     completed_steps = 0
     mesh_progress_label = f"{producer.source}_mesh"
+    # A running solve draws its curves on the angle axis that the finished ones have.
+    torque_curve_grid = _live_curve_grid(angles_elec_deg)
+    live_back_emf = _LiveBackEmf(
+        no_load_angles_elec_deg, 2.0 * math.pi * float(solve_params.rated_speed_rpm) / 60.0 * pole_pairs
+    )
 
     def emit_timing_delta(
         key: str,
@@ -1897,6 +1994,8 @@ def _solve_with_per_angle_producer_meshes(
             Future[tuple[str, dict[str, Any], dict[str, Any], float]],
             tuple[str, dict[str, Any]],
         ] = {}
+        # The solves whose reports are not taken in yet.
+        pending_solves: set[Future[tuple[str, dict[str, Any], dict[str, Any], float]]] = set()
         imported_mesh_checked = False
         pipeline_start = time.perf_counter()
         mesh_done_at = pipeline_start
@@ -1947,6 +2046,7 @@ def _solve_with_per_angle_producer_meshes(
                 if reused is not None:
                     solve_profile.mark("no-load solve reused")
                     return lane, job, reused, 0.0
+            first_picture_turn.wait()
             solve_started = time.perf_counter()
             solve_profile.mark("solve started")
             artifact_prefix = pipeline_artifact_prefix(lane, job)
@@ -1967,6 +2067,8 @@ def _solve_with_per_angle_producer_meshes(
                 report.pop("field_plot", None)
             solve_profile.record(f"solve ({lane}): one position, total", time.perf_counter() - solve_started)
             solve_profile.mark("solve finished")
+            if lane == "loaded":
+                first_picture_turn.position_solved()
             if reuse_key is not None:
                 _noload_report_cache_store(reuse_key, report)
             return lane, job, report, (time.perf_counter() - solve_started) * 1000.0
@@ -2007,6 +2109,7 @@ def _solve_with_per_angle_producer_meshes(
                     solve_mesh_artifact,
                 )
                 solve_futures[loaded_solve_future] = ("loaded", job)
+                pending_solves.add(loaded_solve_future)
             if (
                 submit_no_load
                 and bool(job["run_no_load"])
@@ -2021,6 +2124,7 @@ def _solve_with_per_angle_producer_meshes(
                     else _zero_current_solve_mesh_artifact(unpacked(solve_mesh_artifact)),
                 )
                 solve_futures[noload_solve_future] = ("noload", job)
+                pending_solves.add(noload_solve_future)
 
         # ── Slot-pitch congruence reuse (Gmsh lane only) ─────────────────
         #
@@ -2159,30 +2263,6 @@ def _solve_with_per_angle_producer_meshes(
                 elec_delta_deg=entry["rotation_delta_deg"] * pole_pairs,
             )
 
-        def let_go_of_reused_meshes() -> None:
-            """Drop the meshes of turned copies whose position is solved.
-
-            A copy keeps its mesh only for a solve of its own, should its report not come out of the solved one. Finished
-            solves are taken in after the last mesh is built, and the copies of a whole sweep would wait until then.
-            """
-            for future, (lane, job) in solve_futures.items():
-                waiting = [
-                    entry for entry in solution_reuse_by_base_key.get((lane, int(job["angle_key"])), ())
-                    if entry["artifact"] is not None
-                ]
-                # A failed solve is answered where finished solves are taken in.
-                if not waiting or not future.done() or future.cancelled() or future.exception() is not None:
-                    continue
-                report = future.result()[2]
-                if "field_plot" in report:  # a copy of the picture takes more than the mesh
-                    continue
-                for entry in waiting:
-                    try:
-                        entry["report"] = reused_report(report, entry)
-                    except (KeyError, TypeError, ValueError):
-                        continue  # handle_reused_solutions meets it again and solves the copy
-                    entry["artifact"] = None
-
         def handle_group_mesh_ready(
             solve_pool: ThreadPoolExecutor,
             job: dict[str, Any],
@@ -2194,8 +2274,6 @@ def _solve_with_per_angle_producer_meshes(
             # congruent meshes and every mesh's evidence, built off this
             # thread with the same steps as below. A worker process sends
             # its meshes packed (``PackedSolveMesh``).
-            if max_positions is not None:
-                let_go_of_reused_meshes()
             # Populate the per-angle cache BEFORE the artifact is
             # handed to solve threads (store deep-copies internally).
             # Artifacts re-baked from a cache hit are already cached under
@@ -2322,6 +2400,7 @@ def _solve_with_per_angle_producer_meshes(
         def run_mesh_groups(
             solve_pool: ThreadPoolExecutor,
             cached: dict[int, dict[str, Any] | PackedSolveMesh] | None,
+            between_meshes: Callable[[], None],
         ) -> None:
             """Prepare every mesh group in parallel workers; dispatch each as it lands."""
             host_cpus = os.cpu_count() or 1
@@ -2352,11 +2431,11 @@ def _solve_with_per_angle_producer_meshes(
                     mesh_futures = {submit_group(job): job for job in producer_jobs}
                     ready_groups = (
                         (mesh_futures[mesh_future], mesh_future)
-                        for mesh_future in completed_mesh_futures(mesh_futures, check_cancelled)
+                        for mesh_future in completed_mesh_futures(mesh_futures, between_meshes)
                     )
                 else:
                     ready_groups = _mesh_groups_as_solved(
-                        producer_jobs, submit_group, solve_futures, max_positions, check_cancelled
+                        producer_jobs, submit_group, solve_futures, max_positions, between_meshes, undrawn_positions
                     )
                 solve_profile.mark(f"mesh groups submitted ({len(producer_jobs)} groups, {producer_workers} workers)")
                 for job, mesh_future in ready_groups:
@@ -2383,15 +2462,20 @@ def _solve_with_per_angle_producer_meshes(
         capture_stator_field = opts.losses_efficiency and iron_loss_unavailable_reason(config, angles_elec_deg) is None
         capture_slot_field = opts.losses_efficiency and covers_electrical_cycle(angles_elec_deg)
         field_line_frames_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
-        live_field_frames_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         steel_accumulators_ordered: list[dict[str, Any] | None] = [None] * len(angles_elec_deg)
         stator_samples_ordered: list[StatorFieldSample | None] = [None] * len(angles_elec_deg)
         slot_samples_ordered: list[StatorFieldSample | None] = [None] * len(angles_elec_deg)
         frame_futures: dict[Future[Any], int] = {}
         frame_pool = None
         queued_frame_indices: set[int] = set()
-        completed_frame_indices: set[int] = set()
-        next_live_frame = 0
+        waiting_frame_indices: deque[int] = deque()
+        meshes_done = False
+        # Someone watches this solve: its first solved position is drawn ahead of all others.
+        first_picture_wanted = on_progress is not None and solve_cache_dir is not None and not compact_qa_report
+        first_picture: tuple[Future[Any], int] | None = None
+        first_picture_turn = _FirstPictureTurn(first_picture_wanted)
+        announced_idx = -1
+        shown_torque: dict[int, float | None] = {}
         no_load_frame_keys = {_per_angle_grid_key(angle) for angle in no_load_solve_angles}
 
         def frame_arguments(idx: int):
@@ -2406,7 +2490,9 @@ def _solve_with_per_angle_producer_meshes(
                 angle,
                 field_report_sources.get(("noload", key), noload) if overlap_frames and noload is not None else noload,
                 str(solve_cache_dir) if solve_cache_dir is not None else None,
-                _should_stream_live_field_frame(idx, len(angles_elec_deg)),
+                # A stored picture is announced by its name, which costs nothing. Only one that is not stored travels
+                # with its lines, and few of those are sent.
+                on_progress is not None and solve_cache_dir is None and _should_stream_live_field_frame(idx, len(angles_elec_deg)),
                 capture_stator_field,
                 capture_slot_field,
             )
@@ -2415,8 +2501,42 @@ def _solve_with_per_angle_producer_meshes(
             for future in solve_futures:
                 future.cancel()
 
-        def queue_frame_if_ready(idx: int) -> None:
+        def open_frame_pool() -> Any:
             nonlocal frame_pool
+            if frame_pool is None:
+                frame_pool = frame_stack.enter_context(cancellable_process_pool(frame_workers, start_method="spawn"))
+                # A failed frame must not leave queued native work running on
+                # the thread pool while the field pool unwinds. Running native
+                # processes remain owned and joined by the existing solver pool.
+                frame_stack.callback(cancel_pending_native_solves)
+            return frame_pool
+
+        def draw_first_picture(idx: int) -> None:
+            nonlocal first_picture_wanted, first_picture
+            if not first_picture_wanted:
+                return
+            first_picture_wanted = False
+            _, loaded, angle, *_ = frame_arguments(idx)
+            assert solve_cache_dir is not None
+            frame_stack.callback(field_artifacts.remove_first_field_frame, solve_cache_dir)
+            if overlap_frames:
+                first_picture = open_frame_pool().submit(_draw_first_field_frame, loaded, angle, str(solve_cache_dir)), idx
+                first_picture[0].add_done_callback(first_picture_turn.end)
+            else:
+                try:
+                    announce_frame(idx, _draw_first_field_frame(loaded, angle, str(solve_cache_dir)))
+                finally:
+                    first_picture_turn.end()
+
+        def receive_first_picture() -> None:
+            nonlocal first_picture
+            assert first_picture is not None
+            future, idx = first_picture
+            first_picture = None
+            announce_frame(idx, future.result())
+            start_waiting_frames()
+
+        def queue_frame_if_ready(idx: int) -> None:
             if not overlap_frames or idx in queued_frame_indices or loaded_reports_ordered[idx] is None:
                 return
             key = _per_angle_grid_key(float(angles_elec_deg[idx]))
@@ -2424,111 +2544,57 @@ def _solve_with_per_angle_producer_meshes(
                 return
             if check_cancelled is not None:
                 check_cancelled()
-            if frame_pool is None:
-                frame_pool = frame_stack.enter_context(cancellable_process_pool(frame_workers, start_method="spawn"))
-                # A failed frame must not leave queued native work running on
-                # the thread pool while the field pool unwinds. Running native
-                # processes remain owned and joined by the existing solver pool.
-                frame_stack.callback(cancel_pending_native_solves)
-            future = frame_pool.submit(_build_field_line_frame_from_sources_in_subprocess, *frame_arguments(idx))
-            frame_futures[future] = idx
             queued_frame_indices.add(idx)
+            waiting_frame_indices.append(idx)
+            start_waiting_frames()
+
+        def start_waiting_frames() -> None:
+            while waiting_frame_indices and first_picture is None and (meshes_done or len(frame_futures) < FRAMES_WHILE_MESHING):
+                idx = waiting_frame_indices.popleft()
+                future = open_frame_pool().submit(_build_field_line_frame_from_sources_in_subprocess, *frame_arguments(idx))
+                frame_futures[future] = idx
+
+        def undrawn_positions() -> tuple[int, Iterable[Future[Any]]]:
+            running = [*frame_futures, *([first_picture[0]] if first_picture is not None else [])]
+            return len(waiting_frame_indices) + len(frame_futures), running
 
         def receive_frame(future: Future[Any]) -> None:
-            nonlocal next_live_frame
             expected_idx = frame_futures.pop(future)
-            idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample, slot_sample = future.result()
-            if idx != expected_idx:
+            drawn = future.result()
+            if drawn[0] != expected_idx:
                 raise ValueError("Field worker returned a different rotor position")
+            keep_frame(drawn)
+            start_waiting_frames()
+
+        def keep_frame(drawn: tuple[Any, ...]) -> None:
+            """Store what was drawn for one position. Reductions below use the same indices, whatever order these come in."""
+            idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample, slot_sample = drawn
             field_line_frames_ordered[idx] = field_line_frame
-            live_field_frames_ordered[idx] = live_field_frame
             steel_accumulators_ordered[idx] = steel_accumulator
             stator_samples_ordered[idx] = stator_sample
             slot_samples_ordered[idx] = slot_sample
-            completed_frame_indices.add(idx)
-            # Preserve playback order even when solves and frame workers finish
-            # out of order; numerical reductions below use these same indices.
-            while next_live_frame in completed_frame_indices:
-                frame = live_field_frames_ordered[next_live_frame]
-                if on_progress is not None and frame is not None:
-                    on_progress(
-                        completed_steps, total_progress, None, "magneto2d_sweep",
-                        float(angles_elec_deg[next_live_frame]), None, None, None,
-                        frame, _live_field_frame_solver_detail(),
-                    )
-                next_live_frame += 1
+            announce_frame(idx, _stored_field_frame_reference(field_line_frame) or live_field_frame)
+
+        def announce_frame(idx: int, frame: dict[str, Any] | None) -> None:
+            """Name a drawn position in the progress, with its torque, so that a running solve can show both.
+
+            Solves and pictures finish out of order. Only a position further on in the sweep than the last one named is
+            named, so a view that follows them turns the rotor one way.
+            """
+            nonlocal announced_idx
+            if on_progress is None or frame is None or idx <= announced_idx:
+                return
+            announced_idx = idx
+            on_progress(
+                completed_steps, total_progress, None, "magneto2d_sweep",
+                float(angles_elec_deg[idx]), None, None, None,
+                frame, _live_field_frame_solver_detail(idx, len(angles_elec_deg), shown_torque.get(idx)),
+            )
 
         with ThreadPoolExecutor(max_workers=solve_workers) as solve_pool, ExitStack() as frame_stack:
             # Runs without a field pool (including compact benchmark reports)
             # must also cancel queued native work before the solve pool joins.
             frame_stack.callback(cancel_pending_native_solves)
-            if cached_base_artifacts is not None:
-                print(
-                    "magneto2d: per-angle Gmsh mesh cache — reusing "
-                    f"{len(producer_jobs)} cached base mesh(es); slot currents "
-                    "re-baked for this operating point "
-                    "(COILEM_MAGNETO2D_ANGLE_MESH_CACHE=0 to disable)",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                if uses_mesh_workers:
-                    run_mesh_groups(solve_pool, cached_base_artifacts)
-                else:
-                    for job in producer_jobs:
-                        if max_positions is not None:
-                            _wait_for_mesh_capacity(solve_futures, solve_workers, check_cancelled)
-                        rebake_started = time.perf_counter()
-                        solve_mesh_artifact = _rebake_gmsh_artifact_for_config(
-                            unpacked(cached_base_artifacts[int(job["angle_key"])]),
-                            excitation_config,
-                        )
-                        handle_group_mesh_ready(
-                            solve_pool,
-                            job,
-                            solve_mesh_artifact,
-                            int((time.perf_counter() - rebake_started) * 1000.0),
-                        )
-            elif uses_mesh_workers:
-                run_mesh_groups(solve_pool, None)
-            else:
-                for job in producer_jobs:
-                    if triangle_sliding or max_positions is not None:
-                        _wait_for_mesh_capacity(solve_futures, solve_workers, check_cancelled)
-                    mesh_started = time.perf_counter()
-                    solve_mesh_artifact, generation_time_ms = producer.build(
-                        excitation_config,
-                        float(job["rotor_angle_mech_deg"]),
-                    )
-                    if not generation_time_ms:
-                        generation_time_ms = int((time.perf_counter() - mesh_started) * 1000.0)
-                    handle_group_mesh_ready(
-                        solve_pool,
-                        job,
-                        solve_mesh_artifact,
-                        generation_time_ms,
-                    )
-
-            mesh_done_at = time.perf_counter()
-            emit_timing_delta(
-                f"{producer.source}_mesh",
-                f"{producer.display_name} mesh",
-                (mesh_done_at - pipeline_start) * 1000.0,
-                None,
-            )
-
-            if solution_reuse_by_base_key:
-                reused_solve_count = sum(
-                    len(entries) for entries in solution_reuse_by_base_key.values()
-                )
-                print(
-                    "magneto2d: slot-pitch solution reuse — skipping "
-                    f"{reused_solve_count} congruent FEM solve(s); derived "
-                    "reports are synthesized from base solves by rotation "
-                    "(COILEM_MAGNETO2D_GMSH_SOLVE_REUSE=0 to disable)",
-                    file=sys.stderr,
-                    flush=True,
-                )
-
             loaded_arrived = 0
             noload_arrived = 0
 
@@ -2542,19 +2608,14 @@ def _solve_with_per_angle_producer_meshes(
                 source = source or native_field_report_source("loaded", job)
                 if source is not None:
                     field_report_sources["loaded", int(job["angle_key"])] = source
-                queue_frame_if_ready(idx)
                 loaded_done_at = time.perf_counter()
                 if idx == 0:
                     _assert_imported_mesh_consumed_by_rust(producer, report, idx=idx)
                     imported_mesh_checked = True
                 loaded_arrived += 1
                 if on_progress is not None:
-                    torque = _finite_number(report.get("results", {}).get("torque_nm"))
-                    torque = _torque_in_ui_direction(
-                        torque,
-                        clockwise_positive=clockwise_positive,
-                        outer_rotor=is_outer_rotor(config),
-                    )
+                    torque = _position_torque_nm(report, config, clockwise_positive=clockwise_positive)
+                    shown_torque[idx] = torque
                     completed_steps += 1
                     on_progress(
                         completed_steps,
@@ -2570,8 +2631,11 @@ def _solve_with_per_angle_producer_meshes(
                             "solve_kind": "loaded",
                             "completed_positions": loaded_arrived,
                             "total_positions": len(angles_elec_deg),
+                            "torque_curve": {**torque_curve_grid, "index": idx},
                         },
                     )
+                draw_first_picture(idx)
+                queue_frame_if_ready(idx)
 
             def handle_noload_report(
                 job: dict[str, Any], report: dict[str, Any], source: _FieldFrameReportSource | None = None,
@@ -2587,6 +2651,7 @@ def _solve_with_per_angle_producer_meshes(
                 if loaded_job is not None and loaded_job.get("idx") is not None:
                     queue_frame_if_ready(int(loaded_job["idx"]))
                 noload_arrived += 1
+                back_emf = live_back_emf.progress_detail(angle_elec_deg, report)
                 if on_progress is not None and bool(job["no_load_progress"]):
                     completed_steps += 1
                     on_progress(
@@ -2603,6 +2668,7 @@ def _solve_with_per_angle_producer_meshes(
                             "solve_kind": no_load_solve_kind,
                             "completed_positions": noload_arrived,
                             "total_positions": len(no_load_solve_angles),
+                            **back_emf,
                         },
                     )
 
@@ -2658,14 +2724,15 @@ def _solve_with_per_angle_producer_meshes(
                     else:
                         handle_noload_report(derived_job, derived_report, derived_source)
 
-            pending_solves = set(solve_futures)
-            while pending_solves:
-                if check_cancelled is not None:
-                    check_cancelled()
-                ready, _ = wait(
-                    pending_solves | frame_futures.keys(), timeout=0.1, return_when=FIRST_COMPLETED,
-                )
-                for future in ready:
+            def running_work() -> set[Future[Any]]:
+                return {*pending_solves, *frame_futures, *([first_picture[0]] if first_picture is not None else [])}
+
+            def take_in(finished: Iterable[Future[Any]]) -> None:
+                """Take in finished solves and field pictures, and queue what they make possible."""
+                for future in finished:
+                    if first_picture is not None and future is first_picture[0]:
+                        receive_first_picture()
+                        continue
                     if future not in pending_solves:
                         receive_frame(future)
                         continue
@@ -2677,6 +2744,96 @@ def _solve_with_per_angle_producer_meshes(
                     else:
                         handle_noload_report(job, report)
                         handle_reused_solutions("noload", job, report)
+
+            def between_meshes() -> None:
+                """Take in what finished while the meshes are still being built.
+
+                The first field picture would otherwise wait for the last mesh. Called where the mesh loops look for a
+                cancelled solve, in the thread that hands out the meshes, so no report changes while a mesh is handed on.
+                """
+                if check_cancelled is not None:
+                    check_cancelled()
+                take_in([future for future in running_work() if future.done()])
+
+            if overlap_frames and on_progress is not None:
+                open_frame_pool().submit(_field_worker_ready)
+
+            if cached_base_artifacts is not None:
+                print(
+                    "magneto2d: per-angle Gmsh mesh cache — reusing "
+                    f"{len(producer_jobs)} cached base mesh(es); slot currents "
+                    "re-baked for this operating point "
+                    "(COILEM_MAGNETO2D_ANGLE_MESH_CACHE=0 to disable)",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                if uses_mesh_workers:
+                    run_mesh_groups(solve_pool, cached_base_artifacts, between_meshes)
+                else:
+                    for job in producer_jobs:
+                        between_meshes()
+                        if max_positions is not None:
+                            _wait_for_mesh_capacity(solve_futures, solve_workers, between_meshes)
+                        rebake_started = time.perf_counter()
+                        solve_mesh_artifact = _rebake_gmsh_artifact_for_config(
+                            unpacked(cached_base_artifacts[int(job["angle_key"])]),
+                            excitation_config,
+                        )
+                        handle_group_mesh_ready(
+                            solve_pool,
+                            job,
+                            solve_mesh_artifact,
+                            int((time.perf_counter() - rebake_started) * 1000.0),
+                        )
+            elif uses_mesh_workers:
+                run_mesh_groups(solve_pool, None, between_meshes)
+            else:
+                for job in producer_jobs:
+                    between_meshes()
+                    if triangle_sliding or max_positions is not None:
+                        _wait_for_mesh_capacity(solve_futures, solve_workers, between_meshes)
+                    mesh_started = time.perf_counter()
+                    solve_mesh_artifact, generation_time_ms = producer.build(
+                        excitation_config,
+                        float(job["rotor_angle_mech_deg"]),
+                    )
+                    if not generation_time_ms:
+                        generation_time_ms = int((time.perf_counter() - mesh_started) * 1000.0)
+                    handle_group_mesh_ready(
+                        solve_pool,
+                        job,
+                        solve_mesh_artifact,
+                        generation_time_ms,
+                    )
+
+            mesh_done_at = time.perf_counter()
+            meshes_done = True
+            start_waiting_frames()
+            emit_timing_delta(
+                f"{producer.source}_mesh",
+                f"{producer.display_name} mesh",
+                (mesh_done_at - pipeline_start) * 1000.0,
+                None,
+            )
+
+            if solution_reuse_by_base_key:
+                reused_solve_count = sum(
+                    len(entries) for entries in solution_reuse_by_base_key.values()
+                )
+                print(
+                    "magneto2d: slot-pitch solution reuse — skipping "
+                    f"{reused_solve_count} congruent FEM solve(s); derived "
+                    "reports are synthesized from base solves by rotation "
+                    "(COILEM_MAGNETO2D_GMSH_SOLVE_REUSE=0 to disable)",
+                    file=sys.stderr,
+                    flush=True,
+                )
+
+            while pending_solves or first_picture is not None:
+                if check_cancelled is not None:
+                    check_cancelled()
+                finished, _ = wait(running_work(), timeout=0.1, return_when=FIRST_COMPLETED)
+                take_in(finished)
 
             native_solves_done_at = time.perf_counter()
             # Submissions have stopped, so this iterator sees the complete
@@ -2731,14 +2888,7 @@ def _solve_with_per_angle_producer_meshes(
                 for idx in range(len(loaded_reports)):
                     if check_cancelled is not None:
                         check_cancelled()
-                    frame_idx, field_line_frame, live_field_frame, steel_accumulator, stator_sample, slot_sample = (
-                        _build_field_line_frame_in_subprocess(*frame_arguments(idx))
-                    )
-                    field_line_frames_ordered[frame_idx] = field_line_frame
-                    live_field_frames_ordered[frame_idx] = live_field_frame
-                    steel_accumulators_ordered[frame_idx] = steel_accumulator
-                    stator_samples_ordered[frame_idx] = stator_sample
-                    slot_samples_ordered[frame_idx] = slot_sample
+                    keep_frame(_build_field_line_frame_in_subprocess(*frame_arguments(idx)))
 
             precomputed_field_line_frames = [
                 frame for frame in field_line_frames_ordered if frame is not None
@@ -2770,23 +2920,6 @@ def _solve_with_per_angle_producer_meshes(
                 (time.perf_counter() - field_frame_start) * 1000.0,
                 None,
             )
-
-            if on_progress is not None and not overlap_frames:
-                for idx, field_line_frame in enumerate(live_field_frames_ordered):
-                    if field_line_frame is None:
-                        continue
-                    on_progress(
-                        completed_steps,
-                        total_progress,
-                        None,
-                        "magneto2d_sweep",
-                        float(angles_elec_deg[idx]),
-                        None,
-                        None,
-                        None,
-                        field_line_frame,
-                        _live_field_frame_solver_detail(),
-                    )
 
         aggregate_start = time.perf_counter()
         sweep_report = _aggregate_per_angle_mesh_sweep(
@@ -3012,6 +3145,7 @@ def _solve_with_per_angle_producer_meshes(
                         None,
                         None,
                         None,
+                        live_back_emf.progress_detail(float(job["angle_elec_deg"]), batch_noload_report),
                     )
 
         no_load_reports = (
@@ -3146,12 +3280,7 @@ def _solve_with_per_angle_producer_meshes(
                 parallel_loaded_reports_ordered[idx] = parallel_loaded_report
 
                 if on_progress is not None:
-                    torque = _finite_number(parallel_loaded_report.get("results", {}).get("torque_nm"))
-                    torque = _torque_in_ui_direction(
-                        torque,
-                        clockwise_positive=clockwise_positive,
-                        outer_rotor=is_outer_rotor(config),
-                    )
+                    torque = _position_torque_nm(parallel_loaded_report, config, clockwise_positive=clockwise_positive)
                     field_line_frame = None
                     if not compact_qa_report:
                         field_frame_start = time.perf_counter()
@@ -3182,6 +3311,7 @@ def _solve_with_per_angle_producer_meshes(
                         None,
                         None,
                         field_line_frame,
+                        {"torque_curve": {**torque_curve_grid, "index": idx}},
                     )
 
         loaded_reports = [report for report in parallel_loaded_reports_ordered if report is not None]
@@ -3291,6 +3421,7 @@ def _solve_with_per_angle_producer_meshes(
                             None,
                             None,
                             None,
+                            live_back_emf.progress_detail(angle_elec_deg, parallel_noload_report),
                         )
 
         no_load_reports = (
@@ -3421,15 +3552,11 @@ def _solve_with_per_angle_producer_meshes(
                     None,
                     None,
                     None,
+                    live_back_emf.progress_detail(angle_elec_deg, serial_noload_report),
                 )
 
         if on_progress is not None:
-            torque = _finite_number(serial_loaded_report.get("results", {}).get("torque_nm"))
-            torque = _torque_in_ui_direction(
-                torque,
-                clockwise_positive=clockwise_positive,
-                outer_rotor=is_outer_rotor(config),
-            )
+            torque = _position_torque_nm(serial_loaded_report, config, clockwise_positive=clockwise_positive)
             field_line_frame = None
             if not compact_qa_report:
                 field_frame_start = time.perf_counter()
@@ -3455,6 +3582,7 @@ def _solve_with_per_angle_producer_meshes(
                 None,
                 None,
                 field_line_frame,
+                {"torque_curve": {**torque_curve_grid, "index": idx}},
             )
 
     for extra_idx, angle_elec_deg in enumerate(no_load_only_angles):
@@ -3504,6 +3632,9 @@ def _solve_with_per_angle_producer_meshes(
                 angle_elec_deg,
             )
             no_load_reports_by_key[_per_angle_grid_key(angle_elec_deg)] = extra_noload_report
+            back_emf = live_back_emf.progress_detail(angle_elec_deg, extra_noload_report)
+        else:
+            back_emf = {}
 
         if on_progress is not None:
             completed_steps += 1
@@ -3517,6 +3648,7 @@ def _solve_with_per_angle_producer_meshes(
                 None,
                 None,
                 None,
+                back_emf,
             )
 
     no_load_reports = (
