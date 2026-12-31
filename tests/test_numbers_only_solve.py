@@ -9,9 +9,9 @@ from backend.solver_contract import SolveCancelledError
 from tests.test_packed_mesh import SPM, config_from
 from tests.test_solve_memory import _without_file_names
 
-# What only the viewers use, and the two values that are read from the pictures of every position.
+# What only the viewers use, and the values that are read from the pictures of every position.
 PICTURES = ("field_line_frames", "slot_excitation_frames")
-STEEL_RMS = ("rms_flux_density_teeth_T", "rms_flux_density_yoke_T")
+READ_FROM_PICTURES = ("rms_flux_density_teeth_T", "rms_flux_density_yoke_T", "magnet_reverse_field")
 
 
 def _config(**changes):
@@ -32,7 +32,7 @@ def stored_runs(monkeypatch, tmp_path):
 
 def _numbers(result) -> dict:
     data = result.model_dump(mode="json", exclude={"solve_metadata", "warnings", *PICTURES})
-    for name in ("solve_time_s", *STEEL_RMS):
+    for name in ("solve_time_s", *READ_FROM_PICTURES):
         data["summary"].pop(name)
     return _without_file_names(data)
 
@@ -46,6 +46,8 @@ def test_every_number_is_the_same_and_no_run_is_stored(stored_runs, changes) -> 
         solver.clear_per_angle_gmsh_mesh_cache()
         result = solver.Magneto2DSolver(launch_surface=True, max_positions=at_once).numbers_only().solve(_config(**changes))
         assert _numbers(result) == _numbers(full)
+        # No record at all, rather than one that says the magnets could not be read.
+        assert result.summary.magnet_reverse_field is None and full.summary.magnet_reverse_field.status == "experimental"
         assert result.summary.iron_loss.iron_loss_W > 0 and result.summary.winding_ac_loss.slot_field is not None
         assert not result.field_line_frames and result.solve_metadata.solve_cache_dir is None
         assert sorted(stored_runs.glob("magneto2d-*")) == kept

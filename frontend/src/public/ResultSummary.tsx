@@ -7,6 +7,7 @@ import { useId, type ReactNode } from 'react';
 import { MotorConstants } from './MotorConstants';
 import { LossesCard } from './LossesCard';
 import { DqCard } from './DqCard';
+import { ReverseFieldCard } from './ReverseFieldCard';
 import { CoggingCard } from './CoggingCard';
 import type { MaterialCatalog, MotorConfig, SolveResult } from './model';
 import { rotorHistoryPositions } from './performance';
@@ -266,6 +267,7 @@ export function ResultSummary({
         />
         {/* Full width below the three compact cards: the cogging period and its harmonics (#185). */}
         <CoggingCard result={result} poleCount={config.rotor.pole_count} variant="report" />
+        <ReverseFieldCard record={summary.magnet_reverse_field} />
         {/* Thermal starts from the losses, so it sits after every electromagnetic card and directly before them. */}
         <ThermalSummaryCard analysis={thermal.analysis} stale={thermal.stale} />
         <LossesCard

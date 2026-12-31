@@ -441,9 +441,10 @@ it. Importing a design with other torque or
 linear-solver choices applies the public defaults and displays a notice.
 
 The report is a 2D electromagnetic result. It has part temperatures only when
-you have run the [thermal estimate](THERMAL_RATING.md) for that run. It does not
-include supplier-specific core-loss data, demagnetization safety or axial end
-effects. Review
+you have run the [thermal estimate](THERMAL_RATING.md) for that run. It shows
+[how hard the run pushes its magnets backwards](../MATERIALS.md#reverse-field-in-the-magnets),
+but not whether the magnets are safe. It does not include supplier-specific
+core-loss data or axial end effects. Review
 [Materials](../MATERIALS.md) and [Magneto2D limitations](MAGNETO2D.md#limitations)
 before using results outside an exploratory or validation workflow.
 

@@ -1,3 +1,4 @@
+import type { MagnetReverseField } from './reverseFieldView';
 import type { AirgapBrBtProfile } from '../components/tutorials/lessonSolveTypes';
 import type { CustomSteel } from './customSteel';
 import type { LossTable } from './lossTable';
@@ -566,6 +567,8 @@ export interface SolveResult {
     cogging_torque_Nm?: number | null;
     cogging?: CoggingTorqueRecord | null;
     dq_flux_linkage?: DqFluxLinkage | null;
+    /** Absent on runs saved before 0.8.0, and on runs without current. */
+    magnet_reverse_field?: MagnetReverseField | null;
     loss_breakdown?: LossBreakdown | null;
     /** Every loss by part; absent on runs saved before 0.8.0 (see lossTable). */
     loss_table?: LossTable | null;

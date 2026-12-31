@@ -9,6 +9,10 @@ and over, and rotor iron loss and magnet loss need only one part.
 
 This needs what a solve already assumes: equal slots, equal poles that alternate,
 and sinusoidal phase currents that turn with the rotor.
+
+Equal magnets need less than one part. What one magnet sees now, another one sees
+a little later, so a short sweep of all magnets together shows what a single one
+meets in a full turn (``equal_magnet_span_deg``).
 """
 
 from __future__ import annotations
@@ -39,9 +43,28 @@ def slot_current_phasors(config: MotorConfig) -> list[list[complex]]:
 def parts_per_turn(config: MotorConfig) -> int:
     """The equal parts of a full turn that are alike for the rotor: 1 when nothing repeats."""
 
-    slots, step = config.stator.slot_count, 1j * math.pi * config.rotor.pole_count / config.stator.slot_count
     if config.solve_params is None or config.solve_params.excitation_mode != "sinusoidal" or config.geometry_reference is not None:
         return 1
+    return _winding_parts(config)
+
+
+def equal_magnet_span_deg(config: MotorConfig) -> float | None:
+    """Electrical degrees after which all magnets together have met every state one of them meets in a full turn.
+
+    A pole pitch turns every magnet into its neighbour with all fields reversed, half a cycle later. One part of the
+    turn (``parts_per_turn``) turns the winding into itself. Together they leave 60 degrees for most windings and never
+    more than 180. Ideal six-step current repeats like a sine here: it is the same after a third of a cycle in the next
+    phase, and reversed after half a cycle. None for an imported drawing, whose poles need not be equal.
+    """
+
+    if config.solve_params is None or config.geometry_reference is not None:
+        return None
+    parts = _winding_parts(config)
+    return 180.0 * math.gcd(parts, config.rotor.pole_count) / parts
+
+
+def _winding_parts(config: MotorConfig) -> int:
+    slots, step = config.stator.slot_count, 1j * math.pi * config.rotor.pole_count / config.stator.slot_count
     layers = slot_current_phasors(config)
 
     def turning(sign: int) -> float:

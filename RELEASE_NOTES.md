@@ -28,6 +28,13 @@ also reserve far less memory. If memory still runs out, coilEM, if possible,
 retries with one position at a time. If that fails too, it says what you can do
 instead of reporting an unknown error.
 
+**See how hard a run pushes its magnets backwards.** Every run with current now
+shows the reverse field in its magnets on Results, in the PDF and in the CSV: how
+much of the magnet volume is above 400, 600, 800, 1,000 and 1,200 kA/m, at the
+run's magnet temperature, with the grade's HcJ beside it. It uses the positions
+the run solved anyway. The result is experimental and gives no safe or unsafe
+verdict, because coilEM has no data for where a grade starts to lose strength.
+
 **Torque-speed maps and thermal curves finish sooner.** Every point of a map used to
 draw and store the field at all its rotor positions, although no page shows it. Now
 only the run itself does. A **Preview** map of a small motor takes about 80 seconds

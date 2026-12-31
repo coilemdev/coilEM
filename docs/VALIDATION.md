@@ -723,7 +723,8 @@ temperature is refused for magnets without cited coefficients.
 - **Experimental elsewhere because:** "Br and HcJ derated linearly with the
   grade's cited reversible coefficients; the temperature gates of benchmark
   protocol 1.6.0 cover qualified inner-rotor designs from 20 to 100 deg C only."
-- **Not modelled:** irreversible demagnetisation, temperature dependence beyond
+- **Not modelled:** irreversible demagnetisation (a run reports the reverse
+  field in its magnets, without a limit), temperature dependence beyond
   the linear coefficient, a temperature that varies within a magnet, and magnet
   heating. The steel and winding temperatures are set separately.
 

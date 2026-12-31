@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from .config import TorqueSpeedAnalysisConfig
 from .field import FieldLineFrame, FieldLinePlot, FieldMovieManifest, SlotExcitationContribution, SlotExcitationFrame
 from .losses import LossTable
+from .magnet_reverse_field import MagnetReverseFieldRecord
 from .mesh import FluxDensityMap
 from .performance import (
     CoggingTorque,
@@ -71,6 +72,7 @@ class SolveSummary(BaseModel):
     iron_loss: IronLoss | None = None
     rotor_iron_loss: RotorIronLoss | None = None
     winding_ac_loss: WindingAcLoss | None = None
+    magnet_reverse_field: MagnetReverseFieldRecord | None = None
     loss_table: LossTable | None = Field(default=None, description="Every loss by part; made from the records above when a saved run has none")
     winding_resistance: WindingResistance | None = None
     sizing: MotorSizing | None = None

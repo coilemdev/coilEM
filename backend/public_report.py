@@ -101,8 +101,10 @@ _SUMMARY_RECORD_SECTIONS = {
     "iron_loss": "iron_loss",
     "rotor_iron_loss": "rotor_iron_loss",
     "winding_ac_loss": "winding_ac_loss",
+    "magnet_reverse_field": "magnet_reverse_field",
 }
 _RECORD_UNIT_SUFFIXES = (
+    ("_kA_per_m", "kA/m"),
     ("_Nm_per_kg", "N m/kg"), ("_kPa", "kPa"), ("_per_K", "1/K"), ("_mm2", "mm2"), ("_mm", "mm"), ("_ohm", "Ohm"), ("_Nm", "N m"),
     ("_rpm", "rpm"), ("_pct", "%"), ("_kg", "kg"), ("_Hz", "Hz"), ("_Wb", "Wb"), ("_W", "W"),
     ("_A", "A"), ("_C", "C"), ("_T", "T"), ("_H", "H"), ("_deg", "deg"),
@@ -333,6 +335,9 @@ def _output_statuses(result: Mapping[str, Any]) -> list[tuple[str, str, str, str
         statuses.append(("rotor_iron_loss", "Rotor iron loss", rotor["status"], _plain(rotor.get("status_reason"))))
     if losses.get("magnet_loss_status") in ("qualified", "experimental"):
         statuses.append(("magnet_loss", "Magnet loss", losses["magnet_loss_status"], _plain(losses.get("magnet_loss_status_reason"))))
+    reverse_field = _mapping(summary.get("magnet_reverse_field"))
+    if reverse_field.get("status") in ("qualified", "experimental"):
+        statuses.append(("magnet_reverse_field", "Magnet reverse field", reverse_field["status"], _plain(reverse_field.get("status_reason"))))
     if losses.get("efficiency_status") in ("qualified", "experimental"):
         statuses.append(("efficiency", "Efficiency", losses["efficiency_status"], _plain(losses.get("efficiency_status_reason"))))
     if is_derated_run(metadata):
@@ -1761,12 +1766,56 @@ def _sizing_story(result: Mapping[str, Any], styles: Mapping[str, ParagraphStyle
     ]
 
 
+def _reverse_field_story(result: Mapping[str, Any], styles: Mapping[str, ParagraphStyle]) -> list[Any]:
+    """How hard the run pushes its magnets backwards (backend/demag_screening.py)."""
+
+    record = _mapping(_mapping(result.get("summary")).get("magnet_reverse_field"))
+    if not record:
+        return []
+    heading = _section("Magnet reverse field", styles)
+    if record.get("status") == "unavailable":
+        return [heading, _safe_paragraph(f"Unavailable: {record.get('status_reason')}", styles["small"])]
+    temperature = _number(record.get("magnet_temperature_C"))
+    coercivity = record.get("intrinsic_coercivity_kA_per_m")
+
+    def share_text(percent: Any) -> str:
+        # As on the card: 0 and 100 only where they are exact, so that a small stressed corner does not read as none.
+        if isinstance(percent, (int, float)) and (0 < percent < 0.1 or 99.9 < percent < 100):
+            return "<0.1%" if percent < 0.1 else ">99.9%"
+        return f"{format_report_number(percent, decimal_places=1)}%"
+
+    return [
+        heading,
+        _settings_grid(
+            [
+                *((f"Magnet volume above {_number(share.get('threshold_kA_per_m'), 0)} kA/m", share_text(share.get("share_pct")))
+                  for share in map(_mapping, _sequence(record.get("volume_share_above")))),
+                ("99% of the volume stays at or below", f"{_number(record.get('reverse_field_p99_kA_per_m'), 0)} kA/m"),
+                ("Highest single element", f"{_number(record.get('reverse_field_max_kA_per_m'), 0)} kA/m"),
+                (f"{record.get('magnet_grade')} Br at {temperature} C", f"{_number(record.get('remanence_T'))} T"),
+                (f"{record.get('magnet_grade')} minimum HcJ at {temperature} C",
+                 f"{_number(coercivity, 0)} kA/m" if coercivity is not None else _plain(record.get("intrinsic_coercivity_reason"))),
+            ],
+            styles,
+            columns=2,
+            cell_widths=(58 * mm, 32 * mm),
+        ),
+        _safe_paragraph(
+            f"Each part of the magnets counts at its highest value over {record.get('positions')} rotor positions"
+            f"{' and all equal magnets' if record.get('equal_magnets_combined') else ''}. "
+            "The highest single element sits at a sharp corner and changes with the mesh. "
+            "HcJ comes from the Arnold Magnetic Technologies grade table. It is context, not a limit.", styles["small"]),
+        *[_safe_paragraph(str(note), styles["small"]) for note in _sequence(record.get("notes"))],
+        *_status_paragraphs(result, ("magnet_reverse_field",), styles),
+    ]
+
+
 def _winding_and_loss_story(result: Mapping[str, Any], styles: Mapping[str, ParagraphStyle]) -> list[Any]:
     summary = _mapping(result.get("summary"))
     winding = _mapping(summary.get("winding_resistance"))
     losses = _mapping(summary.get("loss_breakdown"))
     iron = _mapping(summary.get("iron_loss"))
-    story: list[Any] = [*_dq_story(result, styles), *_sizing_story(result, styles)]
+    story: list[Any] = [*_dq_story(result, styles), *_reverse_field_story(result, styles), *_sizing_story(result, styles)]
     if winding:
         wire = (
             f"{winding.get('strands_in_hand')} x {_number(winding.get('strand_diameter_mm'))} mm"

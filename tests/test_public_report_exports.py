@@ -906,6 +906,42 @@ def test_pdf_loss_shares_add_up_like_the_losses_card() -> None:
     assert sum(numbers) == 100
 
 
+def test_the_run_report_shows_the_magnets_reverse_field_or_why_there_is_none():
+    from backend.demag_screening import STATUS_REASON, unavailable
+    from backend.models.magnet_reverse_field import MagnetReverseFieldRecord
+
+    def report(record) -> tuple[str, str]:
+        result = _result()
+        if record is not None:
+            result["summary"]["magnet_reverse_field"] = record.model_dump(mode="json")
+        arguments = dict(project=CONFIG, request={"resolved_config": CONFIG}, material={}, manifest={}, result=result)
+        pages = pypdf.PdfReader(io.BytesIO(build_public_run_pdf(**arguments))).pages
+        return " ".join("\n".join(page.extract_text() for page in pages).split()), build_public_run_csv(**arguments).decode()
+
+    levels = {200.0: 99.96, 400.0: 8.16, 600.0: 0.02, 800.0: 0.0}
+    record = MagnetReverseFieldRecord(
+        status="experimental", status_reason=STATUS_REASON, positions=48,
+        volume_share_above=[{"threshold_kA_per_m": level, "share_pct": share} for level, share in levels.items()],
+        reverse_field_p99_kA_per_m=462.2, reverse_field_max_kA_per_m=481.4, magnet_grade="N38SH", magnet_temperature_C=80.0,
+        remanence_T=1.169, intrinsic_coercivity_kA_per_m=1080.97, notes=["The run covers part of an electrical cycle."])
+    text, csv_text = report(record)
+    assert "Magnet reverse field" in text and "Magnet volume above 400 kA/m 8.2%" in text
+    assert "above 600 kA/m <0.1%" in text and "above 800 kA/m 0%" in text, "a small stressed corner must not read as none"
+    assert "above 200 kA/m >99.9%" in text, "nor a small relieved one as all"
+    assert "462 kA/m" in text and "N38SH minimum HcJ at 80 C 1081 kA/m" in text and "no safe or unsafe verdict" in text
+    assert "over 48 rotor positions" in text and "part of an electrical cycle" in text
+    assert "magnet_reverse_field,reverse_field_p99_kA_per_m,kA/m,462.2," in csv_text and "status,magnet_reverse_field,,experimental," in csv_text
+    assert "summary,magnet_reverse_field," not in csv_text, "one value per row, not one record in a cell"
+
+    no_data = {"intrinsic_coercivity_kA_per_m": None, "intrinsic_coercivity_reason": "No cited coercivity data for N38SH"}
+    text, _ = report(record.model_copy(update=no_data))
+    assert "No cited coercivity data for N38SH" in text
+    text, _ = report(unavailable("The magnets are switched off."))
+    assert "Unavailable: The magnets are switched off." in text and "Magnet volume above" not in text
+    text, csv_text = report(None)
+    assert "Magnet reverse field" not in text and "magnet_reverse_field" not in csv_text, "a run saved before it existed"
+
+
 def test_the_run_report_names_the_winding_ac_loss_or_why_there_is_none():
     from backend.loss_breakdown import AC_LEFT_OUT_REASON
     from tests.test_winding_ac_loss import FIELD, NO_WIRE_REASON, design, operating_point_losses, record, spectrum, stator
