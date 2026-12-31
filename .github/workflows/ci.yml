@@ -488,5 +488,13 @@ jobs:
           LANE: ${{ needs.changes.outputs.lane }}
         run: echo "$LANE lane, results $RESULTS"
       - name: Stop when a needed job did not pass
-        if: ${{ needs.changes.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        run: exit 1
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          PLAN: ${{ needs.changes.result }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          # GitHub has more results than "failure" and "cancelled": a job that no computer took is "abandoned".
+          passed = os.environ["PLAN"] == "success" and set(json.loads(os.environ["RESULTS"])) <= {"success", "skipped"}
+          sys.exit(0 if passed else "A job did not pass. Its name is in the list of this run.")
+          PY

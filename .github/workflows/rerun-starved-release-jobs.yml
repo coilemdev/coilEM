@@ -1,13 +1,14 @@
-name: Rerun release jobs no runner picked up
+name: Rerun jobs no runner picked up
 
-# When GitHub's hosted macOS arm64 pool is short, a release job can be
-# cancelled before any runner takes it, and the whole release run stops. This
-# reruns the failed jobs of such a run (at most twice); a run where a job
-# actually ran and failed is left for a person. See tools/release/rerun_starved.py.
+# When GitHub's hosted macOS arm64 pool is short, a job can be cancelled before
+# any runner takes it, and the whole run fails. This reruns the failed jobs of
+# such a run (at most twice), for the release wheels and for the checks of a
+# pull request; a run where a job actually ran and failed is left for a person.
+# See tools/release/rerun_starved.py.
 
 on:
   workflow_run:
-    workflows: ["coilEM release wheels"]
+    workflows: ["coilEM release wheels", "coilEM public candidate"]
     types: [completed]
 
 permissions:

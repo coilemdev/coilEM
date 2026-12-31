@@ -11,6 +11,8 @@ complete Git diff.
 
 The last job, `ready to land`, is the one result to wait for. It passes when every job passed or was
 left out by the plan, and fails when a job failed, was cancelled or never got a runner.
+GitHub sometimes gives up on a macOS job that no runner took. Such a job starts again by itself, at
+most twice, as long as no other job failed.
 
 In the quick lane the change selects the jobs. An unknown path selects all of them, and a rename
 counts with its old and new path. Publication validation, lint and the qualification evidence check

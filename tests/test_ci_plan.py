@@ -1,8 +1,11 @@
 """Job selection must skip only proven unrelated jobs, including after renames."""
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
+import textwrap
 
 import pytest
 
@@ -293,4 +296,14 @@ def test_one_result_decides_whether_a_pull_request_can_land():
     workflow.pop('performance-acceptance')
     assert re.findall(r'^      - ([a-z-]+)$', last, flags=re.MULTILINE) == list(workflow)
     assert 'always() &&' in last
-    assert "needs.changes.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')" in last
+    code = textwrap.dedent(last.split("<<'PY'\n", 1)[1].split('          PY\n', 1)[0])
+
+    def passes(*results, plan='success'):
+        environment = {**os.environ, 'RESULTS': json.dumps(results), 'PLAN': plan}
+        return subprocess.run([sys.executable, '-c', code], env=environment, capture_output=True, check=False).returncode == 0
+
+    assert passes('success', 'skipped')
+    assert not passes('success', 'skipped', plan='failure')
+    # "abandoned" is what GitHub answers for a job that never got a computer. It is not in its documentation.
+    for result in ('failure', 'cancelled', 'abandoned', 'a result nobody has seen yet'):
+        assert not passes('success', result)
