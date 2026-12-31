@@ -16,10 +16,6 @@ from .linear_geometry import (
     LinearPlanarGeometryArtifact,
     build_linear_planar_geometry,
 )
-from .linear_gmsh_adapter import (
-    build_linear_magnetostatic_problem,
-    generate_linear_halbach_mesh,
-)
 from .linear_models import (
     LinearHalbachArrayConfig,
     canonical_linear_halbach_config,
@@ -29,6 +25,11 @@ from .linear_solver import (
     LINEAR_HALBACH_SCHEMA_REGISTRY,
     LinearHalbachSolveArtifacts,
     solve_linear_halbach,
+)
+from .mesh import (
+    build_magnetostatic_problem,
+    generate_halbach_mesh,
+    generate_linear_halbach_mesh,
 )
 from .models import HalbachArrayConfig
 from .solver import HalbachSolveArtifacts, solve_halbach
@@ -44,10 +45,11 @@ __all__ = [
     "LinearHalbachSolveArtifacts",
     "LinearPlanarGeometryArtifact",
     "PlanarEmGeometryArtifact",
-    "build_linear_magnetostatic_problem",
     "build_linear_planar_geometry",
+    "build_magnetostatic_problem",
     "build_planar_geometry",
     "canonical_linear_halbach_config",
+    "generate_halbach_mesh",
     "generate_linear_halbach_mesh",
     "solve_halbach",
     "solve_linear_halbach",

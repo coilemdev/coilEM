@@ -13,7 +13,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import backend.public_routes.halbach as halbach_routes
-from backend.gmsh_solver import GMSH_AVAILABLE
 from backend.halbach.linear_geometry import LINEAR_MODEL_NOTICE
 from backend.halbach.linear_models import LinearHalbachArrayConfig
 from backend.halbach.linear_solver import solve_linear_halbach
@@ -27,7 +26,6 @@ EXAMPLE = (
     / "examples"
     / "linear_halbach_array_4_period.json"
 )
-requires_gmsh = pytest.mark.skipif(not GMSH_AVAILABLE, reason="Gmsh is required")
 
 
 def _payload() -> dict:
@@ -46,8 +44,6 @@ def client() -> Iterator[TestClient]:
 
 @pytest.fixture(scope="module")
 def solved_linear_report() -> dict:
-    if not GMSH_AVAILABLE:
-        pytest.skip("Gmsh is required")
     return solve_linear_halbach(
         LinearHalbachArrayConfig.model_validate(_payload())
     ).linear_halbach_report
@@ -106,7 +102,6 @@ def test_linear_validation_accepts_ui_custom_material_payload(
     assert response.json()["valid"] is True
 
 
-@requires_gmsh
 def test_linear_mesh_preview_retains_groups_and_hashes(
     client: TestClient,
 ) -> None:
@@ -133,7 +128,7 @@ def test_linear_direct_and_stream_routes_share_report_contract(
 
     def fake_solve(_config, *, progress_callback=None):
         if progress_callback is not None:
-            progress_callback("Generating rectangular Gmsh mesh", 0.25)
+            progress_callback("Generating mesh", 0.25)
         return SimpleNamespace(linear_halbach_report=report)
 
     monkeypatch.setattr(halbach_routes, "solve_linear_halbach", fake_solve)

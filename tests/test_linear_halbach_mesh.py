@@ -1,4 +1,4 @@
-"""Conforming OCC mesh and neutral field-problem gates."""
+"""The linear array's mesh and the field problem made from it."""
 
 from __future__ import annotations
 
@@ -9,14 +9,10 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from backend.gmsh_solver import GMSH_AVAILABLE
 from backend.halbach.linear_geometry import build_linear_planar_geometry
-from backend.halbach.linear_gmsh_adapter import (
-    build_linear_magnetostatic_problem,
-    generate_linear_halbach_mesh,
-)
 from backend.halbach.linear_models import canonical_linear_halbach_config
 from backend.halbach.materials import resolve_magnet_material
+from backend.halbach.mesh import build_magnetostatic_problem, generate_linear_halbach_mesh
 
 ROOT = Path(__file__).parents[1]
 PROBLEM_SCHEMA = json.loads(
@@ -24,7 +20,6 @@ PROBLEM_SCHEMA = json.loads(
         ROOT / "schemas" / "v1" / "magnetostatic_problem.schema.json"
     ).read_text(encoding="utf-8")
 )
-requires_gmsh = pytest.mark.skipif(not GMSH_AVAILABLE, reason="Gmsh is required")
 
 
 def _quick_config():
@@ -45,7 +40,7 @@ def _lower(config):
         material_key=material.name,
     )
     mesh = generate_linear_halbach_mesh(config, geometry)
-    problem, problem_hash = build_linear_magnetostatic_problem(
+    problem, problem_hash = build_magnetostatic_problem(
         config,
         geometry,
         mesh,
@@ -54,7 +49,6 @@ def _lower(config):
     return material, geometry, mesh, problem, problem_hash
 
 
-@requires_gmsh
 @pytest.mark.parametrize("block_gap", [0.0, 0.2])
 def test_mesh_maps_every_triangle_and_physical_region_once(
     block_gap: float,
@@ -78,7 +72,6 @@ def test_mesh_maps_every_triangle_and_physical_region_once(
     } <= set(mesh.feature_physical_groups)
 
 
-@requires_gmsh
 def test_problem_is_generic_and_assigns_each_block_remanence() -> None:
     config = _quick_config()
     material, _geometry, mesh, problem, problem_hash = _lower(config)
@@ -97,7 +90,6 @@ def test_problem_is_generic_and_assigns_each_block_remanence() -> None:
             assert element["remanence_t"] == [0.0, 0.0]
 
 
-@requires_gmsh
 def test_mesh_identity_is_invariant_to_side_phase_and_depth() -> None:
     first = _quick_config()
     second = copy.deepcopy(first)
@@ -115,3 +107,20 @@ def test_mesh_identity_is_invariant_to_side_phase_and_depth() -> None:
     depth_result = _lower(depth_only)
     assert first_result[2].mesh_hash == depth_result[2].mesh_hash
     assert first_result[4] == depth_result[4]
+
+
+def test_a_gap_that_is_only_a_rounding_error_is_refused() -> None:
+    config = _quick_config()
+    config.geometry.block_gap = 1.0e-7
+    with pytest.raises(ValueError, match="numerical sliver"):
+        _lower(config)
+
+
+def test_corner_refinement_reaches_the_mesh() -> None:
+    triangles = {}
+    for refined in (True, False):
+        config = _quick_config()
+        config.solve.mesh.corner_refinement = refined
+        _material, _geometry, mesh, _problem, _hash = _lower(config)
+        triangles[refined] = len(mesh.triangles)
+    assert triangles[True] > 1.15 * triangles[False]

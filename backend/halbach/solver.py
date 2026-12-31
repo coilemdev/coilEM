@@ -21,13 +21,8 @@ from backend.resources import read_data_json
 from backend.solver_environment import solver_process_environment
 
 from .geometry import PlanarEmGeometryArtifact, build_planar_geometry
-from .gmsh_adapter import (
-    HalbachMeshArtifact,
-    build_magnetostatic_problem,
-    canonical_json_bytes,
-    generate_halbach_mesh,
-)
 from .materials import ResolvedMagnetMaterial, resolve_magnet_material
+from .mesh import HalbachMesh, build_magnetostatic_problem, canonical_json_bytes, generate_halbach_mesh
 from .models import HalbachArrayConfig
 from .postprocess import build_halbach_report, field_comparison_metrics
 
@@ -54,7 +49,7 @@ class HalbachSolveArtifacts:
     configuration: HalbachArrayConfig
     material: ResolvedMagnetMaterial
     geometry: PlanarEmGeometryArtifact
-    mesh: HalbachMeshArtifact
+    mesh: HalbachMesh
     magnetostatic_problem: dict[str, Any]
     magnetostatic_problem_sha256: str
     generic_field_report: dict[str, Any]
@@ -208,7 +203,7 @@ def solve_halbach(
     )
     geometry_finished = time.perf_counter()
 
-    _emit(progress_callback, "Generating Gmsh mesh", 0.25)
+    _emit(progress_callback, "Generating mesh", 0.25)
     mesh = generate_halbach_mesh(resolved_config, geometry)
 
     _emit(progress_callback, "Assigning segment magnetization", 0.48)
@@ -302,9 +297,7 @@ def solve_halbach(
         * 1000.0,
         "planar_geometry_contract": (geometry_finished - geometry_started)
         * 1000.0,
-        "gmsh_cad": mesh.cad_time_ms,
-        "gmsh_mesh_generation": mesh.mesh_generation_time_ms,
-        "gmsh_total": mesh.gmsh_time_ms,
+        **mesh.timings_ms(),
         "field_problem_lowering": (lowering_finished - lowering_started)
         * 1000.0,
         "generic_field_process": (solve_finished - solve_started) * 1000.0,

@@ -99,6 +99,9 @@ magnifier.
   Triangle meshes, one-sector solves and the experimental shapes. Cogging torque
   below about 2% of the loaded torque, and torque ripple, still need the Very
   fine mesh.
+- **Halbach arrays use MagnetoMesh.** Round and linear arrays are meshed with
+  MagnetoMesh instead of Gmsh. Their fields change slightly. In linear arrays the
+  weak side changes most, because its field is small.
 
 ## Known limitations
 

@@ -16,17 +16,13 @@ from .linear_geometry import (
     LinearPlanarGeometryArtifact,
     build_linear_planar_geometry,
 )
-from .linear_gmsh_adapter import (
-    LinearHalbachMeshArtifact,
-    build_linear_magnetostatic_problem,
-    generate_linear_halbach_mesh,
-)
 from .linear_models import LinearHalbachArrayConfig
 from .linear_postprocess import (
     build_linear_halbach_report,
     linear_field_comparison_metrics,
 )
 from .materials import ResolvedMagnetMaterial, resolve_magnet_material
+from .mesh import HalbachMesh, build_magnetostatic_problem, generate_linear_halbach_mesh
 from .solver import (
     FIELD_REPORT_SCHEMA,
     PROBLEM_SCHEMA,
@@ -70,7 +66,7 @@ class LinearHalbachSolveArtifacts:
     configuration: LinearHalbachArrayConfig
     material: ResolvedMagnetMaterial
     geometry: LinearPlanarGeometryArtifact
-    mesh: LinearHalbachMeshArtifact
+    mesh: HalbachMesh
     magnetostatic_problem: dict[str, Any]
     magnetostatic_problem_sha256: str
     generic_field_report: dict[str, Any]
@@ -121,12 +117,12 @@ def solve_linear_halbach(
     )
     geometry_finished = time.perf_counter()
 
-    _emit(progress_callback, "Generating rectangular Gmsh mesh", 0.25)
+    _emit(progress_callback, "Generating mesh", 0.25)
     mesh = generate_linear_halbach_mesh(resolved_config, geometry)
 
     _emit(progress_callback, "Assigning block magnetization", 0.48)
     lowering_started = time.perf_counter()
-    problem, problem_hash = build_linear_magnetostatic_problem(
+    problem, problem_hash = build_magnetostatic_problem(
         resolved_config,
         geometry,
         mesh,
@@ -221,9 +217,7 @@ def solve_linear_halbach(
             geometry_finished - geometry_started
         )
         * 1000.0,
-        "gmsh_cad": mesh.cad_time_ms,
-        "gmsh_mesh_generation": mesh.mesh_generation_time_ms,
-        "gmsh_total": mesh.gmsh_time_ms,
+        **mesh.timings_ms(),
         "field_problem_lowering": (
             lowering_finished - lowering_started
         )

@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from backend.gmsh_solver import GMSH_AVAILABLE
 from backend.halbach.models import HalbachArrayConfig
 from backend.halbach.postprocess import segmented_analytical_factor
 from backend.halbach.solver import (
@@ -31,9 +30,8 @@ BASE = json.loads(
 )
 
 requires_solver = pytest.mark.skipif(
-    not GMSH_AVAILABLE
-    or not (Path(MAGNETO2D_BINARY).exists() or shutil.which("cargo")),
-    reason="Gmsh and a Magneto2D binary or Cargo are required",
+    not (Path(MAGNETO2D_BINARY).exists() or shutil.which("cargo")),
+    reason="A Magneto2D binary or Cargo is required",
 )
 
 PRESETS = {
