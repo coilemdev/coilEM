@@ -44,9 +44,9 @@ CANCELLATION_TESTS = (
     'tests/test_launcher_shutdown.py', 'tests/test_solve_profile.py',
 )
 
-# Each group owns its backend; concurrent solves in one app are unsupported. The tests that solve a motor have
-# groups of their own, because equal shares of a list would put them together. Everything else, whatever its file,
-# is in the equal shares, so a new test file cannot be forgotten.
+# Each group owns its backend; concurrent solves in one app are unsupported. The tests that solve a motor, or draw
+# one in 3D during a solve, have groups of their own. Everything else, whatever its file, is in the shares, so a new
+# test file cannot be forgotten.
 _PLAYWRIGHT = 'npx playwright test --config playwright.public.config.ts'
 _MAP = 'runs a standalone torque.speed map from Analysis'
 _SOLVES = {
@@ -55,13 +55,17 @@ _SOLVES = {
     'solves-1': 'loads both exact Pyleecan Prius cases|shows the cogging swing and exports a report'
                 '|a partial loaded sweep keeps its averaging warning',
     'solves-2': 'opens the robot-joint motor in 3D|runs standalone |cut magnets reach the solve request'
-                '|a very small magnet resistivity stays',
+                '|a very small magnet resistivity stays|the 3D view opened during a solve works',
 }
-_SHARES = 5
+# Playwright deals the other tests out by their number and in the order of the files, and some take twenty times as
+# long as others. So each share gets as many tests as fill the same time; `python -m tools.ci_test_groups browser`
+# works the numbers out from the logs of a run. They only set the proportions: a test added later is still in a share.
+_SHARE_SIZES = (44, 70, 16, 28)
 _REST = f'{_PLAYWRIGHT} --grep-invert "{"|".join([_MAP, *_SOLVES.values()])}"'
 QUICK_BROWSER_GROUPS = [
     *({'suite': suite, 'command': f'{_PLAYWRIGHT} --grep "{titles}"'} for suite, titles in _SOLVES.items()),
-    *({'suite': f'workflows-{i}', 'command': f'{_REST} --shard={i}/{_SHARES}'} for i in range(1, _SHARES + 1)),
+    *({'suite': f'workflows-{i}', 'command': f'PWTEST_SHARD_WEIGHTS={":".join(map(str, _SHARE_SIZES))} {_REST} --shard={i}/{len(_SHARE_SIZES)}'}
+      for i in range(1, len(_SHARE_SIZES) + 1)),
 ]
 QUICK_BROWSER_GROUPS[2]['command'] += ' && npx playwright test --config playwright.performance-harness.config.ts'
 # The torque-speed map solves for minutes. The quick lane runs it when the change can move a solved number,

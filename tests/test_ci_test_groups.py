@@ -88,6 +88,26 @@ def test_every_long_test_has_a_real_time_on_every_system(system):
     assert max(totals) < 1.2 * min(totals)
 
 
+def test_browser_shares_take_equal_time_and_every_test_in_order():
+    log = '\n'.join(f'2026-12-31T20:39:09.05Z   ✓  {i} [chromium] › tests/a.spec.ts:{i}:1 › opens (once) in 3 s ({time})'
+                    for i, time in enumerate(('900ms', '1.1s', '2.0s', '1.0m', '10.0s', '50.0s'), 1))
+    seconds = groups.browser_times(log + '\n  6 passed (2.1m)\n  ✘  7 [chromium] › tests/a.spec.ts:9:1 › fails (3.0s)')
+    assert seconds == pytest.approx([0.9, 1.1, 2, 60, 10, 50])
+    assert groups.browser_shares(seconds, 1) == [6]
+    assert groups.browser_shares(seconds, 2) == [4, 2]
+    assert groups.browser_shares(seconds, 6) == [1] * 6
+    with pytest.raises(ValueError, match='one browser test for each share'):
+        groups.browser_shares(seconds, 7)
+
+
+def test_the_browser_command_prints_the_shares_of_a_run(tmp_path, capsys):
+    logs = [tmp_path / 'workflows-1.log', tmp_path / 'workflows-2.log']
+    logs[0].write_text('  ✓  1 [chromium] › a (30.0s)\n  ✓  2 [chromium] › b (30.0s)\n', encoding='utf-8')
+    logs[1].write_text('  ✓  1 [chromium] › c (1.0m)\n', encoding='utf-8')
+    assert groups.main(['browser', '--shares', '2', '--logs', *map(str, logs)]) == 0
+    assert capsys.readouterr().out.splitlines() == ['3 tests, 2.0 minutes', 'tests per share: 2, 1', 'seconds per share: 60, 60']
+
+
 def write(root, files):
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)

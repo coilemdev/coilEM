@@ -170,10 +170,17 @@ use OS/architecture and the frontend lockfile. Browser system dependencies are
 installed even on a browser-cache hit. Measurement workflows and qualification
 publication are unchanged.
 
-The browser groups are listed in `tools/ci_plan.py`. The tests that solve a motor have groups of
-their own, because Playwright shares out tests by their number and not by their time. All other tests
-of the public configuration are in equal shares, whatever their file, so that a new file is never
-left out. Each job owns one backend and one browser worker, so no app receives concurrent
+The browser groups are listed in `tools/ci_plan.py`. The tests that solve a motor, or draw one in 3D
+during a solve, have groups of their own. All other tests of the public configuration are in shares,
+whatever their file, so that a new file is never left out. Playwright shares out tests by their number
+and not by their time, so `_SHARE_SIZES` gives each share as many tests as fill the same time. To renew
+these numbers, save the log of every `public-browser (workflows-…)` job of one pull request, and run:
+
+```bash
+python -m tools.ci_test_groups browser --shares 4 --logs workflows-1.log workflows-2.log workflows-3.log workflows-4.log
+```
+
+Each job owns one backend and one browser worker, so no app receives concurrent
 solves. Playwright test-level sharding keeps explicitly serial groups together.
 The full lane selects every test; none is quarantined or automatically retried.
 Timing JSON is retained even on success to measure the slowest group.
