@@ -41,6 +41,7 @@ def test_the_designs_cover_every_surface_magnet_shape_and_both_rotor_sides() -> 
     assert {"inner rotor, inset", "inner rotor, flat_buried", "inner rotor, v_shape"} <= shapes
 
 
+@pytest.mark.weekly
 @needs_magnetomesh
 @pytest.mark.parametrize("block", range(4))
 def test_random_designs_mesh(block: int) -> None:

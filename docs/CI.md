@@ -1,35 +1,90 @@
 # CI feedback and coverage
 
-Ordinary PRs and pushes to `main` select jobs from the complete Git diff. The
-selector defaults to running all checks for an unknown path or missing history;
-renames include both the old and new paths. It does not rely on GitHub's
-paginated changed-file API. Publication validation and lint run independently,
-including for documentation-only changes. Qualification retains its separate
-physics/evidence gate.
+There are two lanes. `tools/ci_plan.py` chooses the lane, the jobs and the test groups from the
+complete Git diff.
 
-| Changes | Python + Windows cancellation | Frontend build/audit | Browser workflows | Native job | Python/Rust audit |
+- **Quick lane:** ordinary pull requests. Ubuntu 24.04 and Windows with Python 3.11, and what the
+  change can break. It never waits for a macOS runner.
+- **Full lane:** every push to `main` or a release branch, the nightly run, manual runs and pull
+  requests from a `release/` branch. Every check, also on macOS and on Python 3.15. A pull request
+  whose changed paths cannot be read takes this lane too.
+
+The last job, `ready to land`, is the one result to wait for. It passes when every job passed or was
+left out by the plan, and fails when a job failed, was cancelled or never got a runner.
+GitHub sometimes gives up on a macOS job that no runner took. Such a job starts again by itself, at
+most twice, as long as no other job failed.
+
+In the quick lane the change selects the jobs. An unknown path selects all of them, and a rename
+counts with its old and new path. Publication validation, lint and the qualification evidence check
+always run.
+
+| Changes | Python tests | Frontend build | Browser workflows | Native tests | Audit |
 | --- | --- | --- | --- | --- | --- |
-| Frontend only | No | Yes | Yes | No | No |
-| Backend, Python tests/tools | Yes | No | Yes | No | No |
-| Rust sources | Yes | No | Yes | Yes | Yes |
-| Dependencies, packaging, workflows, unknown paths | Yes | Yes | Yes | Yes | Yes |
-| Markdown / snapshot manifest only | No | No | No | No | No |
+| Frontend | Those that name the frontend | Yes | All | No | No |
+| `backend/`, `coilem/` | All | If the frontend checks read the file | All | No | No |
+| `tests/`, `tools/` (Python) | Those that can reach the file | No | No | No | No |
+| `tests/fixtures/` | All | Yes | All | Yes | No |
+| Solver and mesher sources | All | No | All | Yes | Yes |
+| Packaging and dependencies | All, also on macOS and Python 3.15 | Yes | All | Yes | Yes |
+| Workflows, unknown paths | All | Yes | All | Yes | Yes |
+| Markdown, snapshot manifest | None | If the frontend checks read the file | None | No | No |
 
-PR runtime coverage uses Ubuntu 24.04 and Windows with Python 3.11. Release
-branch pushes, nightly runs and full manual dispatches run all checks and also
-include macOS/Python 3.11 and Ubuntu/Python 3.15. Python dependency, packaging,
-Python support policy and CI workflow changes also select that broader runtime
-matrix on PRs. The release-wheel workflow retains installed-package acceptance
-on all four supported platforms and all five Python versions (3.11–3.15).
-That separate workflow still runs on its packaging-related PR paths, manual
-rehearsals and release tags; ordinary source-only PRs do not trigger it. Draft PRs skip ordinary jobs;
-qualification's existing draft policy is unchanged. Manual performance-only
-acceptance still runs only its own acceptance job.
+The quick lane leaves three things to the full lane, which runs them right after the change lands,
+every night and on a pull request from a `release/` branch:
+
+- **Long Python tests.** `@pytest.mark.weekly` marks tests that mesh or solve for 10 seconds or more
+  to check a number. They have groups of their own. The quick lane runs all of them on Linux when the
+  change can move a solved number: the solver, the meshers, packaging, an unknown path, and every file
+  of `backend/` except those in `QUIET_BACKEND` of `tools/ci_plan.py`, which only show, store, send or
+  start things. After any other change it runs those of a changed test file and those whose file names
+  a changed file.
+- **The torque-speed map in the browser.** The quick lane runs it when a number can move.
+- **Standard accuracy and 3D drawing in the browser.** The release rehearsal solves its sine and
+  six-step runs on Preview (`COILEM_TEST_REHEARSAL_PLAN=preview`), about one minute instead of eleven.
+  Tests that are not about the 3D motors get an empty view in their place (`frontend/tests/app-test.ts`):
+  the hosted computers have no graphics card and need about 15 seconds to draw them. Tests about the 3D
+  motors ask for them with `test.use({ motor3D: 'drawn' })`, and the full lane draws them in every test
+  (`COILEM_TEST_DRAW_3D=1`).
+
+A fault that only one of these would show is therefore found after the merge, not before it.
+
+`tools/ci_test_groups.py` finds the tests that can reach a tool or a test helper: through imports,
+through a module, script or folder that the code names, or because the test walks the repository. A
+deleted file and a file that no test reaches select every test. The modules of `backend/` import one
+another inside functions, so a change there selects every test. The same choice for a local change:
+
+```bash
+python -m pytest -q $(python -m tools.ci_test_groups changed --base origin/main)
+```
+
+The Windows cancellation job also runs whenever one of its test files is selected. Draft PRs skip
+ordinary jobs. The release-wheel workflow is separate: it keeps installed-package acceptance on all
+four supported platforms and all five Python versions (3.11–3.15), and still runs on its
+packaging-related PR paths, manual rehearsals and release tags. Manual performance-only acceptance
+still runs only its own acceptance job.
+
+## Shared native build and test groups
+
+One job per system builds Magneto2D and MagnetoMesh and hands them to that system's test jobs. In
+the quick lane it takes an earlier build of exactly the same sources; the full lane always builds.
+
+The Python tests run in up to 4 groups on Linux, 6 on Windows and 4 on macOS, about two minutes of
+tests each when fewer are selected, and the long tests in up to 2 more. A test file is not split, but
+for its long tests. Each group stores its test times. To
+balance the groups with them, download the `python-times-…` files of a full run and record them:
+
+```bash
+python -m tools.ci_test_groups record --junit times/*/python-times.xml
+```
+
+Until times are recorded in `tools/ci_test_times.json`, the size of a test file stands in.
 
 ## Parallel Python audit
 
 Use `python -m pytest -q tests -n 2 --dist loadfile` after installing `.[dev]`.
 Two processes bound memory and avoid multiplying native worker pools excessively.
+The hosted Linux and Windows computers have four processors and 16 GB, and run the ordinary tests
+with four processes and the long ones with two. `-m "not weekly"` leaves out the long tests.
 Tests within each file stay on one worker to retain existing module lifecycle
 assumptions. The separate Windows cancellation regression job remains serial.
 
@@ -67,7 +122,7 @@ rotor positions take about 15 minutes with four workers, and meshing the failure
 up to 10 more. The test suite runs 48 designs and those that failed once
 (`tests/test_mesh_robustness.py`).
 
-## Caches and browser shards
+## Caches and browser groups
 
 Pip caches are keyed by Python/runtime requirements and development dependency
 metadata. npm caches use the frontend lockfile. Cargo caches include OS,
@@ -79,11 +134,13 @@ use OS/architecture and the frontend lockfile. Browser system dependencies are
 installed even on a browser-cache hit. Measurement workflows and qualification
 publication are unchanged.
 
-The release workflow suite has three shards and progressive design has two.
-Each job owns one backend and one browser worker, so no app receives concurrent
+The browser groups are listed in `tools/ci_plan.py`. The tests that solve a motor have groups of
+their own, because Playwright shares out tests by their number and not by their time. All other tests
+of the public configuration are in equal shares, whatever their file, so that a new file is never
+left out. Each job owns one backend and one browser worker, so no app receives concurrent
 solves. Playwright test-level sharding keeps explicitly serial groups together.
-All tests remain selected; no tests are quarantined or automatically retried.
-Timing JSON is retained even on success to measure the slowest shard.
+The full lane selects every test; none is quarantined or automatically retried.
+Timing JSON is retained even on success to measure the slowest group.
 The capstone completion regression checks the automatic 3D reveal, then switches
 to 2D for its remaining stale-result checks; continuously rendering software
 WebGL had exhausted its CI time budget before the final completion timer.
@@ -94,9 +151,9 @@ parameter. Normal startup and File → New Design are still covered separately.
 The shortcut avoids constructing the animated landing WebGL scene, without
 mocking motor configuration or numerical requests.
 
-The 15-minute feedback objective still needs hosted-run measurements, including
-cold and warm caches. Local timings alone cannot establish Windows reliability
-or CI performance. Issue #234's installed-wheel interruption case remains an
+The goal is five minutes on average for an ordinary pull request. It still needs
+hosted-run measurements, including cold and warm caches. Local timings alone
+cannot establish Windows reliability or CI performance. Issue #234's installed-wheel interruption case remains an
 explicit release concern; passing source-run cancellation tests is insufficient
 to close it.
 

@@ -27,6 +27,32 @@ from backend.benchmark_suite.references import load_suite
 from backend.mesh_generator import mesher_from_environment
 from backend.resources import source_checkout_root
 
+# A release candidate samples the existing 2.1 requests, including very fine cogging.
+# Keep the set independent of local timings so that machines check the same cases.
+# The smoke and quick tiers remain prefixes of the normal run order.
+CANDIDATE_CELLS = frozenset({
+    "ipm_flat_24s16p_industrial@magnet_100C",
+    "ipm_flat_8p12s_fsae@open_circuit",
+    "ipm_vshape_8p12s_wide_angle@open_circuit",
+    "ipm_vshape_8p12s_wide_angle@rated",
+    "spm_4p12s_simple@six_step",
+    "spm_4p12s_simple_inset@angle_30",
+    "spm_4p12s_simple_inset@open_circuit",
+    "spm_4p12s_simple_inset@rated",
+    "spm_4p12s_simple_radial_ring@open_circuit",
+    "spm_4p12s_simple_radial_ring@rated",
+    "spm_4p12s_simple_touching_ring@rated",
+    "spm_8p12s_concentrated_rectangular_widest@rated",
+    "spm_8p12s_shoed_constant_tooth_narrow_mouth@rated",
+    "spm_8p12s_shoed_parallel_slot_narrow_mouth@rated",
+    "spm_8p12s_shoed_round_bottom@open_circuit",
+    "spm_8p48s_chorded@open_circuit",
+    "spm_8p48s_distributed@double_current",
+    "spm_outer_12p9s_micro@angle_60",
+    "spm_outer_14p12s_drone_bread_loaf_thin_edge@cogging_very_fine",
+    "spm_outer_28p24s_multirotor_u_slot_narrow_mouth@rated",
+})
+
 OPTIONS_FILE = "benchmark-options.json"
 MANIFEST = "grid_run.json"
 RESULTS = "report/grid_results.json"
@@ -92,6 +118,10 @@ def select(plan_, tier=None, budget_min=None, motors=None):
 
     by_id = {c["id"]: c for c in plan_["cells"]}
     order = [cell_id for cell_id in plan_["order"] if not motors or by_id[cell_id]["motor"] in motors]
+    if tier == "candidate":
+        if motors or budget_min is not None or not CANDIDATE_CELLS.issubset(order):
+            raise ValueError("The candidate check needs the complete 2.1 plan")
+        return [cell_id for cell_id in order if cell_id in CANDIDATE_CELLS]
     if tier:
         members = set(plan_["tiers"][tier])
         return [cell_id for cell_id in order if cell_id in members]
@@ -338,9 +368,18 @@ def run_command(args, parser):
                          "Resume it without --mesher, or choose a new --out folder.")
     else:
         options = {"suite": grid.SUITES[args.suite], "mesher": args.mesher or default_mesher(grid.SUITES[args.suite]),
-                   "tier": next((name for name in design.TIERS if getattr(args, name)), None),
+                   "tier": next((name for name in (*design.TIERS, "candidate") if getattr(args, name)), None),
                    "budget_min": args.budget, "motors": sorted(set(args.motor or []))}
     version = options["suite"]
+    if args.candidate and options["tier"] != "candidate":
+        parser.error("The run to resume is not a candidate check")
+    if options["tier"] == "candidate":
+        if version != grid.SHAPES_VERSION:
+            parser.error("--candidate requires --suite 2.1")
+        if options["motors"] or args.motor or options["budget_min"] is not None:
+            parser.error("--candidate uses a fixed set of motors and operating points")
+        if args.budget is not None or any(getattr(args, name) for name in design.TIERS):
+            parser.error("Resume a candidate check without changing its selection")
     if version == grid.SHAPES_VERSION:
         # The report draws the shape motors in this process, and the workers solve them.
         os.environ["COILEM_EXPERIMENTAL_SHAPES"] = "1"
@@ -355,6 +394,10 @@ def run_command(args, parser):
     expected = sum(plan_["seconds"][cell_id] for cell_id in selected)
     scope = (f"{options['tier']} tier" if options["tier"] else f"the first {options['budget_min']:g} min of the run order"
              if options["budget_min"] is not None else "every cell") + (f" of {', '.join(options['motors'])}" if options["motors"] else "")
+    if options["tier"] == "candidate":
+        scope = f"the {len(selected)} candidate cases, a subset of the full suite"
+        if args.list:
+            print(f"Selected {scope}.")
     if args.list:
         print(f"Cells in run order, meshed by {grid.MESHERS[mesher]}. The percentage is the share of the suite's factor-level pairs covered so far.")
         reached = design.progress(plan_["cells"], selected, plan_["cost"])

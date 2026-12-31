@@ -322,6 +322,7 @@ def test_shallow_arc_converges_to_block():
         assert sum(r.area_mm2 for r in regions if r.kind == "Magnet") == pytest.approx(8*4*12, rel=1e-6)
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize("layout", ["inner", "outer"])
 @pytest.mark.parametrize("shape", ["bread_loaf", "rectangular"])
 @pytest.mark.parametrize("symmetry", ["auto", "full"])

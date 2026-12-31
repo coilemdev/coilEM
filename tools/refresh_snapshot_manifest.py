@@ -28,12 +28,37 @@ _GIT_EXECUTABLE = shutil.which("git") or "git"
 MANIFEST = "snapshot-manifest.json"
 
 
-def _git(root: Path, *args: str) -> bytes:
-    return subprocess.check_output([_GIT_EXECUTABLE, "-C", str(root), *args])
+def _git(root: Path, *args: str, input: bytes | None = None) -> bytes:
+    return subprocess.run([_GIT_EXECUTABLE, "-C", str(root), *args], input=input, stdout=subprocess.PIPE, check=True).stdout
 
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _blob_id(data: bytes, like: str) -> str:
+    """Git's name for this content, in the hash that the repository uses."""
+
+    digest = hashlib.sha256() if len(like) == 64 else hashlib.sha1(usedforsecurity=False)
+    digest.update(b"blob %d\0" % len(data))
+    digest.update(data)
+    return digest.hexdigest()
+
+
+def _blob_sha256(root: Path, ids: list[str]) -> dict[str, str]:
+    """The SHA-256 of each blob, read by one git process for all of them."""
+
+    output = _git(root, "cat-file", "--batch", input="".join(f"{name}\n" for name in ids).encode()) if ids else b""
+    found, position = {}, 0
+    for name in ids:
+        end = output.index(b"\n", position)
+        header = output[position:end].decode().split()  # its name, "blob" and its size
+        if header[:2] != [name, "blob"]:
+            raise RuntimeError(f"git has no blob {name}")
+        start, size = end + 1, int(header[2])
+        found[name] = _sha256(output[start:start + size])
+        position = start + size + 1
+    return found
 
 
 def refreshed(root: Path, manifest: dict, base: str, reason: str | None) -> tuple[dict, list[str]]:
@@ -43,28 +68,28 @@ def refreshed(root: Path, manifest: dict, base: str, reason: str | None) -> tupl
     tracked = {name for name in _git(root, "ls-files", "-z").decode().split("\0") if name and name != MANIFEST}
     order = [entry["path"] for entry in manifest["files"] if entry["path"] in tracked]
     order.extend(sorted(tracked - set(order)))
-    contents = {name: (root / name).read_bytes() for name in order}
-    files = [{"path": name, "bytes": len(contents[name]), "sha256": _sha256(contents[name])} for name in order]
-
     at_base = {}
     for line in _git(root, "ls-tree", "-r", "-z", base_commit).decode().split("\0"):
         if line:
             meta, name = line.split("\t", 1)
             at_base[name] = meta.split()[2]
+    files, changed = [], []
+    for name in order:
+        content = (root / name).read_bytes()
+        files.append({"path": name, "bytes": len(content), "sha256": _sha256(content)})
+        # A file is unchanged when git would give its content the same name. Asking git for every old file takes minutes.
+        if name in at_base and _blob_id(content, like=at_base[name]) != at_base[name]:
+            changed.append(name)
+    prior_sha256 = _blob_sha256(root, sorted({at_base[name] for name in changed}))
     patches = list(manifest["public_patches"])
     recorded = {(entry["base_commit"], entry["path"]): index for index, entry in enumerate(patches)}
     missing_reason = []
-    for name in order:
-        if name not in at_base:
-            continue
-        prior = _git(root, "cat-file", "blob", at_base[name])
-        if prior == contents[name]:
-            continue
+    for name in changed:
         index = recorded.get((base_commit, name))
         if index is None and reason is None:
             missing_reason.append(name)
             continue
-        entry = {"base_commit": base_commit, "path": name, "source_sha256": _sha256(prior),
+        entry = {"base_commit": base_commit, "path": name, "source_sha256": prior_sha256[at_base[name]],
                  "reason": reason if reason is not None else patches[index]["reason"]}
         if index is None:
             patches.append(entry)

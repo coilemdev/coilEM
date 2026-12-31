@@ -189,6 +189,7 @@ def test_temperature_factor_keeps_armature_only_field_composition():
     assert _magneto2d_env_overrides(cfg)["COILEM_MAGNET_BR_SCALE"] == "0"
 
 
+@pytest.mark.weekly
 @pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
 def test_real_mesh_is_connected_and_rebake_conserves_each_slots_ampere_turns():
     cfg = config()

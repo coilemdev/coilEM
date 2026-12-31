@@ -81,6 +81,7 @@ def test_the_drawing_is_unchanged_and_each_magnet_carries_a_radial_field(make):
     assert sorted(field.radial_sign for field, _, _ in pairs) == [-1] * (len(pairs) // 2) + [1] * (len(pairs) // 2)
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize("make,angle,solve", [
     (design, 0.0, {}),
     (design, 7.3, {}),

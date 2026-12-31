@@ -144,6 +144,7 @@ def _solve(payload: dict) -> dict:
     )
 
 
+@pytest.mark.weekly
 @requires_solver
 @pytest.mark.parametrize(
     ("segments", "quality", "limit_pct"),
@@ -164,6 +165,7 @@ def test_analytical_segmented_field_gates(
     assert abs(bore["solved_vs_segmented_delta_pct"]) <= limit_pct
 
 
+@pytest.mark.weekly
 @requires_solver
 def test_32_segment_fine_is_closer_to_continuous_ideal_than_16_segment() -> None:
     sixteen = _solve(_reference_payload(segments=16, quality="fine"))[

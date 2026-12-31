@@ -1,0 +1,59 @@
+name: Build the native parts once
+description: Build Magneto2D and MagnetoMesh for this system and hand them to the test jobs.
+inputs:
+  reuse:
+    description: Take the parts from an earlier build of exactly the same sources.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Name the system image
+      id: image
+      shell: bash
+      run: echo "name=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+    - name: Look for a build of the same sources
+      id: parts
+      if: inputs.reuse == 'true'
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: native-parts
+        key: native-parts-v1-${{ steps.image.outputs.name }}-${{ runner.arch }}-${{ hashFiles('solvers/*/Cargo.lock', 'solvers/*/Cargo.toml', 'solvers/*/build.rs', 'solvers/*/src/**', 'materials/electrical-steel/**') }}
+    - if: steps.parts.outputs.cache-hit != 'true'
+      uses: ./.github/actions/rust-cache
+      with:
+        cache-group: runtime
+    - name: Build the solver, and the mesher library that the Python tests load
+      if: steps.parts.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        cargo build --release --locked --manifest-path solvers/magneto2d/Cargo.toml
+        cargo build --release --locked --manifest-path solvers/magnetomesh/Cargo.toml
+        case "$RUNNER_OS" in
+          Windows) parts="magneto2d.exe magnetomesh.exe magnetomesh.dll" ;;
+          macOS) parts="magneto2d magnetomesh libmagnetomesh.dylib" ;;
+          *) parts="magneto2d magnetomesh libmagnetomesh.so" ;;
+        esac
+        mkdir -p native-parts
+        for part in $parts; do
+          crate=magnetomesh
+          case "$part" in magneto2d*) crate=magneto2d ;; esac
+          cp "solvers/$crate/target/release/$part" native-parts/
+        done
+    - name: Check that no part is missing
+      shell: bash
+      run: |
+        ls -l native-parts
+        [ "$(ls native-parts | wc -l)" -eq 3 ]
+    - name: Keep the parts for the next build of the same sources
+      if: steps.parts.outputs.cache-hit != 'true'
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: native-parts
+        key: native-parts-v1-${{ steps.image.outputs.name }}-${{ runner.arch }}-${{ hashFiles('solvers/*/Cargo.lock', 'solvers/*/Cargo.toml', 'solvers/*/build.rs', 'solvers/*/src/**', 'materials/electrical-steel/**') }}
+    - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      with:
+        name: native-parts-${{ runner.os }}
+        path: native-parts
+        if-no-files-found: error
+        retention-days: 1
+        overwrite: true

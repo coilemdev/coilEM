@@ -62,6 +62,7 @@ def test_text_is_shared_with_the_hashes_but_keeps_every_value():
     assert _sha256_json(artifact, cache) == _sha256_json(artifact)
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize("fixture", [SPM, VSHAPE])
 def test_worker_packs_the_meshes_it_would_have_returned(fixture):
     config = config_from(fixture)
@@ -169,7 +170,7 @@ def test_sweep_repeats_from_the_packed_cache(monkeypatch):
         config = config_from(SPM, current_angle_deg=angle, rotor_step_deg=30.0, rotor_sweep_range_deg=120.0)
         for option in ("cogging_torque", "losses_efficiency", "back_emf", "thd_analysis", "flux_density"):
             setattr(config.solve_options, option, False)
-        return list(solver.Magneto2DSolver().solve(config).torque_waveform.torque_Nm)
+        return list(solver.Magneto2DSolver(visual_outputs=False).solve(config).torque_waveform.torque_Nm)
 
     try:
         first = sweep(0.0)
@@ -183,6 +184,7 @@ def test_sweep_repeats_from_the_packed_cache(monkeypatch):
         solver.clear_per_angle_gmsh_mesh_cache()
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize(("cogging_only", "positions"), [(False, 2), (True, 2), (False, 1)])
 def test_a_solve_that_saves_memory_gives_the_same_numbers(monkeypatch, cogging_only, positions):
     """The benchmark's very fine solves: few positions at once and nothing kept that no later step reads."""
@@ -262,7 +264,7 @@ def test_a_failed_reuse_solves_a_mesh_that_is_checked_again(monkeypatch):
         monkeypatch.setattr(solver, "run_magneto2d_report", record)
         monkeypatch.setattr(solver, "derive_congruent_solve_report", derive)
         solver.clear_per_angle_gmsh_mesh_cache()
-        return list(solver.Magneto2DSolver().solve(config).torque_waveform.torque_Nm)
+        return list(solver.Magneto2DSolver(visual_outputs=False).solve(config).torque_waveform.torque_Nm)
 
     def fail(*args, **kwargs):
         raise ValueError("synthetic synthesis failure")

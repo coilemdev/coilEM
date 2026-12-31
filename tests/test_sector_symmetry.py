@@ -330,6 +330,7 @@ _COMPARED = (
 )
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize(
     "fixture",
     [

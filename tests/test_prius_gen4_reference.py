@@ -237,6 +237,7 @@ def test_one_pole_cut_uses_the_tooth_centre_the_drawing_names():
     assert sector_geometry._snap_stator_cut(unnamed, from_windings) == from_windings
 
 
+@pytest.mark.weekly
 @pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
 @pytest.mark.parametrize("corner_refinement", [False, True])
 def test_every_mesh_level_meshes_one_pole_without_sliver_elements(corner_refinement):
@@ -250,6 +251,7 @@ def test_every_mesh_level_meshes_one_pole_without_sliver_elements(corner_refinem
     assert sizes == sorted(sizes) and sizes[0] < 15_000 and sizes[-1] < 60_000
 
 
+@pytest.mark.weekly
 @pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
 def test_full_motor_mesh_runs_from_about_a_hundred_thousand_elements_to_under_half_a_million():
     from backend.gmsh_solver import run_gmsh_mesh_preview

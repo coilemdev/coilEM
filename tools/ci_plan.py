@@ -1,46 +1,213 @@
-"""Conservative PR job selection. Unknown paths and missing history run everything.
+"""Choose the CI jobs and test groups for a change. Unknown paths and missing history run everything.
+
+There are two lanes. An ordinary pull request takes the quick one: Linux and Windows, and what the
+change can break. Pushes, nightly and manual runs, release pull requests and changes that cannot be
+read take the full one: every check on every system.
 
 Qualification deliberately has its own, independent physics/evidence gate.
 """
 from __future__ import annotations
 
+import functools
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
+from tools import ci_test_groups
+
 ROOT = Path(__file__).resolve().parents[1]
-CHECKS = ('runtime', 'frontend', 'browser', 'native', 'audit')
-PR_MATRIX = [
-    {'os': 'ubuntu-24.04', 'python': '3.11'},
-    {'os': 'windows-latest', 'python': '3.11'},
-]
-FULL_MATRIX = [*PR_MATRIX, {'os': 'macos-latest', 'python': '3.11'}, {'os': 'ubuntu-24.04', 'python': '3.15'}]
-COMPATIBILITY_FILES = {'pyproject.toml', 'setup.py', 'requirements.lock', 'MANIFEST.in', 'tools/release/policy.py'}
+GIT = shutil.which('git') or 'git'
+CHECKS = ('runtime', 'cancellation', 'frontend', 'browser', 'native', 'audit')
+LINUX, WINDOWS, MACOS = 'ubuntu-24.04', 'windows-latest', 'macos-latest'
+QUICK_ENVIRONMENTS = [(LINUX, '3.11'), (WINDOWS, '3.11')]
+FULL_ENVIRONMENTS = [*QUICK_ENVIRONMENTS, (MACOS, '3.11'), (LINUX, '3.15')]
+PACKAGING_FILES = {'pyproject.toml', 'setup.py', 'requirements.lock', 'MANIFEST.in'}
 DOC_FILES = {'LICENSE', 'CITATION.cff', '.gitattributes', '.gitignore', 'snapshot-manifest.json'}
 
+# All Python tests took 23 and 34 minutes on Linux and Windows in the public run of 30 December 2026, and 17 on
+# macOS three days earlier, with two workers in one job. The groups aim at this many minutes of tests each. With
+# the browser groups, the most groups per environment keep a pull request within the 20 jobs that GitHub runs at a time.
+SUITE_MINUTES = {LINUX: 22.7, WINDOWS: 34.3, MACOS: 17.1}
+GROUP_MINUTES = 2.0
+MOST_GROUPS = {LINUX: 4, WINDOWS: 6, MACOS: 4}
+MOST_LONG_GROUPS = 2
 
-def select(paths: list[str] | None, *, full: bool = False) -> dict:
-    selected = set(CHECKS) if full or paths is None else set()
+# These run a second time on the Python of the original invalid-handle failure (#234).
+CANCELLATION_TESTS = (
+    'tests/test_process_pool_cancellation.py', 'tests/test_windows_field_frame_pool.py', 'tests/test_windows_mesh_pool.py',
+    'tests/test_field_frame_locality.py', 'tests/test_field_frame_pipeline.py', 'tests/test_parallel_fallback_solves.py',
+    'tests/test_launcher_shutdown.py', 'tests/test_solve_profile.py',
+)
+
+# Each group owns its backend; concurrent solves in one app are unsupported. The tests that solve a motor have
+# groups of their own, because equal shares of a list would put them together. Everything else, whatever its file,
+# is in the equal shares, so a new test file cannot be forgotten.
+_PLAYWRIGHT = 'npx playwright test --config playwright.public.config.ts'
+_MAP = 'runs a standalone torque.speed map from Analysis'
+_SOLVES = {
+    'release-rehearsal': 'reopens a design, completes Standard sine and six-step runs|rejects an untrusted-origin simple cancel POST'
+                         '|loads every bundled example as the geometry|lists MagnetoMesh first and lets users switch',
+    'solves-1': 'loads both exact Pyleecan Prius cases|shows the cogging swing and exports a report'
+                '|a partial loaded sweep keeps its averaging warning',
+    'solves-2': 'opens the robot-joint motor in 3D|runs standalone |cut magnets reach the solve request'
+                '|a very small magnet resistivity stays',
+}
+_SHARES = 5
+_REST = f'{_PLAYWRIGHT} --grep-invert "{"|".join([_MAP, *_SOLVES.values()])}"'
+QUICK_BROWSER_GROUPS = [
+    *({'suite': suite, 'command': f'{_PLAYWRIGHT} --grep "{titles}"'} for suite, titles in _SOLVES.items()),
+    *({'suite': f'workflows-{i}', 'command': f'{_REST} --shard={i}/{_SHARES}'} for i in range(1, _SHARES + 1)),
+]
+QUICK_BROWSER_GROUPS[2]['command'] += ' && npx playwright test --config playwright.performance-harness.config.ts'
+# The torque-speed map solves for minutes. The quick lane runs it when the change can move a solved number,
+# and the full lane always does.
+BROWSER_GROUPS = [*QUICK_BROWSER_GROUPS, {'suite': 'speed-map', 'command': f'{_PLAYWRIGHT} --grep "{_MAP}"'}]
+
+
+def _frontend_reads(root: Path) -> set[str]:
+    """Files outside frontend/ that its scripts, tests or sources open."""
+    found: set[str] = set()
+    for folder in ('scripts', 'tests', 'src'):
+        for path in (root / 'frontend' / folder).rglob('*'):
+            if path.suffix in {'.mjs', '.js', '.ts', '.tsx'}:
+                found.update(re.findall(r'''(?:\.\./)+((?:backend|coilem|docs|tools|tests/fixtures)/[\w./-]+)''',
+                                        path.read_text(encoding='utf-8', errors='replace')))
+    return found
+
+
+def _reads(paths: list[str], opened: set[str]) -> bool:
+    return any(path == name or path.startswith(name.rstrip('/') + '/') for path in paths for name in opened)
+
+
+# These show, store, send or start things and leave the result of a solved motor alone. Every other file of backend/
+# and coilem/, a new one included, counts as able to change a number. backend/benchmark_suite/physics.py is no
+# measure for this: it lists what a benchmark record depends on, and leaves out MagnetoMesh and the efficiency map.
+QUIET_BACKEND = {f'backend/{name}.py' for name in (
+    'benchmark_suite/grid_pdf', 'benchmark_suite/grid_picture', 'benchmark_suite/grid_times', 'benchmark_suite/hardware',
+    'benchmark_suite/report', 'benchmark_suite/share', 'client/_cli', 'client/_errors', 'crash_report', 'export_safety',
+    'input_advisories', 'launcher', 'learning_progress', 'local_file_safety', 'local_log', 'local_paths', 'logging_utils',
+    'performance_report', 'platform_info', 'public_main', 'public_policy', 'public_report', 'public_routes/runs',
+    'public_routes/tutorials', 'public_security', 'public_ui', 'report_numbers', 'running_map_report', 'self_upgrade',
+    'thermal_reporting', 'tutorial_coil_field', 'tutorial_fields', 'update_check', 'upgrade_steps',
+)}
+
+
+def can_move_a_number(paths: list[str]) -> bool:
+    """Whether the change can reach a solved number. Only what is known to leave the numbers alone says no."""
+    return any(
+        not (path in QUIET_BACKEND or path in DOC_FILES or path.endswith('.md') or path.startswith(('frontend/', 'tests/', 'tools/', '.github/')))
+        for path in paths
+    )
+
+
+# Reading every module takes seconds, and one run of this program asks more than once.
+_graph = functools.lru_cache(maxsize=1)(ci_test_groups.Graph)
+
+
+def python_tests(paths: list[str], root: Path = ROOT) -> list[str]:
+    """The Python test files that a change to these paths can break; all of them when that is not certain."""
+    everything = ci_test_groups.test_files(root)
+    chosen: set[str] = set()
+    for path in paths:
+        if path in DOC_FILES or path.endswith('.md'):
+            continue
+        if path.startswith('frontend/'):
+            chosen.update(test for test in everything if re.search(r'''["'/]frontend\b''', (root / test).read_text(encoding='utf-8')))
+        elif path.startswith(('tools/', 'tests/')) and path.endswith('.py'):
+            tests = _graph(root).tests_for(path)
+            if tests is None:
+                return everything
+            chosen.update(tests)
+        else:
+            # The modules of backend/ reach one another through late imports, so any of them can break any test.
+            return everything
+    return sorted(chosen)
+
+
+def long_tests(paths: list[str], files: list[str], root: Path = ROOT) -> list[str]:
+    """The long tests to run before the merge: all when a number can move, else those of a changed test file
+    and those whose file names a changed module."""
+    everything = ci_test_groups.long_tests(files, root)
+    if can_move_a_number(paths):
+        return everything
+    changed = [path for path in paths if path.startswith(('backend/', 'tests/', 'tools/'))]
+    if not changed:
+        return []
+    modules = {Path(path).parent.name if Path(path).stem == '__init__' else Path(path).stem for path in changed}
+    names = re.compile(r'\b(?:' + '|'.join(re.escape(module) for module in sorted(modules)) + r')\b')
+    return [test for test in everything
+            if (file := test.split('::')[0]) in changed or names.search((root / file).read_text(encoding='utf-8'))]
+
+
+def python_matrix(files: list[str], long: list[str], environments: list[tuple[str, str]], long_on: tuple[str, ...], root: Path = ROOT) -> dict:
+    """The Python test jobs: groups of files without their long tests, and on ``long_on`` groups of the long tests."""
+    times = ci_test_groups.read_times(root)
+    everything = ci_test_groups.test_files(root)
+    suite = ci_test_groups.estimate([*everything, *ci_test_groups.long_tests(everything, root)], times)
+    ordinary = ci_test_groups.ordinary_files(files, root)
+    include = []
+    for system, python in environments:
+        for tests, most, kind in ((ordinary, MOST_GROUPS[system], ''), (long if system in long_on else [], MOST_LONG_GROUPS, 'long ')):
+            if not tests:
+                continue
+            minutes = sum(suite[test] for test in tests) / sum(suite.values()) * SUITE_MINUTES[system]
+            groups = ci_test_groups.split(tests, min(most, max(1, math.ceil(minutes / GROUP_MINUTES))), times)
+            include += [
+                {'os': system, 'python': python, 'group': f'{kind}{number} of {len(groups)}',
+                 'id': f'{python}-{kind.strip()}{number}', 'smoke': number == 1 and not kind,
+                 'marks': ci_test_groups.LONG_MARK if kind else f'not {ci_test_groups.LONG_MARK}',
+                 'workers': 2 if kind or system == MACOS else 4, 'files': ' '.join(group)}
+                for number, group in enumerate(groups, 1)
+            ]
+    return {'include': include}
+
+
+def select(paths: list[str] | None, *, full: bool = False, root: Path = ROOT) -> dict:
+    full = full or paths is None
+    selected = set(CHECKS) if full else set()
     for path in paths or []:
         if path.startswith('frontend/'):
-            selected.update(('frontend', 'browser'))
+            selected.update(('runtime', 'frontend', 'browser'))
         elif path.startswith('solvers/'):
             selected.update(('runtime', 'browser', 'native', 'audit'))
-        elif path.startswith(('backend/', 'tests/', 'tools/')):
+        elif path.startswith(('backend/', 'coilem/')):
             selected.update(('runtime', 'browser'))
-        elif path in {'pyproject.toml', 'setup.py', 'requirements.lock', 'MANIFEST.in'} or path.startswith('.github/'):
-            selected.update(CHECKS)
+        elif path.startswith('tests/fixtures/'):
+            selected.update(('runtime', 'frontend', 'browser', 'native'))
+        elif path.startswith(('tests/', 'tools/')):
+            selected.add('runtime')
         elif path in DOC_FILES or path.endswith('.md'):
             # Publication and qualification still check these independently.
             continue
         else:
             selected.update(CHECKS)
-    compatibility = any(path in COMPATIBILITY_FILES or path.startswith('.github/') for path in paths or [])
-    matrix = FULL_MATRIX if full or compatibility else PR_MATRIX
-    return {**{name: name in selected for name in CHECKS}, 'runtime_matrix': {'include': matrix}}
+    if not full and _reads(paths or [], _frontend_reads(root)):
+        selected.add('frontend')
+    files = ci_test_groups.test_files(root) if full else python_tests(paths or [], root)
+    if not files:
+        selected.discard('runtime')
+    if 'runtime' in selected and set(files) & set(CANCELLATION_TESTS):
+        selected.add('cancellation')
+    environments = FULL_ENVIRONMENTS if full or PACKAGING_FILES & set(paths or []) else QUICK_ENVIRONMENTS
+    matrix: dict = {'include': []}
+    if 'runtime' in selected:
+        long = ci_test_groups.long_tests(files, root) if full else long_tests(paths or [], files, root)
+        # One system before the merge, every system after it.
+        matrix = python_matrix(files, long, environments, (LINUX, WINDOWS, MACOS) if full else (LINUX,), root)
+    return {
+        'lane': 'full' if full else 'quick',
+        **{name: name in selected for name in CHECKS},
+        'macos': any(entry['os'] == MACOS for entry in matrix['include']),
+        **{f'runtime_{name}': {'include': [entry for entry in matrix['include'] if entry['os'] == system]}
+           for name, system in (('linux', LINUX), ('windows', WINDOWS), ('macos', MACOS))},
+        'native_systems': [system for system, python in environments if python == '3.11'],
+        'browser_matrix': {'include': BROWSER_GROUPS if full or can_move_a_number(paths or []) else QUICK_BROWSER_GROUPS},
+        'cancellation_tests': ' '.join(CANCELLATION_TESTS),
+    }
 
 
 def changed_paths(root: Path, base: str, head: str, *, pull_request: bool) -> list[str] | None:
@@ -49,7 +216,7 @@ def changed_paths(root: Path, base: str, head: str, *, pull_request: bool) -> li
         return None
     try:
         diff = subprocess.check_output(
-            [shutil.which('git') or 'git', 'diff', '--name-only', '--no-renames', '-z', f'{base}{"..." if pull_request else ".."}{head}'],
+            [GIT, 'diff', '--name-only', '--no-renames', '-z', f'{base}{"..." if pull_request else ".."}{head}'],
             cwd=root, stderr=subprocess.DEVNULL,
         )
     except subprocess.CalledProcessError:
@@ -57,22 +224,18 @@ def changed_paths(root: Path, base: str, head: str, *, pull_request: bool) -> li
     return [os.fsdecode(name) for name in diff.split(b'\0') if name]
 
 
-def plan(event_name: str, event: dict, ref: str, sha: str, root: Path = ROOT) -> dict:
-    full = event_name in {'schedule', 'workflow_dispatch'} or ref.startswith('refs/heads/release/')
-    pr = event_name == 'pull_request'
-    if pr:
-        base = event.get('pull_request', {}).get('base', {}).get('sha', '')
-        head = event.get('pull_request', {}).get('head', {}).get('sha', '')
-    else:
-        base, head = event.get('before', ''), sha
-    paths = None if full else changed_paths(root, base, head, pull_request=pr)
-    return select(paths, full=full)
+def plan(event_name: str, event: dict, root: Path = ROOT) -> dict:
+    head = event.get('pull_request', {}).get('head', {})
+    if event_name != 'pull_request' or head.get('ref', '').startswith('release/'):
+        return select(None, full=True, root=root)
+    base = event['pull_request'].get('base', {}).get('sha', '')
+    return select(changed_paths(root, base, head.get('sha', ''), pull_request=True), root=root)
 
 
 def main() -> None:
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
-    result = plan(os.environ['GITHUB_EVENT_NAME'], event, os.environ['GITHUB_REF'], os.environ['GITHUB_SHA'])
-    values = {key: json.dumps(value, separators=(',', ':')) for key, value in result.items()}
+    result = plan(os.environ['GITHUB_EVENT_NAME'], event)
+    values = {key: value if isinstance(value, str) else json.dumps(value, separators=(',', ':')) for key, value in result.items()}
     with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as output:
         output.write(''.join(f'{key}={value}\n' for key, value in values.items()))
     print(json.dumps(result, indent=2))

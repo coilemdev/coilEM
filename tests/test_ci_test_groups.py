@@ -1,0 +1,108 @@
+"""A change must select every test it can break, and the groups must hold every test exactly once."""
+import json
+
+import pytest
+
+from tools import ci_plan
+from tools import ci_test_groups as groups
+
+
+@pytest.fixture(scope='module')
+def graph():
+    return groups.Graph()
+
+
+@pytest.mark.parametrize('count', [1, 2, 5, 8, 13])
+def test_every_test_file_lands_in_exactly_one_group(count):
+    files = groups.test_files()
+    split = groups.split(files, count, groups.read_times())
+    assert len(split) == count and all(split)
+    assert sorted(file for group in split for file in group) == files
+
+
+def test_the_groups_have_equal_time_except_for_a_file_that_is_longer_than_a_group():
+    times = {'a': 9.0, 'b': 3.0, 'c': 3.0, 'd': 2.0, 'e': 1.0}
+    assert groups.split(list(times), 3, times) == [['a'], ['b', 'd'], ['c', 'e']]
+    # A new file counts as an average one, 3.6 seconds here.
+    assert groups.split([*times, 'new'], 3, times) == [['a'], ['d', 'e', 'new'], ['b', 'c']]
+    assert groups.split(['a', 'b'], 5, times) == [['a'], ['b']]
+    with pytest.raises(ValueError):
+        groups.split(['a', 'a'], 2, times)
+
+
+def test_times_come_from_junit_and_the_file_size_stands_in_without_them(tmp_path):
+    (tmp_path / 'tests').mkdir()
+    (tmp_path / 'tools').mkdir()
+    for name, size in (('one', 2000), ('two', 500)):
+        (tmp_path / f'tests/test_{name}.py').write_text('#' * size)
+    assert groups.read_times(tmp_path) == {'tests/test_one.py': 2.0, 'tests/test_two.py': 0.5}
+    report = tmp_path / 'junit.xml'
+    report.write_text('<testsuites><testsuite><testcase classname="tests.test_one" name="a" time="1.5"/>'
+                      '<testcase classname="tests.test_one.TestGroup" name="b" time="2.25"/>'
+                      '<testcase classname="tests.test_gone" name="c" time="9"/></testsuite></testsuites>')
+    times = groups.junit_times(report, tmp_path)
+    assert times == {'tests/test_one.py': 3.8}
+    (tmp_path / groups.TIMES_FILE).write_text(json.dumps({'seconds': times}))
+    assert groups.read_times(tmp_path) == times
+    assert groups.estimate(['tests/test_two.py'], times) == {'tests/test_two.py': 3.8}
+
+
+def write(root, files):
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+
+
+def test_the_graph_follows_imports_names_scripts_and_folder_walks(tmp_path):
+    write(tmp_path, {
+        'backend/__init__.py': '', 'coilem/__init__.py': '', 'tools/__init__.py': '',
+        'tools/leaf.py': '', 'tools/other.py': '', 'tools/script.py': 'from . import leaf\n', 'tools/alone.py': '',
+        'tools/late.py': 'def f():\n    from tools.leaf import x\n',
+        'tools/by_name.py': 'import importlib\nimportlib.import_module("tools.leaf")\n',
+        'tools/hashes.py': 'FILES = ("tools/other.py",)\n',
+        'tests/conftest.py': '',
+        'tests/test_direct.py': 'from tools import leaf\n',
+        'tests/test_late.py': 'import tools.late\n',
+        'tests/test_named.py': 'from tools import by_name\n',
+        'tests/test_script.py': 'import subprocess\nsubprocess.run(["python", "tools/script.py"])\n',
+        'tests/test_joined.py': 'ROOT / "tools" / "leaf.py"\n',
+        'tests/test_code.py': 'run("-c", "from tools import (other, leaf)")\n',
+        'tests/test_folder.py': 'ROOT / "tools"\n',
+        'tests/test_walks.py': 'for path in ROOT.rglob("*.py"): pass\n',
+        'tests/test_temporary.py': 'def test(tmp_path):\n    list(tmp_path.rglob("*.py"))\n',
+        'tests/test_hashes.py': 'from tools import hashes\n',
+        'tests/test_unrelated.py': '"""Speaks about tools.leaf only here, and coilem.com."""\nURL = "https://coilem.com"\n',
+    })
+    graph = groups.Graph(tmp_path)
+
+    def names(path):
+        return {test.removeprefix('tests/test_').removesuffix('.py') for test in graph.tests_for(path) or ['ALL']}
+
+    assert names('tools/leaf.py') == {'direct', 'late', 'named', 'script', 'joined', 'code', 'folder', 'walks'}
+    assert names('tools/other.py') == {'code', 'folder', 'hashes', 'walks'}
+    assert names('tests/test_direct.py') == {'direct', 'walks'}
+    assert names('tests/conftest.py') == names('tools/deleted.py') == {'ALL'}
+
+
+def test_a_module_that_no_test_reaches_selects_every_test(tmp_path):
+    write(tmp_path, {'tools/alone.py': '', 'tools/used.py': '', 'tests/test_a.py': 'import tools.used\n',
+                     'tests/test_walks.py': 'list(ROOT.rglob("*"))\n'})
+    assert groups.Graph(tmp_path).tests_for('tools/alone.py') is None
+
+
+def test_a_changed_test_or_tool_selects_the_tests_that_use_it(graph):
+    assert 'tests/test_rerun_starved.py' in graph.tests_for('tools/release/rerun_starved.py')
+    assert {'tests/test_ci_plan.py', 'tests/test_ci_test_groups.py'} <= set(graph.tests_for('tools/ci_test_groups.py'))
+    assert 'tests/test_private_evidence.py' in graph.tests_for('tests/_private_evidence.py')
+    for test in groups.test_files():
+        assert test in graph.tests_for(test)
+
+
+def test_backend_and_unreadable_changes_select_every_test_and_documents_none():
+    everything = groups.test_files()
+    for path in ('backend/report_numbers.py', 'coilem/__init__.py', 'schemas/v1/new.json', 'tools/ci_test_times.json',
+                 'tests/conftest.py', 'tests/fixtures/spm_4p12s_simple.json', 'tools/deleted.py'):
+        assert ci_plan.python_tests([path]) == everything, path
+    assert ci_plan.python_tests(['README.md', 'docs/CI.md', 'snapshot-manifest.json']) == []
+    frontend = ci_plan.python_tests(['frontend/src/public/lossesView.ts'])
+    assert 'tests/test_run_setups.py' in frontend and 0 < len(frontend) < len(everything)

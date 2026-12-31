@@ -251,6 +251,7 @@ def test_u_slot_dimensions_and_area(layout, radius):
     assert preview.metadata["slot_width_mm"] == 2*half
 
 
+@pytest.mark.weekly
 @pytest.mark.parametrize("layout", ["inner", "outer"])
 @pytest.mark.parametrize("shape", ["constant_width_tooth", "parallel_slot", "round_bottom", "u_slot", "u_fillet"])
 @pytest.mark.parametrize("symmetry", ["auto", "full"])

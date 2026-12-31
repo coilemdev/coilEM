@@ -1,4 +1,4 @@
-"""Rerun a release run only when its failed jobs never got a runner."""
+"""Rerun a workflow run only when its failed jobs never got a runner."""
 
 from __future__ import annotations
 
@@ -49,16 +49,31 @@ def test_reruns_stop_after_the_third_attempt() -> None:
     assert calls == []
 
 
+def test_the_summary_of_the_pull_request_checks_does_not_count_as_a_failure() -> None:
+    summary = {"name": "ready to land", "conclusion": "failure", "steps": [{"name": "Stop when a needed job did not pass"}]}
+    run, _ = _fake([*STARVED, summary])
+
+    assert rerun_starved.decide("coilemdev/coilEM", "1", 1, run) == "rerunning jobs no runner picked up: Wheel (macos-arm64)"
+    # With a real failure beside it the run stays with a person, and the summary alone is no reason to rerun.
+    failed = {"name": "frontend", "conclusion": "failure", "steps": [{"name": "Build"}]}
+    assert not rerun_starved.starved([*STARVED, summary, failed])
+    assert not rerun_starved.starved([summary])
+
+
 def test_a_run_with_nothing_failed_is_not_starved() -> None:
     assert not rerun_starved.starved([{"name": "x", "conclusion": "skipped", "steps": []}])
 
 
-def test_the_workflow_watches_the_release_workflow_by_its_name() -> None:
+def test_the_workflow_watches_both_workflows_by_their_names() -> None:
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1]
-    release = (root / ".github/workflows/release-wheels.yml").read_text(encoding="utf-8")
-    watcher = (root / ".github/workflows/rerun-starved-release-jobs.yml").read_text(encoding="utf-8")
-    name = release.splitlines()[0].removeprefix("name: ").strip()
-    assert f'workflows: ["{name}"]' in watcher
+    workflows = Path(__file__).resolve().parents[1] / ".github/workflows"
+    names = [
+        (workflows / file).read_text(encoding="utf-8").splitlines()[0].removeprefix("name: ").strip()
+        for file in ("release-wheels.yml", "ci.yml")
+    ]
+    watcher = (workflows / "rerun-starved-release-jobs.yml").read_text(encoding="utf-8")
+    assert f"workflows: {json.dumps(names)}" in watcher
     assert "tools/release/rerun_starved.py" in watcher
+    # The summary is told apart by its name.
+    assert f"    name: {rerun_starved.SUMMARY}\n" in (workflows / "ci.yml").read_text(encoding="utf-8")

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './app-test';
 import { openSpmExample } from './design-helpers';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';

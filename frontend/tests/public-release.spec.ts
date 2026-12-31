@@ -3,7 +3,7 @@ import { mkdir, open, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './app-test';
 import { checkPerformanceRegressions } from './performance-regressions';
 import { configureSection, openSpmExample } from './design-helpers';
 import { parseCsv } from '../scripts/csv-test-helpers.mjs';
@@ -1418,11 +1418,19 @@ async function downloadReports(page: Page, info: TestInfo, mode: Excitation): Pr
   }
 }
 
-async function solveStandard(page: Page, mode: Excitation): Promise<void> {
+/**
+ * The accuracy of the release rehearsal. The quick CI lane solves on Preview, which takes a minute instead of ten and
+ * walks through the same screens and files. The full lane, local runs and release pull requests solve on Standard.
+ */
+const REHEARSAL_PLAN = process.env.COILEM_TEST_REHEARSAL_PLAN === 'preview'
+  ? { button: /Preview.*Coarse mesh/, quality: 'quick' } as const
+  : { button: /Standard.*Medium mesh/, quality: 'standard' } as const;
+
+async function solveRehearsal(page: Page, mode: Excitation): Promise<void> {
   await openSetupSection(page, 'plan');
-  const standard = page.getByRole('button', { name: /Standard.*Medium mesh/ });
-  await standard.click();
-  await expect(standard).toHaveAttribute('aria-pressed', 'true');
+  const plan = page.getByRole('button', { name: REHEARSAL_PLAN.button });
+  await plan.click();
+  await expect(plan).toHaveAttribute('aria-pressed', 'true');
   const runButton = page.getByRole('button', { name: '▶ Run analysis', exact: true });
   await expect(runButton).toBeEnabled({ timeout: 120_000 });
   const submitted = page.waitForRequest((request) => (
@@ -1430,7 +1438,7 @@ async function solveStandard(page: Page, mode: Excitation): Promise<void> {
   ));
   await runButton.click();
   const body = (await submitted).postDataJSON();
-  expect(body.config.solve_params.solve_quality).toBe('standard');
+  expect(body.config.solve_params.solve_quality).toBe(REHEARSAL_PLAN.quality);
   expect(body.config.solve_params.excitation_mode).toBe(mode);
   expect(body.config.solve_params.current_amplitude_convention).toBe(mode === 'sinusoidal' ? 'rms' : 'plateau');
   await expect(page.getByRole('region', { name: 'Completed solver results' })).toBeVisible({ timeout: 600_000 });
@@ -1444,7 +1452,9 @@ async function solveStandard(page: Page, mode: Excitation): Promise<void> {
   if (mode === 'sinusoidal') await expect(qualification).toHaveCount(0);
   else await expect(qualification).toContainText('Outer-rotor SPM under ideal six-step excitation was not measured by the benchmark.');
   await expect(page.getByRole('link', { name: 'Benchmarks and published measurements', exact: true })).toBeVisible();
-  await expect(page.getByText('Air-gap shear stress', { exact: true })).toBeVisible();
+  // Preview solves six-step at a few positions of the cycle, and Results says so beside the value.
+  const partial = REHEARSAL_PLAN.quality === 'quick' && mode !== 'sinusoidal' ? ' · preview only' : '';
+  await expect(page.getByText(`Air-gap shear stress${partial}`, { exact: true })).toBeVisible();
   await expect(page.getByText('Active mass', { exact: true })).toBeVisible();
   for (const tabName of ['Back EMF', 'Torque']) {
     const tab = page.getByRole('tab', { name: tabName, exact: true });
@@ -1590,319 +1600,332 @@ test.describe('public developer preview release rehearsal', () => {
     await expect(gmsh).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('opens the robot-joint motor in 3D on its open face, with its cover and housing to add', async ({ page }) => {
-    const pageErrors: string[] = [];
-    page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.goto('/');
-    await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
-    await page.getByText('3D', { exact: true }).first().click();
-    const parts = page.locator('.public-dock-parts');
-    const slider = page.getByLabel('Parts shown, from the stator outwards');
-    const part = (label: string) => parts.getByRole('button', { name: label, exact: true });
-    await expect(parts.locator('summary')).toContainText('4 of 9');
-    await expect(slider).toHaveValue('5');
-    await parts.locator('summary').click();
-    for (const label of ['Stator', 'Windings', 'Magnets', 'Rotor']) {
-      await expect(part(label), label).toHaveAttribute('aria-pressed', 'true');
-    }
-    for (const label of ['Rotor cover', 'Rear housing', 'Hollow shaft', 'Bearings', 'Air gap']) {
-      await expect(part(label), label).toHaveAttribute('aria-pressed', 'false');
-    }
-    await part('Rotor cover').click();
-    await expect(part('Rotor cover')).toHaveAttribute('aria-pressed', 'true');
-    await parts.locator('summary').click();
-    await slider.fill('9');
-    await expect(parts.locator('summary')).toContainText('9 of 9');
+  test.describe('with the 3D motor', () => {
+    test.use({ motor3D: 'drawn' });
 
-    // Another kind of motor starts from its own view: a drone motor keeps its spoked bell and shaft.
-    await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
-    await page.getByRole('menuitem', { name: /^Drone outrunner 40p/ }).click();
-    await expect(parts.locator('summary')).toContainText('8 of 9');
-    await expect(page.getByLabel('Parts shown, from the shaft outwards')).toHaveValue('8');
-    expect(pageErrors).toEqual([]);
-  });
-
-  test('reopens a design, completes Standard sine and six-step runs, exports and compares them, then cancels safely', async ({ page }, info) => {
-    // Both real Standard solves and their exports share this scenario's budget.
-    // Allow their combined duration on the two-core CI runner.
-    test.setTimeout(30 * 60_000);
-    const pageErrors: string[] = [];
-    const duplicateKeyWarnings: string[] = [];
-    const nonLocalRequests: string[] = [];
-    page.on('pageerror', (error) => pageErrors.push(error.message));
-    page.on('console', (message) => {
-      if (/same key|unique ["']key["']/i.test(message.text())) duplicateKeyWarnings.push(message.text());
-    });
-    page.on('request', (request) => {
-      const url = new URL(request.url());
-      if (!['blob:', 'data:'].includes(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
-        nonLocalRequests.push(request.url());
-      }
-    });
-    // Exercise the supported download fallback instead of an operating-system picker.
-    await page.addInitScript(() => {
-      Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined });
-    });
-    await test.step('capture the public landing page and reopen a saved example', async () => {
+    test('opens the robot-joint motor in 3D on its open face, with its cover and housing to add', async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
       await page.goto('/');
       await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Use Example Motor', exact: true })).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      await mkdir(dirname(landingScreenshot), { recursive: true });
-      await page.screenshot({ path: landingScreenshot, animations: 'disabled' });
-      await info.attach('public-landing-page', { path: landingScreenshot, contentType: 'image/png' });
       await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
-      await expect(page.getByRole('navigation', { name: 'Motor workflow' })).toBeVisible();
-      // The example is the robot-joint motor the landing page draws, ready to solve and with no label.
-      await expect(page.getByText(/Robot-joint outrunner 40p\/36s/).first()).toBeVisible();
-      await expect(page.locator('.design-health-panel .design-health-score-label')).toHaveText('Ready to solve');
-      await expect(page.getByText(/Experimental motor combination|Not publicly qualified/)).toHaveCount(0);
+      await page.getByText('3D', { exact: true }).first().click();
+      const parts = page.locator('.public-dock-parts');
+      const slider = page.getByLabel('Parts shown, from the stator outwards');
+      const part = (label: string) => parts.getByRole('button', { name: label, exact: true });
+      await expect(parts.locator('summary')).toContainText('4 of 9');
+      await expect(slider).toHaveValue('5');
+      await parts.locator('summary').click();
+      for (const label of ['Stator', 'Windings', 'Magnets', 'Rotor']) {
+        await expect(part(label), label).toHaveAttribute('aria-pressed', 'true');
+      }
+      for (const label of ['Rotor cover', 'Rear housing', 'Hollow shaft', 'Bearings', 'Air gap']) {
+        await expect(part(label), label).toHaveAttribute('aria-pressed', 'false');
+      }
+      await part('Rotor cover').click();
+      await expect(part('Rotor cover')).toHaveAttribute('aria-pressed', 'true');
+      await parts.locator('summary').click();
+      await slider.fill('9');
+      await expect(parts.locator('summary')).toContainText('9 of 9');
+
+      // Another kind of motor starts from its own view: a drone motor keeps its spoked bell and shaft.
       await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
-      // A mouse click on Examples hovers it first; the submenu must stay open.
-      await page.getByRole('menuitem', { name: 'Examples', exact: true }).click();
-      await expect(page.getByRole('menu', { name: 'Example designs', exact: true })).toBeVisible();
-      const pendingDownload = page.waitForEvent('download');
-      await page.getByRole('menuitem', { name: 'Save design file (.coilem)', exact: true }).click();
-      const download = await pendingDownload;
-      expect(download.suggestedFilename()).toMatch(/\.coilem$/);
-      const savedDesign = info.outputPath('example.coilem');
-      await download.saveAs(savedDesign);
-      const saved = JSON.parse(await readFile(savedDesign, 'utf-8'));
-      expect(saved.topology).toBe('SPM');
-      const designInput = page.locator('input[type="file"][accept*=".coilem"]');
-      await designInput.setInputFiles(savedDesign);
-      await expect(page.locator('.project-name')).toHaveText(saved.name);
-      await designInput.setInputFiles({ name: 'example.openem', mimeType: 'application/json', buffer: await readFile(savedDesign) });
-      await expect(page.locator('.project-name')).toHaveText(saved.name);
-      await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
-      await expect(page.getByRole('radio', { name: /Elmer FEM/ })).toHaveCount(0);
+      await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
+      await page.getByRole('menuitem', { name: /^Drone outrunner 40p/ }).click();
+      await expect(parts.locator('summary')).toContainText('8 of 9');
+      await expect(page.getByLabel('Parts shown, from the shaft outwards')).toHaveValue('8');
+      expect(pageErrors).toEqual([]);
     });
+  });
 
-    // The thermal setup, estimate, validation and reports are covered in thermal.spec.ts, where the
-    // electromagnetic solve is a fixture. This rehearsal checks the two states a real run reaches.
-    await test.step('thermal has its own setup and waits for a solved run', async () => {
-      const modes = page.getByRole('tablist', { name: 'Setup shown', exact: true });
-      await modes.getByRole('tab', { name: 'Thermal', exact: true }).click();
-      await expect(page.locator('.thermal-run-controls [role=status]')).toHaveText('Thermal uses the losses of a solved run. Run the electromagnetic analysis first.');
-      await page.locator('.public-solve-setup').screenshot({path: info.outputPath('thermal-setup.png'), animations:'disabled'});
-      await page.getByRole('button', { name: 'Go to Electromagnetic setup', exact: true }).click();
-      await expect(modes.getByRole('tab', { name: 'Electromagnetic', exact: true })).toHaveAttribute('aria-selected', 'true');
-    });
+  test.describe('with the landing scene', () => {
+    test.use({ motor3D: 'drawn' });
 
-    await test.step('solve the sinusoidal example at Standard quality and download its reports', async () => {
-      await openSetupSection(page, 'operating');
-      await expect(page.getByRole('radio', { name: /Sinusoidal/ })).toHaveAttribute('aria-checked', 'true');
-      await solveStandard(page, 'sinusoidal');
-      await expect(page.locator('.public-report-provenance')).toContainText('Sinusoidal');
-      await downloadReports(page, info, 'sinusoidal');
-      await checkPerformanceRegressions(page);
-    });
-
-    await test.step('a run solved without losses is told how to get a thermal estimate', async () => {
-      await page.getByRole('tab', { name: 'Thermal', exact: true }).click();
-      const notice = page.getByRole('region', { name: 'Thermal setup', exact: true });
-      await expect(notice).toContainText("Thermal estimates use this run's losses");
-      await expect(notice).toContainText('Losses & efficiency');
-      await page.getByRole('tab', { name: 'Torque', exact: true }).click();
-    });
-
-    await test.step('replay inputs and solve ideal six-step at Standard quality', async () => {
-      // Keep the debounced preview in flight while checking that replay controls
-      // remain usable. A background preview must not claim the operation lock.
-      let releasePreview!: () => void;
-      let previewStarted!: () => void;
-      const previewReleased = new Promise<void>((resolve) => { releasePreview = resolve; });
-      const pendingPreview = new Promise<void>((resolve) => { previewStarted = resolve; });
-      await page.route('**/preview', async (route) => {
-        previewStarted();
-        await previewReleased;
-        await route.continue();
-      }, { times: 1 });
-      try {
-        await openMoreRunActions(page);
-        // Distinguish a slow mesh response from a control that stays disabled after meshing.
-        const [meshResponse] = await Promise.all([
-          page.waitForResponse(
-            response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/solver/mesh-preview',
-            { timeout: 180_000 },
-          ),
-          test.step('restore the saved settings', async () => {
-            await page.getByRole('button', { name: 'Rerun settings', exact: true }).click();
-            // The restore message is a short toast: read it before waiting on the mesh.
-            await expect(page.getByRole('status').filter({ hasText: /settings restored/ })).toBeVisible();
-          }),
-        ]);
-        expect(meshResponse.ok(), `Mesh preview returned HTTP ${meshResponse.status()}`).toBe(true);
-        await pendingPreview;
-        await openSetupSection(page, 'plan');
-        // The plan must be usable while the background geometry preview is still held.
-        await expect(page.getByRole('button', { name: /Standard.*Medium mesh/ })).toBeEnabled({ timeout: 60_000 });
-      } finally {
-        releasePreview();
-      }
-      await expect(page.getByRole('button', { name: /Run analysis/ })).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByRole('navigation', { name: 'Motor workflow' }).getByRole('button', { name: /Results$/ })).toBeDisabled();
-      await openSetupSection(page, 'operating');
-      await page.getByRole('radio', { name: /Ideal six-step/ }).click();
-      await expect(page.getByLabel(/Conducting phase current/)).toBeVisible();
-      await solveStandard(page, 'ideal_six_step_120');
-      const command = page.getByRole('region', { name: 'Ideal six-step command states' });
-      await expect(command).toBeVisible();
-      await expect(command.locator('li > strong')).toHaveText(['S1', 'S2', 'S3', 'S4', 'S5', 'S6']);
-      await expect(page.locator('.public-report-provenance')).toContainText('Ideal six-step (120°)');
-      await downloadReports(page, info, 'ideal_six_step_120');
-    });
-
-    const completed = (await runList(page)).filter((run) => run.status === 'complete');
-    expect(completed).toHaveLength(2);
-    const savedModes: string[] = [];
-    for (const run of completed) {
-      const response = await page.request.get(`${apiUrl}/runs/${run.project_slug}/${run.run_id}`, { maxRetries: 2 });
-      expect(response.ok()).toBe(true);
-      const stored = await response.json();
-      expect(stored.integrity.valid).toBe(true);
-      expect(stored.request.resolved_config.solve_params.solve_quality).toBe('standard');
-      savedModes.push(stored.request.resolved_config.solve_params.excitation_mode);
-      expect(Number.isFinite(stored.result.summary.avg_torque_Nm)).toBe(true);
-      expect(stored.result.torque_waveform.electrical_angle_deg.length).toBeGreaterThan(2);
-      await info.attach(`summary-${stored.request.resolved_config.solve_params.excitation_mode}`, {
-        body: JSON.stringify({ summary: stored.result.summary, solve_metadata: stored.result.solve_metadata }, null, 2),
-        contentType: 'application/json',
+    test('reopens a design, completes Standard sine and six-step runs, exports and compares them, then cancels safely', async ({ page }, info) => {
+      // Both real Standard solves and their exports share this scenario's budget.
+      // Allow their combined duration on the two-core CI runner.
+      test.setTimeout(30 * 60_000);
+      const pageErrors: string[] = [];
+      const duplicateKeyWarnings: string[] = [];
+      const nonLocalRequests: string[] = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
+      page.on('console', (message) => {
+        if (/same key|unique ["']key["']/i.test(message.text())) duplicateKeyWarnings.push(message.text());
       });
-    }
-    expect(savedModes.sort()).toEqual(['ideal_six_step_120', 'sinusoidal']);
+      page.on('request', (request) => {
+        const url = new URL(request.url());
+        if (!['blob:', 'data:'].includes(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+          nonLocalRequests.push(request.url());
+        }
+      });
+      // Exercise the supported download fallback instead of an operating-system picker.
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined });
+      });
+      await test.step('capture the public landing page and reopen a saved example', async () => {
+        await page.goto('/');
+        await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Use Example Motor', exact: true })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await mkdir(dirname(landingScreenshot), { recursive: true });
+        await page.screenshot({ path: landingScreenshot, animations: 'disabled' });
+        await info.attach('public-landing-page', { path: landingScreenshot, contentType: 'image/png' });
+        await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
+        await expect(page.getByRole('navigation', { name: 'Motor workflow' })).toBeVisible();
+        // The example is the robot-joint motor the landing page draws, ready to solve and with no label.
+        await expect(page.getByText(/Robot-joint outrunner 40p\/36s/).first()).toBeVisible();
+        await expect(page.locator('.design-health-panel .design-health-score-label')).toHaveText('Ready to solve');
+        await expect(page.getByText(/Experimental motor combination|Not publicly qualified/)).toHaveCount(0);
+        await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
+        // A mouse click on Examples hovers it first; the submenu must stay open.
+        await page.getByRole('menuitem', { name: 'Examples', exact: true }).click();
+        await expect(page.getByRole('menu', { name: 'Example designs', exact: true })).toBeVisible();
+        const pendingDownload = page.waitForEvent('download');
+        await page.getByRole('menuitem', { name: 'Save design file (.coilem)', exact: true }).click();
+        const download = await pendingDownload;
+        expect(download.suggestedFilename()).toMatch(/\.coilem$/);
+        const savedDesign = info.outputPath('example.coilem');
+        await download.saveAs(savedDesign);
+        const saved = JSON.parse(await readFile(savedDesign, 'utf-8'));
+        expect(saved.topology).toBe('SPM');
+        const designInput = page.locator('input[type="file"][accept*=".coilem"]');
+        await designInput.setInputFiles(savedDesign);
+        await expect(page.locator('.project-name')).toHaveText(saved.name);
+        await designInput.setInputFiles({ name: 'example.openem', mimeType: 'application/json', buffer: await readFile(savedDesign) });
+        await expect(page.locator('.project-name')).toHaveText(saved.name);
+        await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+        await expect(page.getByRole('radio', { name: /Elmer FEM/ })).toHaveCount(0);
+      });
 
-    await test.step('navigate saved-run comparison and history', async () => {
-      await page.getByRole('button', { name: 'Compare runs', exact: true }).click();
-      await expect(page.getByText('Descriptive run comparison', { exact: true })).toBeVisible();
-      await expect(page.locator('[aria-label="Run comparison metric differences"]')).toBeVisible();
-      await page.getByRole('tab', { name: 'Back EMF overlay', exact: true }).click();
-      await page.getByRole('button', { name: 'Previous runs', exact: true }).click();
-      const history = page.getByRole('dialog', { name: 'Previous runs' });
-      await expect(history.getByRole('region', { name: 'Saved runs' })).toContainText('used');
-      await expect(history.locator('.run-history-row').first()).toBeVisible();
-      await expect(history.getByLabel('Run A · baseline')).toHaveCount(0);
-      await page.getByRole('button', { name: 'Close previous runs', exact: true }).click();
-      // Returning to Solve schedules a validation that briefly disables Run again.
-      // Wait for that refresh before checking the button and starting the cancellation test.
-      const refreshed = page.waitForResponse((response) =>
-        response.request().method() === 'POST' && new URL(response.url()).pathname === '/solve/validate');
-      await page.getByRole('button', { name: '← Back to Solve', exact: true }).click();
-      expect((await refreshed).ok()).toBe(true);
-    });
+      // The thermal setup, estimate, validation and reports are covered in thermal.spec.ts, where the
+      // electromagnetic solve is a fixture. This rehearsal checks the two states a real run reaches.
+      await test.step('thermal has its own setup and waits for a solved run', async () => {
+        const modes = page.getByRole('tablist', { name: 'Setup shown', exact: true });
+        await modes.getByRole('tab', { name: 'Thermal', exact: true }).click();
+        await expect(page.locator('.thermal-run-controls [role=status]')).toHaveText('Thermal uses the losses of a solved run. Run the electromagnetic analysis first.');
+        await page.locator('.public-solve-setup').screenshot({path: info.outputPath('thermal-setup.png'), animations:'disabled'});
+        await page.getByRole('button', { name: 'Go to Electromagnetic setup', exact: true }).click();
+        await expect(modes.getByRole('tab', { name: 'Electromagnetic', exact: true })).toHaveAttribute('aria-selected', 'true');
+      });
 
-    await test.step('cancel a later run while preserving both completed records', async () => {
-      const runButton = page.getByRole('button', { name: 'Run again', exact: true });
-      await expect(runButton).toBeEnabled();
-      const started = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/solve/stream');
-      await runButton.click();
-      expect((await started).ok()).toBe(true);
-      await page.getByRole('button', { name: '■ Cancel solve', exact: true }).click();
-      await expect(page.getByText('Analysis canceled. The previous completed result is still available.', { exact: true })).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByRole('region', { name: 'Completed solver results' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Full results →', exact: true })).toBeVisible();
-      const retained = (await runList(page)).filter((run) => run.status === 'complete');
-      expect(retained.map((run) => run.run_id).sort()).toEqual(completed.map((run) => run.run_id).sort());
-      for (const run of retained) {
+      await test.step('solve the sinusoidal example and download its reports', async () => {
+        await openSetupSection(page, 'operating');
+        await expect(page.getByRole('radio', { name: /Sinusoidal/ })).toHaveAttribute('aria-checked', 'true');
+        await solveRehearsal(page, 'sinusoidal');
+        await expect(page.locator('.public-report-provenance')).toContainText('Sinusoidal');
+        await downloadReports(page, info, 'sinusoidal');
+        await checkPerformanceRegressions(page);
+      });
+
+      await test.step('a run solved without losses is told how to get a thermal estimate', async () => {
+        await page.getByRole('tab', { name: 'Thermal', exact: true }).click();
+        const notice = page.getByRole('region', { name: 'Thermal setup', exact: true });
+        await expect(notice).toContainText("Thermal estimates use this run's losses");
+        await expect(notice).toContainText('Losses & efficiency');
+        await page.getByRole('tab', { name: 'Torque', exact: true }).click();
+      });
+
+      await test.step('replay inputs and solve ideal six-step', async () => {
+        // Keep the debounced preview in flight while checking that replay controls
+        // remain usable. A background preview must not claim the operation lock.
+        let releasePreview!: () => void;
+        let previewStarted!: () => void;
+        const previewReleased = new Promise<void>((resolve) => { releasePreview = resolve; });
+        const pendingPreview = new Promise<void>((resolve) => { previewStarted = resolve; });
+        await page.route('**/preview', async (route) => {
+          previewStarted();
+          await previewReleased;
+          await route.continue();
+        }, { times: 1 });
+        try {
+          await openMoreRunActions(page);
+          // Distinguish a slow mesh response from a control that stays disabled after meshing.
+          const [meshResponse] = await Promise.all([
+            page.waitForResponse(
+              response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/solver/mesh-preview',
+              { timeout: 180_000 },
+            ),
+            test.step('restore the saved settings', async () => {
+              await page.getByRole('button', { name: 'Rerun settings', exact: true }).click();
+              // The restore message is a short toast: read it before waiting on the mesh.
+              await expect(page.getByRole('status').filter({ hasText: /settings restored/ })).toBeVisible();
+            }),
+          ]);
+          expect(meshResponse.ok(), `Mesh preview returned HTTP ${meshResponse.status()}`).toBe(true);
+          await pendingPreview;
+          await openSetupSection(page, 'plan');
+          // The plan must be usable while the background geometry preview is still held.
+          await expect(page.getByRole('button', { name: REHEARSAL_PLAN.button })).toBeEnabled({ timeout: 60_000 });
+        } finally {
+          releasePreview();
+        }
+        await expect(page.getByRole('button', { name: /Run analysis/ })).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole('navigation', { name: 'Motor workflow' }).getByRole('button', { name: /Results$/ })).toBeDisabled();
+        await openSetupSection(page, 'operating');
+        await page.getByRole('radio', { name: /Ideal six-step/ }).click();
+        await expect(page.getByLabel(/Conducting phase current/)).toBeVisible();
+        await solveRehearsal(page, 'ideal_six_step_120');
+        const command = page.getByRole('region', { name: 'Ideal six-step command states' });
+        await expect(command).toBeVisible();
+        await expect(command.locator('li > strong')).toHaveText(['S1', 'S2', 'S3', 'S4', 'S5', 'S6']);
+        await expect(page.locator('.public-report-provenance')).toContainText('Ideal six-step (120°)');
+        await downloadReports(page, info, 'ideal_six_step_120');
+      });
+
+      const completed = (await runList(page)).filter((run) => run.status === 'complete');
+      expect(completed).toHaveLength(2);
+      const savedModes: string[] = [];
+      for (const run of completed) {
         const response = await page.request.get(`${apiUrl}/runs/${run.project_slug}/${run.run_id}`, { maxRetries: 2 });
-        expect((await response.json()).integrity.valid).toBe(true);
+        expect(response.ok()).toBe(true);
+        const stored = await response.json();
+        expect(stored.integrity.valid).toBe(true);
+        expect(stored.request.resolved_config.solve_params.solve_quality).toBe(REHEARSAL_PLAN.quality);
+        savedModes.push(stored.request.resolved_config.solve_params.excitation_mode);
+        expect(Number.isFinite(stored.result.summary.avg_torque_Nm)).toBe(true);
+        expect(stored.result.torque_waveform.electrical_angle_deg.length).toBeGreaterThan(2);
+        await info.attach(`summary-${stored.request.resolved_config.solve_params.excitation_mode}`, {
+          body: JSON.stringify({ summary: stored.result.summary, solve_metadata: stored.result.solve_metadata }, null, 2),
+          contentType: 'application/json',
+        });
       }
+      expect(savedModes.sort()).toEqual(['ideal_six_step_120', 'sinusoidal']);
+
+      await test.step('navigate saved-run comparison and history', async () => {
+        await page.getByRole('button', { name: 'Compare runs', exact: true }).click();
+        await expect(page.getByText('Descriptive run comparison', { exact: true })).toBeVisible();
+        await expect(page.locator('[aria-label="Run comparison metric differences"]')).toBeVisible();
+        await page.getByRole('tab', { name: 'Back EMF overlay', exact: true }).click();
+        await page.getByRole('button', { name: 'Previous runs', exact: true }).click();
+        const history = page.getByRole('dialog', { name: 'Previous runs' });
+        await expect(history.getByRole('region', { name: 'Saved runs' })).toContainText('used');
+        await expect(history.locator('.run-history-row').first()).toBeVisible();
+        await expect(history.getByLabel('Run A · baseline')).toHaveCount(0);
+        await page.getByRole('button', { name: 'Close previous runs', exact: true }).click();
+        // Returning to Solve schedules a validation that briefly disables Run again.
+        // Wait for that refresh before checking the button and starting the cancellation test.
+        const refreshed = page.waitForResponse((response) => (
+          response.request().method() === 'POST' && new URL(response.url()).pathname === '/solve/validate'
+      ), { timeout: 180_000 });
+        await page.getByRole('button', { name: '← Back to Solve', exact: true }).click();
+        expect((await refreshed).ok()).toBe(true);
+      });
+
+      await test.step('cancel a later run while preserving both completed records', async () => {
+        const runButton = page.getByRole('button', { name: 'Run again', exact: true });
+        await expect(runButton).toBeEnabled();
+        const started = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/solve/stream');
+        await runButton.click();
+        expect((await started).ok()).toBe(true);
+        await page.getByRole('button', { name: '■ Cancel solve', exact: true }).click();
+        await expect(page.getByText('Analysis canceled. The previous completed result is still available.', { exact: true })).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole('region', { name: 'Completed solver results' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Full results →', exact: true })).toBeVisible();
+        const retained = (await runList(page)).filter((run) => run.status === 'complete');
+        expect(retained.map((run) => run.run_id).sort()).toEqual(completed.map((run) => run.run_id).sort());
+        for (const run of retained) {
+          const response = await page.request.get(`${apiUrl}/runs/${run.project_slug}/${run.run_id}`, { maxRetries: 2 });
+          expect((await response.json()).integrity.valid).toBe(true);
+        }
+      });
+      expect(nonLocalRequests).toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(duplicateKeyWarnings).toEqual([]);
     });
-    expect(nonLocalRequests).toEqual([]);
-    expect(pageErrors).toEqual([]);
-    expect(duplicateKeyWarnings).toEqual([]);
   });
 });
 
 
-test('loads both exact Pyleecan Prius cases through the public Design and Solve routes', async ({ page }) => {
-  // Observe the rendered motor origin so the real wheel handler and drawing
-  // transform must agree, including the shifted frame beside the phase scope.
-  await page.addInitScript(() => {
-    const original = CanvasRenderingContext2D.prototype.createRadialGradient;
-    CanvasRenderingContext2D.prototype.createRadialGradient = function (...args) {
-      const [x, y, inner, , , outer] = args;
-      if (this.canvas.matches('.motor-canvas') && Math.abs(inner / outer - 0.82 / 1.2) < 1e-9) {
-        this.canvas.dataset.motorOrigin = JSON.stringify([x - outer * 0.04 / 1.2, y - outer * 0.09 / 1.2]);
-        this.canvas.dataset.motorRadius = String(outer / 1.2);
-      }
-      return original.apply(this, args);
-    };
+test.describe('with the 3D motor', () => {
+  test.use({ motor3D: 'drawn' });
+
+  test('loads both exact Pyleecan Prius cases through the public Design and Solve routes', async ({ page }) => {
+    // Observe the rendered motor origin so the real wheel handler and drawing
+    // transform must agree, including the shifted frame beside the phase scope.
+    await page.addInitScript(() => {
+      const original = CanvasRenderingContext2D.prototype.createRadialGradient;
+      CanvasRenderingContext2D.prototype.createRadialGradient = function (...args) {
+        const [x, y, inner, , , outer] = args;
+        if (this.canvas.matches('.motor-canvas') && Math.abs(inner / outer - 0.82 / 1.2) < 1e-9) {
+          this.canvas.dataset.motorOrigin = JSON.stringify([x - outer * 0.04 / 1.2, y - outer * 0.09 / 1.2]);
+          this.canvas.dataset.motorRadius = String(outer / 1.2);
+        }
+        return original.apply(this, args);
+      };
+    });
+    await page.goto('/');
+    await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
+    await openSpmExample(page);
+    for (const [label, caseId, temperature] of [
+      ['Pyleecan Prius 8p48s · BEMF', 'prius-2004-tutorial-bemf-v1', 20],
+      ['Pyleecan Prius 8p48s · Loaded torque', 'prius-2004-loaded-torque-v1', 60],
+    ] as const) {
+      await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
+      const previewed = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/preview' && r.request().postDataJSON()?.reference_case === caseId);
+      await page.getByRole('menuitem', { name: new RegExp(`^${label}`) }).click();
+      const response = await previewed;
+      expect(response.status(), await response.text()).toBe(200);
+      const request = response.request().postDataJSON();
+      expect(request.solve_params.magnet_temperature_C).toBe(temperature);
+      expect(request.winding.coil_span).toBe(6);
+      expect(request.solve_params.max_nonlinear_iterations).toBe(200);
+      const data = await response.json();
+      expect(data.regions.filter((r: {loops?: unknown[]}) => r.loops?.length)).toHaveLength(91);
+      expect(data.regions.find((r: {region_type: string}) => r.region_type === 'rotor_core').loops).toHaveLength(10);
+      expect(data.metadata.phase_current_convention).toBe('pyleecan_d_axis');
+      await page.getByRole('button', { name: 'Show 2D motor view', exact: true }).click();
+      await page.getByRole('button', { name: 'Stop and reset preview', exact: true }).click();
+      await page.getByRole('button', { name: 'Phases', exact: true }).click();
+      const phaseCanvas = page.getByLabel('geometry motor view, phases layer', { exact: true });
+      await expect(phaseCanvas).toHaveAttribute('data-motor-origin', /\[/);
+      const before = JSON.parse((await phaseCanvas.getAttribute('data-motor-origin'))!) as number[];
+      const radius = Number(await phaseCanvas.getAttribute('data-motor-radius'));
+      const bounds = (await phaseCanvas.boundingBox())!;
+      // The scope must be visible: at this width the motor is right of centre.
+      expect(before[0]).toBeGreaterThan(bounds.width / 2 + 50);
+      await page.mouse.move(bounds.x + before[0], bounds.y + before[1]);
+      await page.mouse.wheel(0, -Math.log(2) / 0.0012);
+      await expect(page.getByRole('button', { name: 'Fit motor to view', exact: true })).toBeEnabled();
+      await expect.poll(async () => Number(await phaseCanvas.getAttribute('data-motor-radius')) / radius).toBeCloseTo(2, 3);
+      // Chromium rounds wheel pointer coordinates to CSS pixels.
+      await expect.poll(async () => {
+        const after = JSON.parse((await phaseCanvas.getAttribute('data-motor-origin'))!) as number[];
+        return Math.hypot(after[0] - before[0], after[1] - before[1]);
+      }).toBeLessThan(1.5);
+      await page.getByRole('button', { name: 'Fit motor to view', exact: true }).click();
+      await page.getByRole('button', { name: 'Phases', exact: true }).click();
+      await expect(page.getByText('Published Pyleecan geometry, winding and materials are fixed.', { exact: false })).toBeVisible();
+      await expect(page.getByText('No affiliation with or endorsement by EOMYS, the Pyleecan project, or Toyota.', { exact: false })).toBeVisible();
+      await page.getByRole('button', { name: 'Show layout view', exact: true }).click();
+      await expect(page.locator('.wl-ring-slot')).toHaveCount(48);
+      await expect(page.locator('.wl-ring-end-turn')).toHaveCount(24);
+      const slot13 = page.locator('.wl-ring-number').filter({ hasText: /^13$/ });
+      expect(Number(await slot13.getAttribute('y'))).toBeGreaterThan(250);
+      await page.getByRole('button', { name: 'Show 2D motor view', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Continue to Solve', exact: true })).toBeEnabled();
+      const checked = await page.request.post(`${apiUrl}/solve/validate`, { data: request });
+      expect(checked.status()).toBe(200);
+      expect((await checked.json()).valid).toBe(true);
+      const validated = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/solve/validate');
+      await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
+      const validation = await validated;
+      expect(validation.status()).toBe(200);
+      expect((await validation.json()).valid).toBe(true);
+      expect(validation.request().postDataJSON().solver).toBe('magneto2d');
+      await openSetupSection(page, 'operating');
+      await expect(page.getByText(`Pyleecan software reference · ${temperature}°C magnets`, { exact: false })).toBeVisible();
+      await expect(page.getByText('No affiliation with or endorsement by EOMYS, the Pyleecan project, or Toyota.', { exact: false })).toBeVisible();
+      await page.getByRole('button', { name: '← Back to Design', exact: true }).click();
+    }
+    await page.getByRole('button', { name: 'Show 2D motor view', exact: true }).click();
+    await page.screenshot({ path: fileURLToPath(new URL('../test-results/prius-reference.png', import.meta.url)), fullPage: true });
+    await page.getByRole('button', { name: 'Show 3D motor view', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Show 2D motor view', exact: true })).toBeVisible();
+    await expect(page.getByText('Loading reference geometry…', { exact: true })).toBeHidden();
+    await expect(page.locator('.public-viewport-message')).toHaveCount(0);
+    await page.screenshot({ path: fileURLToPath(new URL('../test-results/prius-reference-3d.png', import.meta.url)), fullPage: true });
   });
-  await page.goto('/');
-  await expect(page.getByRole('status', { name: 'Local backend: ready', exact: true })).toBeVisible();
-  await openSpmExample(page);
-  for (const [label, caseId, temperature] of [
-    ['Pyleecan Prius 8p48s · BEMF', 'prius-2004-tutorial-bemf-v1', 20],
-    ['Pyleecan Prius 8p48s · Loaded torque', 'prius-2004-loaded-torque-v1', 60],
-  ] as const) {
-    await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();
-    const previewed = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/preview' && r.request().postDataJSON()?.reference_case === caseId);
-    await page.getByRole('menuitem', { name: new RegExp(`^${label}`) }).click();
-    const response = await previewed;
-    expect(response.status(), await response.text()).toBe(200);
-    const request = response.request().postDataJSON();
-    expect(request.solve_params.magnet_temperature_C).toBe(temperature);
-    expect(request.winding.coil_span).toBe(6);
-    expect(request.solve_params.max_nonlinear_iterations).toBe(200);
-    const data = await response.json();
-    expect(data.regions.filter((r: {loops?: unknown[]}) => r.loops?.length)).toHaveLength(91);
-    expect(data.regions.find((r: {region_type: string}) => r.region_type === 'rotor_core').loops).toHaveLength(10);
-    expect(data.metadata.phase_current_convention).toBe('pyleecan_d_axis');
-    await page.getByRole('button', { name: 'Show 2D motor view', exact: true }).click();
-    await page.getByRole('button', { name: 'Stop and reset preview', exact: true }).click();
-    await page.getByRole('button', { name: 'Phases', exact: true }).click();
-    const phaseCanvas = page.getByLabel('geometry motor view, phases layer', { exact: true });
-    await expect(phaseCanvas).toHaveAttribute('data-motor-origin', /\[/);
-    const before = JSON.parse((await phaseCanvas.getAttribute('data-motor-origin'))!) as number[];
-    const radius = Number(await phaseCanvas.getAttribute('data-motor-radius'));
-    const bounds = (await phaseCanvas.boundingBox())!;
-    // The scope must be visible: at this width the motor is right of centre.
-    expect(before[0]).toBeGreaterThan(bounds.width / 2 + 50);
-    await page.mouse.move(bounds.x + before[0], bounds.y + before[1]);
-    await page.mouse.wheel(0, -Math.log(2) / 0.0012);
-    await expect(page.getByRole('button', { name: 'Fit motor to view', exact: true })).toBeEnabled();
-    await expect.poll(async () => Number(await phaseCanvas.getAttribute('data-motor-radius')) / radius).toBeCloseTo(2, 3);
-    // Chromium rounds wheel pointer coordinates to CSS pixels.
-    await expect.poll(async () => {
-      const after = JSON.parse((await phaseCanvas.getAttribute('data-motor-origin'))!) as number[];
-      return Math.hypot(after[0] - before[0], after[1] - before[1]);
-    }).toBeLessThan(1.5);
-    await page.getByRole('button', { name: 'Fit motor to view', exact: true }).click();
-    await page.getByRole('button', { name: 'Phases', exact: true }).click();
-    await expect(page.getByText('Published Pyleecan geometry, winding and materials are fixed.', { exact: false })).toBeVisible();
-    await expect(page.getByText('No affiliation with or endorsement by EOMYS, the Pyleecan project, or Toyota.', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'Show layout view', exact: true }).click();
-    await expect(page.locator('.wl-ring-slot')).toHaveCount(48);
-    await expect(page.locator('.wl-ring-end-turn')).toHaveCount(24);
-    const slot13 = page.locator('.wl-ring-number').filter({ hasText: /^13$/ });
-    expect(Number(await slot13.getAttribute('y'))).toBeGreaterThan(250);
-    await page.getByRole('button', { name: 'Show 2D motor view', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Continue to Solve', exact: true })).toBeEnabled();
-    const checked = await page.request.post(`${apiUrl}/solve/validate`, { data: request });
-    expect(checked.status()).toBe(200);
-    expect((await checked.json()).valid).toBe(true);
-    const validated = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/solve/validate');
-    await page.getByRole('button', { name: 'Continue to Solve', exact: true }).click();
-    const validation = await validated;
-    expect(validation.status()).toBe(200);
-    expect((await validation.json()).valid).toBe(true);
-    expect(validation.request().postDataJSON().solver).toBe('magneto2d');
-    await openSetupSection(page, 'operating');
-    await expect(page.getByText(`Pyleecan software reference · ${temperature}°C magnets`, { exact: false })).toBeVisible();
-    await expect(page.getByText('No affiliation with or endorsement by EOMYS, the Pyleecan project, or Toyota.', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: '← Back to Design', exact: true }).click();
-  }
-  await page.getByRole('button', { name: 'Show 2D motor view', exact: true }).click();
-  await page.screenshot({ path: fileURLToPath(new URL('../test-results/prius-reference.png', import.meta.url)), fullPage: true });
-  await page.getByRole('button', { name: 'Show 3D motor view', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Show 2D motor view', exact: true })).toBeVisible();
-  await expect(page.getByText('Loading reference geometry…', { exact: true })).toBeHidden();
-  await expect(page.locator('.public-viewport-message')).toHaveCount(0);
-  await page.screenshot({ path: fileURLToPath(new URL('../test-results/prius-reference-3d.png', import.meta.url)), fullPage: true });
 });
 
 // Zero current is a distinct presentation path: mean cogging torque is close

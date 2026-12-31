@@ -670,7 +670,6 @@ def test_the_real_app_refuses_an_unsupported_design_with_the_field(tmp_path, mon
 # -- One real solve -----------------------------------------------------------------------
 
 
-@pytest.mark.weekly
 def test_default_analyses_preserve_losses_and_flux_statistics_without_pictures(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("COILEM_USER_DATA_ROOT", str(tmp_path))
     motor = _spm_motor()
@@ -737,7 +736,6 @@ def test_script_solves_keep_their_cache_apart_from_the_apps(tmp_path, monkeypatc
     assert seen[-1] == tmp_path / "chosen", "a folder the user chose is kept"
 
 
-@pytest.mark.weekly
 def test_a_small_real_solve_reads_torque_back_emf_dq_and_cogging(tmp_path, monkeypatch) -> None:
     from backend.solver import clear_per_angle_gmsh_mesh_cache
 

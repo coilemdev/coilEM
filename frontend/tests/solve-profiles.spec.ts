@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './app-test';
 import { openSpmExample } from './design-helpers';
 
 async function start(page: Page, open: (page: Page) => Promise<void> = openSpmExample) {
