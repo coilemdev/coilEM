@@ -259,7 +259,7 @@ def execute(args):
 
         verify_materials(spec["material_contract"])
         binary = ensure_magneto2d_binary()
-        runtime = identity(binary, protocol_version=spec["protocol_version"])
+        runtime = identity(binary, protocol_version=spec["protocol_version"], configs=configs.values())
         if runtime["dirty"] and not args.allow_dirty:
             raise ValueError("Checkout has local changes; commit them or use --allow-dirty to register the actual source hashes")
         if path.exists():
@@ -385,7 +385,7 @@ def execute(args):
                 raise ValueError("Registered suite changed")
             if bundle_sha is not None and load_bundle(args.reference_bundle.resolve(), spec)[2] != bundle_sha:
                 raise ValueError("Reference bundle changed during the run")
-            if identity(binary, protocol_version=spec["protocol_version"]) != runtime:
+            if identity(binary, protocol_version=spec["protocol_version"], configs=configs.values()) != runtime:
                 raise ValueError("Runtime changed; remaining jobs were not launched")
         manifest.update(status="COMPLETE_WITH_ERRORS" if any(j["status"] == "ERROR" for j in manifest["jobs"]) else "COMPLETE", completed_at=now())
         write(path, manifest)

@@ -35,9 +35,9 @@ folder is not on `PATH`. Bare `coilem`, its `--port`, `--no-browser` and
 `--version` options and `coilem-serve` are unchanged. `coilem benchmark` runs
 [Benchmark 2.0](BENCHMARK_2.md) with Magneto2D. Use `--list` to preview the cells.
 `coilem benchmark --suite 2.1` adds the [shape motors](BENCHMARK_2_1.md): the motors of
-Benchmark 2.0 with the experimental magnet and slot shapes. Benchmark 2.1 is meshed by
-MagnetoMesh and Benchmark 2.0 by Gmsh. `--mesher gmsh` or `--mesher magnetomesh` meshes
-either one with the mesher you name.
+Benchmark 2.0 with the experimental magnet and slot shapes. Both suites use MagnetoMesh.
+Use `--resume --list --out FOLDER` to inspect an older Gmsh run. Start a new
+run in a separate folder to solve those cases with MagnetoMesh.
 
 ## Commands
 

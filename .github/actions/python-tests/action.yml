@@ -39,6 +39,9 @@ runs:
         python -m pip install -r requirements.lock
         python -m pip install -e ".[dev]"
         python -m pip check
+    - name: Check that Gmsh loads, because the tests that compare with it are skipped without it
+      shell: bash
+      run: python -c "import gmsh; print('Gmsh', gmsh.__version__)"
     - uses: ./.github/actions/use-native
     - name: Run exported Python tests
       shell: bash

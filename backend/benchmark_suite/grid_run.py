@@ -24,8 +24,6 @@ from backend.benchmark_suite.grid_times import FOLLOW_UP_SECONDS, SECONDS, SHAPE
 from backend.benchmark_suite.grid_times import PLATFORM as TIMED_PLATFORM
 from backend.benchmark_suite.record import load_records, platform_key, select_record
 from backend.benchmark_suite.references import load_suite
-from backend.mesh_generator import mesher_from_environment
-from backend.resources import source_checkout_root
 
 # A release candidate samples the existing 2.1 requests, including very fine cogging.
 # Keep the set independent of local timings so that machines check the same cases.
@@ -71,14 +69,6 @@ def platform_scale(records, platform=None):
         return 1.0
     shared = set(timed.get("case_runtime_s", {})) & set(record.get("case_runtime_s", {}))
     return sum(record["case_runtime_s"][c] for c in shared) / sum(timed["case_runtime_s"][c] for c in shared) if shared else 1.0
-
-
-def default_mesher(version):
-    """The mesher of a run that names none: ``COILEM_MESHER`` in a source checkout that sets it, else the version's own."""
-
-    if source_checkout_root() is not None and os.environ.get("COILEM_MESHER", "").strip():
-        return mesher_from_environment()
-    return grid.DEFAULT_MESHER[version]
 
 
 def plan(spec, records=None, version=grid.VERSION, mesher=None):
@@ -150,7 +140,7 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
         raise ValueError("Keep generated artifacts outside the source checkout or installation")
     spec = load_suite(SPEC)
     binary = ensure_magneto2d_binary()
-    runtime = identity(binary, protocol_version=spec["protocol_version"])
+    runtime = identity(binary, protocol_version=spec["protocol_version"], configs=[by_id[cell_id]["config"] for cell_id in selected])
     selection = {"suite_version": version, "cells": {cell_id: by_id[cell_id]["config_sha256"] for cell_id in selected}}
     with run_lock(output):
         path = output / MANIFEST
@@ -365,9 +355,9 @@ def run_command(args, parser):
         options = {"mesher": "gmsh", **read(options_path)}  # a run from before the option was meshed by Gmsh
         if args.mesher and args.mesher != options["mesher"]:
             parser.error(f"The run in {args.out} is meshed by {grid.MESHERS[options['mesher']]}. "
-                         "Resume it without --mesher, or choose a new --out folder.")
+                         "List it without --mesher, or choose a new --out folder.")
     else:
-        options = {"suite": grid.SUITES[args.suite], "mesher": args.mesher or default_mesher(grid.SUITES[args.suite]),
+        options = {"suite": grid.SUITES[args.suite], "mesher": args.mesher or grid.DEFAULT_MESHER[grid.SUITES[args.suite]],
                    "tier": next((name for name in (*design.TIERS, "candidate") if getattr(args, name)), None),
                    "budget_min": args.budget, "motors": sorted(set(args.motor or []))}
     version = options["suite"]
@@ -407,13 +397,9 @@ def run_command(args, parser):
                   f"{plan_['seconds'][cell_id]:.0f} s")
         print(f"{len(selected)} cells, about {_minutes(expected)}")
         return 0
-    if mesher == "gmsh":
-        from backend import gmsh_solver  # loads Gmsh, which a list or a run on MagnetoMesh does without
-
-        if not gmsh_solver.GMSH_AVAILABLE:
-            other = "" if args.resume else "\nTo run the benchmark on MagnetoMesh, add --mesher magnetomesh."
-            print(f"coilem benchmark refused: {gmsh_solver.gmsh_unavailable_message()}{other}")
-            return 2
+    if mesher != "magnetomesh":
+        parser.error("A historical Gmsh run can be listed with --resume --list. "
+                     "Start a new MagnetoMesh run in a new --out folder.")
     output = (args.out or Path.cwd() / f"coilem-benchmark-{datetime.now():%Y%m%d-%H%M%S}").resolve()
     print(f"coilEM {__version__} benchmark {version} on {platform_key()}: {len(selected)} cells ({scope}), "
           f"meshed by {grid.MESHERS[mesher]}.", flush=True)

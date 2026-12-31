@@ -82,7 +82,7 @@ def gmsh_unavailable_message(error: Exception | None = None, *, platform: str = 
         missing, help_text = f"could not load the system library {library[0]}", LINUX_LIBRARIES_HELP
     else:
         missing = "could not be loaded" + (f" ({type(error).__name__})" if error else "")
-        help_text = "Reinstall coilEM, or run `python -m pip install gmsh` in its Python environment."
+        help_text = "Run `python -m pip install gmsh` in this Python environment."
     return f"This run needs Gmsh, and Gmsh {missing}. Runs on MagnetoMesh, the usual mesher, do not need it.\n{help_text}"
 
 

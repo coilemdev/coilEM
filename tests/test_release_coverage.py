@@ -1,6 +1,7 @@
 """A pull request tests a part of the packages; a tag, a manual start and every night test all of them."""
 import fnmatch
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -214,6 +215,21 @@ def test_the_check_on_a_mac_does_every_step_of_the_mac_job():
     macos = jobs('release-wheels')['package-macos']
     for target, triple in check_mac.TARGETS.values():
         assert f'- target: {target}\n            triple: {triple}\n' in macos
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='The check runs on a Mac only')
+def test_the_check_on_a_mac_takes_an_interpreter_by_name_or_relative_path(tmp_path, monkeypatch):
+    """The installed package is tested from another folder, where a relative path would name nothing."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'python-here').write_text('#!/bin/sh\n', encoding='utf-8')
+    (tmp_path / 'python-here').chmod(0o755)
+    (tmp_path / 'link').symlink_to('python-here')
+    assert check_mac.interpreter('./python-here') == str(tmp_path / 'python-here')
+    assert check_mac.interpreter('./link') == str(tmp_path / 'link')
+    monkeypatch.setenv('PATH', str(tmp_path))
+    assert check_mac.interpreter('python-here') == str(tmp_path / 'python-here')
+    with pytest.raises(SystemExit, match='No Python found'):
+        check_mac.interpreter('./missing')
 
 
 def test_a_reused_solver_was_built_from_the_same_sources_and_tools():

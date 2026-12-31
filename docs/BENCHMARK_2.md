@@ -20,9 +20,10 @@ coilem benchmark --suite 2.0 --list
 coilem benchmark --suite 2.0 --out benchmark-2-full
 ```
 
-Benchmark 2.0 is meshed by Gmsh, whichever mesher the app starts with. `--mesher magnetomesh` meshes every
-cell with MagnetoMesh instead. The request of a cell names its mesher, so the same cell has another request hash
-with each mesher, and the report says which one the run used.
+In coilEM 0.8.0, Benchmark 2.0 uses MagnetoMesh. Through coilEM 0.7.0, the default was Gmsh.
+A 0.7.0 run could explicitly select MagnetoMesh. Check the saved options or the report for the mesher.
+Runs without a mesher in their options used Gmsh. List an older run with `--resume --list --out FOLDER`.
+The suite version stays 2.0.0, but changing the mesher changes the request hash. Compare hashes before comparing values.
 
 The full run uses Magneto2D for all 124 cases. Open `benchmark-2-full/report/grid_report.pdf`
 for one page per motor. Use `report/grid_results.json` in that folder to compare request hashes,

@@ -691,7 +691,7 @@ def locked_versions(root: Path = ROOT) -> dict:
 def _release_problems(folder: Path, release: str, root: Path = ROOT) -> list[str]:
     """The release's results must describe this checkout's physics: its sources and its pinned mesher."""
 
-    from backend.benchmark_suite.physics import PHYSICS_DEPENDENCIES, physics_sources
+    from backend.benchmark_suite.physics import LEGACY_MESH_PINS, PHYSICS_DEPENDENCIES, physics_sources
 
     paths = sorted(path for path in (folder / release).glob("*.json") if path.name != fixture_changes.REASONS_FILE) \
         if (folder / release).is_dir() else []
@@ -709,10 +709,13 @@ def _release_problems(folder: Path, release: str, root: Path = ROOT) -> list[str
             problems.append(f"{where}: measured other physics sources than this checkout: {', '.join(differs[:8])}"
                             + (f" and {len(differs) - 8} more" if len(differs) > 8 else ""))
         dependencies = (results.get("environment") or {}).get("dependencies") or {}
-        for name in PHYSICS_DEPENDENCIES:
-            if dependencies.get(name) not in pins.get(name, set()):
-                problems.append(f"{where}: measured {name} {dependencies.get(name)}, but requirements.lock pins "
-                                f"{', '.join(sorted(pins.get(name, set()))) or 'nothing'}")
+        # Older summaries have no mesher field. Either package identifies a legacy run, which requires both.
+        legacy = bool(dependencies.keys() & LEGACY_MESH_PINS.keys())
+        expected = LEGACY_MESH_PINS if legacy else {name: pins.get(name, set()) for name in PHYSICS_DEPENDENCIES}
+        for name, versions in expected.items():
+            if dependencies.get(name) not in versions:
+                problems.append(f"{where}: measured {name} {dependencies.get(name)}, expected "
+                                f"{', '.join(sorted(versions)) or 'a pinned version'}")
     return problems
 
 

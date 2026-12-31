@@ -280,6 +280,40 @@ def test_current_development_evidence_cannot_be_promoted_by_passing_unit_tests()
         assert errors, "An experimental development build must not pass the release publication gate"
 
 
+def test_legacy_suite_and_prius_versions_are_checked_without_installer_pins(tmp_path):
+    _measured(tmp_path)
+    _write(tmp_path, "backend/benchmark_suite/physics.py", (
+        'from backend.benchmark_suite.physics import LEGACY_MESH_PINS, PHYSICS_DEPENDENCIES\n'
+        'def physics_sources(root):\n    return ("backend/motor.py",)\n'))
+    _write(tmp_path, "requirements.lock", "numpy==2.4.6\n")
+    measured = {"gmsh": "4.15.2", "meshio": "5.3.5"}
+    for key in ("windows-x86_64", "macos-arm64"):
+        report_path = f"platform/{key}/benchmark_summary.json"
+        report = json.loads((tmp_path / report_path).read_text())
+        report["run"]["identity"]["dependencies"] = measured
+        _write(tmp_path, report_path, report)
+        path = f"benchmarks/records/{key}.json"
+        record = json.loads((tmp_path / path).read_text())
+        if key == "macos-arm64":
+            record["mesher"] = "gmsh"
+        record["environment"] = {"dependencies": measured}
+        _write(tmp_path, path, record)
+    prius_path = "docs/benchmarks/pyleecan-prius-v1/app-results.json"
+    prius = json.loads((tmp_path / prius_path).read_text())
+    prius["dependencies"] = measured
+    _write(tmp_path, prius_path, prius)
+    assert check(tmp_path) == []
+
+    prius["dependencies"] = {"gmsh": "4.15.2"}
+    _write(tmp_path, prius_path, prius)
+    assert check(tmp_path) == ["Prius report dependency mismatch: meshio"]
+    # Even consistent evidence from another version cannot qualify the legacy release.
+    measured["gmsh"] = "4.16.0"
+    _write(tmp_path, report_path, report)
+    _write(tmp_path, path, record)
+    assert "macos-arm64 qualification dependency mismatch: gmsh" in check(tmp_path)
+
+
 def test_the_measured_mesher_must_be_the_one_the_release_pins(tmp_path):
     _measured(tmp_path)
     _write(tmp_path, "backend/benchmark_suite/physics.py", (

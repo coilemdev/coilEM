@@ -10,15 +10,15 @@ an earlier commit whose physics is unchanged.
 
 from __future__ import annotations
 
-import importlib.metadata
 import math
 import os
 import platform
 from datetime import datetime
 
-from backend.benchmark_suite.contract import CHECKOUT, DATA_ROOT, ROOT, machine_name, read, sha
+from backend.benchmark_suite.contract import CHECKOUT, DATA_ROOT, ROOT, installed_physics_dependencies, machine_name, read, sha
 from backend.benchmark_suite.physics import (
     BUILD_INFO_KEY,
+    LEGACY_MESH_DEPENDENCIES,
     PHYSICS_DATA_SOURCES,
     PHYSICS_DEPENDENCIES,
     PHYSICS_PYTHON_SOURCES,
@@ -215,19 +215,9 @@ def installed_physics_hashes():
         solver = solver_source_hashes(CHECKOUT)
     else:
         solver = (stamped_build_info() or {}).get(BUILD_INFO_KEY) or {}
+    if os.environ.get("COILEM_MAGNETOMESH_LIB", "").strip():
+        solver = {path: digest for path, digest in solver.items() if not path.startswith("solvers/magnetomesh/")}
     return hashes, solver
-
-
-def installed_physics_dependencies():
-    """``{package: version}`` for the installed physics dependencies; ``None`` where one is missing."""
-
-    versions = {}
-    for name in PHYSICS_DEPENDENCIES:
-        try:
-            versions[name] = importlib.metadata.version(name)
-        except importlib.metadata.PackageNotFoundError:
-            versions[name] = None
-    return versions
 
 
 def check_physics(record):
@@ -245,7 +235,8 @@ def check_physics(record):
     differs.extend(sorted((set(hashes) | set(solver)) - set(record["physics_files"])))
     # A Gmsh or meshio upgrade can change a mesh with every source hash unchanged.
     measured = (record.get("environment") or {}).get("dependencies") or {}
-    for name, actual in installed_physics_dependencies().items():
+    names = LEGACY_MESH_DEPENDENCIES if record.get("mesher", "gmsh") == "gmsh" else PHYSICS_DEPENDENCIES
+    for name, actual in installed_physics_dependencies(names).items():
         expected = measured.get(name)
         if actual is None or expected is None:
             unverified.append(f"{name} version")

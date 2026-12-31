@@ -34,6 +34,10 @@ PHYSICS_PYTHON_SOURCES = (
     "backend/geometry_ir_tessellation.py",
     "backend/gmsh_mesh_rotation.py",
     "backend/gmsh_solver.py",
+    "backend/magnetomesh_native.py",
+    "backend/magnetomesh_shim.py",
+    "backend/magnetomesh_sizes.py",
+    "backend/mesh_generator.py",
     "backend/mesh_policy.py",
     "backend/magneto2d_adapter/__init__.py",
     "backend/magneto2d_adapter/_state.py",
@@ -81,10 +85,12 @@ PHYSICS_DATA_SOURCES = (
     "backend/reference_models/prius_gen4_energies_2024.json",
     "backend/reference_models/prius_gen4_energies_2024_config.json",
 )
-# Packages whose version can change a mesh, and so a result, with no source
-# change (#194). numpy is left out for now: the lock pins a different numpy for
-# Python 3.15, so one record cannot match every supported Python.
-PHYSICS_DEPENDENCIES = ("gmsh", "meshio")
+# MagnetoMesh is built from the sources below. Only historical Gmsh records
+# need the versions of external meshing packages. Keep their checks intact.
+PHYSICS_DEPENDENCIES: tuple[str, ...] = ()
+# The measured releases used these versions even if the current installer omits them.
+LEGACY_MESH_PINS = {"gmsh": ("4.15.2",), "meshio": ("5.3.5",)}
+LEGACY_MESH_DEPENDENCIES = tuple(LEGACY_MESH_PINS)
 DEPENDENCY_LOCK_FILE = "requirements.lock"
 SOLVER_LOCK_FILE = "solvers/magneto2d/Cargo.lock"
 SOLVER_SOURCE_DIR = "solvers/magneto2d/src"
@@ -92,10 +98,10 @@ SOLVER_SOURCE_DIR = "solvers/magneto2d/src"
 BUILD_INFO_KEY = "magneto2d_physics_sources"
 
 
-def pinned_dependencies(lock_text: str) -> dict[str, tuple[str, ...]]:
+def pinned_dependencies(lock_text: str, names=PHYSICS_DEPENDENCIES) -> dict[str, tuple[str, ...]]:
     """The versions a requirements lock pins for each physics dependency."""
 
-    pins: dict[str, list[str]] = {name: [] for name in PHYSICS_DEPENDENCIES}
+    pins: dict[str, list[str]] = {name: [] for name in names}
     for line in lock_text.splitlines():
         requirement = line.split("#", 1)[0].split(";", 1)[0]
         name, pinned, version = requirement.partition("==")
@@ -108,6 +114,13 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def mesh_sources(root: Path) -> tuple[str, ...]:
+    """Sources of the native mesher that turns a request into solver input."""
+    crate = root / "solvers/magnetomesh"
+    paths = [crate / "Cargo.lock", crate / "Cargo.toml", *(crate / "src").rglob("*.rs")]
+    return tuple(sorted(path.relative_to(root).as_posix() for path in paths if path.name != "tests.rs"))
+
+
 def solver_physics_sources(root: Path) -> tuple[str, ...]:
     """The Rust sources and lock file the solver's numbers depend on (not tests, teaching or thermal)."""
 
@@ -116,7 +129,7 @@ def solver_physics_sources(root: Path) -> tuple[str, ...]:
         for path in (root / SOLVER_SOURCE_DIR).rglob("*.rs")
         if path.name not in ("tests.rs", "teaching.rs") and "thermal" not in path.relative_to(root).parts
     )
-    return (SOLVER_LOCK_FILE, *sorted(sources))
+    return (SOLVER_LOCK_FILE, *sorted(sources), *mesh_sources(root))
 
 
 def physics_sources(root: Path) -> tuple[str, ...]:

@@ -189,6 +189,21 @@ def _release_results(tmp_path: Path) -> tuple[Path, dict]:
     return folder, results
 
 
+def test_old_fixture_results_need_both_measured_packages_after_removal_from_installer(tmp_path, monkeypatch):
+    folder, results = _release_results(tmp_path)
+    monkeypatch.setattr(fr, "locked_versions", lambda root: {})
+    path = folder / "0.6.1" / "macos-arm64.json"
+    deps = results["environment"]["dependencies"] = {"gmsh": "4.15.2", "meshio": "5.3.5"}
+    path.write_text(json.dumps(results), encoding="utf-8")
+    assert fr._release_problems(folder, "0.6.1", REPO_ROOT) == []
+    del deps["gmsh"]
+    deps["meshio"] = "5.4.0"
+    path.write_text(json.dumps(results), encoding="utf-8")
+    problems = fr._release_problems(folder, "0.6.1", REPO_ROOT)
+    assert any("gmsh None, expected 4.15.2" in problem for problem in problems)
+    assert any("meshio 5.4.0, expected 5.3.5" in problem for problem in problems)
+
+
 def test_release_check_requires_results_that_measured_this_checkouts_physics(tmp_path: Path) -> None:
     folder, results = _release_results(tmp_path)
     assert fr._release_problems(folder, "0.6.1", REPO_ROOT) == ["benchmarks/fixture-results/0.6.1: no fixture results for this release"]

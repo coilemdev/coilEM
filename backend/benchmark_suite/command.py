@@ -19,8 +19,8 @@ def build_parser():
     )
     parser.add_argument("--suite", choices=tuple(grid.SUITES), default="2.0",
                         help="benchmark version (default 2.0). 2.1 adds the shape motors: the other magnet and slot shapes")
-    parser.add_argument("--mesher", choices=tuple(grid.MESHERS),
-                        help="mesh every cell with this mesher (default: magnetomesh for 2.1, gmsh for 2.0)")
+    parser.add_argument("--mesher", choices=("magnetomesh",),
+                        help="both suites use MagnetoMesh")
     parser.add_argument("--motor", action="append", metavar="NAME", help="run only this motor, repeat for several")
     size = parser.add_mutually_exclusive_group()
     for name, share in design.TIERS.items():

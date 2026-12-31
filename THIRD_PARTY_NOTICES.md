@@ -64,14 +64,10 @@ parameters. The relevant upstream source is distributed under this notice:
 | click | 8.4.2 | BSD-3-Clause |
 | colorama (Windows) | 0.4.6 | BSD-3-Clause |
 | fastapi | 0.139.2 | MIT |
-| gmsh | 4.15.2 | GPL-2.0-or-later with the Gmsh exception below |
 | h11 | 0.16.0 | MIT |
 | idna | 3.18 | BSD-3-Clause |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
-| markdown-it-py | 4.2.0 | MIT |
-| mdurl | 0.1.2 | MIT |
-| meshio | 5.3.5 | MIT |
 | numpy (Python 3.11 to 3.14) | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | numpy (Python 3.15) | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | pillow | 13.0.0 | MIT-CMU |
@@ -79,10 +75,8 @@ parameters. The relevant upstream source is distributed under this notice:
 | pydantic (Python 3.15) | 2.14.1 | MIT |
 | pydantic-core (Python 3.11 to 3.14) | 2.46.4 | MIT |
 | pydantic-core (Python 3.15) | 2.50.1 | MIT |
-| pygments | 2.20.0 | BSD-2-Clause |
 | reportlab | 4.4.9 | BSD-3-Clause |
 | referencing | 0.37.0 | MIT |
-| rich | 15.0.0 | MIT |
 | rpds-py (Python 3.11 to 3.14) | 0.30.0 | MIT |
 | rpds-py (Python 3.15) | 2026.9.1 | MIT |
 | starlette | 1.3.1 | BSD-3-Clause |
@@ -198,7 +192,7 @@ The SuiteSparse notices are reproduced verbatim below.
         (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## Gmsh 4.15.2
+## Gmsh 4.15.2 (developer installs only)
 
 Gmsh is copyright © 1997-2026 C. Geuzaine and J.-F. Remacle. It is
 distributed under GPL version 2 or later with this exception, reproduced from
@@ -225,12 +219,14 @@ the Gmsh 4.15.2 reference manual:
 Official license and source: [Gmsh 4.15.2 reference manual](https://gmsh.info/doc/texinfo/gmsh.html#License)
 and [Gmsh downloads](https://gmsh.info/).
 
-The repository declares Gmsh as an install-time dependency; it does not contain
-the Gmsh wheel or shared library. A coilEM installer that redistributes Gmsh
-must include Gmsh's complete GPL-2.0-or-later license and exception, preserve
-its copyright and warranty notices, provide the corresponding source in a
-GPL-compliant manner, and carry forward the licenses/source for any exception
-libraries included in that Gmsh build.
+Installing coilEM does not install Gmsh. Only the `dev` extra of a source
+checkout does, for tests and the registered release benchmarks, together with
+meshio 5.3.5 (MIT). The repository does not contain the Gmsh wheel or shared
+library. Anyone who redistributes Gmsh with coilEM must include Gmsh's complete
+GPL-2.0-or-later license and exception, preserve its copyright and warranty
+notices, provide the corresponding source in a GPL-compliant manner, and carry
+forward the licenses/source for any exception libraries included in that Gmsh
+build.
 
 ## Frontend runtime
 

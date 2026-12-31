@@ -153,7 +153,7 @@ def test_worker_opts_in_only_for_registered_experimental_requests(tmp_path, monk
 
     monkeypatch.setattr(solver, "Magneto2DSolver", RecordedSolver)
     binary = ROOT / "solvers/magneto2d/Cargo.toml"
-    runtime = identity(binary, protocol_version="1.2.0")
+    runtime = identity(binary, protocol_version="1.2.0", configs=(config,))
     request = {"identity": runtime, "binary": binary.relative_to(ROOT).as_posix(), "config": config, "config_sha256": canonical(config)}
     if flagged:
         request["experimental_rotor"] = True

@@ -11,10 +11,8 @@ and curves, with no reference value and no verdict. Torque is the weighted stres
 
 ## Mesher
 
-Benchmark 2.1.3 is meshed by MagnetoMesh, the mesher of new designs in the app. `--mesher gmsh` meshes every cell with
-Gmsh instead, and the report says which one the run used. The request of a cell names its mesher. So a cell
-of Benchmark 2.0.0, which is meshed by Gmsh, has the same request and the same values here in a run with `--mesher gmsh`,
-and its own values in the usual run.
+Benchmark 2.1.3 is meshed by MagnetoMesh. A cell shared with Benchmark 2.0.0
+has the same request hash. Older Gmsh runs keep their original requests and results.
 
 ## Small cogging torque
 
@@ -143,7 +141,7 @@ shapes together with the motors of Benchmark 2.0.
 The times of the shape cells were measured on macos-arm64 in one run of the shape motors alone, on a busier
 computer than the cells of Benchmark 2.0 were timed on: they run high. The second cogging solves were
 timed with MagnetoMesh. All are scaled to the other platforms as the times of Benchmark 2.0 are, and are the same
-estimates with either mesher.
+estimates used for planning the run.
 
 | # | Cell | Tier | Run time so far | Pairs covered so far |
 | ---: | --- | --- | ---: | ---: |

@@ -283,10 +283,10 @@ def render_grid(spec, records):
         "coilem benchmark --suite 2.0 --out benchmark-2-full",
         "```",
         "",
-        f"Benchmark 2.0 is meshed by {grid.MESHERS[grid.DEFAULT_MESHER[grid.VERSION]]}, whichever mesher the app starts with. "
-        "`--mesher magnetomesh` meshes every",
-        "cell with MagnetoMesh instead. The request of a cell names its mesher, so the same cell has another request hash",
-        "with each mesher, and the report says which one the run used.",
+        "In coilEM 0.8.0, Benchmark 2.0 uses MagnetoMesh. Through coilEM 0.7.0, the default was Gmsh.",
+        "A 0.7.0 run could explicitly select MagnetoMesh. Check the saved options or the report for the mesher.",
+        "Runs without a mesher in their options used Gmsh. List an older run with `--resume --list --out FOLDER`.",
+        "The suite version stays 2.0.0, but changing the mesher changes the request hash. Compare hashes before comparing values.",
         "",
         "The full run uses Magneto2D for all 124 cases. Open `benchmark-2-full/report/grid_report.pdf`",
         "for one page per motor. Use `report/grid_results.json` in that folder to compare request hashes,",
@@ -462,7 +462,7 @@ def render_shapes(spec, records):
     follow_ups = [c for c in cells if c["point"] == grid.FOLLOW_UP]
     shape_cells = [c for c in cells if c["motor"] in {motor for motor, *_ in grid.SHAPE_MOTORS}]
     points_of = {motor: points for motor, _, points, _ in grid.motors(version)}
-    mesher, other = grid.DEFAULT_MESHER[version], next(name for name in grid.MESHERS if name != grid.DEFAULT_MESHER[version])
+    mesher = grid.DEFAULT_MESHER[version]
     seconds = _shape_seconds(cells)
     uses = Counter()
     for motor, _, change, _ in grid.SHAPE_MOTORS:
@@ -490,12 +490,8 @@ def render_shapes(spec, records):
         "",
         "## Mesher",
         "",
-        f"Benchmark {version} is meshed by {grid.MESHERS[mesher]}, the mesher of new designs in the app. "
-        f"`--mesher {other}` meshes every cell with",
-        f"{grid.MESHERS[other]} instead, and the report says which one the run used. The request of a cell names its mesher. So a cell",
-        f"of Benchmark {grid.VERSION}, which is meshed by {grid.MESHERS[grid.DEFAULT_MESHER[grid.VERSION]]}, has the same request and the same "
-        f"values here in a run with `--mesher {grid.DEFAULT_MESHER[grid.VERSION]}`,",
-        "and its own values in the usual run.",
+        f"Benchmark {version} is meshed by {grid.MESHERS[mesher]}. A cell shared with Benchmark {grid.VERSION}",
+        "has the same request hash. Older Gmsh runs keep their original requests and results.",
         "",
         "## Small cogging torque",
         "",
@@ -600,7 +596,7 @@ def render_shapes(spec, records):
         f"The times of the shape cells were measured on {grid_times.PLATFORM} in one run of the shape motors alone, on a busier",
         "computer than the cells of Benchmark 2.0 were timed on: they run high. The second cogging solves were",
         "timed with MagnetoMesh. All are scaled to the other platforms as the times of Benchmark 2.0 are, and are the same",
-        "estimates with either mesher.",
+        "estimates used for planning the run.",
         "",
         "| # | Cell | Tier | Run time so far | Pairs covered so far |",
         "| ---: | --- | --- | ---: | ---: |",

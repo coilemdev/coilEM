@@ -58,7 +58,7 @@ def _resolved_motor(config):
     return canonical({key: resolved.get(key) for key in GEOMETRY})
 
 
-def test_a_cell_is_its_fixture_with_only_the_operating_point_and_sweep_changed(spec, cells) -> None:
+def test_a_cell_is_its_fixture_with_only_the_operating_point_sweep_and_mesher_changed(spec, cells) -> None:
     assert len({cell["id"] for cell in cells}) == len(cells)
     for cell in cells:
         fixture = grid.fixture(spec, cell["fixture_case"])
@@ -66,7 +66,8 @@ def test_a_cell_is_its_fixture_with_only_the_operating_point_and_sweep_changed(s
         allowed = set() if cell["point"] == "six_step" else OPEN_CIRCUIT_KEYS if cell["point"] == "open_circuit" else OPERATING_KEYS | SWEEP_KEYS
         if cell["config"]["winding"]["type"] != "concentrated":
             allowed = allowed | {"mesh_density"}  # for now a distributed winding needs the very fine mesh
-        assert _changed(cell["config"], fixture, "solve_params") <= allowed, cell["id"]
+        assert cell["config"]["solve_params"]["mesher"] == "magnetomesh", cell["id"]
+        assert _changed(cell["config"], fixture, "solve_params") <= allowed | {"mesher"}, cell["id"]
         assert cell["config_sha256"] == canonical(cell["config"])
         assert cell["id"] == f"{cell['motor']}@{cell['point']}" and cell["point"] in grid.POINTS
 
@@ -99,7 +100,8 @@ def test_the_operating_points_apply_what_their_names_say(spec, cells) -> None:
             assert (options["back_emf"], options["cogging_torque"], options["thd_analysis"], options["torque_sweep"]) == (True, True, True, False)
             assert (params["mesh_density"] == "very_fine") == (cell["config"]["winding"]["type"] != "concentrated")
         elif cell["point"] == "six_step":
-            assert cell["config"] == grid.fixture(spec, grid.SIX_STEP_CASES[cell["motor"]])
+            fixture = grid.fixture(spec, grid.SIX_STEP_CASES[cell["motor"]])
+            assert cell["config"] == {**fixture, "solve_params": {**fixture["solve_params"], "mesher": "magnetomesh"}}
         else:
             assert params["current_amplitude_A"] > 0 and params["torque_method"] == "weighted_stress"
             # For now a distributed winding needs the very fine mesh under load too; any other motor keeps its fixture's mesh.
@@ -196,7 +198,7 @@ def _result(*, torque=2.5, method="weighted_stress"):
         "cogging_torque_waveform": {"electrical_angle_deg": ANGLES, "torque_Nm": [0.0, 0.13, 0.0, -0.13]},
         "torque_waveform": {"electrical_angle_deg": ANGLES, "torque_Nm": [torque - 0.1, torque + 0.1, torque - 0.1, torque + 0.1],
                             "torque_energy_fd_Nm": [9.0] * 4, "torque_coenergy_fd_Nm": [9.0] * 4},
-        "solve_metadata": {"mesher": "gmsh", "torque_method": method, "mesh_element_count": 35434, "solver_name": "magneto2d-rust-0.6.1"},
+        "solve_metadata": {"mesher": "magnetomesh", "torque_method": method, "mesh_element_count": 35434, "solver_name": "magneto2d-rust-0.6.1"},
     }
 
 
@@ -355,7 +357,7 @@ def _fake_run(monkeypatch, tmp_path: Path, plan, selected, *, fail=()):
         return argparse.Namespace(returncode=0)
 
     monkeypatch.setattr("backend.magneto2d_adapter.ensure_magneto2d_binary", lambda: binary)
-    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version: dict(IDENTITY))
+    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version, configs: dict(IDENTITY))
     monkeypatch.setattr(grid_run, "subprocess", argparse.Namespace(run=run, STDOUT=grid_run.subprocess.STDOUT))
     by_id = {cell["id"]: cell for cell in plan["cells"]}
     # No free-disk floor: the test must not depend on how full this machine's drive is.
@@ -529,7 +531,7 @@ def test_report_rechecks_completed_cells(monkeypatch, tmp_path, plan, change):
         elif change == "status":
             data["status"] = "ERROR"
         elif change == "mesher":
-            data["result"]["solve_metadata"]["mesher"] = "magnetomesh"
+            data["result"]["solve_metadata"]["mesher"] = "gmsh"
         else:
             data["extra"] = "changed"
         write(path, data)

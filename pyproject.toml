@@ -25,6 +25,10 @@ Repository = "https://github.com/coilemdev/coilem"
 
 [project.optional-dependencies]
 dev = [
+    # Only the tests and the registered release benchmarks still use the Gmsh
+    # mesher. Their records name both of these versions, so they stay exact.
+    "gmsh==4.15.2",
+    "meshio==5.3.5",
     "httpx>=0.24.0,<1",
     "pypdf>=5,<7",
     "pytest>=7.0,<10",

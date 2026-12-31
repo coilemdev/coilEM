@@ -19,25 +19,28 @@ publishes to PyPI once a reviewer approves; see
 
 | Area | Policy |
 | --- | --- |
-| Platforms | macOS arm64, macOS x86_64, Linux x86_64 (glibc), Windows x64. Linux and Windows on ARM wait for Gmsh wheels. |
+| Platforms | macOS arm64, macOS x86_64, Linux x86_64 (glibc), Windows x64. Linux and Windows on ARM are not built yet. |
 | Minimum OS and glibc | The highest minimum among the binary wheels of every runtime pin in `requirements.lock`, and never below what the Rust standard library needs. `python -m tools.release.policy` computes it from PyPI on each run. |
 | macOS build | `MACOSX_DEPLOYMENT_TARGET` for the Rust build equals the declared minimum. |
 | Linux build | The binary is built in the newest manylinux image whose glibc does not exceed the floor. |
 | Windows build | The C runtime is linked statically (`-C target-feature=+crt-static`), so no Visual C++ redistributable is needed. |
 | CPU baseline | Generic x86-64 and arm64 code generation. Release builds refuse `RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` and `COILEM_MAGNETO2D_BUILD_RUSTFLAGS`. |
 | Native libraries | `auditwheel show` (Linux), `delocate-listdeps` (macOS) and `dumpbin /dependents` (Windows), plus `tools/release/native_deps.py`, which fails on any library outside the operating system or a minimum OS above the wheel tag. |
-| Linux system libraries | None to start coilEM or to solve on MagnetoMesh. Gmsh, which only a benchmark on Gmsh meshes needs, uses GLU, OpenGL and X11 client libraries (`libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1` on Debian and Ubuntu). The hosted runner images already have the OpenGL and X11 libraries, so a bare `ubuntu:22.04` container job runs the acceptance test without them, checks that a benchmark on Gmsh meshes names the missing library and prints this command, then installs exactly these packages and loads Gmsh (#77). |
+| Linux system libraries | None. The hosted runner images have many libraries that a minimal system lacks, so a bare `ubuntu:22.04` container job runs the acceptance test without adding any (#77). Gmsh is not part of an installed coilEM. The registered release benchmarks and some developer tools still need it in a source checkout, where it uses GLU, OpenGL and X11 client libraries (`libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1` on Debian and Ubuntu). |
 | Python versions | 3.11, 3.12, 3.13, 3.14 and 3.15, each tested. `Requires-Python` is `>=3.11,<3.16`: every supported version must have wheels for all runtime pins, which the policy tool checks. A pin may be split by `python_version` marker when no single version has wheels for every supported Python; the policy tool requires exactly one pin per package for each supported platform and Python version. |
 | Runners | Pinned images: builds on ubuntu-24.04, macos-15, macos-15-intel and windows-2022; acceptance on the oldest supported image with a hosted runner (ubuntu-22.04, macos-15, macos-15-intel, windows-2022), plus a bare ubuntu:22.04 container on ubuntu-24.04. |
 
-On 2026-10-11 the policy gave these platform tags:
+On 2026-12-31 the policy gave these platform tags:
 
 | Target | Wheel platform tag | Set by |
 | --- | --- | --- |
-| macOS arm64 | `macosx_12_0_arm64` | gmsh |
-| macOS x86_64 | `macosx_10_15_x86_64` | gmsh, numpy, pillow |
+| macOS arm64 | `macosx_11_0_arm64` | numpy, pillow, pydantic-core, rpds-py |
+| macOS x86_64 | `macosx_10_15_x86_64` | numpy, pillow |
 | Linux x86_64 | `manylinux_2_27_x86_64` | numpy, pillow |
 | Windows x64 | `win_amd64` | |
+
+The README promises macOS 12 on Apple silicon. The tag allows macOS 11, which nobody
+has tried.
 
 The Linux binary is built in `manylinux2014` (glibc 2.17), because the next
 image, `manylinux_2_28`, exceeds the 2.27 floor.
@@ -91,12 +94,12 @@ commit. Step by step, from a checkout with Rust, Node.js and Python:
 python -m tools.release.policy
 python -m tools.release.artifacts ui --out dist/release
 python -m tools.release.artifacts magneto2d --target aarch64-apple-darwin \
-  --out dist/release/magneto2d --macos-deployment-target 12.0
+  --out dist/release/magneto2d --macos-deployment-target 11.0
 COILEM_BUILD_UI_DIST=dist/release/ui \
 COILEM_BUILD_MAGNETO2D_BINARY=dist/release/magneto2d/magneto2d \
-COILEM_WHEEL_PLATFORM_TAG=macosx_12_0_arm64 \
+COILEM_WHEEL_PLATFORM_TAG=macosx_11_0_arm64 \
   python -m pip wheel . --no-deps --wheel-dir dist/wheels
-python -m tools.release.verify_wheel dist/wheels/*.whl --platform-tag macosx_12_0_arm64
+python -m tools.release.verify_wheel dist/wheels/*.whl --platform-tag macosx_11_0_arm64
 python -m tools.release.native_deps dist/wheels/*.whl
 ```
 

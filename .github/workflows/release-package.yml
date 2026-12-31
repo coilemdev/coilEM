@@ -174,9 +174,6 @@ jobs:
         with:
           name: wheel-${{ inputs.target }}
           path: wheels
-      - name: Install the documented Linux libraries
-        if: inputs.target == 'linux-x86_64'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
       - name: Run the installed-package acceptance test outside the checkout
         run: |
           wheel=$(python -c 'import glob, os; print(os.path.abspath(glob.glob("wheels/*.whl")[0]))')
@@ -185,11 +182,9 @@ jobs:
           python -I acceptance.py --install "$wheel"
 
   acceptance-bare-linux:
-    # The hosted images already have every library Gmsh loads, so the jobs
-    # above cannot show that coilem works without them, nor catch a gap in the
-    # documented list (#77). Start from a bare container and run the acceptance
-    # test. Then check that a run that needs Gmsh names the packages to install,
-    # install exactly those and load Gmsh.
+    # The hosted images have many libraries that a minimal system lacks, so the
+    # jobs above cannot show that coilEM needs none of them (#77). Start from a
+    # bare container and run the same acceptance test.
     name: Acceptance (bare ubuntu:22.04 container, Python 3.12)
     needs: build
     if: inputs.target == 'linux-x86_64'
@@ -214,23 +209,9 @@ jobs:
           echo "PYTHON=$(uv python find 3.12)" >> "$GITHUB_ENV"
           apt-get update
           apt-get install -y --no-install-recommends procps
-      - name: Run the installed-package acceptance test without Gmsh's libraries
+      - name: Run the installed-package acceptance test without further system libraries
         run: |
           wheel=$(ls "$PWD"/wheels/*.whl)
           cp tools/release/acceptance.py "$RUNNER_TEMP/"
           cd "$RUNNER_TEMP"
           "$PYTHON" -I acceptance.py --install "$wheel"
-      - name: Report every package to install when a run needs Gmsh
-        run: |
-          "$PYTHON" -m venv "$RUNNER_TEMP/bare"
-          "$RUNNER_TEMP/bare/bin/python" -m pip install --quiet wheels/*.whl
-          if "$RUNNER_TEMP/bare/bin/python" -c "import gmsh"; then echo "Gmsh loads in the bare container; this check needs an image without its libraries"; exit 1; fi
-          cd "$RUNNER_TEMP"
-          if timeout 120 "$RUNNER_TEMP/bare/bin/coilem" benchmark --smoke --mesher gmsh > missing.txt; then echo "the benchmark ran without Gmsh's libraries"; exit 1; fi
-          cat missing.txt
-          grep -qF "sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1" missing.txt
-      - name: Install only the Linux libraries the README documents
-        run: apt-get install -y --no-install-recommends libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
-      - name: Load Gmsh with only those libraries
-        run: |
-          "$RUNNER_TEMP/bare/bin/python" -c "import gmsh; gmsh.initialize(); gmsh.finalize(); print('Gmsh', gmsh.__version__)"

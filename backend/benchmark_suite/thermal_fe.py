@@ -1,6 +1,6 @@
 """Independent finite-element reference for cross-section heat conduction.
 
-Linear triangles on a design's own Gmsh mesh: steady conduction with one
+Linear triangles on the supplied triangular mesh: steady conduction with one
 conductivity and one uniform heat source per region group, a fixed temperature
 on one cylindrical face of the stator and insulated edges everywhere else.
 
@@ -18,6 +18,15 @@ import numpy as np
 
 # Mesh region names of the stator cross-section, by thermal node.
 REGION_NODES = {"slot_winding": "winding", "stator_tooth": "teeth", "stator_yoke": "yoke"}
+
+
+def stator_reference_mesh(config, density):
+    """Mesh the registered design with MagnetoMesh even if an old fixture names Gmsh."""
+    from backend.gmsh_solver import run_gmsh_mesh_preview
+
+    params = config.solve_params.model_copy(update={"mesher": "magnetomesh", "mesh_density": density})
+    design = config.model_copy(update={"solve_params": params})
+    return run_gmsh_mesh_preview(design, rotor_angle_deg=0.0)
 
 
 def solve_conduction(nodes_m, triangles, conductivity_W_mK, source_W_m3, fixed_C, *, tolerance=1e-11, max_iterations=40000):

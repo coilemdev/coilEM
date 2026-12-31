@@ -240,6 +240,7 @@ def quick_grid_listed(output: str) -> bool:
         and ("spm_4p12s_simple", "six_step") in rows
         and ("ipm_flat_8p12s_fsae", "open_circuit") in rows
         and re.search(r"^37 cells, about [1-9]\d* min$", output, re.M) is not None
+        and "meshed by MagnetoMesh" in output
     )
 
 
@@ -387,12 +388,19 @@ class Acceptance:
         )
         missing = [tool for tool in ("cargo", "node", "npm") if shutil.which(tool, path=self.env["PATH"])]
         self.check("Cargo and Node are unavailable to the installed app", not missing, f"found={missing}")
+        # Neither may come back through another package. coilEM meshes with its own MagnetoMesh.
+        packages = subprocess.check_output(
+            [str(interpreter), "-I", "-c", "from importlib.metadata import distributions as d; print(*(p.metadata['Name'].lower() for p in d()))"],
+            cwd=self.work, text=True,
+        ).split()
+        unwanted = sorted({"gmsh", "meshio"} & set(packages))
+        self.check("the installation has no Gmsh and no meshio", "coilem" in packages and not unwanted, f"packages={len(packages)} found={unwanted}")
         listed = subprocess.run(
             [str(self.bin / ("coilem.exe" if WINDOWS else "coilem")), "benchmark", "--quick", "--list"],
             cwd=self.work, env=self.env, capture_output=True, text=True, timeout=120,
         )
         self.check(
-            "the packaged Benchmark 2.0 quick tier lists 37 cells with times",
+            "the packaged Benchmark 2.0 quick tier lists 37 cells on MagnetoMesh with times",
             listed.returncode == 0 and quick_grid_listed(listed.stdout),
             (listed.stdout + listed.stderr).strip()[-400:],
         )

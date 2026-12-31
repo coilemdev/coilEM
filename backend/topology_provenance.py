@@ -251,7 +251,7 @@ def build_mesh_policy_provenance(
     drawing = geometry_drawing_setting()
     if drawing:
         policy["geometry_drawing"] = drawing
-    # Gmsh and Triangle add no key, so their signatures and evidence hashes stay
+    # Gmsh adds no key, so its signatures and evidence hashes stay
     # identical; MagnetoMesh (chosen in the design or by COILEM_MESHER) gets its own.
     if effective_mesh_generator(config) == "magnetomesh":
         policy["mesh_generator"] = "magnetomesh"

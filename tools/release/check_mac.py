@@ -4,6 +4,8 @@ An ordinary pull request has no macOS job, because GitHub often has no free Mac.
 This runs the same steps as release-package.yml here, on the committed state:
 UI and solver, wheel, content and library checks, and the acceptance test in a
 new environment. Works in a temporary checkout and leaves the working folder alone.
+Left out is delocate, which would have to be installed: the solver is the package's
+only native file, and native_deps lists its libraries too.
 
     python -m tools.release.check_mac [--python python3.13 ...]
 """
@@ -35,6 +37,15 @@ def toolchain(root: Path) -> str:
     if found is None:
         raise SystemExit(f"{WORKFLOW} names no RUST_TOOLCHAIN")
     return found[1]
+
+
+def interpreter(name: str) -> str:
+    """The full path of an interpreter, because the installed package is tested from another folder."""
+
+    found = shutil.which(name)
+    if found is None:
+        raise SystemExit(f"No Python found at {name}")
+    return os.path.abspath(found)  # not resolved: a virtual environment's Python is a link
 
 
 def check(source: Path, commit: str, pythons: list[str]) -> None:
@@ -83,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     if platform.system() != "Darwin" or platform.machine() not in TARGETS:
         print("This check needs a Mac.", file=sys.stderr)
         return 2
+    pythons = [interpreter(name) for name in args.python]
     git = [shutil.which("git") or "git", "-C", str(ROOT)]
     commit = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     if subprocess.run([*git, "status", "--porcelain"], capture_output=True, text=True, check=True).stdout.strip():
@@ -91,14 +103,14 @@ def main(argv: list[str] | None = None) -> int:
     work = Path(tempfile.mkdtemp(prefix="coilem-mac-package-")).resolve()
     try:
         subprocess.run([*git, "worktree", "add", "--quiet", "--detach", str(work / "source"), commit], check=True)
-        check(work / "source", commit, args.python)
+        check(work / "source", commit, pythons)
     except subprocess.CalledProcessError as exc:
         print(f"FAILED on {commit}: {exc}", file=sys.stderr)
         return 1
     finally:
         shutil.rmtree(work, ignore_errors=True)
         subprocess.run([*git, "worktree", "prune"], check=False)
-    print(f"macOS package passed on {commit} ({platform.machine()}, {len(args.python)} Python) in {(time.monotonic() - started) / 60:.1f} min")
+    print(f"macOS package passed on {commit} ({platform.machine()}, {len(pythons)} Python) in {(time.monotonic() - started) / 60:.1f} min")
     return 0
 
 

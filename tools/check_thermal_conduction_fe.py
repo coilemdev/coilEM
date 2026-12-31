@@ -1,7 +1,7 @@
 """Compare the thermal network's cross-section reduction with an independent finite-element solution.
 
 The six registered conduction cases and the bundled outer-rotor examples are
-solved on their own Gmsh meshes by ``backend.benchmark_suite.thermal_fe`` and
+solved on their own MagnetoMesh meshes by ``backend.benchmark_suite.thermal_fe`` and
 set beside the network's prediction for the same isolated problem: winding,
 teeth and yoke only, the yoke's back face held at the boundary temperature,
 every other edge insulated, the registered conductivities.
@@ -20,8 +20,7 @@ import json
 from pathlib import Path
 
 from backend.benchmark_suite.thermal_conduction import NODES, cross_section_prediction, registration
-from backend.benchmark_suite.thermal_fe import stator_conduction_reference
-from backend.gmsh_solver import run_gmsh_mesh_preview
+from backend.benchmark_suite.thermal_fe import stator_conduction_reference, stator_reference_mesh
 from backend.models import MotorConfig
 from backend.public_policy import parse_public_solve_request
 from backend.rotor_layout import is_outer_rotor
@@ -63,8 +62,7 @@ def compare(coarse: str, fine: str) -> dict:
         reference = {}
         for level in (coarse, fine):
             if (fixture, level) not in meshes:
-                sized = config.model_copy(update={"solve_params": config.solve_params.model_copy(update={"mesh_density": level})})
-                meshes[(fixture, level)] = run_gmsh_mesh_preview(sized, rotor_angle_deg=0.0)
+                meshes[(fixture, level)] = stator_reference_mesh(config, level)
             solved = stator_conduction_reference(
                 meshes[(fixture, level)], fixed_radius_mm=(config.stator.ID_mm if outer else config.stator.OD_mm) / 2,
                 boundary_C=boundary, conductivity_W_mK=conductivity, heat_W=heat, stack_length_m=config.stator.stack_length_mm * 1e-3)
@@ -88,7 +86,7 @@ def compare(coarse: str, fine: str) -> dict:
                 triangles_coarse=reference[coarse]["triangles"], triangles_fine=reference[fine]["triangles"]))
     return dict(
         schema_version=1, kind="thermal_conduction_fe_comparison",
-        reference="Independent linear-triangle finite elements on the design's Gmsh mesh (numpy); not FEMM",
+        reference="Independent linear-triangle finite elements on the design's MagnetoMesh mesh (numpy); not FEMM",
         problem="Winding, teeth and yoke only; yoke back face fixed; other edges insulated; registered conductivities and heat cases",
         registration=spec["protocol"], boundary_C=boundary, conductivity_W_mK=conductivity, mesh_levels=dict(coarse=coarse, fine=fine),
         source_sha256={name: _sha256(ROOT / name) for name in SOURCES},

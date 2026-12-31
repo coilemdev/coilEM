@@ -111,6 +111,21 @@ def test_a_second_run_cannot_take_the_work_folder_while_the_first_is_solving(tmp
     assert not isinstance(refused.value, g.WorkFolderBusy)
 
 
+def test_changed_legacy_rotor_mesher_prevents_reusing_kept_points(tmp_path, build, monkeypatch):
+    from backend.benchmark_suite import contract
+
+    work = tmp_path / "work"
+    versions = {"gmsh": "4.15.2", "meshio": "5.3.5"}
+    monkeypatch.setattr(contract.importlib.metadata, "version", versions.__getitem__)
+    monkeypatch.delenv("COILEM_MESHER", raising=False)
+    first = g.candidate()
+    assert first["dependencies"] == versions
+    g.run(only="outer_spm", work=work, log=quiet)
+    versions["gmsh"] = "4.15.3"
+    with pytest.raises(g.WorkFolderError, match="holds points solved by another build"):
+        g.run(only="outer_spm", work=work, log=quiet)
+
+
 def test_the_run_command_refuses_a_folder_another_run_holds_and_changes_nothing(tmp_path, build, capsys):
     work = tmp_path / "work"
     g.run(only="outer_spm", work=work, log=quiet)
