@@ -1617,6 +1617,20 @@ test.describe('public developer preview release rehearsal', () => {
       await slider.fill('9');
       await expect(parts.locator('summary')).toContainText('9 of 9');
 
+      // On a laptop the right-hand column ended past the edge, and with it the name of the outermost part.
+      const controls = page.locator('.viewport-controls-cad.is-3d');
+      const outermost = page.locator('.public-dock-peel output');
+      for (const width of [1280, 1440, 1512, 1600]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(outermost).toHaveText('Rear housing');
+        for (const control of [outermost, page.locator('.public-explode-controls output'), parts.locator('summary')]) {
+          await expect.poll(async () => {
+            const [inside, outside] = [await control.boundingBox(), await controls.boundingBox()];
+            return inside!.x + inside!.width - outside!.x - outside!.width;
+          }, { message: `${width} px wide` }).toBeLessThan(0);
+        }
+      }
+
       // Another kind of motor starts from its own view: a drone motor keeps its spoked bell and shaft.
       await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Examples', exact: true }).hover();

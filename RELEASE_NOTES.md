@@ -43,6 +43,12 @@ The field playback of your last runs also stays ready. A map used to remove the
 oldest of them, and coilEM drew them again when you opened the run. Every torque,
 loss and efficiency is the same.
 
+**The saved geometry of a motor with the rotor outside has the right air gap.** The
+record used the formula of an inner rotor and gave the robot-joint example a gap of
+−14.55 mm instead of 0.5 mm. No result used that number. Such a motor is meshed once
+more, because the record is part of what identifies a saved mesh. The 3D view's
+controls now also fit a 1280 pixel wide window.
+
 **See the field while the motor is still being solved.** The Solve page opens
 **Field solution** as soon as the first rotor position is solved, while the other
 meshes are still being made. The field then follows the sweep, with the angle and
