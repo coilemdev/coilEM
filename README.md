@@ -182,6 +182,7 @@ sent.
 [Release status](https://github.com/coilemdev/coilem/blob/main/PUBLICATION_STATUS.md)
 
 This is coilEM 0.8.0, with the Magneto2D 0.8.0 solver. It is licensed under
-AGPL-3.0-or-later. See [LICENSE](https://github.com/coilemdev/coilem/blob/main/LICENSE), the
+the [Apache License 2.0](https://github.com/coilemdev/coilem/blob/main/LICENSE). See also the
+[notice](https://github.com/coilemdev/coilem/blob/main/NOTICE), the
 [third-party notices](https://github.com/coilemdev/coilem/blob/main/THIRD_PARTY_NOTICES.md) and the
 [trademark terms](https://github.com/coilemdev/coilem/blob/main/TRADEMARKS.md).

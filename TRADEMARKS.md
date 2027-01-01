@@ -1,6 +1,6 @@
 # coilEM Trademarks
 
-The AGPL license for coilEM source code does not grant permission to use the
+The Apache License 2.0 for coilEM source code does not grant permission to use the
 coilEM name, logos, domain names, or other brand identifiers for a modified or
 third-party distribution.
 

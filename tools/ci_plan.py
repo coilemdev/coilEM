@@ -27,7 +27,7 @@ LINUX, WINDOWS, MACOS = 'ubuntu-24.04', 'windows-latest', 'macos-latest'
 QUICK_ENVIRONMENTS = [(LINUX, '3.11'), (WINDOWS, '3.11')]
 # GitHub often has no free Mac, so no pull request but a release waits for one (docs/CI.md).
 FULL_ENVIRONMENTS = [*QUICK_ENVIRONMENTS, (MACOS, '3.11'), (LINUX, '3.15')]
-DOC_FILES = {'LICENSE', 'CITATION.cff', '.gitattributes', '.gitignore', 'snapshot-manifest.json'}
+DOC_FILES = {'LICENSE', 'NOTICE', 'CITATION.cff', '.gitattributes', '.gitignore', 'snapshot-manifest.json'}
 
 # All Python tests took 23 and 34 minutes on Linux and Windows in the public run of 30 December 2026, and 17 on
 # macOS three days earlier, with two workers in one job. The groups aim at this many minutes of tests each.

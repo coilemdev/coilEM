@@ -9,7 +9,7 @@ abstract: >-
 authors:
   - name: coilEM contributors
 version: 0.8.0
-license: AGPL-3.0-or-later
+license: Apache-2.0
 repository-code: "https://github.com/coilemdev/coilem"
 url: "https://coilem.com"
 keywords:

@@ -364,7 +364,7 @@ def _write_wheel(
         "toolchain": {"rustc": "rustc 1.94.0", "cargo": "cargo 1.94.0", "node": "v24.0.0", "npm": "11.0.0"},
     }
     metadata = "Metadata-Version: 2.4\nName: coilem\nVersion: 0.2.0\nRequires-Python: <3.16,>=3.11\n"
-    metadata += "License-Expression: AGPL-3.0-or-later\nLicense-File: LICENSE\nLicense-File: THIRD_PARTY_NOTICES.md\n"
+    metadata += "License-Expression: Apache-2.0\nLicense-File: LICENSE\nLicense-File: NOTICE\nLicense-File: THIRD_PARTY_NOTICES.md\n"
     metadata += "".join(f"Requires-Dist: {line}\n" for line in requires) + 'Requires-Dist: pytest; extra == "dev"\n'
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("backend/__init__.py", f"__version__ = {json.dumps(runtime_version)}\n")
@@ -373,7 +373,7 @@ def _write_wheel(
             f"{dist_info}/entry_points.txt",
             "[console_scripts]\ncoilem = backend.launcher:main\ncoilem-serve = backend.public_main:start\n",
         )
-        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
             archive.writestr(f"{dist_info}/licenses/{name}", name)
         executable = zipfile.ZipInfo("backend/_bin/magneto2d")
         executable.external_attr = 0o100755 << 16

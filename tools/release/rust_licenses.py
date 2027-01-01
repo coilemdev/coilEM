@@ -30,6 +30,7 @@ _LICENSE_PREFIXES = ("license", "licence", "copying", "copyright", "notice", "un
 _OWN_LICENSE_PREFIXES = ("license", "licence", "unlicense", "copyright")
 _OWN_LICENSE_NAMES = frozenset({"copying", "copying.txt", "copying.md"})
 _EQUATOR = ("equator.LICENSE", "https://github.com/sarah-ek/equator/blob/572df6071c33cd4ce3298b8ba851774b0645b8a5/LICENSE")
+# Cargo.lock has faer 0.24.0 (MIT on crates.io). The repository has no tag for it, so this file is from the next one.
 _FAER = ("faer.LICENSE", "https://codeberg.org/sarah-quinones/faer/src/tag/faer-v0.24.1/LICENSE")
 _NANO_GEMM = ("nano-gemm.LICENSE", "https://github.com/sarah-ek/nano-gemm/blob/nano-gemm-v0.2.2/LICENSE")
 # Crates whose published packages omit their own license file: the upstream
@@ -147,7 +148,7 @@ def render(crates: list[Crate], target: str) -> str:
         "solvers/magneto2d/Cargo.lock. Each crate's license files follow, with",
         "identical texts printed once. For crates published without their own",
         "license file, the upstream LICENSE is included with its source.",
-        "Magneto2D itself is licensed under AGPL-3.0-or-later; see LICENSE.",
+        "Magneto2D itself is licensed under Apache-2.0; see LICENSE.",
         "",
         "Crates",
         "------",

@@ -76,7 +76,7 @@ image, `manylinux_2_28`, exceeds the 2.27 floor.
 
 ## Licenses in the wheel
 
-The wheel's `.dist-info/licenses/` holds `LICENSE` and
+The wheel's `.dist-info/licenses/` holds `LICENSE`, `NOTICE` and
 `THIRD_PARTY_NOTICES.md`; the latter carries the frontend runtime notices for
 the bundled UI. `backend/_licenses/magneto2d-rust-crates.txt` lists the Rust
 crates linked into that wheel's Magneto2D executable, resolved from
