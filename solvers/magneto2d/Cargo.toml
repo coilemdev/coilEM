@@ -3,7 +3,7 @@ name = "magneto2d"
 version = "0.8.0"
 edition = "2021"
 description = "Minimal 2D magnetostatic FEM solver for motor cross-sections"
-license = "AGPL-3.0-or-later"
+license = "Apache-2.0"
 authors = ["coilEM contributors"]
 repository = "https://github.com/coilemdev/coilem"
 

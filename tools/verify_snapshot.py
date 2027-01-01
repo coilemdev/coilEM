@@ -144,6 +144,8 @@ FORBIDDEN_RUST_RUNTIME_MARKERS = {
     "pub debug: Option<DebugConfig>",
     "struct DebugConfig",
 }
+# https://www.apache.org/licenses/LICENSE-2.0.txt, unchanged.
+APACHE_2_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 ALLOWED_BINARY_SIGNATURES = {
     "docs/benchmarks/0.6.1/windows-x86_64.pdf": b"%PDF-",
     "docs/benchmarks/0.7.0/macos-arm64.pdf": b"%PDF-",
@@ -587,21 +589,20 @@ def main() -> int:
 
     if args.publication:
         blockers = []
-        license_path = root / "LICENSE"
-        if not license_path.is_file():
-            blockers.append("root LICENSE is missing")
-        else:
-            license_text = license_path.read_text(encoding="utf-8")
-            if "GNU AFFERO GENERAL PUBLIC LICENSE" not in license_text or "Version 3" not in license_text:
-                blockers.append("root LICENSE is not the approved GNU AGPL version 3 text")
+        for relative in ("LICENSE", "solvers/magnetomesh/LICENSE"):
+            path = root / relative
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != APACHE_2_SHA256:
+                blockers.append(f"{relative} is not the official Apache License 2.0 text")
+        if not (root / "NOTICE").is_file():
+            blockers.append("NOTICE is missing")
         pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
-        if not re.search(r'^license\s*=\s*"AGPL-3\.0-or-later"$', pyproject, re.MULTILINE):
-            blockers.append("Python metadata is not AGPL-3.0-or-later")
-        if not re.search(r'^license\s*=\s*"AGPL-3\.0-or-later"$', cargo, re.MULTILINE):
-            blockers.append("Magneto2D metadata is not AGPL-3.0-or-later")
+        mesher = (root / "solvers/magnetomesh/Cargo.toml").read_text(encoding="utf-8")
+        for name, metadata in (("Python", pyproject), ("Magneto2D", cargo), ("MagnetoMesh", mesher)):
+            if not re.search(r'^license\s*=\s*"Apache-2\.0"$', metadata, re.MULTILINE):
+                blockers.append(f"{name} metadata is not Apache-2.0")
         frontend_package = json.loads((root / "frontend" / "package.json").read_text(encoding="utf-8"))
-        if frontend_package.get("license") != "AGPL-3.0-or-later":
-            blockers.append("frontend metadata is not AGPL-3.0-or-later")
+        if frontend_package.get("license") != "Apache-2.0":
+            blockers.append("frontend metadata is not Apache-2.0")
         if not (root / "TRADEMARKS.md").is_file():
             blockers.append("separate coilEM trademark reservation is missing")
         readme = (root / "README.md").read_text(encoding="utf-8")

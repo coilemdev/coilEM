@@ -1382,7 +1382,9 @@ class FEMMSolver(FEMMGeometryMixin, FEMMExtractionMixin, FEMMPostprocessMixin, S
         if force_local_bh:
             material_name = f"coilEM_{material_key}_local"
 
-        bh_curve = props.get("bh_curve", [])
+        bh_curve = props.get("bh_curve")
+        if not bh_curve:  # Without a curve FEMM would take the steel as air.
+            raise RuntimeError(f"coilEM does not distribute a B-H curve for {material_key} (see MATERIALS.md).")
         initial_mu = 1.0
         for b, h in bh_curve:
             if b > 0.0 and h > 0.0:

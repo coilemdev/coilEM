@@ -31,7 +31,7 @@ from tools.release import disclosures, private_evidence
 from tools.release.policy import SUPPORTED_PYTHONS, read_lock
 
 ROOT = Path(__file__).resolve().parents[2]
-LICENSE_FILES = ("LICENSE", "THIRD_PARTY_NOTICES.md")
+LICENSE_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
 
 
 # Top-level packages a wheel installs, and package files beyond backend's runtime data.
@@ -136,8 +136,8 @@ def check_wheel(
         last_major, last_minor = SUPPORTED_PYTHONS[-1].split(".")
         if unsupported or f"{last_major}.{int(last_minor) + 1}" in requires_python:
             problems.append(f"Requires-Python {requires_python} must cover exactly Python {', '.join(SUPPORTED_PYTHONS)}")
-        if metadata.get("License-Expression") != "AGPL-3.0-or-later":
-            problems.append("License-Expression is not AGPL-3.0-or-later")
+        if metadata.get("License-Expression") != "Apache-2.0":
+            problems.append("License-Expression is not Apache-2.0")
         for license_file in LICENSE_FILES:
             if license_file not in metadata.get_all("License-File", []) or f"{dist_info}/licenses/{license_file}" not in names:
                 problems.append(f"{license_file} is not shipped as a license file")

@@ -8,7 +8,7 @@ must also preserve the license files supplied by those packages and satisfy
 their source-distribution obligations.
 
 coilEM release wheels bundle a compiled Magneto2D executable and the built
-browser UI. They ship this file and `LICENSE` as license files. The license
+browser UI. They ship this file, `LICENSE` and `NOTICE` as license files. The license
 files of the Rust crates linked into each wheel's executable are in
 `backend/_licenses/magneto2d-rust-crates.txt`. The frontend runtime notices
 below cover the bundled UI. Python dependencies are installed from their own
@@ -102,7 +102,8 @@ must retain the license file shipped with Pillow.
 
 `Cargo.lock` is the exact transitive crate inventory. Its resolved crates use
 MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, Unlicense, Unicode-3.0, or
-compatible dual-license expressions. The lock also includes target-specific
+compatible dual-license expressions. One of them, faer, also contains code under
+MPL-2.0 (below). The lock also includes target-specific
 Windows support crates even when building for another platform. No crate source
 is copied into this repository.
 
@@ -121,6 +122,10 @@ The faer 0.24.0 crate distributes four additional notice files:
 - `COPYING.LAPACK.BSD` for algorithms ported from LAPACK under BSD-3-Clause;
 - `COPYING.SUITE_SPARSE.AMD.BSD`; and
 - `COPYING.SUITE_SPARSE.COLAMD.BSD`.
+
+coilEM uses faer unmodified. The source of the MPL-2.0 parts is the faer 0.24.0
+crate on [crates.io](https://crates.io/crates/faer/0.24.0) and its repository,
+https://codeberg.org/sarah-quinones/faer.
 
 The SuiteSparse notices are reproduced verbatim below.
 
@@ -263,6 +268,41 @@ as application runtime modules.
 The browser regression suite uses `@playwright/test`, `playwright`, and
 `playwright-core` 1.60.0 under Apache-2.0. Browser executables are installed
 separately for testing and are not included in this source snapshot.
+
+## Motor data from open-access articles (CC BY 4.0)
+
+Some example and reference motors use data from the articles below. Each article
+is licensed under the [Creative Commons Attribution 4.0 International
+license](https://creativecommons.org/licenses/by/4.0/). coilEM changed the data as
+described. The authors, the publisher and the motor makers do not endorse coilEM.
+
+- **Toyota Prius, fourth generation.** M. Gierczynski, R. Jakubowski, E. Kupiec,
+  M. Seredynski, M. Jaworski and L. M. Grzesiak, "Modeling of the
+  Fourth-Generation Toyota Prius Traction Machine as the Reference for Future
+  Designs", Energies 2024, 17(19), 4796, https://doi.org/10.3390/en17194796.
+  Used: the one-pole drawing and the steel curve of supplementary files S3 and S1.
+  Changes: the drawing is traced into closed regions, turned and repeated eight
+  times; the eight conductors of a slot are one region; the shaft is air; the
+  stacking factor 0.97 is folded into the steel curve. Files:
+  `backend/reference_models/prius_gen4_energies_2024.json`,
+  `prius_gen4_energies_2024_config.json` beside it, and
+  `frontend/src/public/examples/prius-gen4-energies-2024.coilem`.
+- **Drone motor, 36 slots and 40 poles.** M.-M. Koo and H.-J. Shin, "Performance
+  Analysis and Experimental Validation of Outer-Rotor Permanent Magnet Synchronous
+  Motors for Drone Propulsion Systems", Energies 2026, 19(16), 3845,
+  https://doi.org/10.3390/en19163845. Used: the dimensions of model B in Table 1
+  and the curves of the 20PN1500 and S18C steels in Figure 3b. Changes: the curves
+  are digitised from the figure, and dimensions the table leaves out are read from
+  the drawing. Files: `frontend/src/public/examples/drone_outrunner_36s40p_b.coilem`
+  and, in the source repository, `benchmarks/h-v1.0/fixtures/drone_outrunner_36s40p.json`.
+- **Robot-joint motor, 36 slots and 40 poles.** G. Zhang, Q. Tong, T. Zhang, J. Tao
+  and A. Qiu, "Design of a High Torque Density Robot Joint and Analysis of Force
+  Control Method Applied for a Light Exoskeleton", Electronics 2023, 12(2), 397,
+  https://doi.org/10.3390/electronics12020397. Used: the dimensions in Table 1.
+  Changes: the tooth shoes are read from the cross-section, and catalogue magnet
+  and steel data stand in for the paper's. Files:
+  `frontend/src/public/examples/joint_outrunner_36s40p.coilem` and the landing-page
+  pictures computed from it.
 
 ## Pyleecan Prius reference data
 

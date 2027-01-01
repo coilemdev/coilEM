@@ -280,7 +280,8 @@ macOS (Intel) Setup — FEMM via Wine
 
 # ─── Material Properties ────────────────────────────────────────────────────
 
-# BH curves, magnetic properties, and Steinmetz loss coefficients for steel grades.
+# Steinmetz loss coefficients for steel grades. The B-H tables of the original file are not distributed:
+# one came from FEMM's own material library and five named no source (see MATERIALS.md).
 # Core loss model (modified Steinmetz): P_core = k_h * f * B^alpha + k_e * f^2 * B^2  [W/kg]
 #   k_h: hysteresis loss coefficient [W·s / kg / T^alpha]
 #   k_e: eddy current loss coefficient [W·s^2 / kg / T^2]
@@ -294,25 +295,6 @@ STEEL_PROPERTIES = {
         "steinmetz_kh": 0.0275,   # hysteresis coefficient
         "steinmetz_ke": 1.83e-5,  # eddy current coefficient
         "steinmetz_alpha": 1.8,   # Steinmetz exponent
-        # 47-point B-H curve lifted verbatim from FEMM 4.2's built-in
-        # "M-19 Steel" material (Task #43 probe 2, 2026-04-20). Used as
-        # a fallback when OPENEM_FEMM_FORCE_LOCAL_BH=1; kept in lockstep
-        # with solvers/magneto2d/materials/M19.csv so magneto2d and
-        # local-mode FEMM solve the same iron model.
-        "bh_curve": [
-            (0.00, 0.0), (0.05, 15.120714), (0.10, 22.718292), (0.15, 27.842733),
-            (0.20, 31.871434), (0.25, 35.365044), (0.30, 38.600588), (0.35, 41.736202),
-            (0.40, 44.873979), (0.45, 48.087807), (0.50, 51.437236), (0.55, 54.975221),
-            (0.60, 58.752993), (0.65, 62.823644), (0.70, 67.245285), (0.75, 72.084406),
-            (0.80, 77.420100), (0.85, 83.350021), (0.90, 89.999612), (0.95, 97.537353),
-            (1.00, 106.201406), (1.05, 116.348464), (1.10, 128.547329), (1.15, 143.765431),
-            (1.20, 163.754169), (1.25, 191.868158), (1.30, 234.833507), (1.35, 306.509769),
-            (1.40, 435.255202), (1.45, 674.911968), (1.50, 1108.325569), (1.55, 1813.085468),
-            (1.60, 2801.217421), (1.65, 4053.653117), (1.70, 5591.106890), (1.75, 7448.318413),
-            (1.80, 9708.815670), (1.85, 12486.931615), (1.90, 16041.483644), (1.95, 21249.420624),
-            (2.00, 31313.495878), (2.05, 53589.446877), (2.10, 88477.484601), (2.15, 124329.410540),
-            (2.20, 159968.569300), (2.25, 197751.604272), (2.30, 234024.751347),
-        ],
     },
     "M27": {
         "name": "M27 Silicon Steel",
@@ -321,11 +303,6 @@ STEEL_PROPERTIES = {
         "steinmetz_kh": 0.0320,
         "steinmetz_ke": 2.10e-5,
         "steinmetz_alpha": 1.8,
-        "bh_curve": [
-            (0, 0), (0.1, 50), (0.2, 100), (0.3, 150),
-            (0.5, 238), (0.7, 300), (1.0, 350), (1.2, 400),
-            (1.5, 450), (1.7, 500), (2.0, 550),
-        ],
     },
     "M36": {
         "name": "M36 Silicon Steel",
@@ -334,11 +311,6 @@ STEEL_PROPERTIES = {
         "steinmetz_kh": 0.0380,
         "steinmetz_ke": 2.50e-5,
         "steinmetz_alpha": 1.9,
-        "bh_curve": [
-            (0, 0), (0.1, 60), (0.2, 120), (0.3, 180),
-            (0.5, 280), (0.7, 350), (1.0, 420), (1.2, 480),
-            (1.5, 550), (1.7, 600), (2.0, 650),
-        ],
     },
     "NO20": {
         "name": "NO20 Electrical Steel",
@@ -347,11 +319,6 @@ STEEL_PROPERTIES = {
         "steinmetz_kh": 0.0210,
         "steinmetz_ke": 1.20e-5,
         "steinmetz_alpha": 1.7,
-        "bh_curve": [
-            (0, 0), (0.1, 35), (0.2, 70), (0.3, 105),
-            (0.5, 175), (0.7, 220), (1.0, 260), (1.2, 300),
-            (1.5, 350), (1.7, 390), (2.0, 440),
-        ],
     },
     "NO27": {
         "name": "NO27 Electrical Steel",
@@ -360,11 +327,6 @@ STEEL_PROPERTIES = {
         "steinmetz_kh": 0.0240,
         "steinmetz_ke": 1.50e-5,
         "steinmetz_alpha": 1.7,
-        "bh_curve": [
-            (0, 0), (0.1, 40), (0.2, 80), (0.3, 120),
-            (0.5, 200), (0.7, 250), (1.0, 300), (1.2, 340),
-            (1.5, 390), (1.7, 430), (2.0, 480),
-        ],
     },
     "1018_steel": {
         "name": "1018 Carbon Steel",
@@ -373,11 +335,6 @@ STEEL_PROPERTIES = {
         "steinmetz_kh": 0.0500,
         "steinmetz_ke": 5.00e-5,
         "steinmetz_alpha": 2.0,
-        "bh_curve": [
-            (0, 0), (0.1, 50), (0.2, 100), (0.3, 150),
-            (0.5, 250), (0.7, 320), (1.0, 390), (1.2, 450),
-            (1.5, 520), (1.7, 570), (2.0, 620),
-        ],
     },
 }
 

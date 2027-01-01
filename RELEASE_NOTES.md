@@ -12,6 +12,12 @@ coilEM 0.8.0 adds the losses that 0.7.0 left out, turns every calculated loss
 into heat, and gives the efficiency at the temperature the motor runs at. The
 thermal estimates are experimental. The following changes build on 0.7.0.
 
+**coilEM is now licensed under the Apache License 2.0.** You may use, change and
+ship it, also inside closed products, as long as you keep the license and the
+notices that come with it and mark the files you changed. Version 0.7.0 and earlier stay under
+AGPL-3.0-or-later. The coilEM name and logos are not part of the license; see
+the [trademark terms](TRADEMARKS.md).
+
 **Solve two-pole surface-magnet motors again.** When their magnets, or the gaps
 between the magnets, are 117° or wider, earlier versions could leave small breaks
 in the mesh around them, with either mesher. The magnet flux and the back-EMF

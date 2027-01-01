@@ -75,8 +75,11 @@ new inputs or collect that expansion.
 - `runtime.py`: portable paths, source verification and worker namespace isolation.
 - `data/`: registered inputs, complete selections, scheduling estimates,
   expected binary hashes and the inherited LRK review receipt.
-- `_vendor/e` and `_vendor/f`: the required, byte-preserved model/geometry helpers
-  from the measured sources. These are explicit historical reference snapshots.
+- `_vendor/e` and `_vendor/f`: the required model/geometry helpers from the measured
+  sources, byte-preserved except for the changes that `source-manifest.json` names.
+  These are explicit historical reference snapshots. The B-H tables of M19, M27, M36,
+  NO20, NO27 and 1018 steel are not in them, because coilEM has no license to
+  distribute them (see `MATERIALS.md`); no registered case uses these steels.
   Each phase imports its snapshot in a separate worker process; neither changes
   the application's `backend` namespace.
 - `source-manifest.json`: per-file source hashes, origins and transformations.
