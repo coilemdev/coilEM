@@ -52,9 +52,10 @@ gap is `rotor.ID/2 − magnet thickness − stator.OD/2`, with a 0.1 mm minimum.
   magnets; `geometry_ir._build_outer_rotor_geometry_ir` emits the regions, tags the
   rotor OD and hub bore A=0, and records the air-gap band and steel sampling radii
   in the IR metadata.
-- **Mesh.** For outer rotors the Gmsh mesher collects the A=0 nodes from the tagged
-  curves, takes the air-gap band from the IR and sizes the bulk mesh to the stator
-  (the inner-rotor 0.9 mm floor would leave small stators under-resolved).
+- **Mesh.** For outer rotors the mesh step collects the A=0 nodes from the
+  tagged curves, takes the air-gap band from the IR and sizes the bulk mesh to
+  the stator (the inner-rotor 0.9 mm floor would leave small stators
+  under-resolved).
 - **Solver.** `MeshInfo.outer_rotor` tells Magneto2D to use the explicit A=0 nodes,
   skip the inner-rotor magnet re-tag band, weight the stator as the inner body in
   the weighted-stress torque and sample tooth/yoke flux at the given radii.
@@ -77,17 +78,16 @@ redistribution rights of the source model's B-H curves are confirmed.
 ## Current limits
 
 - SPM only; two-layer windings must be tooth coils (side by side).
-- The fixed-mesh rotation lane and the dimension overlay are not available for
-  outer rotors; the solved-field view omits the air-gap ring and stator pole
-  labels.
+- The fixed-mesh rotation lane is not available for outer rotors, and the
+  solved-field view does not draw the field axes.
 
 ## Validation
 
 - **LRK against its published solution.** Through the normal pipeline on the
   fine mesh, all 11 published torque points pass Phase A's mean-torque rule:
   within 8% of the published torque, or within 0.01 N·m where the published
-  torque is under 0.01 N·m (owner decision, November 9, 2026). The source
-  point is −0.39%, and the back-EMF fundamental is −0.62%.
+  torque is under 0.01 N·m. The source point is −0.39%, and the back-EMF
+  fundamental is −0.62%.
   - **The stricter rule.** Until then the check used max(2%, 0.05 mN·m), and
     9 of 11 passed. The two near-zero points miss it:
     - the 40° point: 3.538 mN·m against 3.3944, 0.14 mN·m high;
@@ -106,8 +106,9 @@ redistribution rights of the source model's B-H curves are confirmed.
   18 mm design, the mean torque agrees with 1.5·p·λ·I within 0.3%, and the
   phases balance. The 9/12 design's mean torque moves less than 0.05% from the
   normal to the very fine mesh.
-- **Benchmark.** Outer rotors are experimental in the app: no registered
-  benchmark fixture is an outer rotor. Phase F, proposed as
-  [protocol 1.8.0](../benchmarks/abcd-v1.8/README.md), adds 10 outer-rotor cases
-  graded with Phase A's gates against FEMM 4.2. The
-  [FEMM request](OUTRUNNER_FEMM_REQUEST.md) describes the reference run.
+- **Benchmark.** All 10 outer-rotor cases of the registered [A-F
+  protocol](../benchmarks/af-v1.10/README.md) pass against FEMM 4.2:
+  concentrated windings with sinusoidal current. Distributed windings and
+  six-step drive were not measured and stay experimental. The label on a result
+  also depends on the build that solved it; see
+  [Validation](VALIDATION.md#outer-rotor-motors).

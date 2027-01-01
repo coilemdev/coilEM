@@ -1,5 +1,8 @@
 # FEMM reference request: outer-rotor motors (Phase F)
 
+> **Historical.** Phase F was registered later, in
+> [protocol 1.10.0](../benchmarks/af-v1.10/README.md).
+
 This brief is for the Windows FEMM 4.2 run that gives Phase F, the outer-rotor
 benchmark, its references. The 10 requests and their gates are registered as
 a proposal in [protocol 1.8.0](../benchmarks/abcd-v1.8/README.md); the

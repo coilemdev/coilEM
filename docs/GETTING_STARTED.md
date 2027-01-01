@@ -106,9 +106,9 @@ npm run dev
 ```
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Wait for the connection
-indicator to show **Local: ready** before starting the solve.
-Starting the frontend first is safe: it keeps retrying the loopback health check
-and reconnects after the backend starts.
+indicator to show **Local**, without **checking** or **offline**, before
+starting the solve. Starting the frontend first is safe: it keeps retrying the
+loopback health check and reconnects after the backend starts.
 
 To run the non-motor workflow instead, select **Halbach arrays →
 Design a Halbach array**. **Cylindrical** is selected by default. Its Design stage starts with a 16-segment N42
@@ -163,19 +163,29 @@ options → Mesh preparation**. If there is no mesh (for example after a failed
 attempt), the run button reads **Prepare mesh** or **Regenerate mesh**; once
 the mesh is ready it becomes **Run analysis**.
 
-Under **Analysis**, Torque and Back EMF start on. Cogging torque and
-Losses & efficiency and Torque–speed map are optional. Each analysis can run on its own: Back EMF
-and cogging use zero current and do not run a loaded torque sweep. Losses &
+Under **Analysis**, Torque and Back EMF start on. Cogging torque, Losses &
+efficiency and Torque–speed map are optional. The **i** button beside each
+analysis says what it calculates. Each analysis can run on its own: Back EMF and
+cogging use zero current and do not run a loaded torque sweep. Losses &
 efficiency includes the loaded fields it needs even when Torque is off.
 Selecting an accuracy preset keeps your analysis choices. Unrequested results
 are left out of Results and exports rather than reported as zero.
 
-For an experimental rotor iron loss estimate, enable **Losses & efficiency**
-and select the rotor iron loss option. It applies to sinusoidal full-motor
-inner SPM and flat-IPM runs using the bundled M350-50A rotor steel and Newton solver.
-It adds rotor positions of its own: 65 for many motors, and 385 when nothing
-in the turn repeats. The run plan shows how many. Review
-the separate hysteresis and lamination eddy terms in Results and exports.
+For experimental rotor iron and magnet losses, enable **Losses & efficiency**
+and tick **Include rotor iron loss**. It needs sinusoidal current, the full
+motor, M350-50A rotor steel and the Newton solver. It covers surface-magnet
+motors with an inner or outer rotor, and flat-buried IPM motors. It adds rotor
+positions of its own: 65 for many motors, and 385 when nothing in the turn
+repeats. The run plan shows how many. Review the separate hysteresis and lamination eddy terms in Results and exports.
+
+Magnets cut into pieces lose less. Set **Pieces Across Width**, **Pieces Along
+Stack** and **Magnet Resistivity** in Design, under **Magnet loss** in the rotor
+section. See [Magnet loss](ROTOR_IRON_LOSS.md#magnet-loss).
+
+Under **Operating point**, enter **Mechanical loss** in watts. With a
+**Reference speed**, the loss changes with speed: **Air drag share** is the part
+that grows with speed cubed, and the rest grows in proportion to speed. Leave
+the reference speed at 0 for a loss that stays the same at every speed.
 
 Selecting **Torque–speed map** reveals its peak and continuous phase-current
 limits, DC bus, top speed, drive control and map grid. The DC bus is the
@@ -231,32 +241,38 @@ When meshing completes, confirm:
 - the minimum-quality row says **Pass**; and
 - the solver gate reports no weak-element blocker.
 
-Changing mesh density, refinement, mesh build or solved region prepares the
-new mesh at once; check these rows again before running the analysis.
+Changing mesh density, refinement or solved region prepares the new mesh at
+once; check these rows again before running the analysis.
 
 ## 8. Run the electromagnetic analysis
 
 Select **Run analysis**. coilEM validates the configuration again and streams
 progress while it:
 
-1. generates the required meshes with the selected mesher;
+1. generates the required meshes with MagnetoMesh;
 2. runs Magneto2D at the requested positions;
 3. computes torque, flux linkage, Back-EMF, and field outputs;
 4. packages the public result; and
 5. writes a durable run with reports and provenance.
 
+While the motor is being solved, **Field solution** opens with the first solved
+position and follows the sweep. The Run plan shows the newest torque and draws
+the torque and back-EMF curves as positions finish. The magnifier starts off.
+Turn it on under **More**.
+
 Keep both terminals open until the solve finishes. **Cancel solve** requests a
 clean stop and records the attempt as cancelled rather than publishing it as a
 completed run.
 
-Tick **Cogging torque** under **Analysis** to add a no-current sweep over
-one cogging period, 180·gcd(slots, poles)/slots electrical degrees, at 12, 24
-or 48 positions per period for Preview, Standard and High accuracy (Maximum
-accuracy uses High accuracy's 48), plus the repeated end. The run estimate
-includes this sweep. Keep **Corner refinement** on when inspecting cogging
-torque. If the cogging is under about 2% of the loaded torque, solve again with
-the **Very fine** mesh to confirm it. See [Validation](VALIDATION.md) for the
-measured full-motor cases and mesh conditions.
+Tick **Cogging torque** under **Analysis** to add a no-current sweep over one
+cogging period, 180·gcd(slots, poles)/slots electrical degrees, at 12, 24 or 48
+positions per period for Preview, Standard and High accuracy (Maximum accuracy
+uses High accuracy's 48), plus the repeated end. The run estimate includes this
+sweep. Keep **Corner refinement** on when inspecting cogging torque. If the
+cogging is under about 2% of the loaded torque, solve again with the **Very
+fine** mesh to confirm it. See [Validation](VALIDATION.md) for the measured
+full-motor cases and mesh conditions. [Solver
+convergence](SOLVER_CONVERGENCE.md) explains the convergence block in Results.
 
 If you only want a fast pipeline check, choose **Preview**. Preview does not
 report an under-sampled THD value. Use **Standard** for the release walkthrough; it
@@ -286,14 +302,31 @@ performance page summarizes:
 - the exact material, operating point, solver, torque method, mesh, and rotor
   position provenance.
 
-Use the plot tabs to inspect loaded torque, Back-EMF and the field map.
-The harmonic spectrum, when available, is inside the **Back EMF** tab. A run
-with Cogging torque adds a **Cogging torque** card and a **Cogging** tab: the
-waveform over one period in electrical and mechanical degrees, the
-peak-to-peak and peak torque, the harmonics per mechanical revolution, the
-share of the loaded torque, the method and the status. A plausible-looking plot is not by itself a validation result: check
-units, operating point, mesh quality, angular sampling, and material assumptions
-before using a result in a design decision.
+Use the plot tabs **Torque**, **Back EMF**, **Cogging**, **Field map**,
+**Losses**, **Torque–speed** and **Thermal** to inspect the run. A tab appears
+only when the run has that result, except for **Thermal**, which is always
+there. The harmonic spectrum, when available, is inside the **Back EMF** tab. A
+run with Cogging torque adds a **Cogging torque** card and a **Cogging** tab:
+the waveform over one period in electrical and mechanical degrees, the
+peak-to-peak and peak torque, the harmonics per mechanical revolution, the share
+of the loaded torque, the method and the status. A plausible-looking plot is not
+by itself a validation result: check units, operating point, mesh quality,
+angular sampling, and material assumptions before using a result in a design decision.
+
+With **Losses & efficiency**, Results lists the loss of each part: copper in the
+stack and in the end turns, winding AC loss, stator iron, rotor iron, magnets
+and mechanical loss. A loss that the run did not calculate says why. Winding AC
+loss needs a wire and sinusoidal current.
+
+The **Magnet reverse field** card shows how much of the magnet volume sees a
+strong reverse field in a run with current. It is experimental and gives no safe
+or unsafe verdict.
+
+For temperatures, enter the cooling in **Solve → Thermal** and choose **Run
+thermal estimate**. In **Results → Thermal**, **Work out efficiency at running
+temperature** solves the run again at the temperatures that its losses give. The
+thermal torque curve also gives an efficiency map at running temperature. See
+[Thermal rating](THERMAL_RATING.md).
 
 ## 10. Compare two saved runs
 
@@ -309,17 +342,18 @@ and back EMF. Click a run, or its **Open results**, to bring back its whole
 result, field playback included, without solving again. The buttons above the
 list show one design's runs.
 
-That dialog also shows workspace usage and each run's size. Deleting
-a run requires **Delete** followed by **Delete permanently** for that exact
-row. Completed runs are never deleted automatically, and a running solve cannot
-be deleted there. Only field playback, most of a run's size, is removed on its
-own: each design keeps it for its newest 5 runs. A full workspace also gives up
-the oldest runs' playback first. Those runs keep their results and reports, and
-the dialog marks them "field playback removed".
+That dialog also shows workspace usage and each run's size. Deleting a run
+requires **Delete** followed by **Delete permanently** for that exact row.
+Completed runs are never deleted automatically, and a running solve cannot be
+deleted there. Only field playback, most of a run's size, is removed on its own:
+each design keeps it for its newest 5 runs. A full workspace also gives up the
+oldest runs' playback first. Those runs keep their results and reports, and the
+dialog marks them "playback removed".
 
 ## 11. Export and preserve the report
 
-The Saved locally section offers:
+The **Saved** bar in Results has **Download PDF**. The other actions are under
+**More ▾**:
 
 - **Download PDF** for a human-readable report with the motor's 2D cross-section
   and solved flux-density heatmap;
@@ -330,8 +364,9 @@ The Saved locally section offers:
 - **Open project** to restore the saved inputs; and
 - **Rerun settings** to restore the inputs in the Solve stage.
 
-Downloading an export serves the bytes created when the run completed. It does
-not read unsaved form changes or rerun the solver.
+Without thermal results, a download is the file stored when the run completed.
+With them, the PDF and CSV are built again from the stored run and its saved
+thermal results. A download never reads unsaved form changes or solves anything.
 
 The motor figures use the run's saved mesh and field data. The heatmap shows
 the first loaded rotor position, with its angle and flux-density scale in
@@ -393,7 +428,7 @@ report.
 
 ## Troubleshooting
 
-### The frontend says Local: not running
+### The frontend says Local · offline
 
 Confirm the backend terminal is still running and that
 `http://127.0.0.1:8000/health` responds. Use the documented loopback host and

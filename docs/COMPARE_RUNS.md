@@ -105,15 +105,16 @@ retained inline snapshot. Loading, errors and retry appear per run. Loaded
 frames are cached with a bounded size, requests for superseded positions are
 cancelled, and no field solve is started.
 
-**Losses & efficiency**, below the waveform overlays, compares efficiency,
-input and shaft power, shaft torque, copper loss (stack and end turns), iron
-loss (hysteresis and eddy current), mechanical loss and recorded totals.
-Absolute efficiency deltas use percentage points. Recorded output statuses and
-their reasons remain available beside values. Missing analysis records stay
-**Not recorded**; unavailable outputs are not replaced by zero. Full loss totals
-and known subtotals use separate rows, and partial shaft outputs exclude iron
-loss and are compared only with other partial outputs. If no selected run has loss
-data, the section explains how to enable it for a new analysis.
+**Losses & efficiency**, below the waveform overlays, compares efficiency, input
+and shaft power, shaft torque, copper loss (stack and end turns), stator iron
+and rotor iron loss (each with hysteresis and lamination eddy), winding AC loss,
+magnet loss, mechanical loss and recorded totals. Absolute efficiency deltas use
+percentage points. Recorded output statuses and their reasons remain available
+beside values. Missing analysis records stay **Not recorded**; unavailable
+outputs are not replaced by zero. Full loss totals and known subtotals use
+separate rows, and a partial shaft output leaves out a loss that was not
+calculated and is compared only with other partial outputs. If no selected run
+has loss data, the section explains how to enable it for a new analysis.
 Selecting **Losses & efficiency** requests a full 360° electrical sweep for
 future analyses. The selected accuracy plan and its harmonic analysis are
 preserved; existing full-cycle plans keep their own grid, and a shortened plan

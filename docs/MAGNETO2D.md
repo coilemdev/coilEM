@@ -2,9 +2,12 @@
 
 Magneto2D 0.8.0 is coilEM's native Rust 2D magnetostatic finite-element solver
 and postprocessor. It is bundled by the coilEM source application; the solver
-and application have separate version numbers. The 0.5.9 candidate has changed physics relative to the last public A-F measurement. See [validation](VALIDATION.md#qualification-status) for the measured source and scope. The public application uses
-Python and MagnetoMesh to build tagged solve meshes, then invokes Magneto2D for field
-solving and electromagnetic postprocessing.
+and application have separate version numbers. Its physics have changed since
+the last public A-F measurement. See
+[validation](VALIDATION.md#qualification-status) for the measured source and
+scope. The public application uses Python and MagnetoMesh to build tagged solve
+meshes, then invokes Magneto2D for field solving and electromagnetic
+postprocessing.
 
 Most users should run Magneto2D through the coilEM application. Its
 `magnetostatic` mode accepts a motor configuration plus a backend-produced
@@ -22,16 +25,16 @@ limitations.
 | --- | --- |
 | Physics | 2D magnetostatic FEM with nonlinear electrical steel |
 | Rotor layout | Inner rotor, or outer rotor (outrunner) for SPM only; see [Outrunner](OUTRUNNER.md) |
-| Motor paths covered by the historical full-motor record | Per [Validation](VALIDATION.md#qualification-status), for inner-rotor machines with the bundled M350-50A steel: SPM with concentrated windings under sinusoidal or ideal six-step current; SPM with two-layer distributed windings (full pitch or 5/6 short pitch) under sinusoidal current; flat-buried IPM with concentrated windings under sinusoidal current |
-| Experimental motor paths | V-shape IPM (all six fixtures pass, but its fundamental Back-EMF error against FEMM has grown), outer-rotor SPM, single-layer distributed and two-layer concentrated windings, imported steels, the Fast mesh build, and accepted combinations the benchmark did not measure, such as six-step with distributed windings or IPM with distributed windings |
+| Motor paths covered by the historical full-motor record | Per [Validation](VALIDATION.md#qualification-status), for machines with the bundled M350-50A steel: SPM with single-layer concentrated windings under sinusoidal or ideal six-step current; SPM with two-layer distributed windings (full pitch or 5/6 short pitch) under sinusoidal current; flat-buried IPM with single-layer concentrated windings under sinusoidal current; outer-rotor SPM with one- or two-layer concentrated windings under sinusoidal current |
+| Experimental motor paths | V-shape IPM (all six fixtures pass, but its fundamental Back-EMF error against FEMM has grown), outer-rotor SPM with distributed windings or six-step current, single-layer distributed windings, two-layer concentrated windings on inner rotors, imported steels, and accepted combinations the benchmark did not measure, such as six-step with distributed windings or IPM with distributed windings |
 | Mesh producer | MagnetoMesh, the native Rust mesher, for every design in the app and the Python client. A design that names Gmsh or Triangle is meshed by it too, with a note on the run. Benchmark requests keep the mesher they name |
-| Concentrated windings | Fractional-slot layouts (`q < 1`) are tooth coils: one layer winds every other tooth, two layers every tooth (experimental). The Design panel calls this **Wound teeth**: Alternate or All. Other concentrated layouts wind one phase per slot in one layer |
+| Concentrated windings | Fractional-slot layouts (`q < 1`) are tooth coils: one layer winds every other tooth, two layers every tooth (experimental on inner rotors). The Design panel calls this **Wound teeth**: Alternate or All. Other concentrated layouts wind one phase per slot in one layer |
 | Distributed windings | Balanced one- or two-layer star-of-slots layouts with `q >= 1`; explicit short pitch is limited to supported integer-`q` layouts. The Design panel calls the layer count **Coil sides / slot** |
 | Electrical steel | Bundled M350-50A nonlinear reference model or project-local imported B-H curves (Magneto2D only) |
-| Preview result surface | Loaded torque, torque ripple, flux linkage, Back-EMF, field values/plots, and solver/mesh provenance; cogging torque over one cogging period (experimental); loaded d/q flux linkage; phase resistance, copper and iron loss, and efficiency; magnet-temperature derating; the reverse field in the magnets (experimental, no safety verdict); and an optional flux-linkage map with torque–speed and efficiency maps. [Validation](VALIDATION.md) gives each one's status |
+| Preview result surface | Loaded torque, torque ripple, flux linkage, Back-EMF, field values/plots, and solver/mesh provenance; cogging torque over one cogging period (experimental); loaded d/q flux linkage; phase resistance, copper and iron loss, and efficiency; optional rotor iron, magnet, AC winding and mechanical loss; an experimental thermal estimate, with the efficiency at the running temperature; magnet-temperature derating; the reverse field in the magnets (experimental, no safety verdict); and an optional flux-linkage map with torque–speed and efficiency maps. [Validation](VALIDATION.md) gives each one's status |
 | Harmonic tiers | Preview: waveform only; Standard: THD and H1-H12; High accuracy (`fine`): THD and H1-H24 |
 | Saved-run comparison | Descriptive comparison of two Magneto2D runs; no parity or certification claim |
-| Outside launch scope | FEMM, solved temperatures, supplier-specific loss prediction, demagnetization safety, and internal debug workflows |
+| Outside launch scope | FEMM, supplier-specific loss prediction, demagnetization safety, and internal debug workflows |
 
 This table describes the coilEM motor workflow, not every problem that the
 generic field interface can represent. The backend is the authoritative motor
@@ -191,8 +194,7 @@ workflow, the `SolveMeshArtifact` supplies:
 - node coordinates in millimeters;
 - triangles as three node indices;
 - a region assignment for every triangle;
-- boundary nodes (public motor meshes are full machines, so they carry no
-  paired sector-edge nodes);
+- boundary nodes and, for a one-sector solve, the paired nodes on its cut edges;
 - airgap and mesh metadata; and
 - a physics contract that maps regions to materials, magnetization, motion,
   and winding sources.
@@ -750,20 +752,20 @@ position through the sweep. The full motor's stator mesh is the same at every
 rotor position. A sector's stator cut moves with the rotor, so a sector meshed
 freely would mesh its stator differently at most positions, and looking each
 element's flux density up in a different triangle each time reads as extra
-harmonics and overestimate loss. The
-sector's stator iron (teeth and yoke) is therefore cut into slot pitches at the
-tooth centres. The mesher meshes the first pitch and makes each next one an exact
-turned copy (periodic surfaces, each chained to the one before, so every curve
-has one master). Gmsh meshes a turned copy of a shape differently, so the
-sector is meshed in a frame turned to put its stator cut on the same tooth
-every time, from coordinates rounded to 1e-9 mm, with the iron built first in a
-fixed order. The mesh is then turned back, and nodes on the cut edges are put
-back exactly on the cuts. Boundaries the iron shares are broken at the new
-points (the tooth tips with the air gap), so the mesh stays joined. The lines
-through the tooth centres are mesh lines only: no tie or boundary condition
-acts on them. The stator iron mesh repeats at each position. The rotor is meshed freely at each position, as in the full
-motor; a loss that follows rotor elements through a sweep would need the same
-treatment there (pole-pitch pieces in a fixed frame).
+harmonics and overestimate loss. The sector's stator iron (teeth and yoke) is
+therefore cut into slot pitches at the tooth centres. The mesher meshes the
+first pitch and makes each next one an exact turned copy (periodic surfaces,
+each chained to the one before, so every curve has one master). A mesher can
+mesh a turned copy of a shape differently, so the sector is meshed in a frame
+turned to put its stator cut on the same tooth every time, from coordinates
+rounded to 1e-9 mm, with the iron built first in a fixed order. The mesh is then
+turned back, and nodes on the cut edges are put back exactly on the cuts.
+Boundaries the iron shares are broken at the new points (the tooth tips with the
+air gap), so the mesh stays joined. The lines through the tooth centres are mesh
+lines only: no tie or boundary condition acts on them. The stator iron mesh
+repeats at each position. The rotor is meshed freely at each position, as in the
+full motor; a loss that follows rotor elements through a sweep would need the
+same treatment there (pole-pitch pieces in a fixed frame).
 
 On some motors a Coarse sector still changes its stator triangles from one
 position to the next. An element whose triangle is not in every mesh, and whose
@@ -1189,8 +1191,8 @@ motor.
 The arrays are related by their indices. For example:
 
 ```text
-triangles[0]       = [592, 635, 634]
-triangle vertices  = nodes_mm[592], nodes_mm[635], nodes_mm[634]
+triangles[0]       = [4734, 2888, 1229]
+triangle vertices  = nodes_mm[4734], nodes_mm[2888], nodes_mm[1229]
 triangle region    = regions[0]
 triangle |B|       = element_b_mag_t[0]
 triangle Bx, By    = element_bx_t[0], element_by_t[0]
@@ -1308,9 +1310,10 @@ supports the small self-contained field problems used by the local tutorials
 and does not accept sweep, batch, or imported-mesh inputs.
 
 The source tree contains a thermal CLI path gated at runtime by
-`COILEM_THERMAL_ENABLED=1`, not by a Cargo feature. The public API rejects
-thermal requests and thermal analysis is not a launch
-capability. Do not use it for public results.
+`COILEM_THERMAL_ENABLED=1`, not by a Cargo feature. The app does not use it, and
+a solve request with a `thermal` field is refused. The app's experimental
+thermal estimate runs in the Python backend instead. Do not use this CLI mode
+for public results.
 
 ## Verification commands
 
@@ -1345,8 +1348,9 @@ Magneto2D Rust CLI.
 - M350-50A is a bundled open reference model, not a supplier certification for
   a manufactured lamination.
 - The launch report includes copper loss, an experimental iron-loss and
-  efficiency estimate, and derating from the magnet and winding temperatures
-  you enter. Supplier-specific loss data, solved temperatures, and
+  efficiency estimate, and derating from the magnet and winding temperatures you
+  enter. Rotor iron, magnet and AC winding loss are optional and experimental,
+  and so is the thermal estimate. Supplier-specific loss data and
   demagnetization safety are not included.
 
 See [Materials](../MATERIALS.md) for model provenance and interpretation

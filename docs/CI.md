@@ -118,8 +118,9 @@ python -m tools.ci_test_groups record --system windows-latest --logs logs/window
 A record replaces the times of the tests it ran and keeps the others. Where a system has no time for a
 test, the common time stands in, at the pace of that system.
 
-Until times are recorded in `tools/ci_test_times.json`, the size of a test file stands in.
-A run warns about test files that have no time there yet; the groups count them as average ones.
+Without `tools/ci_test_times.json`, the size of a test file stands in. A run
+warns about test files that have no time there yet; the groups count them as
+average ones.
 
 ## Parallel Python audit
 

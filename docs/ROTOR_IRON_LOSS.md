@@ -70,7 +70,8 @@ loss is unavailable for the whole map, never zero.
 
 - Full-motor models (`symmetry: full`) of inner SPM or flat-buried IPM rotors,
   and of outer-rotor (outrunner) SPM motors.
-- Sinusoidal excitation, positive mechanical speed and M350-50A rotor loss data.
+- Sinusoidal excitation, positive mechanical speed, the Newton nonlinear solver
+  and M350-50A rotor steel.
 - Imported reference geometries, V-shape IPM, sector solves, unsupported
   steels and other excitation modes return an unavailable status.
 

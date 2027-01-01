@@ -1,12 +1,16 @@
 # coilEM 0.8.0 Developer Preview — release candidate
 
-This candidate is not published. It bundles Magneto2D 0.8.0, which calculates
-motors as in coilEM 0.7.0. The benchmarks on the final build, platform wheel acceptance and
-the release review are pending; see [release status](PUBLICATION_STATUS.md).
+This candidate is not published. It bundles Magneto2D 0.8.0. The final
+benchmarks and the release review are pending; see [release
+status](PUBLICATION_STATUS.md).
+
+**Saved runs keep their recorded values. A new solve can give different ones.**
+Solve the two-pole surface-magnet motors described below again. In other motors,
+a new mesh or newly included losses can also change the results.
 
 coilEM 0.8.0 adds the losses that 0.7.0 left out, turns every calculated loss
 into heat, and gives the efficiency at the temperature the motor runs at. The
-following changes build on 0.7.0.
+thermal estimates are experimental. The following changes build on 0.7.0.
 
 **Solve two-pole surface-magnet motors again.** When their magnets, or the gaps
 between the magnets, are 117° or wider, earlier versions could leave small breaks
@@ -563,7 +567,7 @@ Published December 9, 2026 (UTC). This release bundles Magneto2D 0.6.0, as 0.5.1
   without a click on **Send report**, and **What is sent** shows the report
   first: the coilEM, Python and operating system versions and where in coilEM's
   code the error happened, with no error text, file paths or design data. See
-  the [README](README.md#crash-reports-and-the-log-file).
+  the [README](README.md#updates-and-privacy).
 - **A log file on your computer.** coilEM writes `logs/coilem.log` in its data
   folder, with full error details, including solve failures that were not
   logged before. It is never sent; attach it to an issue if you like.
@@ -784,7 +788,7 @@ Published November 25, 2026 (UTC). This release bundles Magneto2D 0.6.0, as 0.5.
   carries the coilEM version, the operating system and whether it is the first
   check that week or month or the first run on that computer, with no
   identifier and nothing about designs or runs. `COILEM_UPDATE_CHECK=0` turns it off. See the
-  [README](README.md#updates).
+  [README](README.md#updates-and-privacy).
 
 ## Known limitations
 
@@ -869,7 +873,7 @@ passes all 468 registered A–F gates and all ten separate Prius checks on each
 platform at measured candidate `78e6f4fc8aa8`. The later application, interface
 and documentation changes leave the guarded numerical sources unchanged.
 Historical measurements retain their original identities. See the
-[release checklist](docs/RELEASE_0_5_8.md) and [release status](PUBLICATION_STATUS.md).
+[release checklist](https://github.com/coilemdev/coilEM/blob/v0.7.0/docs/RELEASE_0_5_8.md) and [release status](PUBLICATION_STATUS.md).
 
 - **Guided motor design.** New Design exposes parameters progressively, with
   guided setup, rotor construction previews, winding checks and clearer invalid
@@ -1175,7 +1179,7 @@ and its version advances with the next requalification.
 
 Prepared November 6, 2026. The [release qualification gate](benchmarks/v0.5.1/release-qualification.json)
 passes for registered A-D parity and the Prius software checks. The
-[release plan](docs/RELEASE_0_5_1.md) records the freeze, owner decisions and
+[release plan](https://github.com/coilemdev/coilEM/blob/v0.7.0/docs/RELEASE_0_5_1.md) records the freeze, owner decisions and
 packaging/publication steps. The application version is 0.5.1;
 the bundled Magneto2D solver remains 0.4.0.
 

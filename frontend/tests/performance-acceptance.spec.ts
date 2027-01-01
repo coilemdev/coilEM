@@ -25,6 +25,26 @@ const recheckDirectory = process.env.COILEM_ACCEPTANCE_RECHECK_DIR;
 const evidenceRoot = resolve(recheckDirectory ? 'test-results/performance-recheck-evidence' : 'test-results/performance-evidence');
 const setupOnly = process.env.COILEM_ACCEPTANCE_SETUP_ONLY === '1';
 
+/**
+ * Keeps a copy of the solve stream in the page, as the app receives it. The stream also carries field
+ * pictures, and the browser's inspector drops a body of that size, so it cannot be read back from there.
+ */
+async function keepSolveStream(page: Page) {
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = (...args: Parameters<typeof fetch>) => {
+      const pending = original(...args);
+      const url = args[0] instanceof Request ? args[0].url : String(args[0]);
+      if (new URL(url, window.location.href).pathname !== '/solve/stream') return pending;
+      // Copied before the app reads the response, and set before the request leaves the page:
+      // the test may ask for it as soon as the response headers arrive.
+      const copied = pending.then((response) => ({ response, copy: response.clone() }));
+      (window as unknown as { solveStream: Promise<string> }).solveStream = copied.then(({ copy }) => copy.text());
+      return copied.then(({ response }) => response);
+    };
+  });
+}
+
 async function section(page: Page, key: string) {
   const header = page.locator(`button[aria-controls="param-group-content-${key}"]`);
   if (await header.getAttribute('aria-expanded') !== 'true') await header.click();
@@ -84,6 +104,7 @@ for (const example of examples.filter((item) => requested.includes(item.id))) {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined });
     });
+    await keepSolveStream(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Use Example Motor', exact: true }).click();
     await page.getByRole('button', { name: 'Design file menu', exact: true }).click();
@@ -154,7 +175,7 @@ for (const example of examples.filter((item) => requested.includes(item.id))) {
     expect(request.config.torque_speed_analysis.preset).toBe('standard');
     const response = await finished;
     expect(response.ok()).toBe(true);
-    const stream = await response.text();
+    const stream = await page.evaluate(() => (window as unknown as { solveStream: Promise<string> }).solveStream);
     const wallSeconds = (performance.now() - started) / 1000;
     const events = stream.split(/\r?\n\r?\n/).map((block) => {
       const kind = block.match(/^event: (.+)$/m)?.[1];

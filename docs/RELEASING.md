@@ -190,16 +190,16 @@ never carry private evidence: the build and `verify_wheel.py` refuse it, so an
 installed thermal rating reports its native interpolation check as
 NOT_COMPARED. The benchmark READMEs say how to regenerate each record.
 
-A measured result must not reach a public file by quotation either: a
-comparison with FEMM, published or measured data, a verdict count or a dated
-measurement note in a comment, docstring, document or test. Say in the public
-file what is checked and how, in qualitative terms, and keep the numbers in the
-private repository: in the benchmark's records, its `MEASURED_CLAIMS.md`, or a
-test under `tests/private_records`. This includes Magneto2D-only values and curves.
-Each claim that once leaked is declared as a
-fingerprint in `tools/release/disclosure_fingerprints.json`; the plaintext list
-is `tests/private_records/known_disclosures.txt`, and
-`tools/release/disclosures.py` describes the format. The export,
+A measured result must not reach a public file by quotation either: a comparison
+with FEMM, published or measured data, a verdict count or a dated measurement
+note in a comment, docstring, document or test. Say in the public file what is
+checked and how, in qualitative terms, and keep the numbers in the private
+repository: in the benchmark's records, its `MEASURED_CLAIMS.md`, or a test
+under `tests/private_records`. This includes Magneto2D-only values and curves.
+Each claim that once leaked is declared as a fingerprint in
+`tools/release/disclosure_fingerprints.json`; the plaintext list is
+`tests/private_records/known_disclosures.txt`, which only the private repository
+has, and `tools/release/disclosures.py` describes the format. The export,
 `verify_snapshot.py` (for every file not classified private) and
 `verify_wheel.py` (for every packaged text file) refuse a file that quotes one.
 When another is found, add it to the plaintext list and regenerate the declared
@@ -224,24 +224,23 @@ One-time setup, done by the project owner:
 
 Each release:
 
-1. On a branch (for work developed privately, the branch made by the
-   [public export](#exporting-private-release-work)), set the version in `backend/__init__.py`,
-   `frontend/package.json` (and its lock file) and `COILEM_APP_VERSION` in
-   `frontend/src/public/designFile.ts`; `tests/test_public_candidate.py`
-   checks that they agree. Update `CITATION.cff` and describe the release in
-   `RELEASE_NOTES.md`. Run the benchmark selected for the release on each
-   target platform using an installed wheel built from the pinned candidate.
-   For 0.7.0, use [Benchmark 2.1](BENCHMARK_2_1.md) with MagnetoMesh on
-   Windows and Apple Silicon. Run
+1. On a branch (for work developed privately, the branch made by the [public
+   export](#exporting-private-release-work)), set the version in
+   `backend/__init__.py`, `frontend/package.json` (and its lock file) and
+   `COILEM_APP_VERSION` in `frontend/src/public/designFile.ts`;
+   `tests/test_public_candidate.py` checks that they agree. Update
+   `CITATION.cff` and describe the release in `RELEASE_NOTES.md`. Run the
+   benchmark selected for the release on each target platform using an installed
+   wheel built from the pinned candidate. For 0.8.0, use [Benchmark
+   2.1](BENCHMARK_2_1.md) with MagnetoMesh on Windows and Apple Silicon. Run
    `coilem benchmark --suite 2.1 --out <external-directory>`. Keep run
    directories, comparisons and review records in the private experiments
-   repository or its private workflow artifacts. The approved public reports
-   are the [Windows run of 0.6.1](benchmarks/0.6.1/README.md) and the
-   [Windows and Apple Silicon runs of 0.7.0](benchmarks/0.7.0/README.md).
-   Verify the measured commit, all case hashes and the generated PDF before
-   submitting a report under `docs/benchmarks/<version>/`. Keep raw artifacts,
-   other platforms and qualification evidence private. Keep the reports out
-   of the wheels.
+   repository or its private workflow artifacts. The approved public reports are
+   the [Windows run of 0.6.1](benchmarks/0.6.1/README.md) and the [Windows and
+   Apple Silicon runs of 0.7.0](benchmarks/0.7.0/README.md). Verify the measured
+   commit, all case hashes and the generated PDF before submitting a report
+   under `docs/benchmarks/<version>/`. Keep raw artifacts, other platforms and
+   qualification evidence private. Keep the reports out of the wheels.
 2. Merge and identify the full commit SHA on `main`. A merge starts no checks
    there, so start `coilEM public candidate` by hand on `main` and wait for its
    full run on that commit. Rehearse the wheels of that commit on TestPyPI. Run

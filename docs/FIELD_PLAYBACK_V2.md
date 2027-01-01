@@ -4,8 +4,9 @@
 cached 2D field sequences. It separates the sequence description from the
 storage encoding so a future binary transport can be added without changing
 timeline semantics. The contract accepts legacy `layered-webp-v1` and current
-`layered-raster-v1`. The shipped motor producer writes 1536 px PNG geometry,
-flux-density and mesh layers, with WebP field-line layers.
+`layered-raster-v1`. The shipped motor producer writes every layer as a 1536 px
+WebP image: lossless for geometry, flux density and mesh, lossy for field arrows
+and field lines.
 
 The contract is suitable for rotating-machine results and tutorial scenes such
 as permanent magnets, energized conductors, phase fields, and precomputed
@@ -38,14 +39,14 @@ IDs. The motor producer supplies its own composition catalog and frame count.
       "id": "geometry",
       "label": "Geometry",
       "role": "geometry",
-      "media_type": "image/png",
+      "media_type": "image/webp",
       "default_visible": true
     },
     {
       "id": "flux_density",
       "label": "Flux density",
       "role": "scalar",
-      "media_type": "image/png",
+      "media_type": "image/webp",
       "default_visible": true,
       "quantity": "magnetic_flux_density",
       "unit": "T"
@@ -70,12 +71,12 @@ IDs. The motor producer supplies its own composition catalog and frame count.
           "layers": {
             "geometry": {
               "artifact_id": "opaque-id",
-              "media_type": "image/png",
+              "media_type": "image/webp",
               "byte_count": 123
             },
             "flux_density": {
               "artifact_id": "opaque-flux-id",
-              "media_type": "image/png",
+              "media_type": "image/webp",
               "byte_count": 456
             },
             "field_lines": {

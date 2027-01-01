@@ -27,7 +27,7 @@ The unchanged v0.4.0 source is `cf4b68c0c1f29a2aa634edd52c4d796ca9018489`. The t
 
 The implementation starts from current main `2ede4e802f30af45b57e3cc2bb0d9063e544a3bf`, as requested after the initial baseline. Its only change since v0.4.0 is the process-pool shutdown fix. All 11 checked torque, flux-linkage and back-EMF waveform arrays are bit-for-bit equal between v0.4.0 and the reporting-only solver for every case.
 
-These are serial single-pass before/after samples on Windows with Python 3.12.14. They measure the same public backend solve path and requests. The stopping fix was measured at `13a32cac7100fce4a57f1223eab6074687628ab6`; the later physics-identity change adds tolerance-default hash coverage and does not change numerical execution. Exact requests, runtime overrides, source/binary identities, position grids, iterations and convergence records are in [the data file](NONLINEAR_CONVERGENCE_WINDOWS.json).
+These are serial single-pass before/after samples on Windows with Python 3.12.14. They measure the same public backend solve path and requests. The stopping fix was measured at `13a32cac7100fce4a57f1223eab6074687628ab6`; the later physics-identity change adds tolerance-default hash coverage and does not change numerical execution. Exact requests, runtime overrides, source/binary identities, position grids, iterations and convergence records are in [the data file](https://github.com/coilemdev/coilEM/blob/v0.7.0/docs/NONLINEAR_CONVERGENCE_WINDOWS.json).
 
 | Case / method | Policy | Iterations max / median | Wall s | Mean torque N m | Back-EMF V |
 | --- | --- | ---: | ---: | ---: | ---: |

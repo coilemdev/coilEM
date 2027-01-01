@@ -148,8 +148,8 @@ A misspelt input name is refused with the closest name as a suggestion.
 it is left out of the recorded inputs.
 
 When the solved result includes a rotor iron loss (`--analyses rotor_loss`),
-that loss heats the rotor in the estimate. See
-[thermal coupling](THERMAL_RATING.md#rotor-heat).
+that loss heats the rotor in the estimate. See [thermal
+coupling](THERMAL_RATING.md#heat-at-one-operating-point).
 
 ## Efficiency at running temperature
 
@@ -194,7 +194,7 @@ solves in its own process; it has no `--server`.
 |---|---|
 | `--cooling`, `--ambient`, `--insulation`, `--thermal`, `--thermal-inputs` | The thermal inputs, as for `coilem thermal` |
 | `--dc-bus V` | DC bus voltage. Default: the design's, or 48 V |
-| `--continuous-current A`, `--peak-current A` | Current limits in peak amperes. Default: the design's own current, and twice that |
+| `--continuous-current A`, `--peak-current A` | Current limits of the drive, in peak line amperes (for a delta winding, √3 times the winding current). Default: the design's own current rounded up to 0.5 A, and twice that |
 | `--max-speed RPM` | Highest speed. Default: three times the design's speed |
 | | A design saved with torque–speed limits uses those limits and its control instead of the three defaults above |
 | `--cold C`, `--hot C` | Magnet temperatures of the two maps. Default: 20, and the magnet grade's highest operating temperature |
@@ -238,8 +238,9 @@ messages go to standard error. Every document has:
 
 - `schema`: `coilem.cli.check/v1`, `coilem.cli.solve/v1`,
   `coilem.cli.thermal/v1`, `coilem.cli.thermal_curve/v1`,
-  `coilem.cli.setups/v1`, `coilem.cli.schema/v1`, `coilem.cli.version/v1`, or
-  `coilem.cli.error/v1` when the command failed;
+  `coilem.cli.thermal_efficiency/v1`, `coilem.cli.setups/v1`,
+  `coilem.cli.schema/v1`, `coilem.cli.version/v1`, or `coilem.cli.error/v1` when
+  the command failed;
 - `ok`, `command` and `coilem_version`.
 
 A `solve` document holds:

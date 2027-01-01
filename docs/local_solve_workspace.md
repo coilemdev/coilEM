@@ -45,20 +45,21 @@ integrity separately and always treats the stored result as immutable historical
 evidence. “Open project” and “Rerun settings” restore inputs only; the user must
 explicitly start a new solve.
 
-PDF, CSV, and replay-package downloads are generated once from those stored
-files before the run is published. Downloading after an application restart
-serves the same bytes and never reads unsaved form state or starts a solver.
-The replay package contains the manifest, `.coilem` project, resolved request,
-material contract, result, report exports, and retained artifacts. Missing or
-tampered exports fail their integrity check; an older manifest directs the user
-to reopen its project and explicitly create a current run.
-Existing runs containing `project.openem` remain readable and retain their
+PDF, CSV, and replay-package files are generated once from those stored files
+before the run is published, and a later download serves the same bytes. If the
+run has saved thermal results, the PDF and CSV are instead built at download
+from the stored run and those results. A download never reads unsaved form state
+or starts a solver. The replay package contains the manifest, `.coilem` project,
+resolved request, material contract, result, report exports, and retained
+artifacts. Missing or tampered exports fail their integrity check; an older
+manifest directs the user to reopen its project and explicitly create a current
+run. Existing runs containing `project.openem` remain readable and retain their
 original export bytes.
 
 Halbach workspaces keep design drafts locally in the browser and support
 design-file save/reopen. Their solved reports stay in the current browser
-session and are not published to this motor-run workspace. Cylindrical
-Halbach exports are generated separately from the report.
+session and are not published to this motor-run workspace. Halbach exports are
+generated separately from the report.
 
 ## Retention
 

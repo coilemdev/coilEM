@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "b99733d537d7968ad0e48537b2c6a04f0a8b9068",
+  "source_commit": "7de469f4b7d594dc9b000b9f7ab6748ec02b55a6",
   "history_transferred": false,
   "files": [
     {
@@ -55,33 +55,33 @@
     },
     {
       "path": "MATERIALS.md",
-      "bytes": 40725,
-      "sha256": "1c0750edb03e4b74635b54b2e1245a9997a8056391ed15a258b3f416248c442c"
+      "bytes": 40369,
+      "sha256": "4a25c426e507cda9ffd23274d26fef71d9be84ca5913460bf62ae649cc2ee9ec"
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 14761,
-      "sha256": "08b83eaa7a51f9360a59ac6bc8384e6461750d7d52bb3f13f596268974609fb6"
+      "bytes": 15124,
+      "sha256": "1ef8304779525969dd0aded28a6002fa68554f2211d88a76beda4ca44c73df13"
     },
     {
       "path": "README.md",
-      "bytes": 8256,
-      "sha256": "5574c8bca5cb354b59b602659b554ae8d31b4d08cbb10ec5d375c74aa0449abd"
+      "bytes": 8451,
+      "sha256": "3818c9ff68bded0a1640d824d2969c6a0c7bb5ec62beec9795bf517b70ed61a8"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 87867,
-      "sha256": "51d28e4973d05ee0fe59c5158b5fa1bb685bd1322c1b7c4b6406fbd2f3843559"
+      "bytes": 88147,
+      "sha256": "c831d35b92d38585dea4e788f014a2b8ff083958d1a414969e961ec0e7b34895"
     },
     {
       "path": "SECURITY.md",
-      "bytes": 1824,
-      "sha256": "8fe0c393168f9d83224fc61305b56adfd9d31b61c91a2f680b569d20411a2607"
+      "bytes": 1825,
+      "sha256": "46ec6e9939144713d768ecf19e8ded2e9afd07db213600f3e548cb4a4da35f5a"
     },
     {
       "path": "SUPPORT.md",
-      "bytes": 1059,
-      "sha256": "268e5ef48cbd6a3f793fb6f31ee39f7d1cc673f801e34f14c566d3275b87ff7f"
+      "bytes": 1080,
+      "sha256": "f518dde72def793bf02fbe90bca42ceb32f80dd61cfb5dbce0c35e96ea80da4c"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -5855,8 +5855,8 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "bytes": 17535,
-      "sha256": "a6c67c27af2a8178801240ddf96faeb1d2fefbb6faa3df807a91e1982c152558"
+      "bytes": 18124,
+      "sha256": "4f35642a3df0a264f0fbcd58e92a11c43145cc4a4000a95fa55282541f2792fa"
     },
     {
       "path": "docs/BENCHMARK_PERFORMANCE.md",
@@ -5865,8 +5865,8 @@
     },
     {
       "path": "docs/COGGING_BENCHMARK_PROPOSAL.md",
-      "bytes": 8396,
-      "sha256": "20db83b996bcc7c4fa5e20afa6d026d7ccfd73b08f37f8442c417cd3b1ce61a7"
+      "bytes": 8503,
+      "sha256": "f9b11eff69a71f681f3abfa708d759528b450286ebf2c4a4c30c7947e86f4075"
     },
     {
       "path": "docs/COGGING_CONVERGENCE.json",
@@ -5880,28 +5880,28 @@
     },
     {
       "path": "docs/COGGING_FEMM_REQUEST.md",
-      "bytes": 10500,
-      "sha256": "9a7310eb8a639f663c929a79efafeaebef7c90d41a40f93b45b0d37d694950f3"
+      "bytes": 10607,
+      "sha256": "801eb15cc0d1c7289f2f7d4221a03343610220c02293185ff702654466281516"
     },
     {
       "path": "docs/FIELD_PLAYBACK_V2.md",
-      "bytes": 6125,
-      "sha256": "78abbb9b57d7a5f7606e00a8d990b076537713d97477afc4dd354ed6c09b6444"
+      "bytes": 6171,
+      "sha256": "85a5ded5780896cbe6a037cfaa3db5866ee895a6819bd2dbe239dee12f275ab7"
     },
     {
       "path": "docs/GENERIC_MAGNETOSTATIC.md",
-      "bytes": 14661,
-      "sha256": "b55659a314fa569d035419659d82a74a5442bdfbcffba830225ec1c3c2048fab"
+      "bytes": 14668,
+      "sha256": "0433f8ca4020bfb5b9667a1c4d832a8d414da9b90a96821bab897a63a9dba084"
     },
     {
       "path": "docs/GETTING_STARTED.md",
-      "bytes": 19772,
-      "sha256": "404c2b7812966a697e3281d78defebbc54e1bc3acd01a4228cb918f20f197006"
+      "bytes": 21912,
+      "sha256": "f062c12516b80b2aad86b7564535d5a8396c9726249e7b76a03adeaef78ccc38"
     },
     {
       "path": "docs/HALBACH_ARRAY.md",
-      "bytes": 12325,
-      "sha256": "70ee5f3149a11a60ab4fdd76585098b40648f648df3fca25b19fa570a441a628"
+      "bytes": 12341,
+      "sha256": "6a2494b9725e81a64cd2be6d08d2ee3e48e9d915f6ea3aaece88ef4d6113bedb"
     },
     {
       "path": "docs/IPM_BENCHMARK_DIAGNOSIS.md",
@@ -5910,8 +5910,8 @@
     },
     {
       "path": "docs/MAGNETO2D.md",
-      "bytes": 57265,
-      "sha256": "ffa9a160c4aa729199f9e3ed417a382e7836e81ddb8d3d89b4f746bcfc48f956"
+      "bytes": 57680,
+      "sha256": "9683b1e72e03394c3d89b13b819254ab88cce95f91902a613bb94849b7784dee"
     },
     {
       "path": "docs/NONLINEAR_CONVERGENCE.md",
@@ -5919,39 +5919,24 @@
       "sha256": "cdcf6563a0e24f25589a33cde45105fc735ba45cdedc3ed4c6d11fadfb5fbe82"
     },
     {
-      "path": "docs/NONLINEAR_CONVERGENCE_CAP200_WINDOWS.json",
-      "bytes": 2319943,
-      "sha256": "c9c1d2e2d09241fb2901ee94742c5dafc42605d6d6c44c02c875ea47bda663a3"
-    },
-    {
       "path": "docs/NONLINEAR_CONVERGENCE_CAP200_WINDOWS.md",
-      "bytes": 5363,
-      "sha256": "013fd0b34123b031b1b51b798b96d58cbd0cb11e6181df0899091e319e7e81a2"
-    },
-    {
-      "path": "docs/NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.json",
-      "bytes": 4083614,
-      "sha256": "c716015d8f35cf5b34c00cfbb28c983858fc1f703e90dfc8e7cca52a5a14de76"
+      "bytes": 5416,
+      "sha256": "ccfb3dd49ddbe048be7132b7412ddade8a3dc2d0d7c6997c78d0d6fb54e3da0b"
     },
     {
       "path": "docs/NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.md",
-      "bytes": 7287,
-      "sha256": "062e1ee7c3a2eeb1e689ccc40720607679af31023442009f9398514d5ed7408f"
-    },
-    {
-      "path": "docs/NONLINEAR_CONVERGENCE_WINDOWS.json",
-      "bytes": 631878,
-      "sha256": "0c38010c78c0d5a975828dfc87de79580bfb4b35dc23b66db17e76584f16e315"
+      "bytes": 7340,
+      "sha256": "0ad59615c1de917ffa2e1474a9083d66ed72d1d0461e5284af7c944ee609186c"
     },
     {
       "path": "docs/NONLINEAR_CONVERGENCE_WINDOWS.md",
-      "bytes": 7323,
-      "sha256": "e7874c01e956fb35e082ab51f540f2c9af2beab60b84597b122fef42c70e2f83"
+      "bytes": 7376,
+      "sha256": "4677022d07d2fdb65f0eb695bf118b87e82813dfbddcb02fc38f8e33f56dd829"
     },
     {
       "path": "docs/NUMERICAL_EVIDENCE.md",
-      "bytes": 19736,
-      "sha256": "ba0a68c2338c9a3517fd1f8c6297cbb2b3b953ce705405b3f66c66390c88c4ed"
+      "bytes": 19904,
+      "sha256": "c54dc72b61bde76ac9dd67d2ee7d70eaf1bcdebb89c77013237c60cd5d317038"
     },
     {
       "path": "docs/PRIUS_CONVERGENCE_AUDIT_20261030.json",
@@ -5970,13 +5955,8 @@
     },
     {
       "path": "docs/RELEASE_0_4_0.md",
-      "bytes": 12668,
-      "sha256": "340126f2028a092c0c2fa3f9257dbecf17a127de27b77cfde27b5df3dc5c41f6"
-    },
-    {
-      "path": "docs/RELEASE_0_4_0_INTEGRATION.md",
-      "bytes": 5563,
-      "sha256": "faf12fd1056d005095dd4d06354e4991cbff7743dd27e4f62422ac5182c927ee"
+      "bytes": 12721,
+      "sha256": "dd738c4b70d4012479d2f246e794cb9a7693bac6880bfacd1a5745b8b73b8fde"
     },
     {
       "path": "docs/RELEASE_0_5_0.md",
@@ -5985,28 +5965,23 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 17240,
-      "sha256": "2edcf0ada812793146c954117ea2f7fea77ec53cc40586292e45e66564a31c6c"
+      "bytes": 17276,
+      "sha256": "672dbf7411e09950b8e6f75714347645e33b598de63df721977b53596141665e"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
-      "bytes": 9928,
-      "sha256": "8ff9b24641ea1bfc27f59f5f5bfd2801dd71bc8663c417ee3620c0e31aeb7e71"
+      "bytes": 10327,
+      "sha256": "3afae2d7d46e0bce887bbf9b28f524e7054481a91a5dc5b11a8824886bbccbbf"
     },
     {
       "path": "docs/TEACHING_MULTIPOLE_MOTOR.md",
-      "bytes": 4009,
-      "sha256": "b134a56cd2a1c04f3de94f3e2bbdfbc40066296194bead8c13d9add796597123"
+      "bytes": 4008,
+      "sha256": "4fde1f4b1b3a66884b8c825a3fe3a739bec53c9823c87325418f45778c48bc1b"
     },
     {
       "path": "docs/VALIDATION.md",
-      "bytes": 62047,
-      "sha256": "45f72f1ae4565c4c10f592c40fcf31dfc5fb366889ed8e719b652c8cb99625aa"
-    },
-    {
-      "path": "docs/VERIFICATION.md",
-      "bytes": 6748,
-      "sha256": "6bc2a602672fe8ae9558fe1b94f236517f8ccbe438fefaf0d2826a034703ce63"
+      "bytes": 62496,
+      "sha256": "366973558dee40148e2f11c0b5cae5370c220a98854102b7463b0cb92daae4a1"
     },
     {
       "path": "docs/VSHAPE_EMF_AUDIT_20261030.json",
@@ -6325,8 +6300,8 @@
     },
     {
       "path": "docs/images/coilem-landing-page.png",
-      "bytes": 903783,
-      "sha256": "ae44c1e94079c7f92316ecab621cf147c5c50498b8eb7729135a21b6b7d42b43"
+      "bytes": 918925,
+      "sha256": "58e8ef1d5600ae2bc52587a5aee177f37a0861a9014ec9d6786187e58ba55272"
     },
     {
       "path": "docs/images/magneto2d-follow-flux-fields.png",
@@ -6345,8 +6320,8 @@
     },
     {
       "path": "docs/local_solve_workspace.md",
-      "bytes": 7464,
-      "sha256": "abacf3c3c32b73196b55e9b30eb72eba4c972c3c0936426b9b64b4fd8adbf8fb"
+      "bytes": 7559,
+      "sha256": "6b0fdbda22fc11984ff0047c1a7ccd82f7b5d2fb1c0ef68c39546e32c1676a84"
     },
     {
       "path": "frontend/package-lock.json",
@@ -6604,11 +6579,6 @@
       "sha256": "a42ca755d72279893fac62ca0441132b28172c272d2c54a1a272c074f3196031"
     },
     {
-      "path": "frontend/src/components/tutorials/AirgapFluxGauge.tsx",
-      "bytes": 2798,
-      "sha256": "8cffb37225ae046b45738a5d1d86aa6401a6ecd61fa3386e169ea130e2cd57a0"
-    },
-    {
       "path": "frontend/src/components/tutorials/ChapterOneLinearMotorCapstone.tsx",
       "bytes": 35449,
       "sha256": "a0d31087a3908f3ce206106cfc161e68fe32c7bc36be97bc4c1f8fe9ae041241"
@@ -6622,11 +6592,6 @@
       "path": "frontend/src/components/tutorials/FieldForce3D.tsx",
       "bytes": 18421,
       "sha256": "a3e0a7243af3f30fa913506540aa1e8c975741934188001ad8592041af4113fa"
-    },
-    {
-      "path": "frontend/src/components/tutorials/FluxPathLegend.tsx",
-      "bytes": 1680,
-      "sha256": "6060c5e3c95a49253c7abb992595096bf3bfb6c8ec8d49aa58133d28b10131a2"
     },
     {
       "path": "frontend/src/components/tutorials/FollowFluxDepth3D.tsx",
@@ -6729,24 +6694,9 @@
       "sha256": "5991a7d3d82124a211de684e020a4004e12e6fecdf380072d5cd8ac1f03d7db4"
     },
     {
-      "path": "frontend/src/components/tutorials/ReluctanceBudget.tsx",
-      "bytes": 9532,
-      "sha256": "e7ed80a0900bec28a3a5a85be7c72123d354ffb8fdc1c2f7f0009f09c641aae7"
-    },
-    {
-      "path": "frontend/src/components/tutorials/RotatingFieldCoils3D.tsx",
-      "bytes": 10343,
-      "sha256": "e13d53de9a9beda167d3f23021c9db673e97f02880bf83fd8e60055c0221d113"
-    },
-    {
       "path": "frontend/src/components/tutorials/RotorChase3D.tsx",
       "bytes": 16468,
       "sha256": "34b9973affccfeb444241d01ba2fd9d3db92467caa7814052e1fefc029ecdf8c"
-    },
-    {
-      "path": "frontend/src/components/tutorials/SaturationField.tsx",
-      "bytes": 6352,
-      "sha256": "ceb12e3fed0677c1d2f03c17447e937b1bd9ec9626dccd9d82da5edadc7d0ff6"
     },
     {
       "path": "frontend/src/components/tutorials/ThreePhaseMotor3D.tsx",
@@ -7342,11 +7292,6 @@
       "path": "frontend/src/public/main.tsx",
       "bytes": 1673,
       "sha256": "99107644692398b968429c08e52e451a3e709ba26473a34f55dfe21cca1898db"
-    },
-    {
-      "path": "frontend/src/public/mapJob.ts",
-      "bytes": 2896,
-      "sha256": "e8bd2e48547eb34d91671383bb400ed5e4d1e2bd29f6da9167b3b68aaf8bf58f"
     },
     {
       "path": "frontend/src/public/meshQuality.ts",
@@ -11600,8 +11545,8 @@
     },
     {
       "path": "frontend/tests/performance-acceptance.spec.ts",
-      "bytes": 16687,
-      "sha256": "ff22f123733e1688fc5297c9248d4475d1363da6e0b8ac81da8ce9a4943bae8e"
+      "bytes": 17838,
+      "sha256": "bf51809bf7597d310d900be7417820bada87b55c9e53d67ae001403c4e09cd2a"
     },
     {
       "path": "tools/check_performance_acceptance.py",
@@ -12010,8 +11955,8 @@
     },
     {
       "path": "docs/SOLVER_CONVERGENCE.md",
-      "bytes": 2685,
-      "sha256": "54e01e94266ae78363cc3ee25b911f4f9492beebd3894f44d34d85993e78e50c"
+      "bytes": 2689,
+      "sha256": "8b25f86185f7c22ede5315529a03cd5c898f46ca4538a3c9ed4e09f5cebc04e7"
     },
     {
       "path": "frontend/src/public/SolverConvergenceCard.tsx",
@@ -12032,11 +11977,6 @@
       "path": ".github/CODEOWNERS",
       "bytes": 1090,
       "sha256": "911c39c01eb173cef9f9d5d4945abdefcbf3f0dd93cb3d0edb516825b65fe95d"
-    },
-    {
-      "path": "docs/BENCHMARK_AUTOMATION.md",
-      "bytes": 835,
-      "sha256": "41a6ca78b0181db161f55a4758aa76e173f68e041ad5394cf3d080f831d08ccc"
     },
     {
       "path": "tests/test_benchmark_shards.py",
@@ -12232,11 +12172,6 @@
       "path": "benchmarks/windows-v051-20261105-a4f9f4d/fresh-femm-waveforms.json",
       "bytes": 502475,
       "sha256": "0fcfe6b3e5eafef67331e2bcdda4de40a9ceb5d117960183005670be221e2902"
-    },
-    {
-      "path": "docs/RELEASE_0_5_1.md",
-      "bytes": 6394,
-      "sha256": "ecc26e8de87601251a49240c88488dd0f106cf9f9b9b023075d706bda3c1511c"
     },
     {
       "path": "benchmarks/qualification-a4f9f4dccf2b/macos-arm64/carry-receipt.json",
@@ -12975,13 +12910,13 @@
     },
     {
       "path": "docs/OUTRUNNER.md",
-      "bytes": 6190,
-      "sha256": "bf617b63c2b843645484518cf60687271cc8ad1a6e566c09269b014102dabe99"
+      "bytes": 6160,
+      "sha256": "a3450c13235cfa41ef5aba1a73c170570eaf303b9736dedb109f9827e176dbef"
     },
     {
       "path": "docs/OUTRUNNER_FEMM_REQUEST.md",
-      "bytes": 16352,
-      "sha256": "fc1d97a8c47ad2aebc48ad9564b664d8cf43eef3c25f51cf8224056825114d82"
+      "bytes": 16459,
+      "sha256": "1ed89b697cb706d365516b1903c0f108bea8313bcf5fb19e6d8fe3aa46cda990"
     },
     {
       "path": "frontend/scripts/test-coil-wiring.mjs",
@@ -17535,13 +17470,8 @@
     },
     {
       "path": "docs/PYTHON_CLIENT.md",
-      "bytes": 26497,
-      "sha256": "c9074ce08a2a09581a31351341ac8d8ef219a2f57ec17b78b12e737c6bed02fe"
-    },
-    {
-      "path": "docs/RELEASE_0_5_8.md",
-      "bytes": 7061,
-      "sha256": "9196f332d406638cc61e0c10e620bdc77799defd76d4abc06e80fed61d5ca19f"
+      "bytes": 26576,
+      "sha256": "8fd6ce4862007951b548861cbe74d5bc52c464328ef74702ca09ef4bc5c8f6b7"
     },
     {
       "path": "docs/VSHAPE_CORNER_REFINEMENT_285.json",
@@ -18615,13 +18545,8 @@
     },
     {
       "path": "docs/CI.md",
-      "bytes": 12735,
-      "sha256": "557f35a6f4887647965721e1adc03a5cb2bcf7e280162a8680d91cf03455191a"
-    },
-    {
-      "path": "docs/PLAN_0_5_8.md",
-      "bytes": 3115,
-      "sha256": "d03abcc18f615065604c4cc8733d8b31544a3d4ac011e544dedb373697ad8791"
+      "bytes": 12715,
+      "sha256": "f1a1e34e14fffa6979052787d65b3f48447b1af47fdf8e2fdf95e7806fbc1dd9"
     },
     {
       "path": "tests/conftest.py",
@@ -18640,8 +18565,8 @@
     },
     {
       "path": "docs/SOLVE_SETUPS.md",
-      "bytes": 6959,
-      "sha256": "41ca5061ad22b07f9adaff5616801ab98b7d3bbf9a6cde2e4ad14f5b4a38c98e"
+      "bytes": 6977,
+      "sha256": "83e305cc90f121ddaf022bba8188d3adbfd574589177f6289cac0638e493a667"
     },
     {
       "path": "frontend/scripts/test-solve-profiles.mjs",
@@ -18675,8 +18600,8 @@
     },
     {
       "path": "docs/COMPARE_RUNS.md",
-      "bytes": 10726,
-      "sha256": "db053479299909746dbedadaada6e691694abd83760237fcf697d02aefe91a34"
+      "bytes": 10815,
+      "sha256": "d49c52f952c984fb422210bc87ad27e5945a7c39c311fcc15e7800fd954b697b"
     },
     {
       "path": "frontend/src/public/RunChangesTable.tsx",
@@ -18775,8 +18700,8 @@
     },
     {
       "path": "docs/COMMAND_LINE.md",
-      "bytes": 17985,
-      "sha256": "3d0917285ca8ca61ed1a3389a06d644af7bffde227aaceea18b0b624e70cb352"
+      "bytes": 18133,
+      "sha256": "57ba0b1948d2b92c57410f274fa9e6aff04eb21193958736af3877d25b8b91e2"
     },
     {
       "path": "frontend/scripts/test-run-setup-parity.mjs",
@@ -20105,8 +20030,8 @@
     },
     {
       "path": "docs/ROTOR_IRON_LOSS.md",
-      "bytes": 7887,
-      "sha256": "3225a130feb9af7248034dc66244feb1c6863412daefdc3559b3494d72c1af98"
+      "bytes": 7914,
+      "sha256": "cf5d22b596285c2b1135e84320c916192b29e7637ad7244fe8c9dd76d6b1591f"
     },
     {
       "path": "frontend/audit-exceptions.json",
@@ -20299,11 +20224,6 @@
       "sha256": "acce0c3244e0429e96a3b893c0ef7b681e21ebd5443170c6be1a92e50a3442a1"
     },
     {
-      "path": "tools/rotor_fixed_mesh_control.py",
-      "bytes": 3494,
-      "sha256": "efad387a7089e3b3c6aa880c85d38c5bc657e30cfaa5fb632859e81876ad5afd"
-    },
-    {
       "path": "tools/rotor_loss_pilot_report.py",
       "bytes": 15829,
       "sha256": "61ff7d516ede70db352cba15f5407a35e1869816a09b255938dd06790fc3d710"
@@ -20485,8 +20405,8 @@
     },
     {
       "path": "docs/THERMAL_RATING.md",
-      "bytes": 13103,
-      "sha256": "583b2ed639423ebd73863b971de354bf51fb0562d2deac454535179d189d324a"
+      "bytes": 12975,
+      "sha256": "6cc7e669f4ba82511b3e72bcea1f84369e5ef5d9d6dfb1aa9c72082977b5c4f9"
     },
     {
       "path": "frontend/scripts/test-thermal-view.mjs",
@@ -20582,11 +20502,6 @@
       "path": "tests/test_thermal_slab.py",
       "bytes": 6640,
       "sha256": "c294fbe650514a380d53ace1e1c4dcf089d2c65d46e6a8ebc7460f6f01a777d7"
-    },
-    {
-      "path": "tools/audit_thermal_results.py",
-      "bytes": 4645,
-      "sha256": "263d5b675b49fb70abc98dadd1a7a40cde1a5bfe4910ce5aa43d6cb2aa31924e"
     },
     {
       "path": "tools/check_temperature_maps.py",
@@ -21569,11 +21484,6 @@
       "sha256": "dca74ad0bcead5c180a1af1a29c25b9a18b7cade8ec3dab185f0e97a0a9bceb7"
     },
     {
-      "path": "frontend/src/components/tutorials/FluxGateFieldView.tsx",
-      "bytes": 5593,
-      "sha256": "8ce1958e3ff0821b6b5bfa2264dd346603d89eb49bc6c603637634576a257b4b"
-    },
-    {
       "path": "frontend/scripts/test-maxwell-lab.mjs",
       "bytes": 2487,
       "sha256": "20290f1f0541506cfff8ebbdc87feabb4ddffcefe2723014297a93c837c15632"
@@ -22320,8 +22230,8 @@
     },
     {
       "path": "docs/benchmarks/README.md",
-      "bytes": 2195,
-      "sha256": "61069b5ce95ab2343156d453110f659db85ad6da3a3bbba7749fe35dfc57597f"
+      "bytes": 2225,
+      "sha256": "a99f1cede7857607df8e2e4232ba77ca1e2d09c18959c8aea676a4d35507c195"
     },
     {
       "path": "frontend/scripts/test-published-benchmarks.mjs",
@@ -69425,52 +69335,496 @@
       "reason": "The README names the Linux libraries where they are listed now."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "MATERIALS.md",
+      "source_sha256": "1c0750edb03e4b74635b54b2e1245a9997a8056391ed15a258b3f416248c442c",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
       "path": "README.md",
-      "source_sha256": "24e46daec23bd516b39a98a82a526688d2a62de4f587ae682df257f771e579da",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "5574c8bca5cb354b59b602659b554ae8d31b4d08cbb10ec5d375c74aa0449abd",
+      "reason": "The user documents describe the app as it is in 0.8.0."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
-      "path": "pyproject.toml",
-      "source_sha256": "9be90a449a2a4c9f2c2e416d808ba022fe0f63445dad1b42171888bef7b1e216",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "SUPPORT.md",
+      "source_sha256": "268e5ef48cbd6a3f793fb6f31ee39f7d1cc673f801e34f14c566d3275b87ff7f",
+      "reason": "The user documents describe the app as it is in 0.8.0."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
-      "path": "tests/test_rotor_layout.py",
-      "source_sha256": "3099c441e7cbae82dc4afa1ab3f1cf128847df89d2ce2114fe69ebf5020f41d9",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/FIELD_PLAYBACK_V2.md",
+      "source_sha256": "78abbb9b57d7a5f7606e00a8d990b076537713d97477afc4dd354ed6c09b6444",
+      "reason": "The user documents describe the app as it is in 0.8.0."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/GENERIC_MAGNETOSTATIC.md",
+      "source_sha256": "b55659a314fa569d035419659d82a74a5442bdfbcffba830225ec1c3c2048fab",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "404c2b7812966a697e3281d78defebbc54e1bc3acd01a4228cb918f20f197006",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/HALBACH_ARRAY.md",
+      "source_sha256": "70ee5f3149a11a60ab4fdd76585098b40648f648df3fca25b19fa570a441a628",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "8ff9b24641ea1bfc27f59f5f5bfd2801dd71bc8663c417ee3620c0e31aeb7e71",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/TEACHING_MULTIPOLE_MOTOR.md",
+      "source_sha256": "b134a56cd2a1c04f3de94f3e2bbdfbc40066296194bead8c13d9add796597123",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/images/coilem-landing-page.png",
+      "source_sha256": "ae44c1e94079c7f92316ecab621cf147c5c50498b8eb7729135a21b6b7d42b43",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/local_solve_workspace.md",
+      "source_sha256": "abacf3c3c32b73196b55e9b30eb72eba4c972c3c0936426b9b64b4fd8adbf8fb",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/OUTRUNNER.md",
+      "source_sha256": "bf617b63c2b843645484518cf60687271cc8ad1a6e566c09269b014102dabe99",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/PYTHON_CLIENT.md",
+      "source_sha256": "c9074ce08a2a09581a31351341ac8d8ef219a2f57ec17b78b12e737c6bed02fe",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/SOLVE_SETUPS.md",
+      "source_sha256": "41ca5061ad22b07f9adaff5616801ab98b7d3bbf9a6cde2e4ad14f5b4a38c98e",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/COMPARE_RUNS.md",
+      "source_sha256": "db053479299909746dbedadaada6e691694abd83760237fcf697d02aefe91a34",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/COMMAND_LINE.md",
+      "source_sha256": "3d0917285ca8ca61ed1a3389a06d644af7bffde227aaceea18b0b624e70cb352",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/ROTOR_IRON_LOSS.md",
+      "source_sha256": "3225a130feb9af7248034dc66244feb1c6863412daefdc3559b3494d72c1af98",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/THERMAL_RATING.md",
+      "source_sha256": "583b2ed639423ebd73863b971de354bf51fb0562d2deac454535179d189d324a",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "e10f09a271d55995a094c655356c2023a10e84e1",
+      "path": "docs/benchmarks/README.md",
+      "source_sha256": "61069b5ce95ab2343156d453110f659db85ad6da3a3bbba7749fe35dfc57597f",
+      "reason": "The user documents describe the app as it is in 0.8.0."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "08b83eaa7a51f9360a59ac6bc8384e6461750d7d52bb3f13f596268974609fb6",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "51d28e4973d05ee0fe59c5158b5fa1bb685bd1322c1b7c4b6406fbd2f3843559",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "SECURITY.md",
+      "source_sha256": "8fe0c393168f9d83224fc61305b56adfd9d31b61c91a2f680b569d20411a2607",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/ARCHITECTURE.md",
+      "source_sha256": "a6c67c27af2a8178801240ddf96faeb1d2fefbb6faa3df807a91e1982c152558",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/COGGING_BENCHMARK_PROPOSAL.md",
+      "source_sha256": "20db83b996bcc7c4fa5e20afa6d026d7ccfd73b08f37f8442c417cd3b1ce61a7",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/COGGING_FEMM_REQUEST.md",
+      "source_sha256": "9a7310eb8a639f663c929a79efafeaebef7c90d41a40f93b45b0d37d694950f3",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "7cc28c884c7fa5c54b4f734aacd2772f6a66ea34d975080716ab7b4e5e1bdd78",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "ffa9a160c4aa729199f9e3ed417a382e7836e81ddb8d3d89b4f746bcfc48f956",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/NONLINEAR_CONVERGENCE_CAP200_WINDOWS.md",
+      "source_sha256": "013fd0b34123b031b1b51b798b96d58cbd0cb11e6181df0899091e319e7e81a2",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.md",
+      "source_sha256": "062e1ee7c3a2eeb1e689ccc40720607679af31023442009f9398514d5ed7408f",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/NONLINEAR_CONVERGENCE_WINDOWS.md",
+      "source_sha256": "e7874c01e956fb35e082ab51f540f2c9af2beab60b84597b122fef42c70e2f83",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/NUMERICAL_EVIDENCE.md",
+      "source_sha256": "ba0a68c2338c9a3517fd1f8c6297cbb2b3b953ce705405b3f66c66390c88c4ed",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/RELEASE_0_4_0.md",
+      "source_sha256": "340126f2028a092c0c2fa3f9257dbecf17a127de27b77cfde27b5df3dc5c41f6",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "2edcf0ada812793146c954117ea2f7fea77ec53cc40586292e45e66564a31c6c",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "45f72f1ae4565c4c10f592c40fcf31dfc5fb366889ed8e719b652c8cb99625aa",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/SOLVER_CONVERGENCE.md",
+      "source_sha256": "54e01e94266ae78363cc3ee25b911f4f9492beebd3894f44d34d85993e78e50c",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
+      "path": "docs/OUTRUNNER_FEMM_REQUEST.md",
+      "source_sha256": "fc1d97a8c47ad2aebc48ad9564b664d8cf43eef3c25f51cf8224056825114d82",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
+    },
+    {
+      "base_commit": "4f23e35a88a7888080aabc4d881473a00932e776",
       "path": "docs/CI.md",
-      "source_sha256": "11cb168e7c24c487bfa09cdc93f42225448569fd7e6cf02c6fe64aa5645ae04e",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "557f35a6f4887647965721e1adc03a5cb2bcf7e280162a8680d91cf03455191a",
+      "reason": "The technical documents describe 0.8.0, and files that nothing uses are gone."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
-      "path": "tests/test_rotor_loss_solver.py",
-      "source_sha256": "f8eda71ec2b06679bc12f263d4b793996e6faa375752c54b2aa996cf11b630e5",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "base_commit": "2dcd0ef9011e5eb204f27f8908ba0fc974a90ee9",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "3318b587009c720aa75745deb90ba61abaa6e3b79ff80d51f40115c8cb25a31c",
+      "reason": "The guide links the convergence page in a sentence of its own."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
-      "path": "tests/test_magnetomesh.py",
-      "source_sha256": "636370bf047a84e125f7cef5cf6edf5723de096638cb62d5efdab0ad8bdd9e49",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "base_commit": "80dbccd3ab5161247543d1da12e24e7ecafa887a",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "63beb22618ffe8bc0f2130b5f2b527ea7c93914940cf09503536a474830ddd28",
+      "reason": "Two-layer tooth windings are experimental on inner rotors only, and the last reference to a removed page is gone."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
-      "path": "tests/test_ci_test_groups.py",
-      "source_sha256": "322fd5f9227fd287c29d1417c545ed8c9342fd275223ea7063c2364a15198bc1",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "base_commit": "80dbccd3ab5161247543d1da12e24e7ecafa887a",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "4da6f8332fe5f0da4f887dfbc5d49fc0ef8594a0bae560fb851e10022b324e36",
+      "reason": "Two-layer tooth windings are experimental on inner rotors only, and the last reference to a removed page is gone."
     },
     {
-      "base_commit": "f1396a498f17639bcd18989a73b3c126013b0783",
-      "path": "tools/ci_test_groups.py",
-      "source_sha256": "a51a3ee0d880357990eec29481a5667358acd8694e1cdb35a0492376e0c198e7",
-      "reason": "coilEM 0.8.0 public export of private commit b99733d537d7968ad0e48537b2c6a04f0a8b9068; generated benchmark evidence is kept in the private repository."
+      "base_commit": "80dbccd3ab5161247543d1da12e24e7ecafa887a",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "ba939223731c8ac367359948d9105dcd6a48cb834122dc2538ca71df4cefae77",
+      "reason": "Two-layer tooth windings are experimental on inner rotors only, and the last reference to a removed page is gone."
+    },
+    {
+      "base_commit": "9af5a9fd7f5afe1d2948f7b61188c7d057fa0ed9",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "b8326a6f3bca5da3f2b44de22254f08ed54bda6cde52ccd52599a440d0a313c1",
+      "reason": "The release texts say which version installs, what a new solve can change, and what is still pending."
+    },
+    {
+      "base_commit": "9af5a9fd7f5afe1d2948f7b61188c7d057fa0ed9",
+      "path": "README.md",
+      "source_sha256": "63eef3ad73bb520cf09cb089797cebbb3f4faf16cde7f2463945843c4a26e96c",
+      "reason": "The release texts say which version installs, what a new solve can change, and what is still pending."
+    },
+    {
+      "base_commit": "9af5a9fd7f5afe1d2948f7b61188c7d057fa0ed9",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "a0d5fd2959e6f354168c3cc81b4d257d5098aafb150747b7a3537ea8c899a194",
+      "reason": "The release texts say which version installs, what a new solve can change, and what is still pending."
+    },
+    {
+      "base_commit": "992e4e5f40016de9f3abe6fef82ef7b1a0369dc1",
+      "path": "frontend/tests/performance-acceptance.spec.ts",
+      "source_sha256": "ff22f123733e1688fc5297c9248d4475d1363da6e0b8ac81da8ce9a4943bae8e",
+      "reason": "The speed test keeps the solve stream in the page, set before the request leaves it."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "MATERIALS.md",
+      "source_sha256": "1c0750edb03e4b74635b54b2e1245a9997a8056391ed15a258b3f416248c442c",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "08b83eaa7a51f9360a59ac6bc8384e6461750d7d52bb3f13f596268974609fb6",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "README.md",
+      "source_sha256": "5574c8bca5cb354b59b602659b554ae8d31b4d08cbb10ec5d375c74aa0449abd",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "51d28e4973d05ee0fe59c5158b5fa1bb685bd1322c1b7c4b6406fbd2f3843559",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "SECURITY.md",
+      "source_sha256": "8fe0c393168f9d83224fc61305b56adfd9d31b61c91a2f680b569d20411a2607",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "SUPPORT.md",
+      "source_sha256": "268e5ef48cbd6a3f793fb6f31ee39f7d1cc673f801e34f14c566d3275b87ff7f",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/ARCHITECTURE.md",
+      "source_sha256": "a6c67c27af2a8178801240ddf96faeb1d2fefbb6faa3df807a91e1982c152558",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/COGGING_BENCHMARK_PROPOSAL.md",
+      "source_sha256": "20db83b996bcc7c4fa5e20afa6d026d7ccfd73b08f37f8442c417cd3b1ce61a7",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/COGGING_FEMM_REQUEST.md",
+      "source_sha256": "9a7310eb8a639f663c929a79efafeaebef7c90d41a40f93b45b0d37d694950f3",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/FIELD_PLAYBACK_V2.md",
+      "source_sha256": "78abbb9b57d7a5f7606e00a8d990b076537713d97477afc4dd354ed6c09b6444",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/GENERIC_MAGNETOSTATIC.md",
+      "source_sha256": "b55659a314fa569d035419659d82a74a5442bdfbcffba830225ec1c3c2048fab",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "404c2b7812966a697e3281d78defebbc54e1bc3acd01a4228cb918f20f197006",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/HALBACH_ARRAY.md",
+      "source_sha256": "70ee5f3149a11a60ab4fdd76585098b40648f648df3fca25b19fa570a441a628",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "ffa9a160c4aa729199f9e3ed417a382e7836e81ddb8d3d89b4f746bcfc48f956",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/NONLINEAR_CONVERGENCE_CAP200_WINDOWS.md",
+      "source_sha256": "013fd0b34123b031b1b51b798b96d58cbd0cb11e6181df0899091e319e7e81a2",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.md",
+      "source_sha256": "062e1ee7c3a2eeb1e689ccc40720607679af31023442009f9398514d5ed7408f",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/NONLINEAR_CONVERGENCE_WINDOWS.md",
+      "source_sha256": "e7874c01e956fb35e082ab51f540f2c9af2beab60b84597b122fef42c70e2f83",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/NUMERICAL_EVIDENCE.md",
+      "source_sha256": "ba0a68c2338c9a3517fd1f8c6297cbb2b3b953ce705405b3f66c66390c88c4ed",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/RELEASE_0_4_0.md",
+      "source_sha256": "340126f2028a092c0c2fa3f9257dbecf17a127de27b77cfde27b5df3dc5c41f6",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "2edcf0ada812793146c954117ea2f7fea77ec53cc40586292e45e66564a31c6c",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "8ff9b24641ea1bfc27f59f5f5bfd2801dd71bc8663c417ee3620c0e31aeb7e71",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/TEACHING_MULTIPOLE_MOTOR.md",
+      "source_sha256": "b134a56cd2a1c04f3de94f3e2bbdfbc40066296194bead8c13d9add796597123",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "45f72f1ae4565c4c10f592c40fcf31dfc5fb366889ed8e719b652c8cb99625aa",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/images/coilem-landing-page.png",
+      "source_sha256": "ae44c1e94079c7f92316ecab621cf147c5c50498b8eb7729135a21b6b7d42b43",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/local_solve_workspace.md",
+      "source_sha256": "abacf3c3c32b73196b55e9b30eb72eba4c972c3c0936426b9b64b4fd8adbf8fb",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "frontend/tests/performance-acceptance.spec.ts",
+      "source_sha256": "ff22f123733e1688fc5297c9248d4475d1363da6e0b8ac81da8ce9a4943bae8e",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/SOLVER_CONVERGENCE.md",
+      "source_sha256": "54e01e94266ae78363cc3ee25b911f4f9492beebd3894f44d34d85993e78e50c",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/OUTRUNNER.md",
+      "source_sha256": "bf617b63c2b843645484518cf60687271cc8ad1a6e566c09269b014102dabe99",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/OUTRUNNER_FEMM_REQUEST.md",
+      "source_sha256": "fc1d97a8c47ad2aebc48ad9564b664d8cf43eef3c25f51cf8224056825114d82",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/PYTHON_CLIENT.md",
+      "source_sha256": "c9074ce08a2a09581a31351341ac8d8ef219a2f57ec17b78b12e737c6bed02fe",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/CI.md",
+      "source_sha256": "557f35a6f4887647965721e1adc03a5cb2bcf7e280162a8680d91cf03455191a",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/SOLVE_SETUPS.md",
+      "source_sha256": "41ca5061ad22b07f9adaff5616801ab98b7d3bbf9a6cde2e4ad14f5b4a38c98e",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/COMPARE_RUNS.md",
+      "source_sha256": "db053479299909746dbedadaada6e691694abd83760237fcf697d02aefe91a34",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/COMMAND_LINE.md",
+      "source_sha256": "3d0917285ca8ca61ed1a3389a06d644af7bffde227aaceea18b0b624e70cb352",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/ROTOR_IRON_LOSS.md",
+      "source_sha256": "3225a130feb9af7248034dc66244feb1c6863412daefdc3559b3494d72c1af98",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/THERMAL_RATING.md",
+      "source_sha256": "583b2ed639423ebd73863b971de354bf51fb0562d2deac454535179d189d324a",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "22a2b33084e008a6dbea8c88901e476ee20b396e",
+      "path": "docs/benchmarks/README.md",
+      "source_sha256": "61069b5ce95ab2343156d453110f659db85ad6da3a3bbba7749fe35dfc57597f",
+      "reason": "coilEM 0.8.0 public export of private commit 7de469f4b7d594dc9b000b9f7ab6748ec02b55a6; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

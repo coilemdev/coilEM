@@ -7,9 +7,13 @@ your designs stay with you.
 
 [Website](https://coilem.com) · [Getting started](https://github.com/coilemdev/coilem/blob/main/docs/GETTING_STARTED.md) · [Compared with real motors](https://github.com/coilemdev/coilem#compared-with-real-motors) · [Python](https://github.com/coilemdev/coilem#use-it-from-python) · [Ask a question](https://github.com/coilemdev/coilem/discussions)
 
-![coilEM 0.7.0 landing page showing the 40-pole, 36-slot robot-joint outrunner in 3D](https://raw.githubusercontent.com/coilemdev/coilem/main/docs/images/coilem-landing-page.png)
+![coilEM landing page showing the 40-pole, 36-slot robot-joint outrunner in 3D](https://raw.githubusercontent.com/coilemdev/coilem/main/docs/images/coilem-landing-page.png)
 
 ## Install
+
+This page describes coilEM 0.8.0. After installing, `coilem version` shows the
+version you have. If it is 0.7.0, follow the
+[0.7.0 install guide](https://github.com/coilemdev/coilem/blob/v0.7.0/README.md#install).
 
 macOS or Linux:
 
@@ -61,8 +65,8 @@ covers ports and options.
 - **Go further** with torque–speed and efficiency maps, copper and iron loss,
   inductances and temperatures.
 - **Compare** saved runs side by side, and export PDF and CSV reports.
-- **Learn** from ten lessons that use the real solver, and try cylindrical and
-  linear [Halbach arrays](https://github.com/coilemdev/coilem/blob/main/docs/HALBACH_ARRAY.md).
+- **Learn** from 22 short motor lessons, and try cylindrical and linear [Halbach
+  arrays](https://github.com/coilemdev/coilem/blob/main/docs/HALBACH_ARRAY.md).
 
 ## Compared with real motors
 

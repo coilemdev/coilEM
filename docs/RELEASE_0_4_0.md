@@ -2,7 +2,7 @@
 
 The first frozen candidate, `4b88c4e1687acd6c40d37af2ee4d33348824734e`, now has
 complete sealed Windows/macOS A/B/C/D, Prius and package qualification evidence.
-The [post-freeze integration addendum](RELEASE_0_4_0_INTEGRATION.md) records the
+The [post-freeze integration addendum](https://github.com/coilemdev/coilEM/blob/v0.7.0/docs/RELEASE_0_4_0_INTEGRATION.md) records the
 #146–149 release stack and the checks needed to carry that numerical evidence
 to the updated candidate. The original planning checklist below retains its
 baseline context; it does not replace the external qualification receipts.
