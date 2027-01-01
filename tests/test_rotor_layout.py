@@ -200,6 +200,8 @@ def test_outer_rotor_tooth_shoes_widen_the_tips_at_the_stator_od():
     assert narrowest_tooth_width_mm(config) == pytest.approx(2.0, abs=0.02)
     assert ir.metadata["tooth_sample_radius_mm"] == pytest.approx(0.5 * (30.75 + 37.5))
     mesh = run_gmsh_mesh_preview(config, rotor_angle_deg=0.0)
+    assert mesh["mesh_info"]["mesher"] == "magnetomesh"
+    assert mesh["mesh_qa"]["status"] == "pass"
     assert mesh["mesh_info"]["num_triangles"] > 0
 
 
