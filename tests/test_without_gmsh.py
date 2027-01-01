@@ -106,3 +106,8 @@ def test_benchmarks_list_magnetomesh_and_refuse_new_gmsh_runs(tmp_path: Path, en
     listed = benchmark("--list")
     assert "meshed by MagnetoMesh" in listed.stdout
     assert listed.returncode == 0 and re.search(r"^\d+ cells, about", listed.stdout, re.M)
+
+
+def test_no_workflow_installs_the_libraries_of_gmsh() -> None:
+    for workflow in sorted((REPO_ROOT / ".github").rglob("*.yml")):
+        assert "libglu1" not in workflow.read_text(encoding="utf-8"), workflow.name

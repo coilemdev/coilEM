@@ -95,6 +95,18 @@ def test_check_mechanical_speed_law(capsys, design):
     assert code == 3
 
 
+@pytest.mark.parametrize("named", ["gmsh", "magnetomesh"])
+def test_check_names_the_mesher_that_meshes_the_design(capsys, tmp_path, named) -> None:
+    saved = json.loads(json.dumps(PARITY["designs"]["starter"]))
+    saved["solve_params"]["mesher"] = named
+    path = tmp_path / "older.coilem"
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    code, document, _ = run(capsys, "check", str(path))
+    assert code == 0 and document["effective"]["solve_params"]["mesher"] == "magnetomesh"
+    # The note about the older mesher still needs the name the design gave.
+    assert coilem.prepare(coilem.Motor.load(path)).request["solve_params"]["mesher"] == named
+
+
 def test_check_reports_the_setup_and_effective_settings(capsys, design) -> None:
     code, document, err = run(capsys, "check", str(design))
     assert code == 0 and document["schema"] == "coilem.cli.check/v1"

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+  "source_commit": "8d8b8f841a69df3cb45b6879076d94fea95beae0",
   "history_transferred": false,
   "files": [
     {
@@ -485,18 +485,18 @@
     },
     {
       "path": "backend/public_material_catalog.py",
-      "bytes": 10687,
-      "sha256": "def78177c1e0b171e9befd2c968ca2a9811b37ba59d413817f0d0d68119e5fa9"
+      "bytes": 10722,
+      "sha256": "fd996ffd24f4e60ec9e32c11575ccbe2b9dc23fad689818726ba4864066711cb"
     },
     {
       "path": "backend/public_policy.py",
-      "bytes": 15915,
-      "sha256": "f1237de8c722b7140a403bae5c4d3fbff4d7d7039e1e33ed27fd41013072883b"
+      "bytes": 15948,
+      "sha256": "a302ff9a10ba8e460de9e2b4dd1d853fc09200ec72937537a96938bef5332a8d"
     },
     {
       "path": "backend/public_report.py",
-      "bytes": 123085,
-      "sha256": "505c250747e1eaa7cf8d57b84999d9b09aaca38268f60d718a9bae18a13d7aef"
+      "bytes": 123369,
+      "sha256": "edfba29e3c409438c50208139a8225cb7b6a9123c989108c50dd13ad675c219f"
     },
     {
       "path": "backend/public_routes/__init__.py",
@@ -575,8 +575,8 @@
     },
     {
       "path": "backend/solve_estimate.py",
-      "bytes": 12640,
-      "sha256": "999b5a563437dad3ba0be4476cd488e725f80492e9abd9c9f4559fb7f817daf9"
+      "bytes": 12821,
+      "sha256": "102f21809b82a2aad0badbf0c6daf5487403a12db5bb0dd41931724c66d58295"
     },
     {
       "path": "backend/solve_workspace.py",
@@ -6870,8 +6870,8 @@
     },
     {
       "path": "frontend/src/public/App.tsx",
-      "bytes": 85321,
-      "sha256": "9679ec53bf64d410721fb9583453f1e3561598a462ca2b870e07d6c6c9257d07"
+      "bytes": 85434,
+      "sha256": "0d54feb2c053b3ee30c93774f9ab2ae7d824d38c26f70f255eb38bf724e10073"
     },
     {
       "path": "frontend/src/public/BldcTorqueCurrentChart.tsx",
@@ -7450,8 +7450,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 252759,
-      "sha256": "30b37be76df6ff701a21cde478e4ae86a4d91d2a28129d9f40f10799b33cabc7"
+      "bytes": 253743,
+      "sha256": "b6ca2de623f1a9d3fc873ce685c0e42490b6a28aa0f4dce782e3fe7eb4a5a662"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -7820,8 +7820,8 @@
     },
     {
       "path": "tests/fixtures/solve_time_calibration.json",
-      "bytes": 13099,
-      "sha256": "39a6d8de2922c2639eddc0533ab565edfea85aebd6ea3fd3f16a6dbb24faec3a"
+      "bytes": 14694,
+      "sha256": "9c551453ab4ee5516d7f4bd7f62e86a7de21f676f880125cd2a8872df1e0910a"
     },
     {
       "path": "tests/fixtures/spm_4p12s_simple.json",
@@ -8115,8 +8115,8 @@
     },
     {
       "path": "tests/test_public_report_exports.py",
-      "bytes": 53495,
-      "sha256": "8d2904cbf1f1faf42dce463ece239d80e55ed277d6135998d0408536658a4034"
+      "bytes": 54753,
+      "sha256": "6e00d9b464a66e362caa16bbe0c841975f7a3206475524c5e1315c56435e5081"
     },
     {
       "path": "tests/test_public_security.py",
@@ -17400,8 +17400,8 @@
     },
     {
       "path": "backend/client/_solve.py",
-      "bytes": 38316,
-      "sha256": "342e64e115a8548bc66cbd80ec463e2b41e654c39ba933a484626ab3ec1bcc01"
+      "bytes": 38591,
+      "sha256": "09aa0ac85bf295f7b57c8588322110db5c8545cc05c7eef490ddc356454c8c10"
     },
     {
       "path": "backend/input_advisories.py",
@@ -18665,8 +18665,8 @@
     },
     {
       "path": "tests/test_cli.py",
-      "bytes": 21283,
-      "sha256": "ba0ba1d151694d903b755e96cb7dab3f08a8f40bd22b7c6cc02bce6fa1280766"
+      "bytes": 21952,
+      "sha256": "6531e43d1b1f3fb3b7fb6158478b7b6ba62c26f03ff61574880b117713d0514c"
     },
     {
       "path": "tests/test_run_setups.py",
@@ -22595,8 +22595,8 @@
     },
     {
       "path": "tools/ci_test_times.json",
-      "bytes": 26328,
-      "sha256": "88a547941a51ba5602a0f50e661452e17581ae14180fcc65f78f20ce5da8ce56"
+      "bytes": 26245,
+      "sha256": "864faee5fef64cfedbb70d2ddd928f8d837c924fb2f9b9c3b9870deed4f892fa"
     },
     {
       "path": "frontend/scripts/compact-field-frame.json",
@@ -22675,8 +22675,8 @@
     },
     {
       "path": "tests/test_without_gmsh.py",
-      "bytes": 4690,
-      "sha256": "b7b512a9d59acc4d640240bb71e42cba5008d11acb8580b7d65c6eed22238718"
+      "bytes": 4907,
+      "sha256": "d59cf86231181a39dac3c9b18c069859c82e1228aef96a6b385719c39154dd81"
     },
     {
       "path": "tests/test_magnetomesh_input_names.py",
@@ -70588,148 +70588,148 @@
       "reason": "Take the steel curves without a license out of the old FEMM reference code"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "CITATION.cff",
-      "source_sha256": "50041f2c82aecb822639d75fd546702254971eb379289d04183ed1cf7d01b5f2",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "backend/public_material_catalog.py",
+      "source_sha256": "def78177c1e0b171e9befd2c968ca2a9811b37ba59d413817f0d0d68119e5fa9",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "LICENSE",
-      "source_sha256": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "backend/public_policy.py",
+      "source_sha256": "f1237de8c722b7140a403bae5c4d3fbff4d7d7039e1e33ed27fd41013072883b",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "README.md",
-      "source_sha256": "6731d7af891ed48c38c674c76cebbfec9ec9fa36bc7926f5f8227d1ceeea9e95",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "backend/public_report.py",
+      "source_sha256": "505c250747e1eaa7cf8d57b84999d9b09aaca38268f60d718a9bae18a13d7aef",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "RELEASE_NOTES.md",
-      "source_sha256": "70a40990790410e31aa774b144f100d116ecd93b343c13f4ce4d1e01eb6e9aa8",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "9679ec53bf64d410721fb9583453f1e3561598a462ca2b870e07d6c6c9257d07",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "THIRD_PARTY_NOTICES.md",
-      "source_sha256": "e53341984761e82e96a4116c2fe13798dfa190dc0bf02583ef406eff0b14d208",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "30b37be76df6ff701a21cde478e4ae86a4d91d2a28129d9f40f10799b33cabc7",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "TRADEMARKS.md",
-      "source_sha256": "84469bff0506ee0358612c0af96bf7dce33a32ff50a875247e8e3a9e6cfa5312",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "tests/test_public_report_exports.py",
+      "source_sha256": "8d2904cbf1f1faf42dce463ece239d80e55ed277d6135998d0408536658a4034",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "docs/RELEASING.md",
-      "source_sha256": "1b24dd80fc1d9c2fcd8d920823932fdb970e38d62863d86f61b526931b051264",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "tools/ci_test_times.json",
+      "source_sha256": "88a547941a51ba5602a0f50e661452e17581ae14180fcc65f78f20ce5da8ce56",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "frontend/package-lock.json",
-      "source_sha256": "1886beffe670d5c3fcefb749d5c86fe54fddb7c6d090cf77cf9295fe07f548f0",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd",
+      "path": "tests/test_without_gmsh.py",
+      "source_sha256": "b7b512a9d59acc4d640240bb71e42cba5008d11acb8580b7d65c6eed22238718",
+      "reason": "Saved runs of a removed reference motor still give their report, and small follow-ups of the Gmsh removal"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "frontend/package.json",
-      "source_sha256": "32c0aec6ec6ae013afae32fee3ed468f41410398a28e8583221e06e1b7703118",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "c81d084f5205be5171105a41fb27e26dea70a343",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "999b5a563437dad3ba0be4476cd488e725f80492e9abd9c9f4559fb7f817daf9",
+      "reason": "The torque-speed map estimate follows the faster map points, and the command line names the mesher that meshes the design"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "pyproject.toml",
-      "source_sha256": "c828efa8bf670976e0a95428ce71b03687a3d30f242c47b7689d9c2bc4047707",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "c81d084f5205be5171105a41fb27e26dea70a343",
+      "path": "tests/fixtures/solve_time_calibration.json",
+      "source_sha256": "39a6d8de2922c2639eddc0533ab565edfea85aebd6ea3fd3f16a6dbb24faec3a",
+      "reason": "The torque-speed map estimate follows the faster map points, and the command line names the mesher that meshes the design"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "solvers/magneto2d/Cargo.toml",
-      "source_sha256": "0e6d66ce551ed84d57f0e8d69253ddf5caaf7b53c547a20a318944f79c96d5ed",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "c81d084f5205be5171105a41fb27e26dea70a343",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "342e64e115a8548bc66cbd80ec463e2b41e654c39ba933a484626ab3ec1bcc01",
+      "reason": "The torque-speed map estimate follows the faster map points, and the command line names the mesher that meshes the design"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tests/test_release_tools.py",
-      "source_sha256": "0346552d34886d523345881a6977b8ba1a9781b9ad3e50c29ff9e71303dcd570",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "c81d084f5205be5171105a41fb27e26dea70a343",
+      "path": "tests/test_cli.py",
+      "source_sha256": "ba0ba1d151694d903b755e96cb7dab3f08a8f40bd22b7c6cc02bce6fa1280766",
+      "reason": "The torque-speed map estimate follows the faster map points, and the command line names the mesher that meshes the design"
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/release/rust_licenses.py",
-      "source_sha256": "09c0d0d0bf18890d179608716f4a3b40d8b721651b16d05f0f142a25b77df687",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "backend/public_material_catalog.py",
+      "source_sha256": "def78177c1e0b171e9befd2c968ca2a9811b37ba59d413817f0d0d68119e5fa9",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/release/verify_wheel.py",
-      "source_sha256": "d7d302a907c53a44692398f7b5dde87f565380b4217d55047ddb7427743821b7",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "backend/public_policy.py",
+      "source_sha256": "f1237de8c722b7140a403bae5c4d3fbff4d7d7039e1e33ed27fd41013072883b",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/verify_snapshot.py",
-      "source_sha256": "0e5f86777226ec64608003ca745fa965b8361e791ea855904acfdccf0db7f130",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "backend/public_report.py",
+      "source_sha256": "505c250747e1eaa7cf8d57b84999d9b09aaca38268f60d718a9bae18a13d7aef",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "frontend/src/public/examples/drone_outrunner_36s40p_b.coilem",
-      "source_sha256": "76d4e44485b808d5f363824d1c117142c11eb032e3820453fcc39828a3d72607",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "999b5a563437dad3ba0be4476cd488e725f80492e9abd9c9f4559fb7f817daf9",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tests/test_femm_reference_adapter.py",
-      "source_sha256": "3572787ad42c68b38d856911468aa94fb111b67b3eb857a6da4d89023d54ec18",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "frontend/src/public/App.tsx",
+      "source_sha256": "9679ec53bf64d410721fb9583453f1e3561598a462ca2b870e07d6c6c9257d07",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/femm_reference/README.md",
-      "source_sha256": "17d845d83e4842b253615e93a08e7543a535be54b80ca8c3e5d53db8484a8223",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "30b37be76df6ff701a21cde478e4ae86a4d91d2a28129d9f40f10799b33cabc7",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/femm_reference/_vendor/e/backend/femm_solver/__init__.py",
-      "source_sha256": "10f10504ee971091382da967aba5fa58202f3326f59274f3afa5b9fbb8af7983",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "tests/fixtures/solve_time_calibration.json",
+      "source_sha256": "39a6d8de2922c2639eddc0533ab565edfea85aebd6ea3fd3f16a6dbb24faec3a",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/femm_reference/_vendor/e/backend/femm_utils.py",
-      "source_sha256": "c1ea71f6ef2e04c972f910d95d3382dcf84b498c88f2e36f6cba534a0ae7d075",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "tests/test_public_report_exports.py",
+      "source_sha256": "8d2904cbf1f1faf42dce463ece239d80e55ed277d6135998d0408536658a4034",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/femm_reference/source-manifest.json",
-      "source_sha256": "b7779e88fef286aa42dc31954e0e4c67f1562b84e9f1bdc9afa8bbc399bb3cd8",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "342e64e115a8548bc66cbd80ec463e2b41e654c39ba933a484626ab3ec1bcc01",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "tools/ci_plan.py",
-      "source_sha256": "fa0cb5c3ef8a31d06c67ff40807a57fbc9926688ae0234a766231626544ae70a",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "tests/test_cli.py",
+      "source_sha256": "ba0ba1d151694d903b755e96cb7dab3f08a8f40bd22b7c6cc02bce6fa1280766",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "solvers/magnetomesh/Cargo.toml",
-      "source_sha256": "d84c9567857fa7600dbf75b3ceb671d664e20452b2060644209b8223541f7d04",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "tools/ci_test_times.json",
+      "source_sha256": "88a547941a51ba5602a0f50e661452e17581ae14180fcc65f78f20ce5da8ce56",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "dd7a2597e5df0e2239c893e84386d0f2f4d70ecd",
-      "path": "solvers/magnetomesh/LICENSE",
-      "source_sha256": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee",
-      "reason": "coilEM 0.8.0 public export of private commit eba1112eb279c8d3899393f5d0b5d6bd77fa5dfd; generated benchmark evidence is kept in the private repository."
+      "base_commit": "97febe8220857a6292d826cf45a1b73343d29947",
+      "path": "tests/test_without_gmsh.py",
+      "source_sha256": "b7b512a9d59acc4d640240bb71e42cba5008d11acb8580b7d65c6eed22238718",
+      "reason": "coilEM 0.8.0 public export of private commit 8d8b8f841a69df3cb45b6879076d94fea95beae0; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

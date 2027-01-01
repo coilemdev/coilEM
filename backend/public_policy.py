@@ -297,8 +297,8 @@ TRIANGLE_DESIGN_NOTE = (
     "coilEM meshes it with MagnetoMesh instead, so its values can differ slightly from an earlier Triangle run."
 )
 GMSH_DESIGN_NOTE = (
-    "This design was made for the Gmsh mesher. coilEM meshes it with MagnetoMesh instead, "
-    "so its values can differ slightly from an earlier Gmsh run."
+    "This design was made for the Gmsh mesher, which coilEM no longer includes. "
+    "coilEM meshes it with MagnetoMesh instead, so its values can differ slightly from an earlier Gmsh run."
 )
 ELMER_NOTE = (
     "This design was set up for the Elmer solver, which coilEM no longer includes. It is solved with Magneto2D instead, "

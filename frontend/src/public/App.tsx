@@ -1417,7 +1417,9 @@ export function App({ initialNewDesign = false, initialExample }: {
         : `Loaded design file ${file.name}.`;
       setNotice([loadedNotice, parsed.solverSettingsNotice, parsed.runSetupsNotice, restored.notice].filter(Boolean).join(' '));
     } catch (error) {
-      setNotice(`Could not open design file — ${error instanceof Error ? error.message : 'unrecognized format'}.`);
+      // Some reasons are whole sentences with their own period.
+      const reason = error instanceof Error ? error.message.replace(/\.$/, '') : 'unrecognized format';
+      setNotice(`Could not open design file — ${reason}.`);
     }
   };
 

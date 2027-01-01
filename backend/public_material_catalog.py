@@ -98,7 +98,7 @@ MAGNET_SOLVER_INPUTS: dict[
     # vendor page as evidence for ferrite or the Prius-specific approximation.
     "Ferrite_Y30": ("Ferrite Y30", 0.40, 1.05, None),
     "Prius_2004_NdFeB": ("Prius 2004 NdFeB preset", 1.24, 1.05, None),
-    # The LRK reference's linear magnet; its source is the reference asset.
+    # The linear magnet of the removed LRK reference motor. It stays so that saved designs with it still open.
     "LRK_NdFeB_40MGOe": ("LRK reference NdFeB 40 MGOe", 1.2905298196199053, 1.049, None),
     # The Prius Gen 4 reference's N40: Br fitted by the paper to its back-EMF test at 20 C,
     # mu_r from the paper's model file; its source is the reference asset.

@@ -9,9 +9,10 @@ with the mesh size. A sector solve (``solve_params.symmetry = "auto"`` on a
 motor that repeats) meshes and solves only one repeating sector, so the size
 that counts is the sector's.
 
-The coefficients come from timed runs of the bundled examples (Preview,
-Standard and High accuracy) on a 10-core Apple-silicon laptop with coilEM
-0.5.8 and Magneto2D 0.6.0 (tests/fixtures/solve_time_calibration.json).
+The coefficients of a solve come from timed runs of the bundled examples
+(Preview, Standard and High accuracy) on a 10-core Apple-silicon laptop with
+coilEM 0.5.8 and Magneto2D 0.6.0, those of a torque-speed map from runs on the
+same laptop with coilEM 0.8.0 (tests/fixtures/solve_time_calibration.json).
 Machines differ, so callers show the range.
 """
 
@@ -54,11 +55,12 @@ _RANGE = (0.7, 1.75)
 _DENSITY_ELEMENT_FACTOR = {"coarse": 2.5, "normal": 4.5, "fine": 8.6, "very_fine": 20.0}
 # A torque-speed map solves its grid points one after another, each over half an
 # electrical cycle (backend.flux_linkage_map), with its meshes from the solve cache
-# after the first point. Each point costs a fixed part (setup, loss and d/q
-# post-processing) and a part per rotor position; the three timed maps took 0.96x
-# to 1.12x this estimate.
-_MAP_POINT_S = 2.0
-_MAP_S_PER_POSITION_KELEMENT = 0.006
+# after the first point, and keeps no field pictures. Each point costs a fixed part
+# (setup, loss and d/q post-processing) and a part per rotor position. Both parts
+# come from two timed Preview maps; two more maps, one of them Standard, took 0.93x
+# and 0.77x this estimate.
+_MAP_POINT_S = 0.2
+_MAP_S_PER_POSITION_KELEMENT = 0.0041
 
 
 @dataclass(frozen=True)
