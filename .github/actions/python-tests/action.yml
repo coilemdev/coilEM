@@ -29,26 +29,12 @@ runs:
         cache-dependency-path: |
           requirements.lock
           pyproject.toml
-    - name: Install the documented backend environment, and on Linux the system library of Gmsh
+    - name: Install the documented backend environment
       shell: bash
       run: |
-        # Side by side, because both mostly wait for a download. The library writes to its own log, printed at the end.
-        log="$RUNNER_TEMP/system-library.log"
-        if [ "$RUNNER_OS" = Linux ]; then
-          { sudo apt-get update && sudo apt-get install -y libglu1-mesa; } > "$log" 2>&1 & library=$!
-        fi
         python -m pip install -r requirements.lock
         python -m pip install -e ".[dev]"
         python -m pip check
-        if [ "$RUNNER_OS" = Linux ]; then
-          result=0
-          wait "$library" || result=$?
-          cat "$log"
-          exit "$result"
-        fi
-    - name: Check that Gmsh loads, because the tests that compare with it are skipped without it
-      shell: bash
-      run: python -c "import gmsh; print('Gmsh', gmsh.__version__)"
     - uses: ./.github/actions/use-native
     - name: Run exported Python tests
       shell: bash

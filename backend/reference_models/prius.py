@@ -76,7 +76,7 @@ def report_settings(config, solve_params):
 def report_reference_sources(report, config, artifact):
     """Describe the explicit meshed currents rather than the CLI's unused sine formula."""
     if artifact is None:
-        raise ValueError("The published reference requires its explicit native Gmsh source artifact")
+        raise ValueError("The published reference requires its explicit native source artifact")
     provenance = artifact["physics_contract"]["provenance"]
     currents = provenance["phase_current_A"]
     original = report.get("operating_point", {})

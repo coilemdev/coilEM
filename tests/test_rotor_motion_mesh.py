@@ -20,7 +20,6 @@ FIXTURE = Path(__file__).resolve().parents[1] / "benchmarks/abcd-v1.9/fixtures/s
 
 
 def test_real_flat_ipm_material_mesh_keeps_a_static_material_field_lossless():
-    pytest.importorskip("gmsh")
     from backend.gmsh_solver import run_gmsh_mesh_preview
 
     fixture = FIXTURE.parents[2] / "windows-v3-20261015-738d951/fixtures/ipm_flat_4p12s_micro_contract__native.json"
@@ -155,7 +154,6 @@ def test_outer_rotor_motion_refuses_buried_magnets_and_a_mesh_declared_the_wrong
 
 
 def test_real_outrunner_material_mesh_keeps_a_static_material_field_lossless():
-    pytest.importorskip("gmsh")
     from backend.gmsh_solver import run_gmsh_mesh_preview
 
     config = MotorConfig.model_validate_json(OUTER_FIXTURE.read_text())

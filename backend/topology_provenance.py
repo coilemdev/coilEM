@@ -5,10 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from backend.mesh_generator import effective_mesh_generator
+from backend.mesh_generator import MESHER
 from backend.models import MotorConfig
 from backend.reference_models import reference_model
-from backend.solver_environment import solver_setting
 
 # v3: config.materials joined the payload. The solve-mesh artifact's physics
 # contract embeds material KEYS per region (e.g. "magnet:N42",
@@ -200,31 +199,6 @@ def build_topology_geometry_provenance(
     }
 
 
-# v2: the strip covers only the rotor's side of the gap. The mesher's graded
-# air stays on the stator side, so cached v1 meshes are not interchangeable.
-SLIDING_AIRGAP = "conforming_sliding_airgap/v2"
-
-
-def uses_sliding_airgap(config: MotorConfig | Mapping[str, Any]) -> bool:
-    """Gmsh slides the rotor of a bread-loaf motor, unless COILEM_SLIDING_AIRGAP is 0.
-
-    MagnetoMesh meshes the whole motor again at each position, also when
-    COILEM_MESHER chooses it for a design that names Gmsh.
-    """
-    params = _section(config, "solve_params")
-    # A plain dict may leave the mesher out; it is MagnetoMesh then, as in the mesh policy below.
-    mesher = _value(params, "mesher") or "magnetomesh"
-    return (
-        _value(_section(config, "rotor"), "magnet_shape") == "bread_loaf"
-        and _value(config, "topology") == "SPM"
-        and mesher == "gmsh"
-        and effective_mesh_generator(config) == "gmsh"
-        and _value(params, "symmetry", "full") == "full"
-        and _value(params, "rotor_rotation_model") == "remesh_per_step"
-        and solver_setting("COILEM_SLIDING_AIRGAP", "1") != "0"
-    )
-
-
 def build_mesh_policy_provenance(
     config: MotorConfig | Mapping[str, Any],
 ) -> dict[str, Any]:
@@ -240,12 +214,6 @@ def build_mesh_policy_provenance(
         ),
         "rotor_rotation_model": _value(solve_params, "rotor_rotation_model", "fixed_mesh"),
     }
-    # Precise is the node placement every earlier mesh used, so it adds no key:
-    # those meshes keep their signatures and evidence hashes, and Fast ones differ.
-    # It is a Gmsh setting: MagnetoMesh makes the same mesh with either value.
-    mesh_build = _value(solve_params, "mesh_build", "precise")
-    if mesh_build != "precise" and effective_mesh_generator(config) != "magnetomesh":
-        policy["mesh_build"] = mesh_build
     # The full circle is what every earlier mesh covered, so it adds no key
     # either; a sector request gets its own signature and cache entries.
     symmetry = _value(solve_params, "symmetry", "full")
@@ -254,8 +222,6 @@ def build_mesh_policy_provenance(
     if policy["mesher"] == "triangle":
         # A plain dict of a version before 0.8.0. The parsed design says the same.
         policy["mesher"] = "magnetomesh"
-    if uses_sliding_airgap(config):
-        policy["motion_interface"] = SLIDING_AIRGAP
     # The product's own drawing off the coordinate grid (COILEM_SHARED_GEOMETRY=0)
     # adds no key either: it is what every mesh of 0.6.0 and earlier was made from.
     # The shared builders and the grid move mesh nodes, so their meshes must not be
@@ -265,14 +231,12 @@ def build_mesh_policy_provenance(
     drawing = geometry_drawing_setting()
     if drawing:
         policy["geometry_drawing"] = drawing
-    # Gmsh adds no key, so its signatures and evidence hashes stay
-    # identical; MagnetoMesh (chosen in the design or by COILEM_MESHER) gets its own.
-    if effective_mesh_generator(config) == "magnetomesh":
-        policy["mesh_generator"] = "magnetomesh"
-        # A design that names no largest element adds no key, so its meshes keep their signatures.
-        largest = _value(solve_params, "largest_element_mm")
-        if largest is not None:
-            policy["largest_element_mm"] = float(largest)
+    # The meshes of earlier versions that Gmsh made have no such key, so they are never taken for these.
+    policy["mesh_generator"] = MESHER
+    # A design that names no largest element adds no key, so its meshes keep their signatures.
+    largest = _value(solve_params, "largest_element_mm")
+    if largest is not None:
+        policy["largest_element_mm"] = float(largest)
     return policy
 
 

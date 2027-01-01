@@ -119,8 +119,8 @@ What the table shows:
 
 - **Normal and fine agree:** the peak-to-peak within 0.7% and the first
   harmonic within 0.2%. This design's fine mesh is only 2.5% larger than its
-  normal one (their size factors in `backend/gmsh_solver.py` are 0.78 and 0.75
-  of the base length), so this is a weak refinement. The very fine mesh, about six times the
+  normal one (their size factors with Gmsh, which made these meshes, were 0.78 and
+  0.75 of the base length), so this is a weak refinement. The very fine mesh, about six times the
   elements, was stopped for lack of disk space and is still to run.
 - **The coarse mesh reads about 13% high** on both the peak-to-peak and the
   first harmonic. On Preview, the mesh, not the 12-position step, sets the

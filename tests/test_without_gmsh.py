@@ -1,10 +1,7 @@
-"""coilEM on a computer where Gmsh cannot load, such as Linux without the system libraries it needs (#77).
+"""coilEM needs no Gmsh: MagnetoMesh meshes motors, Halbach arrays, lessons and benchmarks.
 
-The app starts and solves, because MagnetoMesh meshes motors, Halbach arrays and
-lessons. Both grid suites use MagnetoMesh. Registered release benchmarks and
-some developer tools still need Gmsh. Each
-check runs in its own process, whose ``gmsh`` module fails the way Gmsh does
-when a library is missing.
+Each check runs in its own process, whose ``gmsh`` module fails the way Gmsh does on a
+computer without the system libraries it needs (#77), and whose ``meshio`` is missing.
 """
 
 from __future__ import annotations
@@ -22,7 +19,6 @@ from pathlib import Path
 
 import pytest
 
-from backend import gmsh_solver
 from backend.magneto2d_adapter import MAGNETO2D_BINARY
 from tools.release.acceptance import LINEAR_HALBACH, MOTOR
 
@@ -31,8 +27,7 @@ MISSING_LIBRARY = "libGLU.so.1"
 LAUNCH = """
 import sys
 from pathlib import Path
-from backend import gmsh_solver, launcher, resources
-assert not gmsh_solver.GMSH_AVAILABLE
+from backend import launcher, resources
 resources.ui_bundle_root = lambda: Path(sys.argv[1])
 if __name__ == "__main__":
     raise SystemExit(launcher.main(["--no-browser", "--port", sys.argv[2]]))
@@ -46,6 +41,7 @@ def environment(tmp_path: Path) -> dict[str, str]:
     (modules / "gmsh.py").write_text(
         f'raise OSError("{MISSING_LIBRARY}: cannot open shared object file: No such file or directory")\n', encoding="utf-8"
     )
+    (modules / "meshio.py").write_text('raise ModuleNotFoundError("No module named meshio")\n', encoding="utf-8")
     path = os.pathsep.join([str(modules), str(REPO_ROOT)])
     return {**os.environ, "PYTHONPATH": path, "COILEM_USER_DATA_ROOT": str(tmp_path / "data"), "COILEM_UPDATE_CHECK": "0"}
 
@@ -110,11 +106,3 @@ def test_benchmarks_list_magnetomesh_and_refuse_new_gmsh_runs(tmp_path: Path, en
     listed = benchmark("--list")
     assert "meshed by MagnetoMesh" in listed.stdout
     assert listed.returncode == 0 and re.search(r"^\d+ cells, about", listed.stdout, re.M)
-
-
-def test_the_python_client_passes_the_reason_on() -> None:
-    from backend.client._solve import _solve_error
-
-    message = gmsh_solver.gmsh_unavailable_message(OSError(f"{MISSING_LIBRARY}: cannot open shared object file"), platform="linux")
-    error = _solve_error(gmsh_solver.GmshUnavailableError(message))
-    assert error.error_code == "GMSH_UNAVAILABLE" and MISSING_LIBRARY in str(error)

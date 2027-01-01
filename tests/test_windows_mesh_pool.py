@@ -29,7 +29,7 @@ def clean_process_pool_switches(monkeypatch):
 
 
 def _queued_mesh_probe(started_path: str) -> None:
-    """A short running task, with the same checkpoints as a real Gmsh job."""
+    """A short running task, with the same checkpoints as a real mesh job."""
     check_mesh_worker_cancelled()
     Path(started_path).touch()
     time.sleep(0.25)
@@ -61,8 +61,7 @@ def test_mesh_pool_disable_and_worker_cap_in_development(monkeypatch):
     assert solver._gmsh_pipeline_worker_count("mesh_workers", 48, uses_process_pool=True) == 1
 
 
-def test_spawned_gmsh_artifact_matches_in_process():
-    pytest.importorskip("gmsh")
+def test_spawned_mesh_matches_in_process():
     config = MotorConfig.model_validate_json(
         (Path(__file__).parent / "fixtures/spm_4p12s_simple.json").read_text(encoding="utf-8"),
     )
@@ -84,7 +83,6 @@ def _exact_text(value) -> str:
 
 def test_mesh_group_worker_builds_what_the_main_thread_would():
     """A worker's congruent meshes and evidence equal the main-thread steps, -0.0 signs included."""
-    pytest.importorskip("gmsh")
     config = MotorConfig.model_validate_json(
         (Path(__file__).parent / "fixtures/spm_4p12s_simple.json").read_text(encoding="utf-8"),
     )

@@ -13,10 +13,10 @@ assert.equal(FIELD_STROKE_REFERENCE_VIEW_MM, 210);
 assert.equal(fieldStrokeScale(210, 210), 1);
 // Larger motors (the Prius stator is 269.24 mm) keep the tuned widths.
 assert.equal(fieldStrokeScale(269.24 * 1.05, 269.24 * 1.05), 1);
-// The LRK outrunner (30.78 mm rotor OD) thins to about a seventh.
-const lrk = fieldStrokeScale(30.78 * 1.05, 30.78 * 1.05);
-assert.ok(Math.abs(lrk - (30.78 * 1.05) / 210) < 1e-12);
-assert.ok(lrk > 0.15 && lrk < 0.16);
+// A small outrunner (30.78 mm rotor OD) thins to about a seventh.
+const small = fieldStrokeScale(30.78 * 1.05, 30.78 * 1.05);
+assert.ok(Math.abs(small - (30.78 * 1.05) / 210) < 1e-12);
+assert.ok(small > 0.15 && small < 0.16);
 // The larger side sets the raster scale, so it sets the factor too.
 assert.equal(fieldStrokeScale(105, 42), 0.5);
 // A degenerate view keeps the tuned widths.

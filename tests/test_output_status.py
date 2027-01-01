@@ -82,6 +82,7 @@ def test_reasons_print_in_a_report_and_stay_inside_the_public_boundary(reason: s
 @pytest.mark.parametrize("measured", [True, False], ids=["measured-physics", "qualification-pending"])
 def test_each_record_says_whether_a_benchmark_gate_covers_it(monkeypatch, measured: bool) -> None:
     monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: measured)
+    monkeypatch.setattr(qualification, "record_mesher", lambda: "magnetomesh")
     config = _config(current_amplitude_A=10.0, rated_speed_rpm=3000)
     winding, _ = operating_point_losses(config, 2.0, _iron())
     assert (winding.status, winding.status_reason) == ("qualified", PHASE_RESISTANCE_STATUS_REASON)
@@ -128,6 +129,7 @@ def _derated_result(*, with_statuses: bool) -> dict:
 @pytest.mark.parametrize("measured", [True, False], ids=["measured-physics", "qualification-pending"])
 def test_the_run_pdf_and_csv_give_each_output_its_status_and_reason(monkeypatch, with_statuses: bool, measured: bool) -> None:
     monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: measured)
+    monkeypatch.setattr(qualification, "record_mesher", lambda: "magnetomesh")
     result = _derated_result(with_statuses=with_statuses)
     arguments = {"project": RAW, "request": {"resolved_config": RAW}, "result": result, "material": {}, "manifest": {}}
 
@@ -237,6 +239,7 @@ def test_the_app_mirrors_the_status_reasons() -> None:
 
 def test_cogging_is_qualified_for_a_qualified_inner_rotor_design_only(monkeypatch) -> None:
     monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: True)
+    monkeypatch.setattr(qualification, "record_mesher", lambda: "magnetomesh")
     inner = MotorConfig.model_validate(INNER)
     outer = MotorConfig.model_validate(outer_config())
     assert qualification.classify_qualification(outer)["status"] == "qualified"
@@ -257,14 +260,13 @@ def test_cogging_is_qualified_for_a_qualified_inner_rotor_design_only(monkeypatc
 def test_distributed_cogging_requires_the_registered_mesh_and_matching_evidence(monkeypatch, fixture, density, measured) -> None:
     # #253: the three Phase E distributed cases passed only in the very-fine cohort.
     monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: measured)
+    monkeypatch.setattr(qualification, "record_mesher", lambda: "magnetomesh")
     config = MotorConfig.model_validate_json(fixture.read_text(encoding="utf-8"))
     if density is None:
         config.solve_params = None
     else:
         config.solve_params.mesh_density = density
-    # Without solve settings the design is meshed by MagnetoMesh, and the registered record measured Gmsh meshes.
-    covered = measured and density is not None
-    assert qualification.classify_qualification(config)["status"] == ("qualified" if covered else "experimental")
+    assert qualification.classify_qualification(config)["status"] == ("qualified" if measured else "experimental")
     expected = (
         ("qualified", COGGING_TORQUE_QUALIFIED_REASON)
         if measured and density == "very_fine" else ("experimental", COGGING_TORQUE_STATUS_REASON)
@@ -282,6 +284,7 @@ def test_distributed_cogging_requires_the_registered_mesh_and_matching_evidence(
 def test_outer_rotor_design_rating_does_not_qualify_dq_or_temperature(monkeypatch, layers, angle, temperature, measured) -> None:
     # #254: Phase F measured torque and Back-EMF, without extending the protocol 1.6.0 output gates.
     monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: measured)
+    monkeypatch.setattr(qualification, "record_mesher", lambda: "magnetomesh")
     config = MotorConfig.model_validate(outer_config())
     config.winding.layers = layers
     config.solve_params.current_angle_deg = angle

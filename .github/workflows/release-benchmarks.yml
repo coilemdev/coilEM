@@ -144,9 +144,6 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: ${{ inputs.python || '3.12' }}
-      - name: Install Linux mesh libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
       - run: |
           python -m pip install -r requirements.lock
           python -m pip install -e ".[dev]"
@@ -185,9 +182,6 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: ${{ inputs.python || '3.12' }}
-      - name: Install Linux mesh libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
       - run: |
           python -m pip install -r requirements.lock
           python -m pip install -e ".[dev]"

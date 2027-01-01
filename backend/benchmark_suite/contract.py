@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from backend.benchmark_suite import HARNESS_VERSION, PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS
-from backend.benchmark_suite.physics import LEGACY_MESH_DEPENDENCIES, PHYSICS_DATA_SOURCES, PHYSICS_DEPENDENCIES, mesh_sources
+from backend.benchmark_suite.physics import PHYSICS_DATA_SOURCES, PHYSICS_DEPENDENCIES, mesh_sources
 from backend.resources import (
     BENCHMARK_REFERENCE_BUNDLE_DIR,
     BENCHMARK_SECTOR_SUITE_FILE,
@@ -149,16 +149,8 @@ def installed_physics_dependencies(names=PHYSICS_DEPENDENCIES):
     return versions
 
 
-def mesh_dependencies(configs):
-    """Keep external package versions unless every one of the named requests is meshed by MagnetoMesh."""
-    from backend.mesh_generator import effective_mesh_generator
-
-    legacy = configs is None or any(effective_mesh_generator(config) == "gmsh" for config in configs)
-    return installed_physics_dependencies(LEGACY_MESH_DEPENDENCIES if legacy else PHYSICS_DEPENDENCIES)
-
-
-def identity(binary, *, protocol_version=PROTOCOL_VERSION, configs=None):
-    """What a run is solved with. Without ``configs``, its requests are not known, and Gmsh's version is kept."""
+def identity(binary, *, protocol_version=PROTOCOL_VERSION):
+    """What a run is solved with."""
 
     from backend.geometry_ir_from_config import geometry_drawing_setting
 
@@ -182,7 +174,7 @@ def identity(binary, *, protocol_version=PROTOCOL_VERSION, configs=None):
         "machine": machine_name(),
         "python_executable_sha256": sha(Path(os.sys.executable)),
         "dependencies": {"numpy": importlib.metadata.version("numpy"), "pydantic": importlib.metadata.version("pydantic"),
-                         **mesh_dependencies(configs)},
+                         **installed_physics_dependencies()},
         "harness_version": HARNESS_VERSION,
         "protocol_version": protocol_version,
     }

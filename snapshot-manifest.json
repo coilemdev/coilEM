@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "cefc6d8b649deb5699fd118cc23713be3ec4512f",
+  "source_commit": "d3dae65fe26afa0fb44386d9cf93f50915c53623",
   "history_transferred": false,
   "files": [
     {
       "path": ".gitattributes",
-      "bytes": 3458,
-      "sha256": "d82bdc63e2339fb2d2d34c2e0f702bc5146f11b9cdadead6ed56afb26bacd46d"
+      "bytes": 3310,
+      "sha256": "ec3d0e9c3de78a8546e32a69d284e6530fa406528f39e021d15ddc5c29c17569"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
@@ -25,13 +25,13 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 21553,
-      "sha256": "e6577fcc94836736da265650fa32f68bdcb9e7db51854cbdb74f317b82536e2d"
+      "bytes": 21426,
+      "sha256": "a76f4be0c176059c9fe2afb9d9789fda439598de1f43c57a83101f56385abfd1"
     },
     {
       "path": ".github/workflows/release-benchmarks.yml",
-      "bytes": 16547,
-      "sha256": "17af284821a668b9bbb2317f8317e14a39c7a2a4e2c76900c1f87f8add0a08e4"
+      "bytes": 16039,
+      "sha256": "159609f749cc7111bfc9b5f18d14b73b0be2589fef3c302bbd35b14faaed28d9"
     },
     {
       "path": ".github/workflows/release-wheels.yml",
@@ -65,13 +65,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 8451,
-      "sha256": "3818c9ff68bded0a1640d824d2969c6a0c7bb5ec62beec9795bf517b70ed61a8"
+      "bytes": 8290,
+      "sha256": "6731d7af891ed48c38c674c76cebbfec9ec9fa36bc7926f5f8227d1ceeea9e95"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 88147,
-      "sha256": "c831d35b92d38585dea4e788f014a2b8ff083958d1a414969e961ec0e7b34895"
+      "bytes": 88527,
+      "sha256": "70a40990790410e31aa774b144f100d116ecd93b343c13f4ce4d1e01eb6e9aa8"
     },
     {
       "path": "SECURITY.md",
@@ -85,8 +85,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 27808,
-      "sha256": "409ad632b3e8eb12d33f958a0b94b13b26d24ea60f728db8838bff7c2da1c298"
+      "bytes": 25858,
+      "sha256": "e53341984761e82e96a4116c2fe13798dfa190dc0bf02583ef406eff0b14d208"
     },
     {
       "path": "TRADEMARKS.md",
@@ -125,8 +125,8 @@
     },
     {
       "path": "backend/benchmark_suite/cli.py",
-      "bytes": 23634,
-      "sha256": "5693d1fa7b4baf05ab36dfba12f6032901b90fe460aae0c9e11f875864ed3c30"
+      "bytes": 23582,
+      "sha256": "4badec12ba0d62d6c68a9717d70005fe7aecb1f1a8844d663d87d18b3a6d0672"
     },
     {
       "path": "backend/benchmark_suite/cogging_metrics.py",
@@ -140,8 +140,8 @@
     },
     {
       "path": "backend/benchmark_suite/contract.py",
-      "bytes": 8247,
-      "sha256": "8f9b8cde3ceebcca56805da887db000187f877db108bf4cc975177ef1b2a3661"
+      "bytes": 7725,
+      "sha256": "2102fbfe99982d598cc2d99426df79996462de4e8da2d264ffb128feea380015"
     },
     {
       "path": "backend/benchmark_suite/dq_metrics.py",
@@ -160,8 +160,8 @@
     },
     {
       "path": "backend/benchmark_suite/physics.py",
-      "bytes": 6084,
-      "sha256": "22eed9e3361e9933f307e09a2334db6385c09d75a065cc047fde28fafb78aad8"
+      "bytes": 5935,
+      "sha256": "f0f4a3696514e948cba5ba63687fe1309a4aa59c0c1dd7c0d56bd044c35c7904"
     },
     {
       "path": "backend/benchmark_suite/record.py",
@@ -190,8 +190,8 @@
     },
     {
       "path": "backend/benchmark_suite/worker.py",
-      "bytes": 5749,
-      "sha256": "a4731e8f687ee7c57b8de4b04d235151b92d4996e385efd02ee9b784c53f20dd"
+      "bytes": 5689,
+      "sha256": "aa00c017ba950dd73fbdb441d3d76815be8a01537f14823389def7356de80934"
     },
     {
       "path": "backend/cogging.py",
@@ -240,8 +240,8 @@
     },
     {
       "path": "backend/flux_linkage_map.py",
-      "bytes": 22681,
-      "sha256": "7d4c3d2c1cb465610aa475ca845b0d331ac09320f4b9afb250df0305143f624e"
+      "bytes": 22536,
+      "sha256": "b1aea9d7664e8da7383af8e23eafb9be3f494158092534a5fcb0fb765ee2e981"
     },
     {
       "path": "backend/geometry.py",
@@ -265,13 +265,13 @@
     },
     {
       "path": "backend/gmsh_mesh_rotation.py",
-      "bytes": 44735,
-      "sha256": "9f5cc1c3c6d887eaf8cddfbef4ef47caa8115111d432eb24a5f422cdbca4d538"
+      "bytes": 44671,
+      "sha256": "42e606853a51b24bd7abb2f53c128c6d001ae85cc135fdf38035bcfd851250af"
     },
     {
       "path": "backend/gmsh_solver.py",
-      "bytes": 136717,
-      "sha256": "bd0e464c7f581e181db5cdf61bd2a8c8a6cf5c062da7dddea53ba802ef4e4a6e"
+      "bytes": 75499,
+      "sha256": "09ecc3092304c89940ea8a20e56cbc4a6aec0a0da7bed3eb77e97ae90832ccc5"
     },
     {
       "path": "backend/halbach/__init__.py",
@@ -370,8 +370,8 @@
     },
     {
       "path": "backend/magneto2d_adapter/__init__.py",
-      "bytes": 84800,
-      "sha256": "b93f8cd049c545eef3c4b9303b43e108bd05d777d40218c525e12f7771352869"
+      "bytes": 84687,
+      "sha256": "65df76107488431cd6386ff63349a8baa8c119653ebb63965df24c48b5cfd54b"
     },
     {
       "path": "backend/magneto2d_adapter/_state.py",
@@ -480,8 +480,8 @@
     },
     {
       "path": "backend/public_main.py",
-      "bytes": 17330,
-      "sha256": "bad809ad42bed7e3d1208f8efbea31318a448c50c3d473b195081f9a79548ede"
+      "bytes": 17141,
+      "sha256": "bed91b6ef45fc2fd398ef57b49f08bfd08765fdcd4eabbef872d23595a51ee83"
     },
     {
       "path": "backend/public_material_catalog.py",
@@ -515,8 +515,8 @@
     },
     {
       "path": "backend/public_routes/preview.py",
-      "bytes": 9192,
-      "sha256": "109f18007af1c69415b04a26c44b8ea0760e5c8141cfe9f8840a3a995d353294"
+      "bytes": 8904,
+      "sha256": "ba36f5b2c4663db6ff821fa4bea64c339690645faf5f25e763c4464db477638d"
     },
     {
       "path": "backend/public_routes/runs.py",
@@ -525,13 +525,13 @@
     },
     {
       "path": "backend/public_routes/solve.py",
-      "bytes": 61766,
-      "sha256": "8bc3dec2d22c613403a0abf37a9a6c6e714a64bfaa329042fb9da51a1edcfec0"
+      "bytes": 60991,
+      "sha256": "06425f69392a8851a1835a5bf9fd3eaf8955f9220f043121a7d525ae875bb859"
     },
     {
       "path": "backend/public_routes/tutorials.py",
-      "bytes": 141161,
-      "sha256": "638c41190c2b213120d0d178999a8643f5b40867440c17bb1c372902aa14e783"
+      "bytes": 139776,
+      "sha256": "2d2dbfe1e8edf20dbd31ce16c2486700f65079820cf382be8587933ad4f492a1"
     },
     {
       "path": "backend/public_security.py",
@@ -545,18 +545,18 @@
     },
     {
       "path": "backend/qualification.py",
-      "bytes": 14379,
-      "sha256": "825f9a3b489d49425669e414f87c2157795d95852879bf88bd2d8f88b7ecb909"
+      "bytes": 13979,
+      "sha256": "3a9e26a0f24d877a356326c595385a7d23eb80d42c6d28490fc27248ae091b4c"
     },
     {
       "path": "backend/reference_models/__init__.py",
-      "bytes": 4772,
-      "sha256": "02fc77489167cf6d499bd2993df393991d99f208ba3f46e16efff07ee7dea727"
+      "bytes": 5080,
+      "sha256": "d415621e846420487b24437a6190f9ff3b00e721b37f2646788431ed11719936"
     },
     {
       "path": "backend/reference_models/prius.py",
-      "bytes": 20994,
-      "sha256": "c9f6b9985ec26dc4c2fd0cd106cd800beadc913c6e14b4682b0f67d860be7cb6"
+      "bytes": 20989,
+      "sha256": "4c96efd67fce1668ec70b943822e36e601791bee3017415820daa77298294424"
     },
     {
       "path": "backend/reference_models/pyleecan_prius_2004.json",
@@ -570,13 +570,13 @@
     },
     {
       "path": "backend/resources.py",
-      "bytes": 14340,
-      "sha256": "269ae0c6c742674fe7d8594e0827fa199372e8a7d829eea9873d8a1c7d87cd6d"
+      "bytes": 14230,
+      "sha256": "b93e0401ffbd88cb58980966c49d9dc16d9926f928fb64f5df79454e45052507"
     },
     {
       "path": "backend/solve_estimate.py",
-      "bytes": 13484,
-      "sha256": "7948f131c2b3fb24f595ed8bdedaa3fd0ae6051af62562b4717286e9249218dd"
+      "bytes": 12640,
+      "sha256": "999b5a563437dad3ba0be4476cd488e725f80492e9abd9c9f4559fb7f817daf9"
     },
     {
       "path": "backend/solve_workspace.py",
@@ -585,13 +585,13 @@
     },
     {
       "path": "backend/solver/__init__.py",
-      "bytes": 224779,
-      "sha256": "7d4aaf8807c3a7811b6740ade323b419c8b770233ff65d64b4d5ae3f2e4386ac"
+      "bytes": 224189,
+      "sha256": "11332bdd4b09247bed18960b269706d0f863647d0fec9cf543b941ccc05f67e5"
     },
     {
       "path": "backend/solver/_helpers.py",
-      "bytes": 66796,
-      "sha256": "9b49df5acc9b1b0108b9b794ff808389b2f9ef1c67d2d2ad055580d63c907e9c"
+      "bytes": 66791,
+      "sha256": "c54b00b254261e36b987077af70b57f6389013ec62c36114f97f5c92bc736c2c"
     },
     {
       "path": "backend/solver/_mesh_pool.py",
@@ -600,8 +600,8 @@
     },
     {
       "path": "backend/solver/_process_pool.py",
-      "bytes": 9846,
-      "sha256": "4413626df8c00141d70d7038babb31c5eee32370e193a1e58a9d19a3818df36d"
+      "bytes": 9841,
+      "sha256": "3bddee6ae7772202d23ab9e8e695a67a28a372aee74612e8272856822f611b98"
     },
     {
       "path": "backend/solver/convergence.py",
@@ -630,8 +630,8 @@
     },
     {
       "path": "backend/topology_provenance.py",
-      "bytes": 15653,
-      "sha256": "dbce12d0bfd80bcc616b41d0b53e6ca9c823c564747526867b2c4f112e6d2b0a"
+      "bytes": 13801,
+      "sha256": "b4517f661667ec672bf7c23e62c8971e7af0abcd4921f44f60bf00b50fc95f56"
     },
     {
       "path": "backend/torque_metrics.py",
@@ -5855,8 +5855,8 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "bytes": 18124,
-      "sha256": "4f35642a3df0a264f0fbcd58e92a11c43145cc4a4000a95fa55282541f2792fa"
+      "bytes": 18092,
+      "sha256": "4a0a14be8a7c23cef39725c63d257135765f67138606d5d89811eab9d2fa184a"
     },
     {
       "path": "docs/BENCHMARK_PERFORMANCE.md",
@@ -5875,8 +5875,8 @@
     },
     {
       "path": "docs/COGGING_CONVERGENCE.md",
-      "bytes": 8851,
-      "sha256": "9cadb6f9b0135692903fa5e497fad5bef63658fccb1ba505baf84d020bbf7ee6"
+      "bytes": 8860,
+      "sha256": "cfbc6baae1c3feed8c1e3b1ef37411d4e4baf12d559fc542758f0bf3a5d47e96"
     },
     {
       "path": "docs/COGGING_FEMM_REQUEST.md",
@@ -5895,8 +5895,8 @@
     },
     {
       "path": "docs/GETTING_STARTED.md",
-      "bytes": 21912,
-      "sha256": "f062c12516b80b2aad86b7564535d5a8396c9726249e7b76a03adeaef78ccc38"
+      "bytes": 20924,
+      "sha256": "aed232499a3fd1be04c772d2fcf9e4e0e8331da2c505389dc602383393fd2883"
     },
     {
       "path": "docs/HALBACH_ARRAY.md",
@@ -5910,8 +5910,8 @@
     },
     {
       "path": "docs/MAGNETO2D.md",
-      "bytes": 57680,
-      "sha256": "9683b1e72e03394c3d89b13b819254ab88cce95f91902a613bb94849b7784dee"
+      "bytes": 57634,
+      "sha256": "5a78151371c9113640ffeefc71c6ca3da138c96460d09e55817b4402e03e02b9"
     },
     {
       "path": "docs/NONLINEAR_CONVERGENCE.md",
@@ -5935,8 +5935,8 @@
     },
     {
       "path": "docs/NUMERICAL_EVIDENCE.md",
-      "bytes": 19904,
-      "sha256": "c54dc72b61bde76ac9dd67d2ee7d70eaf1bcdebb89c77013237c60cd5d317038"
+      "bytes": 19939,
+      "sha256": "23a48c696c2f89530c1b26926dc21887a499b0dfa3ed8117915214ca937f0606"
     },
     {
       "path": "docs/PRIUS_CONVERGENCE_AUDIT_20261030.json",
@@ -5950,8 +5950,8 @@
     },
     {
       "path": "docs/PUBLIC_BOUNDARY.md",
-      "bytes": 21680,
-      "sha256": "0b05d8deb9d1beb02b01db358b627e6688645da2c23fb299b2a4df4a269944ad"
+      "bytes": 21669,
+      "sha256": "e1909f425e2bd12c4999d8d3c567c554df7660cba741ec79f3de882e6c5443f0"
     },
     {
       "path": "docs/RELEASE_0_4_0.md",
@@ -5965,13 +5965,13 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 17276,
-      "sha256": "672dbf7411e09950b8e6f75714347645e33b598de63df721977b53596141665e"
+      "bytes": 16945,
+      "sha256": "1b24dd80fc1d9c2fcd8d920823932fdb970e38d62863d86f61b526931b051264"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
-      "bytes": 10327,
-      "sha256": "3afae2d7d46e0bce887bbf9b28f524e7054481a91a5dc5b11a8824886bbccbbf"
+      "bytes": 9775,
+      "sha256": "edf1fcb1de45c5f613ee352b3fad38c03428f9a46e743a9f06509ac931712d3c"
     },
     {
       "path": "docs/TEACHING_MULTIPOLE_MOTOR.md",
@@ -5980,8 +5980,8 @@
     },
     {
       "path": "docs/VALIDATION.md",
-      "bytes": 62496,
-      "sha256": "366973558dee40148e2f11c0b5cae5370c220a98854102b7463b0cb92daae4a1"
+      "bytes": 62623,
+      "sha256": "e22bafbd37c1f18242b31847049d22406353bbbb4a8eb5e82bd3e848e7eb2f69"
     },
     {
       "path": "docs/VSHAPE_EMF_AUDIT_20261030.json",
@@ -7065,8 +7065,8 @@
     },
     {
       "path": "frontend/src/public/designFile.ts",
-      "bytes": 22912,
-      "sha256": "4a4c10774e87c0c72094d9d469861fd3a6661a4b7588073c162b8c3a87b9e1a1"
+      "bytes": 23126,
+      "sha256": "f2512d202d7d939ee370a8092d8af75b40e9a2b7afd7740d64a8cb7d13566146"
     },
     {
       "path": "frontend/src/public/designViewMemory.ts",
@@ -7090,8 +7090,8 @@
     },
     {
       "path": "frontend/src/public/exampleDesigns.ts",
-      "bytes": 10203,
-      "sha256": "0ec3336cd285c2348f88316a1b8593814174f5e06de2bfa3173e65459f5ff9bc"
+      "bytes": 8981,
+      "sha256": "08a3e28e0ac191ca80c5d09dd670162600b5c9a28404dd03c20e93f76632a079"
     },
     {
       "path": "frontend/src/public/examples/honda_accord_2005.coilem",
@@ -7295,13 +7295,13 @@
     },
     {
       "path": "frontend/src/public/meshQuality.ts",
-      "bytes": 3018,
-      "sha256": "19cc4ec849519eb4aa8a615a6d5b8773e52ccde85380060da361821bb3ebcc7d"
+      "bytes": 3037,
+      "sha256": "aed5c06636772896d9bb696ef7551625532cccf7a67eec4a4106b6c659a52f03"
     },
     {
       "path": "frontend/src/public/model.ts",
-      "bytes": 28748,
-      "sha256": "da19d036c7c1c5dd06e65c8186be3e7d6335cdda29f67fa443784b65813f9dd8"
+      "bytes": 28701,
+      "sha256": "d379ea72111fd18ec4d3d117844251f9556f9f9d3c67cc7da15af0c00229eb89"
     },
     {
       "path": "frontend/src/public/motor3DCamera.ts",
@@ -7450,8 +7450,8 @@
     },
     {
       "path": "frontend/tests/public-release.spec.ts",
-      "bytes": 252740,
-      "sha256": "14c63d7a4070db73ed6825d17815dbbf916ad68e0ecc59a28e6f384b8d8ff0bb"
+      "bytes": 252759,
+      "sha256": "30b37be76df6ff701a21cde478e4ae86a4d91d2a28129d9f40f10799b33cabc7"
     },
     {
       "path": "frontend/tsconfig.public.json",
@@ -7470,8 +7470,8 @@
     },
     {
       "path": "pyproject.toml",
-      "bytes": 2128,
-      "sha256": "889bea8dda7ac0b9e7b7a7be53f3058d620a6583919a8638b97f0525241d7a93"
+      "bytes": 1932,
+      "sha256": "c828efa8bf670976e0a95428ce71b03687a3d30f242c47b7689d9c2bc4047707"
     },
     {
       "path": "references/benchmark_configs/validation_ipm_10p_v_shape_medium.openem",
@@ -7845,8 +7845,8 @@
     },
     {
       "path": "tests/test_benchmark_command.py",
-      "bytes": 29135,
-      "sha256": "cd17b694dce093bede80864fd28a89c1f04900d09eb5a999357a2a994ed006eb"
+      "bytes": 27415,
+      "sha256": "0025e93c0ae9a6f543b96b44e8fb400be1581fb7c3f760ad6c16ab42ea53d89d"
     },
     {
       "path": "tests/test_benchmark_runtime.py",
@@ -7855,8 +7855,8 @@
     },
     {
       "path": "tests/test_benchmark_suite.py",
-      "bytes": 31430,
-      "sha256": "8573fce0f6f511633a638b78279b0dd12f1a9a6be8ad7c4e42e5fbe8d079331e"
+      "bytes": 31411,
+      "sha256": "f2336ec2b331463d5303219028d343b75ebb94fdcacb551d71e234229e594c65"
     },
     {
       "path": "tests/test_benchmark_v16_registration.py",
@@ -7890,8 +7890,8 @@
     },
     {
       "path": "tests/test_experimental_holem50.py",
-      "bytes": 13710,
-      "sha256": "03f6f1c3bd045058b41d2e35232ad786866e3ad0435045ccfe2e6ff8479fc677"
+      "bytes": 13695,
+      "sha256": "b715c34767bc76e8a4edba3537e3b8d1e4b2b9f6f3a8156a0d1930a475cca642"
     },
     {
       "path": "tests/test_experimental_rotor_switch.py",
@@ -7915,13 +7915,8 @@
     },
     {
       "path": "tests/test_flux_linkage_map.py",
-      "bytes": 15643,
-      "sha256": "9bc094909ed5b7096e220621229bbba68aa03aa6876d5275ec98bfd95141388d"
-    },
-    {
-      "path": "tests/test_gmsh_sigpipe.py",
-      "bytes": 2226,
-      "sha256": "dc6047fb2b7381a610ba7b9ff5011b6a39574bc60aaefa3074400726a558819e"
+      "bytes": 15046,
+      "sha256": "5c6fab242f6801d3e40bf0be40eedcab255bcd227e99f4adee8d1f8042233059"
     },
     {
       "path": "tests/test_halbach_api.py",
@@ -7960,8 +7955,8 @@
     },
     {
       "path": "tests/test_iron_loss.py",
-      "bytes": 22609,
-      "sha256": "7f5633a413699a0621b0ad14211d45d5fd04b7e532097a9a9e771be82f4081ee"
+      "bytes": 22292,
+      "sha256": "3ac91e33883cd31d655ba5754f5b9d7161c3d79dd2fc9054564ae4e92bb65d8c"
     },
     {
       "path": "tests/test_late_reference_comparison.py",
@@ -7970,8 +7965,8 @@
     },
     {
       "path": "tests/test_launcher.py",
-      "bytes": 15400,
-      "sha256": "1124c756114d7f16d6f411dd3fe5f4c5943d8bebadc1dc6a4573801121e5ab51"
+      "bytes": 13400,
+      "sha256": "1539527549d4592597d477ae987214834b1bb07277db669331aa2f8e0ee9c19c"
     },
     {
       "path": "tests/test_launcher_shutdown.py",
@@ -8020,13 +8015,13 @@
     },
     {
       "path": "tests/test_mesh_build.py",
-      "bytes": 4777,
-      "sha256": "0027b77630c7ee0f43baf7ea634f63dd1fb071d7c55c50a1a7ab4e90dc4e7506"
+      "bytes": 2826,
+      "sha256": "e706356eb095306c15c71a4e246d422e544a1525475804194df9c6ee6d9ed73c"
     },
     {
       "path": "tests/test_mesh_signature_tooth_shoe.py",
-      "bytes": 3637,
-      "sha256": "c0d3bdfb94ebb20ab188e71804c7987776e310bd2d9990bf35eaa145f3acfac8"
+      "bytes": 3606,
+      "sha256": "af5207b2e6e67e98e0faa2261df014c7008dd7546ac8fbc4e7eb718b5db91348"
     },
     {
       "path": "tests/test_model_benchmarks.py",
@@ -8050,8 +8045,8 @@
     },
     {
       "path": "tests/test_output_status.py",
-      "bytes": 17550,
-      "sha256": "f09ffc54e0652ea45eadecb38d83ee1de55c52c2674aa7e819f63653678e255b"
+      "bytes": 17785,
+      "sha256": "0694d2555fa43e95927f7825c42ede0439c933165ca25e09b7ade49d715374d8"
     },
     {
       "path": "tests/test_payload_reuse.py",
@@ -8085,8 +8080,8 @@
     },
     {
       "path": "tests/test_prius_benchmark_case.py",
-      "bytes": 11263,
-      "sha256": "6f00b089e92671e79b2b87e19b6f9c9e015aa775af9e87220b6db1f7a316b27c"
+      "bytes": 11244,
+      "sha256": "9c68e3b1e87af98746c3ad0aa0345271430ca576d4e8f9f5ea3b10b64111632f"
     },
     {
       "path": "tests/test_prius_benchmark_collection.py",
@@ -8105,8 +8100,8 @@
     },
     {
       "path": "tests/test_public_candidate.py",
-      "bytes": 18746,
-      "sha256": "994e6f061b5be6e7a3021a331ee52530a81df84ad21e41368daee6338454ea35"
+      "bytes": 18717,
+      "sha256": "54b36b6f9f947fae85fbd26b453564be4a573c899c93b212b8c7089718893f84"
     },
     {
       "path": "tests/test_public_field_playback.py",
@@ -8130,8 +8125,8 @@
     },
     {
       "path": "tests/test_public_solver_environment.py",
-      "bytes": 12184,
-      "sha256": "1e26814f0976cd6030384d8c3ca1cc267c96911202ae92d04e604e84f4ec33c3"
+      "bytes": 10748,
+      "sha256": "116abffed9afa19b1dffa8114c1053e68dbc3dc5c7385edd3526d5efd4ea2d98"
     },
     {
       "path": "tests/test_public_ui.py",
@@ -8165,8 +8160,8 @@
     },
     {
       "path": "tests/test_pyleecan_reference_fixture.py",
-      "bytes": 22075,
-      "sha256": "9cd79f8e6825eb9d31fe3c6d2e9096d56826ea66af103f1eb3e259591956dbd2"
+      "bytes": 21938,
+      "sha256": "508dc0f685c5c0dc2fd01639d20d76481a5835d9f760e2987c7101c22b9dcc30"
     },
     {
       "path": "tests/test_pyleecan_tutorial.py",
@@ -8175,8 +8170,8 @@
     },
     {
       "path": "tests/test_qualification.py",
-      "bytes": 22602,
-      "sha256": "ac41ad15e946ec9e58297990511559ffd9e8339c99f3cb629438b112a0c570f9"
+      "bytes": 22752,
+      "sha256": "16ead852230ed3adc987812336d220b4facbd60a699e11c376b022acdca2ffe8"
     },
     {
       "path": "tests/test_reference_recovery.py",
@@ -8195,8 +8190,8 @@
     },
     {
       "path": "tests/test_release_tools.py",
-      "bytes": 44853,
-      "sha256": "a5bd6fbe586e2188fb025d42bbe59c899e1a4075ab53afa0f7297e91b7adfd05"
+      "bytes": 44974,
+      "sha256": "0346552d34886d523345881a6977b8ba1a9781b9ad3e50c29ff9e71303dcd570"
     },
     {
       "path": "tests/test_shoed_benchmark_case.py",
@@ -8205,13 +8200,13 @@
     },
     {
       "path": "tests/test_slot_current_density.py",
-      "bytes": 6933,
-      "sha256": "12dda11e7a325b235d6c4ce127a1c0daa44f5951ee8ee1dc14b67e298ec2f618"
+      "bytes": 6843,
+      "sha256": "c036357f12ea7187f4717ad1050b7a035f31c0980b0edd62dba63d07cd14d365"
     },
     {
       "path": "tests/test_slot_layer_split.py",
-      "bytes": 7905,
-      "sha256": "aa937b0dc5c16413a30f3963c78bb020fcc37e572b6b8afff88ffd63750cce9d"
+      "bytes": 7817,
+      "sha256": "507361a0dc2d394f23fbdb0357b4ffef88449e4810d785cf9516d78d02ae3941"
     },
     {
       "path": "tests/test_solve_cache_raw_outputs.py",
@@ -8220,8 +8215,8 @@
     },
     {
       "path": "tests/test_solve_estimate.py",
-      "bytes": 9724,
-      "sha256": "b5d0dfc083ba714acfa0b1cccbeb5431c6503e50c7610d2370af53f7bdeb223c"
+      "bytes": 9952,
+      "sha256": "2679fc68c9b5059e74d4c8b740218df8faebfb845a101432938d63967c5189d6"
     },
     {
       "path": "tests/test_solve_pipeline_overhead.py",
@@ -8260,8 +8255,8 @@
     },
     {
       "path": "tests/test_windows_mesh_pool.py",
-      "bytes": 7423,
-      "sha256": "f43a55edbd59996f853b4395ad7dd9de64ecca9433c49190e445f737b1a009e4"
+      "bytes": 7350,
+      "sha256": "f15840baff7deacc075f634e593cbe47bd17d771f7fcdf91542f7b4b558d70c6"
     },
     {
       "path": "tests/test_windows_playback_pool.py",
@@ -8500,13 +8495,13 @@
     },
     {
       "path": "tools/smoke_public_runtime.py",
-      "bytes": 7397,
-      "sha256": "1e0ff7e1edb94c0cbb64cb1e2c1be53ccf38e03ee4dd31bed20ef0cc55d607e9"
+      "bytes": 7404,
+      "sha256": "77b5d091e03ce89dafb90a2aa00b16f2b519bdd20093e260fc6e19fd7cbdf25e"
     },
     {
       "path": "tools/verify_snapshot.py",
-      "bytes": 34312,
-      "sha256": "9a41acba04d8e8e3cd4b48277c12e7f5776bdceea566f66f17e5da6ff6b50592"
+      "bytes": 34260,
+      "sha256": "0e5f86777226ec64608003ca745fa965b8361e791ea855904acfdccf0db7f130"
     },
     {
       "path": "benchmarks/reference-adapters/windows-femm42-v3-20261102/README.md",
@@ -12035,8 +12030,8 @@
     },
     {
       "path": "tools/qualification_carry.py",
-      "bytes": 21218,
-      "sha256": "6b779bccd944f27f1ff1822ab7f596be5725bbf2eb2e184947cc5b89c319b553"
+      "bytes": 21073,
+      "sha256": "20e6f04116c408881b56c5f99525eb9e5845e320b7d268ab746eb1fae8186d59"
     },
     {
       "path": "tools/qualification_publish.py",
@@ -12125,8 +12120,8 @@
     },
     {
       "path": "tests/test_cogging_pipeline.py",
-      "bytes": 11033,
-      "sha256": "ec2db2fe6fddeeb67c16a847c02999db2a1a0d3389c53842913500c8ea136839"
+      "bytes": 10526,
+      "sha256": "8a161a7b6be40cea83632cabb7080bb084d114bc861a60f8b9c6e9b142454882"
     },
     {
       "path": "benchmarks/windows-v051-20261105-a4f9f4d/README.md",
@@ -12824,21 +12819,6 @@
       "sha256": "4db028ca86a1d03e269baeb35e48d7b96c699134c419ebce43cb79c50487e76e"
     },
     {
-      "path": "backend/reference_models/lrk.py",
-      "bytes": 23155,
-      "sha256": "e337eeec7dc3a45668778ff6cee86414782b8479a914a30f51da9cb186a8cf43"
-    },
-    {
-      "path": "backend/reference_models/lrk_12s14p_config.json",
-      "bytes": 4815,
-      "sha256": "46add87f28066dd32cbc96d91b1f7cfc9d025fea753b59495d6ba696423307bf"
-    },
-    {
-      "path": "backend/reference_models/lrk_12s14p_source.json",
-      "bytes": 55634,
-      "sha256": "474c5ce06d530a9c6281da165f83e28eeba40ba3458617001b18d11b5e17d608"
-    },
-    {
       "path": "backend/rotor_layout.py",
       "bytes": 1220,
       "sha256": "f8a852e97503653f998ecf3c8be3fdffae6e85598a2bdd96904c1be5ad0a8309"
@@ -12910,8 +12890,8 @@
     },
     {
       "path": "docs/OUTRUNNER.md",
-      "bytes": 6160,
-      "sha256": "a3450c13235cfa41ef5aba1a73c170570eaf303b9736dedb109f9827e176dbef"
+      "bytes": 5974,
+      "sha256": "4444d06deae15ffd8eb60e7cd417b3440037a8e5c381ead414228ca13df6794b"
     },
     {
       "path": "docs/OUTRUNNER_FEMM_REQUEST.md",
@@ -12930,8 +12910,8 @@
     },
     {
       "path": "frontend/scripts/test-field-stroke-width.mjs",
-      "bytes": 1333,
-      "sha256": "fcf5bc4ac3d7cfc36aa6f488bbd3e3196bb2905443f91267f8b27b2435d89a98"
+      "bytes": 1341,
+      "sha256": "4c37f1bf53efecf1fc3d877a6d3b562feaf6e7c0adce8639e1d35f63da2bab91"
     },
     {
       "path": "frontend/scripts/test-rpm-steps.mjs",
@@ -12964,16 +12944,6 @@
       "sha256": "b0da83ea8df7b478fc3fcfc05bb4dbd5f253eeaec926b470646434097ea965db"
     },
     {
-      "path": "frontend/src/public/examples/lrk-12s14p-fixed-current-v1.coilem",
-      "bytes": 6579,
-      "sha256": "ce59245fa456981bccfe0e85d7ed22a6d9275054a2bb809a132275401d200142"
-    },
-    {
-      "path": "frontend/src/public/examples/lrk-12s14p-six-step.coilem",
-      "bytes": 6547,
-      "sha256": "943cbe3ff2576d433eeea1acc586a2b58fe88a42647a67c822ef6ab0822d4ecd"
-    },
-    {
       "path": "frontend/src/public/examples/spm_outrunner_14p12s.coilem",
       "bytes": 3062,
       "sha256": "615ec8670dd0cb2fdcb8ca7955d22cda054e3175641428093854032851982d90"
@@ -12985,8 +12955,8 @@
     },
     {
       "path": "frontend/src/public/publishedReferences.ts",
-      "bytes": 6679,
-      "sha256": "30940fbd7c7e9040db57c40398a3375dfd92e2c98bca3ed8149e62e08b2f4660"
+      "bytes": 4856,
+      "sha256": "4e2aee064ab2e722594c61a750b4f95d755cf720c88d22d435fc70e0e2b1645e"
     },
     {
       "path": "frontend/src/public/rpmSteps.ts",
@@ -13009,24 +12979,14 @@
       "sha256": "9d763ff1e59a9f16866499996ef115ed851d23d3fee49bf8173b9e74f38d8c5c"
     },
     {
-      "path": "tests/test_lrk_reference.py",
-      "bytes": 6410,
-      "sha256": "cd84c447a098f7ef026b0dcaf966d5c086b0fcc71b6462557f072565f4c2b469"
-    },
-    {
       "path": "tests/test_outrunner_phase_f.py",
-      "bytes": 6744,
-      "sha256": "36e236aa0a69727423139c9bbacf63ed25099cd364c3139adb1627ccdfeb7c8f"
+      "bytes": 6827,
+      "sha256": "4728eb50b4e6e96806e98c541d3756747c04e367807bce4133b318bd8d0f493e"
     },
     {
       "path": "tests/test_rotor_layout.py",
-      "bytes": 15655,
-      "sha256": "52fd9b442724707a13c2026807f65c82fa42844cc28453d77916253012d0e95c"
-    },
-    {
-      "path": "tools/export_lrk_reference.py",
-      "bytes": 3634,
-      "sha256": "176670074258fc60fc569ab836f184024d498bf6e805a635d68390ef1fcfcf7d"
+      "bytes": 15741,
+      "sha256": "9d159ff566b63c8c4be67aa0332ec6a85f971684c0185cdc5e4d5b0da741c9d5"
     },
     {
       "path": "tools/make_outrunner_phase_f.py",
@@ -15684,11 +15644,6 @@
       "sha256": "c5f1e833d254cfc04594ac9a894fcf2b0257e887036d030a6fe3fcb8b311cbe7"
     },
     {
-      "path": "tests/test_gmsh_runtime_owner.py",
-      "bytes": 3347,
-      "sha256": "6946674c511cb096f9beee651b5ec4ff472d0be5dc531d893f683967413d737e"
-    },
-    {
       "path": "tools/make_combined_protocol.py",
       "bytes": 9219,
       "sha256": "b58e007fe64283a697cc561eab43afbbf9aa5be524bfc9d253b9ec2aecb21d5a"
@@ -17430,8 +17385,8 @@
     },
     {
       "path": "backend/client/_errors.py",
-      "bytes": 5072,
-      "sha256": "af8f57ca810acf574b42a8a93636230666b2f5c757327d22cf0a2408ddb429ac"
+      "bytes": 5046,
+      "sha256": "8a93ae91dd6f6507e8a4b2a098cbfc38eb95bcf6bb12b769ad83ce9b9eb439ab"
     },
     {
       "path": "backend/client/_inputs.py",
@@ -17445,8 +17400,8 @@
     },
     {
       "path": "backend/client/_solve.py",
-      "bytes": 38491,
-      "sha256": "c7e5c92ed28ed623e86e345c82efd5ce9a37c2eb7a6d22368d997627a55f3fed"
+      "bytes": 38316,
+      "sha256": "342e64e115a8548bc66cbd80ec463e2b41e654c39ba933a484626ab3ec1bcc01"
     },
     {
       "path": "backend/input_advisories.py",
@@ -17460,8 +17415,8 @@
     },
     {
       "path": "backend/solve_profile.py",
-      "bytes": 19562,
-      "sha256": "ea20842a05ea1e3d007b77a81b8f84f9069e999a5cb3cff366138d5a1c99493e"
+      "bytes": 19637,
+      "sha256": "eade4c4e016b099d6fa556277d77387d23b2c1f8b29f151ad7aa02f5c3a7b652"
     },
     {
       "path": "backend/stator_construction_preview.py",
@@ -17470,13 +17425,13 @@
     },
     {
       "path": "docs/PYTHON_CLIENT.md",
-      "bytes": 26576,
-      "sha256": "8fd6ce4862007951b548861cbe74d5bc52c464328ef74702ca09ef4bc5c8f6b7"
+      "bytes": 26556,
+      "sha256": "5ad9b2cc4273c555e36a7bdfd016341024e5243396084b298dcdfde3d42a77e0"
     },
     {
       "path": "docs/VSHAPE_CORNER_REFINEMENT_285.json",
-      "bytes": 48230,
-      "sha256": "493cd7cced9f3fc7ca4bec06eb9a38394c2be5e5c8d2f083fbdaba29586b7304"
+      "bytes": 48281,
+      "sha256": "888fd2e254a431866c6d5b03a8ee1b33ba7ff6c80ae90cb6f4643ba206ccfe89"
     },
     {
       "path": "docs/VSHAPE_MESH_SENSITIVITY_285.json",
@@ -17485,8 +17440,8 @@
     },
     {
       "path": "docs/VSHAPE_MESH_SENSITIVITY_285.md",
-      "bytes": 9824,
-      "sha256": "35330e292ebe47c07d4ddfd6949bb1e67571d69c81765b5093be74421d7d3f64"
+      "bytes": 9842,
+      "sha256": "b077a16639604dbbb0c84021720920716d249165361318d217d9047d539ac730"
     },
     {
       "path": "docs/examples/client_ipm_motor.py",
@@ -17655,8 +17610,8 @@
     },
     {
       "path": "tests/test_v_shape_corner_mesh.py",
-      "bytes": 3400,
-      "sha256": "2a5181087621190a294a908f9deb598c04568b9d4935090fa0cb2303f23f6834"
+      "bytes": 3100,
+      "sha256": "7e04d284086dd914bd134e2e3a9371dd1aa3ac44f084e0542dc948ed36dd7ed5"
     },
     {
       "path": "tests/test_vshape_mesh_study.py",
@@ -17664,14 +17619,9 @@
       "sha256": "3f5fe267508a13bf7dc9b35ccde66c967d2ea361b7662f4d22d626bdae2003fa"
     },
     {
-      "path": "tools/vshape_local_refinement_probe.py",
-      "bytes": 7518,
-      "sha256": "585fab075838b4eb7679a6b6af1dbb996e17ff03262a4c25f6080ea31424b361"
-    },
-    {
       "path": "tools/vshape_mesh_study.py",
-      "bytes": 7017,
-      "sha256": "f419d67c0cef6510ef41881014230cf884552af5ac760aa2437baee1460c77e7"
+      "bytes": 7009,
+      "sha256": "45bb6eb3e58a8bf76b3adfd3d5609cd225e14211fbec73d6f27e470c19fbcb5c"
     },
     {
       "path": "benchmarks/qualification-78e6f4fc8aa8/macos-arm64/carry-receipt.json",
@@ -18545,8 +18495,8 @@
     },
     {
       "path": "docs/CI.md",
-      "bytes": 12715,
-      "sha256": "f1a1e34e14fffa6979052787d65b3f48447b1af47fdf8e2fdf95e7806fbc1dd9"
+      "bytes": 12604,
+      "sha256": "88c237a27b31a258b1e00faf03d9cd9774c36ad4b4f31c071465f94e27ca6857"
     },
     {
       "path": "tests/conftest.py",
@@ -18565,13 +18515,13 @@
     },
     {
       "path": "docs/SOLVE_SETUPS.md",
-      "bytes": 6977,
-      "sha256": "83e305cc90f121ddaf022bba8188d3adbfd574589177f6289cac0638e493a667"
+      "bytes": 6948,
+      "sha256": "3b01291cdb94f537301e1823886fcad981366a534eb970f319e5b60ad0694024"
     },
     {
       "path": "frontend/scripts/test-solve-profiles.mjs",
-      "bytes": 20664,
-      "sha256": "41c1bd9583656c021610a555744a6b331ee5792afc22c2070c4cda3bac24fa0c"
+      "bytes": 21061,
+      "sha256": "4cdb2e57d427f0a9d591f52406984aedef345bca23527750b5dbed4145e7163d"
     },
     {
       "path": "frontend/src/public/RunSetupControl.tsx",
@@ -18590,8 +18540,8 @@
     },
     {
       "path": "frontend/src/public/solveProfiles.ts",
-      "bytes": 20354,
-      "sha256": "32a942411b660e02cf89aedcb9baf73661e3661fc244334e9017008df9bb1b56"
+      "bytes": 20249,
+      "sha256": "2c308f3e11c112551f1adbdd3d90f3b858a0a0770d441868a188f5d41ba10db3"
     },
     {
       "path": "frontend/tests/solve-profiles.spec.ts",
@@ -18675,13 +18625,13 @@
     },
     {
       "path": "backend/client/_cli.py",
-      "bytes": 42908,
-      "sha256": "72090e446289d505f30905a641af5295c43e46bb2e0e84f2bd329987344dd8ab"
+      "bytes": 42835,
+      "sha256": "fd1ffd093d066b5053e0e996d97dbf3188c883b1afcd14d8acc2e007ca91cfc4"
     },
     {
       "path": "backend/client/_setups.py",
-      "bytes": 31899,
-      "sha256": "0fe26394261a807b3f6aec9e67c7567de42419b4fae6e022ef8b1d506ba41e20"
+      "bytes": 31842,
+      "sha256": "a3fce92cdafe5a7fd58570f9bb457a990daec063ab32843bf2c598f837e7a2d7"
     },
     {
       "path": "backend/client/reference_setups.json",
@@ -18705,23 +18655,23 @@
     },
     {
       "path": "frontend/scripts/test-run-setup-parity.mjs",
-      "bytes": 11508,
-      "sha256": "085dc11e3ebebce7ca75b688c3b62aa3eba0e386b2531b7beaa378d486befc3f"
+      "bytes": 11513,
+      "sha256": "ac01ec81802208ff1de8ad308d3978a91832ef5def118a6f4c8022ddc541d41b"
     },
     {
       "path": "tests/fixtures/run_setup_parity.json",
-      "bytes": 242856,
-      "sha256": "d22e6aadec3dbae2302d7eca331e2bca4e05f56b5804a667403f6cda79195799"
+      "bytes": 242897,
+      "sha256": "0e071c095e54c826e070cbc1f05d7478bbce7aac41e437b104fdd9ec384391da"
     },
     {
       "path": "tests/test_cli.py",
-      "bytes": 21208,
-      "sha256": "e2a71ff89ede61ac6eecc69c82d58add4b6a02f329517f1efe24cdbde7ff6b60"
+      "bytes": 21283,
+      "sha256": "ba0ba1d151694d903b755e96cb7dab3f08a8f40bd22b7c6cc02bce6fa1280766"
     },
     {
       "path": "tests/test_run_setups.py",
-      "bytes": 12168,
-      "sha256": "66697161cbbcbcf9f97191134d3941fec48723567f72bac52cbe1d7ca590a293"
+      "bytes": 12169,
+      "sha256": "a514e00af854b76cc5c3396368f5e4c7c7099b56ec560bbac1ceb2c02494c665"
     },
     {
       "path": "frontend/scripts/csv-test-helpers.mjs",
@@ -19625,13 +19575,13 @@
     },
     {
       "path": "backend/rotor_motion_mesh.py",
-      "bytes": 20739,
-      "sha256": "672fb1904e182d7890b68cd1c399aef192431baa16ddde3080d83187618bf3f0"
+      "bytes": 14936,
+      "sha256": "bee99953ec4cf2394e21e5deb6c6cb88d4cfad4ea1f5114743e49539dfe550b7"
     },
     {
       "path": "backend/sector_geometry.py",
-      "bytes": 69339,
-      "sha256": "71db718a204fdb11bce954fda1f8ff138458d8dd3ea267a252081e9c9e66b94d"
+      "bytes": 69345,
+      "sha256": "82b133000dded20641142cf58f23f831ad77c2a90efaa1961149942916b203cd"
     },
     {
       "path": "backend/sector_tiling.py",
@@ -20120,8 +20070,8 @@
     },
     {
       "path": "tests/test_rotor_loss_solver.py",
-      "bytes": 17806,
-      "sha256": "3877fd62b45cf54214343784b917c84536ec4ffeb80ea5c54a60aac5ecf155d8"
+      "bytes": 16496,
+      "sha256": "8638601c551a0ae5b49b7e98ec88b4b34f6a98fa7a9dd5ee41c7c4e0a7a574b6"
     },
     {
       "path": "tests/test_rotor_matched_history.py",
@@ -20145,13 +20095,13 @@
     },
     {
       "path": "tests/test_rotor_motion_mesh.py",
-      "bytes": 18969,
-      "sha256": "0cd230aeeb704c4f6142b1df037025c540f61d5e1fb82857042cc631a0cffb2e"
+      "bytes": 18905,
+      "sha256": "63dc988c60ba3c5721b77d97e99356fb7eb68610b67d833907cb4ba9f870e9e1"
     },
     {
       "path": "tests/test_rotor_native_mesh_refinement.py",
-      "bytes": 1864,
-      "sha256": "378f1dc1ce54dd4a79acafaf9482a4602853ddfd7be3c11536468f61ee7227db"
+      "bytes": 2745,
+      "sha256": "22cc2af631941b4368606fc837461d7d9dfa6dd07fbae7d2278895c922f0f055"
     },
     {
       "path": "tests/test_rotor_native_pilot.py",
@@ -20175,8 +20125,8 @@
     },
     {
       "path": "tests/test_sector_symmetry.py",
-      "bytes": 39894,
-      "sha256": "6ca8277b9e4dffb2db2e9b5befc4cd005a85c929f807ad251c2100b130bd7aac"
+      "bytes": 39398,
+      "sha256": "55b567fc1cf10af4ee63f59be1d2f9f599c5bda6d86e610eb6f1886ec3d574eb"
     },
     {
       "path": "tools/femm_reference/rotor_airgap.py",
@@ -20250,8 +20200,8 @@
     },
     {
       "path": "tools/rotor_matrix_native.py",
-      "bytes": 8478,
-      "sha256": "f4118839b55c0499c46388be6267370f9ecbf4abc6d8a3af1740a6c8968f559e"
+      "bytes": 8477,
+      "sha256": "15c0e0ef9a95a023f6c8a5d86ace332ed7391bae638fd9039fabbfbe69035c80"
     },
     {
       "path": "tools/rotor_matrix_report.py",
@@ -20260,13 +20210,13 @@
     },
     {
       "path": "tools/rotor_native_mesh_refinement.py",
-      "bytes": 2049,
-      "sha256": "d0176bde8b7078e777d32037893800b6727fa270fb069dee1532505b45daf262"
+      "bytes": 2409,
+      "sha256": "26c0a7d14d04b1e33d4d5f6a9748fc9c358fe4e4b4d1cbe490faec45044c7e02"
     },
     {
       "path": "tools/rotor_native_pilot.py",
-      "bytes": 14104,
-      "sha256": "6aea18af4f794cace37f66b59ec04f34ae9b053be334f038374d8bc340d6685e"
+      "bytes": 14068,
+      "sha256": "7bc6e96e7a2f6d169c20fe5f3c7d3593f11449488ccae148fd35c80f56e78f01"
     },
     {
       "path": "tools/rotor_native_remesh_probe.py",
@@ -20280,8 +20230,8 @@
     },
     {
       "path": "tools/rotor_native_spatial_report.py",
-      "bytes": 8564,
-      "sha256": "18356c8c6a39b131a34c3ffa14d8bec7f6f0f6ef45eb1b84f5c4809a56083618"
+      "bytes": 8743,
+      "sha256": "4049197e37bbd22d422ad24b95024592c622f3c1feabcf6b69a880b42745241b"
     },
     {
       "path": "tools/rotor_spatial_report.py",
@@ -20695,8 +20645,8 @@
     },
     {
       "path": "backend/benchmark_suite/loss_phase_g.py",
-      "bytes": 28980,
-      "sha256": "3829dad610c4132c3510f60020628fceac22eaaa436e98915a9f0e81765e054f"
+      "bytes": 28839,
+      "sha256": "1b625e603afb9ebee4c979399a1e4095b405c003e006c6a995896d3bd22910fd"
     },
     {
       "path": "benchmarks/g-v2.0/README.md",
@@ -20790,8 +20740,8 @@
     },
     {
       "path": "tests/test_loss_phase_g.py",
-      "bytes": 17368,
-      "sha256": "d78303d0462da8e6521445228f490c6cec4d785bc98950dffd19d4c821465fcc"
+      "bytes": 16982,
+      "sha256": "3c90e4ac1584ae77ff31efbd2123cb0d3caac2d0b99ca826a72f4e02da734fbf"
     },
     {
       "path": "tools/make_phase_g.py",
@@ -20919,11 +20869,6 @@
       "sha256": "cd0be36be769f95543769ddb06705665a33eb7896b65c97559d3e57a24f4c0b0"
     },
     {
-      "path": "tests/test_windows_tool_lookup.py",
-      "bytes": 1311,
-      "sha256": "b3e3f7d6e0d86c63e45934cf36e8fa2664a36bdc07d1b5b04e7963e8aa958fad"
-    },
-    {
       "path": "tests/_private_evidence.py",
       "bytes": 2313,
       "sha256": "a1dc44644fad8080de29f7365971a1fa6f45928b42ca4215c4de3115b1cf4c44"
@@ -20965,8 +20910,8 @@
     },
     {
       "path": "tests/test_phase_g_runner.py",
-      "bytes": 18935,
-      "sha256": "e1198c8667df3b3f194771a4e047f945c4e3baad318c2830979f3a2b44b6a3e4"
+      "bytes": 18267,
+      "sha256": "2f77f7e1b1124d42ca4d73a4c3d1ce2af969d4f3a31c1f5ab84d423336c90021"
     },
     {
       "path": "tests/test_thermal_reporting_legacy.py",
@@ -21725,33 +21670,33 @@
     },
     {
       "path": "backend/geometry_ir_builders.py",
-      "bytes": 106598,
-      "sha256": "f3c52aaf159865234763637cc9e28872172706febdb54b1c3a5573de674657c0"
+      "bytes": 106616,
+      "sha256": "f834c49d28d1e21af831ada8ecb3a5fccf9f94f95a0225c4552b709d9ffff3d2"
     },
     {
       "path": "backend/geometry_ir_motor.py",
-      "bytes": 21724,
-      "sha256": "28aab3b7afa4d3a4c1ec2f1304f6b23d794f6cc958501dd30227795a7686a6f3"
+      "bytes": 21483,
+      "sha256": "21f5d80336075a7182153961c88cb84360b57c25a8f3471b2be3ac33d145141a"
     },
     {
       "path": "backend/geometry_ir_physics.py",
-      "bytes": 23460,
-      "sha256": "351e6774cf6fe3def7ab16174bf9005a706552e882b61e59e98682cad6d02a35"
+      "bytes": 23452,
+      "sha256": "a50f6fc8202606ebf4bf90126b8b4e7b7438140fe109e3a13902a6796c2eac2e"
     },
     {
       "path": "tests/test_geometry_ir_release.py",
-      "bytes": 18674,
-      "sha256": "71a55a43b5de4518e3b12e7f5a35f3368f0187e46bce4ba296d6bcf792354c8f"
+      "bytes": 19581,
+      "sha256": "56cddb8e17f26ae35124212dc6df36acd5f0c9245772c9e5c1266a228a30c026"
     },
     {
       "path": "backend/geometry_ir_from_config.py",
-      "bytes": 36563,
-      "sha256": "324b0a611132aa2ce7fb0ba3996714cdb5091c213d713a347b35f365da03ffe0"
+      "bytes": 36279,
+      "sha256": "a3a3f16f4175fe5a7cff54e775d38364fc27afe116902055fb13a707d2cf2b70"
     },
     {
       "path": "tests/test_shared_geometry.py",
-      "bytes": 18826,
-      "sha256": "21bfd892df2a098d7f0e3686edefccda79b3fba6375a5f7d1f15d32019f77957"
+      "bytes": 18203,
+      "sha256": "df115c1eca8b17c4ab50ce85f58cb2f566b50a1d6f07174f220b88aea483700a"
     },
     {
       "path": "tools/compare_shared_geometry.py",
@@ -21760,13 +21705,13 @@
     },
     {
       "path": "backend/geometry_shapes.py",
-      "bytes": 8469,
-      "sha256": "086e5f53ed8d99e8bbe42edd036331fdc2be35d028b37692396f89918a6004fd"
+      "bytes": 8316,
+      "sha256": "ae758b710222fec272094e497c88a8af5bb5328e62a77f4b5aea134d1b3edbbd"
     },
     {
       "path": "benchmarks/shapes-v1.0/README.md",
-      "bytes": 8677,
-      "sha256": "227f0e6da20154e54ddc9d8ee54406ef72f69e6af6dcdf5343bd4ceb69280e32"
+      "bytes": 8627,
+      "sha256": "a1f65f0e6daa9999d4138a88c39c6c45575eba0ff7deb13eff9529e4d725aa07"
     },
     {
       "path": "benchmarks/shapes-v1.0/spec.json",
@@ -21775,8 +21720,8 @@
     },
     {
       "path": "tests/test_surface_shapes.py",
-      "bytes": 27502,
-      "sha256": "307612aae87f170e82f5d921c905255b6d6146613d6dab1197430190f3d82ebd"
+      "bytes": 27643,
+      "sha256": "0e52b8bfd494578027a3ab1e7d2e62913948bf68a334497e1d5745808cf719ad"
     },
     {
       "path": "tools/shape_benchmark.py",
@@ -21792,11 +21737,6 @@
       "path": "tools/shape_score.py",
       "bytes": 13527,
       "sha256": "340e30098a40d13d6434c9abbc0b3627f521d31d496a26d9d4797208a0a6af94"
-    },
-    {
-      "path": "tests/test_sliding_airgap.py",
-      "bytes": 7103,
-      "sha256": "0a246eba232d769ce84b647100c91786fee990e16b39dd095d0a8ab0de3c3b1a"
     },
     {
       "path": "frontend/src/public/surfaceExamples/inner-bread_loaf.coilem",
@@ -21860,8 +21800,8 @@
     },
     {
       "path": "tools/shape_replay.py",
-      "bytes": 15038,
-      "sha256": "f68dd86db3cac21db4bcfa8cb5955504fd2078bb3c322b1fde1dae2505094156"
+      "bytes": 14139,
+      "sha256": "8d35f13b136cff87e12e6ab117fe5b9e4827be30ac5aa8f0a76500a37a97026f"
     },
     {
       "path": "frontend/src/public/slotShapes.ts",
@@ -21870,13 +21810,13 @@
     },
     {
       "path": "tests/test_slot_shapes.py",
-      "bytes": 14264,
-      "sha256": "99543c9ac8d97d95d1c38356498e7bbad8423cea231e9e664507a4d984edcb9a"
+      "bytes": 14187,
+      "sha256": "d2e8ca20ad9513d7ed5f33630f57e90ccef351fe93cad5604998f7ffe5940ecb"
     },
     {
       "path": "backend/mesh_policy.py",
-      "bytes": 2259,
-      "sha256": "aa6d4d279cee00b1ec37b1aa2c0bce4addddc8e3572fa50c00bd6582441183b9"
+      "bytes": 2170,
+      "sha256": "105dd0bcbc8664f8573b03e27a89c94add9e67bc8d0a17ddcfeb1c7df1e6ab5b"
     },
     {
       "path": "tests/fixtures/dataset_stator_specs.json",
@@ -21885,8 +21825,8 @@
     },
     {
       "path": "tests/fixtures/geometry_reference.json",
-      "bytes": 11547,
-      "sha256": "57790d3934b2c76043983b958811276e5d3038add03ea8b40b7544c3277f2bf6"
+      "bytes": 10864,
+      "sha256": "e71b32bba36417489d537475fbabaac97d02ff5ac960c111defa2ad9b6151da5"
     },
     {
       "path": "tests/test_experimental_shapes_switch.py",
@@ -21895,13 +21835,13 @@
     },
     {
       "path": "tests/test_geometry_reference.py",
-      "bytes": 8732,
-      "sha256": "4d91ab4702bd6b002b285b6e7fb39307165ceb7180cd11b62b0c0e8c4f6c2c06"
+      "bytes": 7935,
+      "sha256": "338cb4edd936862bdf9cafe9ba7a034ef14b8a54ed39464ec1c28f8eec990e6c"
     },
     {
       "path": "tools/refresh_geometry_reference.py",
-      "bytes": 11862,
-      "sha256": "f0cc4f9e0b6b082bf9c4c5850651ccbed96f2d1d7d1946724f89dcfcf5c46588"
+      "bytes": 11484,
+      "sha256": "22c025a944a872334e4c94feb49e6c6c446d914a5d93b2a2216b83d2025b6773"
     },
     {
       "path": "backend/sample_stamp.py",
@@ -21910,8 +21850,8 @@
     },
     {
       "path": "tests/test_sample_stamp.py",
-      "bytes": 10060,
-      "sha256": "6e50d873ebdea43aaeca54df224d2b19c395f1992cfcb34729f57f4572521cf4"
+      "bytes": 10112,
+      "sha256": "7171ef946102b6271c762281480baaeaf6096b1f90fdeb2fbefa1f965a4413e8"
     },
     {
       "path": "frontend/scripts/test-winding-trace.mjs",
@@ -21955,8 +21895,8 @@
     },
     {
       "path": "backend/benchmark_suite/grid_run.py",
-      "bytes": 22746,
-      "sha256": "a2a76375630fb55ad8f8af45e22b892f07bed09e9dc100221ac13fab1e468f83"
+      "bytes": 22573,
+      "sha256": "ddbb6df941ddda4790fe93e4dbc400af6738ab4c6b0bb75bb858f86c391f082e"
     },
     {
       "path": "backend/benchmark_suite/grid_times.py",
@@ -22005,8 +21945,8 @@
     },
     {
       "path": "tests/test_benchmark_grid.py",
-      "bytes": 57905,
-      "sha256": "f5e521e26acf4367d60771fb58349fffa44095d38ceabf9a709f4a51a2a60c7e"
+      "bytes": 57896,
+      "sha256": "71ebc9714fd65a3175a2309bd050e315e484496ad6079edb39c05fa0e4aca0ec"
     },
     {
       "path": "tests/test_fixture_results.py",
@@ -22020,8 +21960,8 @@
     },
     {
       "path": "tests/test_radial_magnets.py",
-      "bytes": 14013,
-      "sha256": "997c6615b0a26c0bed4b61fcf6fc526ef430c0dec2946c87d126dc3bced68ce6"
+      "bytes": 13348,
+      "sha256": "ac144acdfd9422ef35e2a283d09fff3f067d63fee49c501b83f58541058ae125"
     },
     {
       "path": "tools/benchmark_design.py",
@@ -22060,18 +22000,18 @@
     },
     {
       "path": "backend/magnetomesh_native.py",
-      "bytes": 7224,
-      "sha256": "0076de3b37155906678070be052ba617420e03408fa357b07315e665b948c51c"
+      "bytes": 7201,
+      "sha256": "8f80b4dcbb7a0ba7dd8a57405480ceecef65dcd841914ecda72370bb7abf7312"
     },
     {
       "path": "backend/magnetomesh_shim.py",
-      "bytes": 10921,
-      "sha256": "8ccfd35ce97aa7a975f50a11a8e1eaf2aed5caa8fa57b1158927a7755381bfd9"
+      "bytes": 10946,
+      "sha256": "3034fc7da02de8aebf2a1cf75d47f421c5d142ab9b626e67cae748ce1bef1af9"
     },
     {
       "path": "backend/mesh_generator.py",
-      "bytes": 2929,
-      "sha256": "662b997b632723453fc02b6d5de979604592f3df166b04b0a830d352879dae46"
+      "bytes": 505,
+      "sha256": "e43d72a64fa00703b9ae083a02faf224d8529678e8cc49dd580cfee92b74289b"
     },
     {
       "path": "solvers/magnetomesh/.gitignore",
@@ -22145,8 +22085,8 @@
     },
     {
       "path": "tests/test_magnetomesh.py",
-      "bytes": 36259,
-      "sha256": "e3af3ba92016c0bd867ad73b1bb62260e6ecca63eb18bc55d3e96ff832983d55"
+      "bytes": 31805,
+      "sha256": "6685378089d966b16fabfd8e8f0fd80092d3dc7f49741fd500cad2eeb9a59ec6"
     },
     {
       "path": "backend/packed_mesh.py",
@@ -22155,8 +22095,8 @@
     },
     {
       "path": "tests/test_packed_mesh.py",
-      "bytes": 14248,
-      "sha256": "37bd63f2215d93bbb1c853c1ca3f1ec68edffa2e598e50fff7c51716feecee49"
+      "bytes": 13935,
+      "sha256": "a98c2a1241b49ffb63e5c22ae16876d8825406f6a3d6cb6ed2e3e9645d8acb2a"
     },
     {
       "path": "backend/reference_models/prius_gen4.py",
@@ -22180,8 +22120,8 @@
     },
     {
       "path": "tests/test_prius_gen4_reference.py",
-      "bytes": 15852,
-      "sha256": "8badeeee682995eead6d8eab6438c8011fbe12b3abcb72ae6689fd661c9441ac"
+      "bytes": 15487,
+      "sha256": "63913a12fa0c6ad8001c8234e2b52c119a983e9dd87be39ca959701fd620d91a"
     },
     {
       "path": "tools/export_prius_gen4_reference.py",
@@ -22200,8 +22140,8 @@
     },
     {
       "path": "backend/magnetomesh_sizes.py",
-      "bytes": 5655,
-      "sha256": "360e08e54e9e3975431ae228762d8e1c47f0318aa168871e427111b8abbeebc7"
+      "bytes": 5483,
+      "sha256": "27c24b3c461c5e7577df04712581d3b0d50d996477980348c0a08648bf52b868"
     },
     {
       "path": "tests/fixtures/mesh_robustness.json",
@@ -22210,18 +22150,18 @@
     },
     {
       "path": "tests/test_magnetomesh_sizes.py",
-      "bytes": 8694,
-      "sha256": "eb10f2a26ef9ffeba29e8a6b59ef247a0c248211147af4a689e41313576e5a9d"
+      "bytes": 8253,
+      "sha256": "fcffe262385954bdd24469afb292bb48cd5beed9496925b2d363dc89cd5ab298"
     },
     {
       "path": "tests/test_mesh_robustness.py",
-      "bytes": 8613,
-      "sha256": "a128f563dda6ab4272cac2656124fe64c6e350bcdb937deb78d7c0fed9f05f7a"
+      "bytes": 6542,
+      "sha256": "e94aca58ce3c013c9878cbcdcfd197106ffc70e2523b36af2a3443a9b0519978"
     },
     {
       "path": "tools/mesh_robustness.py",
-      "bytes": 16668,
-      "sha256": "aa59079e5d61c28559602fccda288e0ae1490441bdca02c284d4bf9c5d518a5b"
+      "bytes": 14720,
+      "sha256": "5fbcee03d8e743e3c99aaa7f967be569e82fe445cfbed9f1ea7146db8997e0f5"
     },
     {
       "path": "backend/motor_sizing.py",
@@ -22270,8 +22210,8 @@
     },
     {
       "path": "tools/build_hero_fixtures.py",
-      "bytes": 11031,
-      "sha256": "60af763f89528066a1806c3385df47f2fc83a9a7fa33f372a1cf6ada1090eb1b"
+      "bytes": 11038,
+      "sha256": "5195e1eebc21d03dd5f03e9227380d5208b071b06528ad39ef9a093ed84444d2"
     },
     {
       "path": "frontend/scripts/test-magnifier-view.mjs",
@@ -22330,8 +22270,8 @@
     },
     {
       "path": "tests/test_benchmark_shapes.py",
-      "bytes": 34785,
-      "sha256": "9c5388d119916c4043247d9de71bd9bf0ef68d840b2a180e338ae2994ebd5940"
+      "bytes": 34429,
+      "sha256": "3977d5baa5111320c38b86cde3ecd83cf4247a5eb1f4cd4a0e1aff4576341009"
     },
     {
       "path": "tests/test_solve_memory.py",
@@ -22545,8 +22485,8 @@
     },
     {
       "path": "tests/test_wide_magnet_mesh.py",
-      "bytes": 4011,
-      "sha256": "eedd5a8c7019e6b9320180c49bf3683ecf3c166378edbff74cf234bc3a4581a6"
+      "bytes": 3839,
+      "sha256": "f0d285d720ad0cfb3bb2dec78550b39fb082c948d7a8df0e34ef20e7c7cbee79"
     },
     {
       "path": "backend/running_map_report.py",
@@ -22625,8 +22565,8 @@
     },
     {
       "path": ".github/actions/python-tests/action.yml",
-      "bytes": 3120,
-      "sha256": "fee327f28c618eead78499ec6c72bf7db076b3f57d4db3de16a519f94bdee530"
+      "bytes": 2418,
+      "sha256": "64ae89fa1a5176ab8d4450647b32308fc6f87facf2905327782727620f1e4cd8"
     },
     {
       "path": ".github/actions/use-native/action.yml",
@@ -22655,8 +22595,8 @@
     },
     {
       "path": "tools/ci_test_times.json",
-      "bytes": 27053,
-      "sha256": "e6ae374ad979e55781620e6be4e0de912f20d73e5a168081aba97269b3d10d64"
+      "bytes": 26328,
+      "sha256": "88a547941a51ba5602a0f50e661452e17581ae14180fcc65f78f20ce5da8ce56"
     },
     {
       "path": "frontend/scripts/compact-field-frame.json",
@@ -22720,8 +22660,8 @@
     },
     {
       "path": "tests/test_default_mesher.py",
-      "bytes": 9081,
-      "sha256": "2dfe877ae2ba0a9317c0470ef5a808abea83161da9611990aab4015f70cc189d"
+      "bytes": 9826,
+      "sha256": "ad73c26a522e3b59d0b73bb4c2c0854d645df82264439c4b7121ccdc2fb18a48"
     },
     {
       "path": "frontend/src/components/landing-3d/hero_linear_halbach_mesh.magnetomesh.json",
@@ -22735,8 +22675,8 @@
     },
     {
       "path": "tests/test_without_gmsh.py",
-      "bytes": 5202,
-      "sha256": "0f55b31de29e4d741428963b33dff95d6202a08c8f0adfacea643e874e3bae59"
+      "bytes": 4690,
+      "sha256": "b7b512a9d59acc4d640240bb71e42cba5008d11acb8580b7d65c6eed22238718"
     },
     {
       "path": "tests/test_magnetomesh_input_names.py",
@@ -69635,22 +69575,1690 @@
       "reason": "Name the speed of an entered mechanical loss in the thermal setup"
     },
     {
-      "base_commit": "662155306a8adc20d92da45550d7234f8d902fab",
-      "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "source_sha256": "48fc4edb8fbc1fde6e295a6042ae98b776cc951559d56f272e13380ba9ba22d5",
-      "reason": "coilEM 0.8.0 public export of private commit cefc6d8b649deb5699fd118cc23713be3ec4512f; generated benchmark evidence is kept in the private repository."
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": ".gitattributes",
+      "source_sha256": "d82bdc63e2339fb2d2d34c2e0f702bc5146f11b9cdadead6ed56afb26bacd46d",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
     },
     {
-      "base_commit": "662155306a8adc20d92da45550d7234f8d902fab",
-      "path": "frontend/src/public/ThermalSetup.tsx",
-      "source_sha256": "0185dee2c76501ecf16c62f82e2363eb0311fa4748a633b9057a9336863cc4aa",
-      "reason": "coilEM 0.8.0 public export of private commit cefc6d8b649deb5699fd118cc23713be3ec4512f; generated benchmark evidence is kept in the private repository."
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "c831d35b92d38585dea4e788f014a2b8ff083958d1a414969e961ec0e7b34895",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
     },
     {
-      "base_commit": "662155306a8adc20d92da45550d7234f8d902fab",
-      "path": "frontend/tests/thermal.spec.ts",
-      "source_sha256": "66f17b7a0a67a12043884d64118078f566d4fd53538158545e2d5b451c8ca235",
-      "reason": "coilEM 0.8.0 public export of private commit cefc6d8b649deb5699fd118cc23713be3ec4512f; generated benchmark evidence is kept in the private repository."
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "22eed9e3361e9933f307e09a2334db6385c09d75a065cc047fde28fafb78aad8",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "backend/reference_models/__init__.py",
+      "source_sha256": "02fc77489167cf6d499bd2993df393991d99f208ba3f46e16efff07ee7dea727",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "backend/resources.py",
+      "source_sha256": "269ae0c6c742674fe7d8594e0827fa199372e8a7d829eea9873d8a1c7d87cd6d",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "docs/ARCHITECTURE.md",
+      "source_sha256": "4f35642a3df0a264f0fbcd58e92a11c43145cc4a4000a95fa55282541f2792fa",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "366973558dee40148e2f11c0b5cae5370c220a98854102b7463b0cb92daae4a1",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "4a4c10774e87c0c72094d9d469861fd3a6661a4b7588073c162b8c3a87b9e1a1",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/src/public/exampleDesigns.ts",
+      "source_sha256": "0ec3336cd285c2348f88316a1b8593814174f5e06de2bfa3173e65459f5ff9bc",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "da19d036c7c1c5dd06e65c8186be3e7d6335cdda29f67fa443784b65813f9dd8",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "tools/qualification_carry.py",
+      "source_sha256": "6b779bccd944f27f1ff1822ab7f596be5725bbf2eb2e184947cc5b89c319b553",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "docs/OUTRUNNER.md",
+      "source_sha256": "a3450c13235cfa41ef5aba1a73c170570eaf303b9736dedb109f9827e176dbef",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/scripts/test-field-stroke-width.mjs",
+      "source_sha256": "fcf5bc4ac3d7cfc36aa6f488bbd3e3196bb2905443f91267f8b27b2435d89a98",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/src/public/publishedReferences.ts",
+      "source_sha256": "30940fbd7c7e9040db57c40398a3375dfd92e2c98bca3ed8149e62e08b2f4660",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "docs/SOLVE_SETUPS.md",
+      "source_sha256": "83e305cc90f121ddaf022bba8188d3adbfd574589177f6289cac0638e493a667",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/scripts/test-solve-profiles.mjs",
+      "source_sha256": "41c1bd9583656c021610a555744a6b331ee5792afc22c2070c4cda3bac24fa0c",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "32a942411b660e02cf89aedcb9baf73661e3661fc244334e9017008df9bb1b56",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "0fe26394261a807b3f6aec9e67c7567de42419b4fae6e022ef8b1d506ba41e20",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "frontend/scripts/test-run-setup-parity.mjs",
+      "source_sha256": "085dc11e3ebebce7ca75b688c3b62aa3eba0e386b2531b7beaa378d486befc3f",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "d22e6aadec3dbae2302d7eca331e2bca4e05f56b5804a667403f6cda79195799",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "tests/test_run_setups.py",
+      "source_sha256": "66697161cbbcbcf9f97191134d3941fec48723567f72bac52cbe1d7ca590a293",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "6ca8277b9e4dffb2db2e9b5befc4cd005a85c929f807ad251c2100b130bd7aac",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "tests/test_geometry_ir_release.py",
+      "source_sha256": "71a55a43b5de4518e3b12e7f5a35f3368f0187e46bce4ba296d6bcf792354c8f",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "307612aae87f170e82f5d921c905255b6d6146613d6dab1197430190f3d82ebd",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "76950642d71f486ec7241afb4942f5f860e7873a",
+      "path": "tests/test_radial_magnets.py",
+      "source_sha256": "997c6615b0a26c0bed4b61fcf6fc526ef430c0dec2946c87d126dc3bced68ce6",
+      "reason": "Remove the LRK reference motor, whose source names no license for its data"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "e6577fcc94836736da265650fa32f68bdcb9e7db51854cbdb74f317b82536e2d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": ".github/workflows/release-benchmarks.yml",
+      "source_sha256": "17af284821a668b9bbb2317f8317e14a39c7a2a4e2c76900c1f87f8add0a08e4",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "README.md",
+      "source_sha256": "3818c9ff68bded0a1640d824d2969c6a0c7bb5ec62beec9795bf517b70ed61a8",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "d11f0d1e23bc1e1058ec0e411464f3f5c61ce9fac23dcdf2a888800799a909c7",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "THIRD_PARTY_NOTICES.md",
+      "source_sha256": "409ad632b3e8eb12d33f958a0b94b13b26d24ea60f728db8838bff7c2da1c298",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/benchmark_suite/cli.py",
+      "source_sha256": "5693d1fa7b4baf05ab36dfba12f6032901b90fe460aae0c9e11f875864ed3c30",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/benchmark_suite/contract.py",
+      "source_sha256": "8f9b8cde3ceebcca56805da887db000187f877db108bf4cc975177ef1b2a3661",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/benchmark_suite/worker.py",
+      "source_sha256": "a4731e8f687ee7c57b8de4b04d235151b92d4996e385efd02ee9b784c53f20dd",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/flux_linkage_map.py",
+      "source_sha256": "7d4c3d2c1cb465610aa475ca845b0d331ac09320f4b9afb250df0305143f624e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/gmsh_mesh_rotation.py",
+      "source_sha256": "9f5cc1c3c6d887eaf8cddfbef4ef47caa8115111d432eb24a5f422cdbca4d538",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "bd0e464c7f581e181db5cdf61bd2a8c8a6cf5c062da7dddea53ba802ef4e4a6e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "b93f8cd049c545eef3c4b9303b43e108bd05d777d40218c525e12f7771352869",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/public_main.py",
+      "source_sha256": "bad809ad42bed7e3d1208f8efbea31318a448c50c3d473b195081f9a79548ede",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/public_routes/preview.py",
+      "source_sha256": "109f18007af1c69415b04a26c44b8ea0760e5c8141cfe9f8840a3a995d353294",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "8bc3dec2d22c613403a0abf37a9a6c6e714a64bfaa329042fb9da51a1edcfec0",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/public_routes/tutorials.py",
+      "source_sha256": "638c41190c2b213120d0d178999a8643f5b40867440c17bb1c372902aa14e783",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/qualification.py",
+      "source_sha256": "825f9a3b489d49425669e414f87c2157795d95852879bf88bd2d8f88b7ecb909",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/reference_models/prius.py",
+      "source_sha256": "c9f6b9985ec26dc4c2fd0cd106cd800beadc913c6e14b4682b0f67d860be7cb6",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "7948f131c2b3fb24f595ed8bdedaa3fd0ae6051af62562b4717286e9249218dd",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "7d4aaf8807c3a7811b6740ade323b419c8b770233ff65d64b4d5ae3f2e4386ac",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/solver/_helpers.py",
+      "source_sha256": "9b49df5acc9b1b0108b9b794ff808389b2f9ef1c67d2d2ad055580d63c907e9c",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/solver/_process_pool.py",
+      "source_sha256": "4413626df8c00141d70d7038babb31c5eee32370e193a1e58a9d19a3818df36d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "dbce12d0bfd80bcc616b41d0b53e6ca9c823c564747526867b2c4f112e6d2b0a",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/ARCHITECTURE.md",
+      "source_sha256": "cfb8fb20b22c2ac2f4e91cb6229d98ab5400b552f141a723e9164fea61552b69",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/COGGING_CONVERGENCE.md",
+      "source_sha256": "9cadb6f9b0135692903fa5e497fad5bef63658fccb1ba505baf84d020bbf7ee6",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "f062c12516b80b2aad86b7564535d5a8396c9726249e7b76a03adeaef78ccc38",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "9683b1e72e03394c3d89b13b819254ab88cce95f91902a613bb94849b7784dee",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/NUMERICAL_EVIDENCE.md",
+      "source_sha256": "c54dc72b61bde76ac9dd67d2ee7d70eaf1bcdebb89c77013237c60cd5d317038",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "0b05d8deb9d1beb02b01db358b627e6688645da2c23fb299b2a4df4a269944ad",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "672dbf7411e09950b8e6f75714347645e33b598de63df721977b53596141665e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "3afae2d7d46e0bce887bbf9b28f524e7054481a91a5dc5b11a8824886bbccbbf",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "a7eef78132b28670da08d3f5ca12fc0f935895d0421226712ca0e14f7e741977",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "frontend/src/public/meshQuality.ts",
+      "source_sha256": "19cc4ec849519eb4aa8a615a6d5b8773e52ccde85380060da361821bb3ebcc7d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "pyproject.toml",
+      "source_sha256": "889bea8dda7ac0b9e7b7a7be53f3058d620a6583919a8638b97f0525241d7a93",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_benchmark_command.py",
+      "source_sha256": "cd17b694dce093bede80864fd28a89c1f04900d09eb5a999357a2a994ed006eb",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_benchmark_suite.py",
+      "source_sha256": "8573fce0f6f511633a638b78279b0dd12f1a9a6be8ad7c4e42e5fbe8d079331e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_experimental_holem50.py",
+      "source_sha256": "03f6f1c3bd045058b41d2e35232ad786866e3ad0435045ccfe2e6ff8479fc677",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_flux_linkage_map.py",
+      "source_sha256": "9bc094909ed5b7096e220621229bbba68aa03aa6876d5275ec98bfd95141388d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_iron_loss.py",
+      "source_sha256": "7f5633a413699a0621b0ad14211d45d5fd04b7e532097a9a9e771be82f4081ee",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_launcher.py",
+      "source_sha256": "1124c756114d7f16d6f411dd3fe5f4c5943d8bebadc1dc6a4573801121e5ab51",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_mesh_build.py",
+      "source_sha256": "0027b77630c7ee0f43baf7ea634f63dd1fb071d7c55c50a1a7ab4e90dc4e7506",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_mesh_signature_tooth_shoe.py",
+      "source_sha256": "c0d3bdfb94ebb20ab188e71804c7987776e310bd2d9990bf35eaa145f3acfac8",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_output_status.py",
+      "source_sha256": "f09ffc54e0652ea45eadecb38d83ee1de55c52c2674aa7e819f63653678e255b",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_prius_benchmark_case.py",
+      "source_sha256": "6f00b089e92671e79b2b87e19b6f9c9e015aa775af9e87220b6db1f7a316b27c",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "994e6f061b5be6e7a3021a331ee52530a81df84ad21e41368daee6338454ea35",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_public_solver_environment.py",
+      "source_sha256": "1e26814f0976cd6030384d8c3ca1cc267c96911202ae92d04e604e84f4ec33c3",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_pyleecan_reference_fixture.py",
+      "source_sha256": "9cd79f8e6825eb9d31fe3c6d2e9096d56826ea66af103f1eb3e259591956dbd2",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_qualification.py",
+      "source_sha256": "ac41ad15e946ec9e58297990511559ffd9e8339c99f3cb629438b112a0c570f9",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_release_tools.py",
+      "source_sha256": "a5bd6fbe586e2188fb025d42bbe59c899e1a4075ab53afa0f7297e91b7adfd05",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_slot_current_density.py",
+      "source_sha256": "12dda11e7a325b235d6c4ce127a1c0daa44f5951ee8ee1dc14b67e298ec2f618",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_slot_layer_split.py",
+      "source_sha256": "aa937b0dc5c16413a30f3963c78bb020fcc37e572b6b8afff88ffd63750cce9d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_solve_estimate.py",
+      "source_sha256": "b5d0dfc083ba714acfa0b1cccbeb5431c6503e50c7610d2370af53f7bdeb223c",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_windows_mesh_pool.py",
+      "source_sha256": "f43a55edbd59996f853b4395ad7dd9de64ecca9433c49190e445f737b1a009e4",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/smoke_public_runtime.py",
+      "source_sha256": "1e0ff7e1edb94c0cbb64cb1e2c1be53ccf38e03ee4dd31bed20ef0cc55d607e9",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/verify_snapshot.py",
+      "source_sha256": "9a41acba04d8e8e3cd4b48277c12e7f5776bdceea566f66f17e5da6ff6b50592",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_cogging_pipeline.py",
+      "source_sha256": "ec2db2fe6fddeeb67c16a847c02999db2a1a0d3389c53842913500c8ea136839",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_outrunner_phase_f.py",
+      "source_sha256": "36e236aa0a69727423139c9bbacf63ed25099cd364c3139adb1627ccdfeb7c8f",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_rotor_layout.py",
+      "source_sha256": "52fd9b442724707a13c2026807f65c82fa42844cc28453d77916253012d0e95c",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/client/_errors.py",
+      "source_sha256": "af8f57ca810acf574b42a8a93636230666b2f5c757327d22cf0a2408ddb429ac",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "c7e5c92ed28ed623e86e345c82efd5ce9a37c2eb7a6d22368d997627a55f3fed",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "ea20842a05ea1e3d007b77a81b8f84f9069e999a5cb3cff366138d5a1c99493e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/PYTHON_CLIENT.md",
+      "source_sha256": "8fd6ce4862007951b548861cbe74d5bc52c464328ef74702ca09ef4bc5c8f6b7",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/VSHAPE_CORNER_REFINEMENT_285.json",
+      "source_sha256": "493cd7cced9f3fc7ca4bec06eb9a38394c2be5e5c8d2f083fbdaba29586b7304",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/VSHAPE_MESH_SENSITIVITY_285.md",
+      "source_sha256": "35330e292ebe47c07d4ddfd6949bb1e67571d69c81765b5093be74421d7d3f64",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_v_shape_corner_mesh.py",
+      "source_sha256": "2a5181087621190a294a908f9deb598c04568b9d4935090fa0cb2303f23f6834",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/vshape_mesh_study.py",
+      "source_sha256": "f419d67c0cef6510ef41881014230cf884552af5ac760aa2437baee1460c77e7",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "docs/CI.md",
+      "source_sha256": "f1a1e34e14fffa6979052787d65b3f48447b1af47fdf8e2fdf95e7806fbc1dd9",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/client/_cli.py",
+      "source_sha256": "72090e446289d505f30905a641af5295c43e46bb2e0e84f2bd329987344dd8ab",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_cli.py",
+      "source_sha256": "e2a71ff89ede61ac6eecc69c82d58add4b6a02f329517f1efe24cdbde7ff6b60",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/rotor_motion_mesh.py",
+      "source_sha256": "672fb1904e182d7890b68cd1c399aef192431baa16ddde3080d83187618bf3f0",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/sector_geometry.py",
+      "source_sha256": "71db718a204fdb11bce954fda1f8ff138458d8dd3ea267a252081e9c9e66b94d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_rotor_loss_solver.py",
+      "source_sha256": "3877fd62b45cf54214343784b917c84536ec4ffeb80ea5c54a60aac5ecf155d8",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_rotor_motion_mesh.py",
+      "source_sha256": "0cd230aeeb704c4f6142b1df037025c540f61d5e1fb82857042cc631a0cffb2e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_rotor_native_mesh_refinement.py",
+      "source_sha256": "378f1dc1ce54dd4a79acafaf9482a4602853ddfd7be3c11536468f61ee7227db",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "f0d3e51050d09dc0d569b1345ed1e8fb9c798a39f1d72ed6d2c209a70884fdfa",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/rotor_matrix_native.py",
+      "source_sha256": "f4118839b55c0499c46388be6267370f9ecbf4abc6d8a3af1740a6c8968f559e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/rotor_native_mesh_refinement.py",
+      "source_sha256": "d0176bde8b7078e777d32037893800b6727fa270fb069dee1532505b45daf262",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/rotor_native_pilot.py",
+      "source_sha256": "6aea18af4f794cace37f66b59ec04f34ae9b053be334f038374d8bc340d6685e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/rotor_native_spatial_report.py",
+      "source_sha256": "18356c8c6a39b131a34c3ffa14d8bec7f6f0f6ef45eb1b84f5c4809a56083618",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/benchmark_suite/loss_phase_g.py",
+      "source_sha256": "3829dad610c4132c3510f60020628fceac22eaaa436e98915a9f0e81765e054f",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_loss_phase_g.py",
+      "source_sha256": "d78303d0462da8e6521445228f490c6cec4d785bc98950dffd19d4c821465fcc",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_phase_g_runner.py",
+      "source_sha256": "e1198c8667df3b3f194771a4e047f945c4e3baad318c2830979f3a2b44b6a3e4",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "f3c52aaf159865234763637cc9e28872172706febdb54b1c3a5573de674657c0",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "28aab3b7afa4d3a4c1ec2f1304f6b23d794f6cc958501dd30227795a7686a6f3",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/geometry_ir_physics.py",
+      "source_sha256": "351e6774cf6fe3def7ab16174bf9005a706552e882b61e59e98682cad6d02a35",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_geometry_ir_release.py",
+      "source_sha256": "78358053f9cc724d1e97d1bc04453332217ec7e2b72c6d08c0c54ecb5af963d8",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "324b0a611132aa2ce7fb0ba3996714cdb5091c213d713a347b35f365da03ffe0",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "21bfd892df2a098d7f0e3686edefccda79b3fba6375a5f7d1f15d32019f77957",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "086e5f53ed8d99e8bbe42edd036331fdc2be35d028b37692396f89918a6004fd",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "benchmarks/shapes-v1.0/README.md",
+      "source_sha256": "227f0e6da20154e54ddc9d8ee54406ef72f69e6af6dcdf5343bd4ceb69280e32",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "14e91541e077e000fe7dc577ca4831776a129d64f0bc4bb978b16ecb195ec71d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/shape_replay.py",
+      "source_sha256": "f68dd86db3cac21db4bcfa8cb5955504fd2078bb3c322b1fde1dae2505094156",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_slot_shapes.py",
+      "source_sha256": "99543c9ac8d97d95d1c38356498e7bbad8423cea231e9e664507a4d984edcb9a",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/mesh_policy.py",
+      "source_sha256": "aa6d4d279cee00b1ec37b1aa2c0bce4addddc8e3572fa50c00bd6582441183b9",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/fixtures/geometry_reference.json",
+      "source_sha256": "57790d3934b2c76043983b958811276e5d3038add03ea8b40b7544c3277f2bf6",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_geometry_reference.py",
+      "source_sha256": "4d91ab4702bd6b002b285b6e7fb39307165ceb7180cd11b62b0c0e8c4f6c2c06",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/refresh_geometry_reference.py",
+      "source_sha256": "f0cc4f9e0b6b082bf9c4c5850651ccbed96f2d1d7d1946724f89dcfcf5c46588",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_sample_stamp.py",
+      "source_sha256": "6e50d873ebdea43aaeca54df224d2b19c395f1992cfcb34729f57f4572521cf4",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/benchmark_suite/grid_run.py",
+      "source_sha256": "a2a76375630fb55ad8f8af45e22b892f07bed09e9dc100221ac13fab1e468f83",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_benchmark_grid.py",
+      "source_sha256": "f5e521e26acf4367d60771fb58349fffa44095d38ceabf9a709f4a51a2a60c7e",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_radial_magnets.py",
+      "source_sha256": "908a6443ee8976572bb7a06dc445cdfc767c7fdbfb72af12b310af13848fef8f",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/magnetomesh_native.py",
+      "source_sha256": "0076de3b37155906678070be052ba617420e03408fa357b07315e665b948c51c",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/magnetomesh_shim.py",
+      "source_sha256": "8ccfd35ce97aa7a975f50a11a8e1eaf2aed5caa8fa57b1158927a7755381bfd9",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/mesh_generator.py",
+      "source_sha256": "662b997b632723453fc02b6d5de979604592f3df166b04b0a830d352879dae46",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "e3af3ba92016c0bd867ad73b1bb62260e6ecca63eb18bc55d3e96ff832983d55",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_packed_mesh.py",
+      "source_sha256": "37bd63f2215d93bbb1c853c1ca3f1ec68edffa2e598e50fff7c51716feecee49",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_prius_gen4_reference.py",
+      "source_sha256": "8badeeee682995eead6d8eab6438c8011fbe12b3abcb72ae6689fd661c9441ac",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "backend/magnetomesh_sizes.py",
+      "source_sha256": "360e08e54e9e3975431ae228762d8e1c47f0318aa168871e427111b8abbeebc7",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_magnetomesh_sizes.py",
+      "source_sha256": "eb10f2a26ef9ffeba29e8a6b59ef247a0c248211147af4a689e41313576e5a9d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_mesh_robustness.py",
+      "source_sha256": "a128f563dda6ab4272cac2656124fe64c6e350bcdb937deb78d7c0fed9f05f7a",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/mesh_robustness.py",
+      "source_sha256": "aa59079e5d61c28559602fccda288e0ae1490441bdca02c284d4bf9c5d518a5b",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/build_hero_fixtures.py",
+      "source_sha256": "60af763f89528066a1806c3385df47f2fc83a9a7fa33f372a1cf6ada1090eb1b",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_benchmark_shapes.py",
+      "source_sha256": "9c5388d119916c4043247d9de71bd9bf0ef68d840b2a180e338ae2994ebd5940",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_wide_magnet_mesh.py",
+      "source_sha256": "eedd5a8c7019e6b9320180c49bf3683ecf3c166378edbff74cf234bc3a4581a6",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": ".github/actions/python-tests/action.yml",
+      "source_sha256": "fee327f28c618eead78499ec6c72bf7db076b3f57d4db3de16a519f94bdee530",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tools/ci_test_times.json",
+      "source_sha256": "e6ae374ad979e55781620e6be4e0de912f20d73e5a168081aba97269b3d10d64",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_default_mesher.py",
+      "source_sha256": "2dfe877ae2ba0a9317c0470ef5a808abea83161da9611990aab4015f70cc189d",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "3598de889994fcb9ca0e6189b94107031d15e5ef",
+      "path": "tests/test_without_gmsh.py",
+      "source_sha256": "0f55b31de29e4d741428963b33dff95d6202a08c8f0adfacea643e874e3bae59",
+      "reason": "Remove the last code that could mesh with Gmsh"
+    },
+    {
+      "base_commit": "416c03b3fa92b9a9cf8cb916110402c079ff982c",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "14c63d7a4070db73ed6825d17815dbbf916ad68e0ecc59a28e6f384b8d8ff0bb",
+      "reason": "The Compare browser test expects the mesher that now makes its sample run"
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": ".gitattributes",
+      "source_sha256": "d82bdc63e2339fb2d2d34c2e0f702bc5146f11b9cdadead6ed56afb26bacd46d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": ".github/workflows/ci.yml",
+      "source_sha256": "e6577fcc94836736da265650fa32f68bdcb9e7db51854cbdb74f317b82536e2d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": ".github/workflows/release-benchmarks.yml",
+      "source_sha256": "17af284821a668b9bbb2317f8317e14a39c7a2a4e2c76900c1f87f8add0a08e4",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "README.md",
+      "source_sha256": "3818c9ff68bded0a1640d824d2969c6a0c7bb5ec62beec9795bf517b70ed61a8",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "c831d35b92d38585dea4e788f014a2b8ff083958d1a414969e961ec0e7b34895",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "THIRD_PARTY_NOTICES.md",
+      "source_sha256": "409ad632b3e8eb12d33f958a0b94b13b26d24ea60f728db8838bff7c2da1c298",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/benchmark_suite/cli.py",
+      "source_sha256": "5693d1fa7b4baf05ab36dfba12f6032901b90fe460aae0c9e11f875864ed3c30",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/benchmark_suite/contract.py",
+      "source_sha256": "8f9b8cde3ceebcca56805da887db000187f877db108bf4cc975177ef1b2a3661",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/benchmark_suite/physics.py",
+      "source_sha256": "22eed9e3361e9933f307e09a2334db6385c09d75a065cc047fde28fafb78aad8",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/benchmark_suite/worker.py",
+      "source_sha256": "a4731e8f687ee7c57b8de4b04d235151b92d4996e385efd02ee9b784c53f20dd",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/flux_linkage_map.py",
+      "source_sha256": "7d4c3d2c1cb465610aa475ca845b0d331ac09320f4b9afb250df0305143f624e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/gmsh_mesh_rotation.py",
+      "source_sha256": "9f5cc1c3c6d887eaf8cddfbef4ef47caa8115111d432eb24a5f422cdbca4d538",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/gmsh_solver.py",
+      "source_sha256": "bd0e464c7f581e181db5cdf61bd2a8c8a6cf5c062da7dddea53ba802ef4e4a6e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/magneto2d_adapter/__init__.py",
+      "source_sha256": "b93f8cd049c545eef3c4b9303b43e108bd05d777d40218c525e12f7771352869",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/public_main.py",
+      "source_sha256": "bad809ad42bed7e3d1208f8efbea31318a448c50c3d473b195081f9a79548ede",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/public_routes/preview.py",
+      "source_sha256": "109f18007af1c69415b04a26c44b8ea0760e5c8141cfe9f8840a3a995d353294",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/public_routes/solve.py",
+      "source_sha256": "8bc3dec2d22c613403a0abf37a9a6c6e714a64bfaa329042fb9da51a1edcfec0",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/public_routes/tutorials.py",
+      "source_sha256": "638c41190c2b213120d0d178999a8643f5b40867440c17bb1c372902aa14e783",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/qualification.py",
+      "source_sha256": "825f9a3b489d49425669e414f87c2157795d95852879bf88bd2d8f88b7ecb909",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/reference_models/__init__.py",
+      "source_sha256": "02fc77489167cf6d499bd2993df393991d99f208ba3f46e16efff07ee7dea727",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/reference_models/prius.py",
+      "source_sha256": "c9f6b9985ec26dc4c2fd0cd106cd800beadc913c6e14b4682b0f67d860be7cb6",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/resources.py",
+      "source_sha256": "269ae0c6c742674fe7d8594e0827fa199372e8a7d829eea9873d8a1c7d87cd6d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/solve_estimate.py",
+      "source_sha256": "7948f131c2b3fb24f595ed8bdedaa3fd0ae6051af62562b4717286e9249218dd",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/solver/__init__.py",
+      "source_sha256": "7d4aaf8807c3a7811b6740ade323b419c8b770233ff65d64b4d5ae3f2e4386ac",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/solver/_helpers.py",
+      "source_sha256": "9b49df5acc9b1b0108b9b794ff808389b2f9ef1c67d2d2ad055580d63c907e9c",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/solver/_process_pool.py",
+      "source_sha256": "4413626df8c00141d70d7038babb31c5eee32370e193a1e58a9d19a3818df36d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/topology_provenance.py",
+      "source_sha256": "dbce12d0bfd80bcc616b41d0b53e6ca9c823c564747526867b2c4f112e6d2b0a",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/ARCHITECTURE.md",
+      "source_sha256": "4f35642a3df0a264f0fbcd58e92a11c43145cc4a4000a95fa55282541f2792fa",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/COGGING_CONVERGENCE.md",
+      "source_sha256": "9cadb6f9b0135692903fa5e497fad5bef63658fccb1ba505baf84d020bbf7ee6",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/GETTING_STARTED.md",
+      "source_sha256": "f062c12516b80b2aad86b7564535d5a8396c9726249e7b76a03adeaef78ccc38",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/MAGNETO2D.md",
+      "source_sha256": "9683b1e72e03394c3d89b13b819254ab88cce95f91902a613bb94849b7784dee",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/NUMERICAL_EVIDENCE.md",
+      "source_sha256": "c54dc72b61bde76ac9dd67d2ee7d70eaf1bcdebb89c77013237c60cd5d317038",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/PUBLIC_BOUNDARY.md",
+      "source_sha256": "0b05d8deb9d1beb02b01db358b627e6688645da2c23fb299b2a4df4a269944ad",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "672dbf7411e09950b8e6f75714347645e33b598de63df721977b53596141665e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/RUNTIME_SETTINGS.md",
+      "source_sha256": "3afae2d7d46e0bce887bbf9b28f524e7054481a91a5dc5b11a8824886bbccbbf",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/VALIDATION.md",
+      "source_sha256": "366973558dee40148e2f11c0b5cae5370c220a98854102b7463b0cb92daae4a1",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/src/public/designFile.ts",
+      "source_sha256": "4a4c10774e87c0c72094d9d469861fd3a6661a4b7588073c162b8c3a87b9e1a1",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/src/public/exampleDesigns.ts",
+      "source_sha256": "0ec3336cd285c2348f88316a1b8593814174f5e06de2bfa3173e65459f5ff9bc",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/src/public/meshQuality.ts",
+      "source_sha256": "19cc4ec849519eb4aa8a615a6d5b8773e52ccde85380060da361821bb3ebcc7d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/src/public/model.ts",
+      "source_sha256": "da19d036c7c1c5dd06e65c8186be3e7d6335cdda29f67fa443784b65813f9dd8",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/tests/public-release.spec.ts",
+      "source_sha256": "14c63d7a4070db73ed6825d17815dbbf916ad68e0ecc59a28e6f384b8d8ff0bb",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "pyproject.toml",
+      "source_sha256": "889bea8dda7ac0b9e7b7a7be53f3058d620a6583919a8638b97f0525241d7a93",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_benchmark_command.py",
+      "source_sha256": "cd17b694dce093bede80864fd28a89c1f04900d09eb5a999357a2a994ed006eb",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_benchmark_suite.py",
+      "source_sha256": "8573fce0f6f511633a638b78279b0dd12f1a9a6be8ad7c4e42e5fbe8d079331e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_experimental_holem50.py",
+      "source_sha256": "03f6f1c3bd045058b41d2e35232ad786866e3ad0435045ccfe2e6ff8479fc677",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_flux_linkage_map.py",
+      "source_sha256": "9bc094909ed5b7096e220621229bbba68aa03aa6876d5275ec98bfd95141388d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_iron_loss.py",
+      "source_sha256": "7f5633a413699a0621b0ad14211d45d5fd04b7e532097a9a9e771be82f4081ee",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_launcher.py",
+      "source_sha256": "1124c756114d7f16d6f411dd3fe5f4c5943d8bebadc1dc6a4573801121e5ab51",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_mesh_build.py",
+      "source_sha256": "0027b77630c7ee0f43baf7ea634f63dd1fb071d7c55c50a1a7ab4e90dc4e7506",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_mesh_signature_tooth_shoe.py",
+      "source_sha256": "c0d3bdfb94ebb20ab188e71804c7987776e310bd2d9990bf35eaa145f3acfac8",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_output_status.py",
+      "source_sha256": "f09ffc54e0652ea45eadecb38d83ee1de55c52c2674aa7e819f63653678e255b",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_prius_benchmark_case.py",
+      "source_sha256": "6f00b089e92671e79b2b87e19b6f9c9e015aa775af9e87220b6db1f7a316b27c",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_public_candidate.py",
+      "source_sha256": "994e6f061b5be6e7a3021a331ee52530a81df84ad21e41368daee6338454ea35",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_public_solver_environment.py",
+      "source_sha256": "1e26814f0976cd6030384d8c3ca1cc267c96911202ae92d04e604e84f4ec33c3",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_pyleecan_reference_fixture.py",
+      "source_sha256": "9cd79f8e6825eb9d31fe3c6d2e9096d56826ea66af103f1eb3e259591956dbd2",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_qualification.py",
+      "source_sha256": "ac41ad15e946ec9e58297990511559ffd9e8339c99f3cb629438b112a0c570f9",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_release_tools.py",
+      "source_sha256": "a5bd6fbe586e2188fb025d42bbe59c899e1a4075ab53afa0f7297e91b7adfd05",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_slot_current_density.py",
+      "source_sha256": "12dda11e7a325b235d6c4ce127a1c0daa44f5951ee8ee1dc14b67e298ec2f618",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_slot_layer_split.py",
+      "source_sha256": "aa937b0dc5c16413a30f3963c78bb020fcc37e572b6b8afff88ffd63750cce9d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_solve_estimate.py",
+      "source_sha256": "b5d0dfc083ba714acfa0b1cccbeb5431c6503e50c7610d2370af53f7bdeb223c",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_windows_mesh_pool.py",
+      "source_sha256": "f43a55edbd59996f853b4395ad7dd9de64ecca9433c49190e445f737b1a009e4",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/smoke_public_runtime.py",
+      "source_sha256": "1e0ff7e1edb94c0cbb64cb1e2c1be53ccf38e03ee4dd31bed20ef0cc55d607e9",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/verify_snapshot.py",
+      "source_sha256": "9a41acba04d8e8e3cd4b48277c12e7f5776bdceea566f66f17e5da6ff6b50592",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/qualification_carry.py",
+      "source_sha256": "6b779bccd944f27f1ff1822ab7f596be5725bbf2eb2e184947cc5b89c319b553",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_cogging_pipeline.py",
+      "source_sha256": "ec2db2fe6fddeeb67c16a847c02999db2a1a0d3389c53842913500c8ea136839",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/OUTRUNNER.md",
+      "source_sha256": "a3450c13235cfa41ef5aba1a73c170570eaf303b9736dedb109f9827e176dbef",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/scripts/test-field-stroke-width.mjs",
+      "source_sha256": "fcf5bc4ac3d7cfc36aa6f488bbd3e3196bb2905443f91267f8b27b2435d89a98",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/src/public/publishedReferences.ts",
+      "source_sha256": "30940fbd7c7e9040db57c40398a3375dfd92e2c98bca3ed8149e62e08b2f4660",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_outrunner_phase_f.py",
+      "source_sha256": "36e236aa0a69727423139c9bbacf63ed25099cd364c3139adb1627ccdfeb7c8f",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_rotor_layout.py",
+      "source_sha256": "52fd9b442724707a13c2026807f65c82fa42844cc28453d77916253012d0e95c",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/client/_errors.py",
+      "source_sha256": "af8f57ca810acf574b42a8a93636230666b2f5c757327d22cf0a2408ddb429ac",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/client/_solve.py",
+      "source_sha256": "c7e5c92ed28ed623e86e345c82efd5ce9a37c2eb7a6d22368d997627a55f3fed",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/solve_profile.py",
+      "source_sha256": "ea20842a05ea1e3d007b77a81b8f84f9069e999a5cb3cff366138d5a1c99493e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/PYTHON_CLIENT.md",
+      "source_sha256": "8fd6ce4862007951b548861cbe74d5bc52c464328ef74702ca09ef4bc5c8f6b7",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/VSHAPE_CORNER_REFINEMENT_285.json",
+      "source_sha256": "493cd7cced9f3fc7ca4bec06eb9a38394c2be5e5c8d2f083fbdaba29586b7304",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/VSHAPE_MESH_SENSITIVITY_285.md",
+      "source_sha256": "35330e292ebe47c07d4ddfd6949bb1e67571d69c81765b5093be74421d7d3f64",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_v_shape_corner_mesh.py",
+      "source_sha256": "2a5181087621190a294a908f9deb598c04568b9d4935090fa0cb2303f23f6834",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/vshape_mesh_study.py",
+      "source_sha256": "f419d67c0cef6510ef41881014230cf884552af5ac760aa2437baee1460c77e7",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/CI.md",
+      "source_sha256": "f1a1e34e14fffa6979052787d65b3f48447b1af47fdf8e2fdf95e7806fbc1dd9",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "docs/SOLVE_SETUPS.md",
+      "source_sha256": "83e305cc90f121ddaf022bba8188d3adbfd574589177f6289cac0638e493a667",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/scripts/test-solve-profiles.mjs",
+      "source_sha256": "41c1bd9583656c021610a555744a6b331ee5792afc22c2070c4cda3bac24fa0c",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/src/public/solveProfiles.ts",
+      "source_sha256": "32a942411b660e02cf89aedcb9baf73661e3661fc244334e9017008df9bb1b56",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/client/_cli.py",
+      "source_sha256": "72090e446289d505f30905a641af5295c43e46bb2e0e84f2bd329987344dd8ab",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/client/_setups.py",
+      "source_sha256": "0fe26394261a807b3f6aec9e67c7567de42419b4fae6e022ef8b1d506ba41e20",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "frontend/scripts/test-run-setup-parity.mjs",
+      "source_sha256": "085dc11e3ebebce7ca75b688c3b62aa3eba0e386b2531b7beaa378d486befc3f",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/fixtures/run_setup_parity.json",
+      "source_sha256": "d22e6aadec3dbae2302d7eca331e2bca4e05f56b5804a667403f6cda79195799",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_cli.py",
+      "source_sha256": "e2a71ff89ede61ac6eecc69c82d58add4b6a02f329517f1efe24cdbde7ff6b60",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_run_setups.py",
+      "source_sha256": "66697161cbbcbcf9f97191134d3941fec48723567f72bac52cbe1d7ca590a293",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/rotor_motion_mesh.py",
+      "source_sha256": "672fb1904e182d7890b68cd1c399aef192431baa16ddde3080d83187618bf3f0",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/sector_geometry.py",
+      "source_sha256": "71db718a204fdb11bce954fda1f8ff138458d8dd3ea267a252081e9c9e66b94d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_rotor_loss_solver.py",
+      "source_sha256": "3877fd62b45cf54214343784b917c84536ec4ffeb80ea5c54a60aac5ecf155d8",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_rotor_motion_mesh.py",
+      "source_sha256": "0cd230aeeb704c4f6142b1df037025c540f61d5e1fb82857042cc631a0cffb2e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_rotor_native_mesh_refinement.py",
+      "source_sha256": "378f1dc1ce54dd4a79acafaf9482a4602853ddfd7be3c11536468f61ee7227db",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_sector_symmetry.py",
+      "source_sha256": "6ca8277b9e4dffb2db2e9b5befc4cd005a85c929f807ad251c2100b130bd7aac",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/rotor_matrix_native.py",
+      "source_sha256": "f4118839b55c0499c46388be6267370f9ecbf4abc6d8a3af1740a6c8968f559e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/rotor_native_mesh_refinement.py",
+      "source_sha256": "d0176bde8b7078e777d32037893800b6727fa270fb069dee1532505b45daf262",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/rotor_native_pilot.py",
+      "source_sha256": "6aea18af4f794cace37f66b59ec04f34ae9b053be334f038374d8bc340d6685e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/rotor_native_spatial_report.py",
+      "source_sha256": "18356c8c6a39b131a34c3ffa14d8bec7f6f0f6ef45eb1b84f5c4809a56083618",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/benchmark_suite/loss_phase_g.py",
+      "source_sha256": "3829dad610c4132c3510f60020628fceac22eaaa436e98915a9f0e81765e054f",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_loss_phase_g.py",
+      "source_sha256": "d78303d0462da8e6521445228f490c6cec4d785bc98950dffd19d4c821465fcc",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_phase_g_runner.py",
+      "source_sha256": "e1198c8667df3b3f194771a4e047f945c4e3baad318c2830979f3a2b44b6a3e4",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/geometry_ir_builders.py",
+      "source_sha256": "f3c52aaf159865234763637cc9e28872172706febdb54b1c3a5573de674657c0",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/geometry_ir_motor.py",
+      "source_sha256": "28aab3b7afa4d3a4c1ec2f1304f6b23d794f6cc958501dd30227795a7686a6f3",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/geometry_ir_physics.py",
+      "source_sha256": "351e6774cf6fe3def7ab16174bf9005a706552e882b61e59e98682cad6d02a35",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_geometry_ir_release.py",
+      "source_sha256": "71a55a43b5de4518e3b12e7f5a35f3368f0187e46bce4ba296d6bcf792354c8f",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/geometry_ir_from_config.py",
+      "source_sha256": "324b0a611132aa2ce7fb0ba3996714cdb5091c213d713a347b35f365da03ffe0",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_shared_geometry.py",
+      "source_sha256": "21bfd892df2a098d7f0e3686edefccda79b3fba6375a5f7d1f15d32019f77957",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/geometry_shapes.py",
+      "source_sha256": "086e5f53ed8d99e8bbe42edd036331fdc2be35d028b37692396f89918a6004fd",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "benchmarks/shapes-v1.0/README.md",
+      "source_sha256": "227f0e6da20154e54ddc9d8ee54406ef72f69e6af6dcdf5343bd4ceb69280e32",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_surface_shapes.py",
+      "source_sha256": "307612aae87f170e82f5d921c905255b6d6146613d6dab1197430190f3d82ebd",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/shape_replay.py",
+      "source_sha256": "f68dd86db3cac21db4bcfa8cb5955504fd2078bb3c322b1fde1dae2505094156",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_slot_shapes.py",
+      "source_sha256": "99543c9ac8d97d95d1c38356498e7bbad8423cea231e9e664507a4d984edcb9a",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/mesh_policy.py",
+      "source_sha256": "aa6d4d279cee00b1ec37b1aa2c0bce4addddc8e3572fa50c00bd6582441183b9",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/fixtures/geometry_reference.json",
+      "source_sha256": "57790d3934b2c76043983b958811276e5d3038add03ea8b40b7544c3277f2bf6",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_geometry_reference.py",
+      "source_sha256": "4d91ab4702bd6b002b285b6e7fb39307165ceb7180cd11b62b0c0e8c4f6c2c06",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/refresh_geometry_reference.py",
+      "source_sha256": "f0cc4f9e0b6b082bf9c4c5850651ccbed96f2d1d7d1946724f89dcfcf5c46588",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_sample_stamp.py",
+      "source_sha256": "6e50d873ebdea43aaeca54df224d2b19c395f1992cfcb34729f57f4572521cf4",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/benchmark_suite/grid_run.py",
+      "source_sha256": "a2a76375630fb55ad8f8af45e22b892f07bed09e9dc100221ac13fab1e468f83",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_benchmark_grid.py",
+      "source_sha256": "f5e521e26acf4367d60771fb58349fffa44095d38ceabf9a709f4a51a2a60c7e",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_radial_magnets.py",
+      "source_sha256": "997c6615b0a26c0bed4b61fcf6fc526ef430c0dec2946c87d126dc3bced68ce6",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/magnetomesh_native.py",
+      "source_sha256": "0076de3b37155906678070be052ba617420e03408fa357b07315e665b948c51c",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/magnetomesh_shim.py",
+      "source_sha256": "8ccfd35ce97aa7a975f50a11a8e1eaf2aed5caa8fa57b1158927a7755381bfd9",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/mesh_generator.py",
+      "source_sha256": "662b997b632723453fc02b6d5de979604592f3df166b04b0a830d352879dae46",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_magnetomesh.py",
+      "source_sha256": "e3af3ba92016c0bd867ad73b1bb62260e6ecca63eb18bc55d3e96ff832983d55",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_packed_mesh.py",
+      "source_sha256": "37bd63f2215d93bbb1c853c1ca3f1ec68edffa2e598e50fff7c51716feecee49",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_prius_gen4_reference.py",
+      "source_sha256": "8badeeee682995eead6d8eab6438c8011fbe12b3abcb72ae6689fd661c9441ac",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "backend/magnetomesh_sizes.py",
+      "source_sha256": "360e08e54e9e3975431ae228762d8e1c47f0318aa168871e427111b8abbeebc7",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_magnetomesh_sizes.py",
+      "source_sha256": "eb10f2a26ef9ffeba29e8a6b59ef247a0c248211147af4a689e41313576e5a9d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_mesh_robustness.py",
+      "source_sha256": "a128f563dda6ab4272cac2656124fe64c6e350bcdb937deb78d7c0fed9f05f7a",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/mesh_robustness.py",
+      "source_sha256": "aa59079e5d61c28559602fccda288e0ae1490441bdca02c284d4bf9c5d518a5b",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/build_hero_fixtures.py",
+      "source_sha256": "60af763f89528066a1806c3385df47f2fc83a9a7fa33f372a1cf6ada1090eb1b",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_benchmark_shapes.py",
+      "source_sha256": "9c5388d119916c4043247d9de71bd9bf0ef68d840b2a180e338ae2994ebd5940",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_wide_magnet_mesh.py",
+      "source_sha256": "eedd5a8c7019e6b9320180c49bf3683ecf3c166378edbff74cf234bc3a4581a6",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": ".github/actions/python-tests/action.yml",
+      "source_sha256": "fee327f28c618eead78499ec6c72bf7db076b3f57d4db3de16a519f94bdee530",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tools/ci_test_times.json",
+      "source_sha256": "e6ae374ad979e55781620e6be4e0de912f20d73e5a168081aba97269b3d10d64",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_default_mesher.py",
+      "source_sha256": "2dfe877ae2ba0a9317c0470ef5a808abea83161da9611990aab4015f70cc189d",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "3307f8fdf66609ee2ca492e6eeaa3bba985b7cf9",
+      "path": "tests/test_without_gmsh.py",
+      "source_sha256": "0f55b31de29e4d741428963b33dff95d6202a08c8f0adfacea643e874e3bae59",
+      "reason": "coilEM 0.8.0 public export of private commit d3dae65fe26afa0fb44386d9cf93f50915c53623; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

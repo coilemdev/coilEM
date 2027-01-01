@@ -111,48 +111,16 @@ def test_a_new_record_from_a_report_names_its_mesher(tmp_path: Path, monkeypatch
     assert read(out)["mesher"] == "gmsh"
 
 
-def test_legacy_dependency_identity_follows_the_mesher_that_will_run(monkeypatch):
-    from backend.benchmark_suite import contract
-
-    versions = {"gmsh": "4.15.2", "meshio": "5.3.5"}
-    monkeypatch.setattr(contract.importlib.metadata, "version", versions.__getitem__)
-    legacy = {"solve_params": {"mesher": "gmsh"}}
-    native = {"solve_params": {"mesher": "magnetomesh"}}
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
-    assert contract.mesh_dependencies([legacy]) == versions
-    assert contract.mesh_dependencies([native]) == {}
-    assert contract.mesh_dependencies([native, legacy]) == contract.mesh_dependencies(None) == versions
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    assert contract.mesh_dependencies([legacy]) == {}
-
-
-def test_the_mesher_variable_does_not_change_a_runs_identity(monkeypatch, tmp_path: Path) -> None:
-    """Benchmark 2.x clears it for its workers, which must still match the registered run."""
-    from backend.benchmark_suite.contract import identity
+def test_a_runs_identity_names_the_sources_of_its_mesher(tmp_path: Path) -> None:
+    """MagnetoMesh is built from sources of this checkout, so no installed package can change a mesh."""
+    from tools.prius_benchmark_contract import capture_identity
 
     binary = tmp_path / "solver"
     binary.write_bytes(b"solver")
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
-    native = [{"solve_params": {"mesher": "magnetomesh"}}]
-    without = identity(binary, configs=native)
-    assert set(without["dependencies"]) == {"numpy", "pydantic"}
-    assert "solvers/magnetomesh/Cargo.lock" in without["source_files"]
-    assert set(physics_sources(REPO_ROOT)) <= without["source_files"].keys()
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    assert identity(binary, configs=native) == without
-
-
-def test_a_collection_that_does_not_name_its_designs_keeps_the_versions_of_gmsh(monkeypatch, tmp_path: Path) -> None:
-    """The registered Prius jobs are meshed by Gmsh, and a release refuses their report without its version."""
-    from backend.benchmark_suite import contract
-    from tools.prius_benchmark_contract import capture_identity
-
-    measured = {"gmsh": "4.15.2", "meshio": "5.3.5"}
-    installed = contract.importlib.metadata.version
-    monkeypatch.setattr(contract.importlib.metadata, "version", lambda name: measured.get(name) or installed(name))
-    binary = tmp_path / "magneto2d"
-    binary.write_bytes(b"solver")
-    assert capture_identity(REPO_ROOT, binary)["dependencies"].items() >= measured.items()
+    found = capture_identity(REPO_ROOT, binary)
+    assert set(found["dependencies"]) == {"numpy", "pydantic"}
+    assert "solvers/magnetomesh/Cargo.lock" in found["source_files"]
+    assert set(physics_sources(REPO_ROOT)) <= found["source_files"].keys()
 
 
 @pytest.mark.parametrize("key", sorted(EVIDENCE))

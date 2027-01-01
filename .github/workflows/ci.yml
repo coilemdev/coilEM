@@ -263,14 +263,12 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('frontend/package-lock.json') }}
-      - name: Install the public backend, the native mesh system library and the browser test tools
+      - name: Install the public backend and the browser test tools
         run: |
-          # Side by side, because each of them mostly waits for a download. A failed one fails this step at its wait.
+          # Side by side, because both mostly wait for a download. A failed install of the backend fails this step at its wait.
           { python -m pip install -r requirements.lock && python -m pip install -e ".[dev]"; } & backend=$!
-          npm --prefix frontend ci & tools=$!
-          sudo apt-get update && sudo apt-get install -y libglu1-mesa
+          npm --prefix frontend ci
           wait "$backend"
-          wait "$tools"
           cd frontend && npx playwright install --with-deps chromium
       - name: Exercise real motor workflows in Chromium
         working-directory: frontend

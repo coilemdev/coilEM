@@ -18,7 +18,7 @@
   "gap_scale": "multiplier on the air-gap band size",
   "elapsed_s": "wall time under varying load; not a speed benchmark"
  },
- "collector": "tools/vshape_local_refinement_probe.py",
+ "collector": "tools/vshape_local_refinement_probe.py (removed together with the Gmsh mesher it refined)",
  "femm_comparison": {
   "reference_record": "benchmarks/qualification-70c5e3404c19/windows-x86_64/report/benchmark_summary.json",
   "note": "FEMM torque is the stored reference average. The record stores the back-EMF fundamental difference but not FEMM's value, so femm_bemf_V_derived is this platform's main-mesh value divided by (1 + registered difference). Deltas are coilEM relative to FEMM.",

@@ -84,7 +84,7 @@ def shape_metadata(config):
     the shared builders. ``mesh`` names the mesher and its sizing-rule version.
     """
     from backend.geometry_ir_from_config import draws_with_shared_builders
-    from backend.mesh_generator import effective_mesh_generator
+    from backend.mesh_generator import MESHER
     from backend.mesh_policy import mesh_policy_version
 
     names = [config.stator.slot_shape]
@@ -96,9 +96,7 @@ def shape_metadata(config):
     if config.topology == "SPM" and radially_magnetized(config.rotor):
         # The same outline with a different field in the magnets. Radial magnets have no record yet.
         found["magnet"] |= {"magnetization": "radial", "status": "experimental"}
-    # The mesher that runs, which COILEM_MESHER can choose for a design that names Gmsh.
-    mesher = effective_mesh_generator(config)
-    found["mesh"] = {"id": mesher, "status": "qualified", "version": mesh_policy_version(mesher)}
+    found["mesh"] = {"id": MESHER, "status": "qualified", "version": mesh_policy_version(MESHER)}
     return found
 
 

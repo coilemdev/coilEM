@@ -140,7 +140,7 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
         raise ValueError("Keep generated artifacts outside the source checkout or installation")
     spec = load_suite(SPEC)
     binary = ensure_magneto2d_binary()
-    runtime = identity(binary, protocol_version=spec["protocol_version"], configs=[by_id[cell_id]["config"] for cell_id in selected])
+    runtime = identity(binary, protocol_version=spec["protocol_version"])
     selection = {"suite_version": version, "cells": {cell_id: by_id[cell_id]["config_sha256"] for cell_id in selected}}
     with run_lock(output):
         path = output / MANIFEST
@@ -204,7 +204,6 @@ def execute(output, selected, by_id, *, resume=False, min_free_gb=3.0, keep_runt
             print(f"[{done + 1}-{done + len(pending)}/{len(entry)}] {motor}: {', '.join(item['point'] for item in pending)}", flush=True)
             env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONUTF8="1", COILEM_USER_DATA_ROOT=native_runtime_root(directory))
             env.pop("PYTHONPATH", None)
-            env.pop("COILEM_MESHER", None)  # each request names its mesher, and this variable would override it
             if version == grid.SHAPES_VERSION:
                 # The shape motors are what qualifies a shape, so their solves accept shapes that have no record yet.
                 env["COILEM_EXPERIMENTAL_SHAPES"] = "1"

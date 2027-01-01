@@ -34,7 +34,7 @@ const limits = (overrides = {}) => ({
 const starter = cloneDefaultConfig();
 const priusNoLoad = await example('prius-2004-tutorial-bemf-v1');
 const priusLoaded = await example('prius-2004-loaded-torque-v1');
-const lrk = await example('lrk-12s14p-fixed-current-v1');
+const gen4 = await example('prius-gen4-energies-2024');
 const builtins = P.builtinProfiles(priusNoLoad, priusLoaded);
 
 const highSpeed = P.captureProfile(edit(starter, (c) => {
@@ -59,13 +59,13 @@ const elmer = { ...P.captureProfile(starter, 'Elmer numerics', true, 'user-elmer
 const priusUser = P.captureProfile(edit(priusLoaded, (c) => {
   c.solve_params.current_angle_deg += 10;
 }), 'Prius advanced angle', true, 'user-prius', 1);
-const lrkSetup = P.captureProfile(lrk, 'LRK as saved', true, 'user-lrk', 1);
+const gen4Setup = P.captureProfile(gen4, 'Gen 4 as saved', true, 'user-gen4', 1);
 const sectorDesign = edit(starter, (c) => { c.solve_params.symmetry = 'auto'; });
 const sector = P.captureProfile(sectorDesign, 'One sector', true, 'user-sector', 1);
 assert.equal(sector.parameters.symmetry, 'auto');
 assert.equal('symmetry' in highSpeed.parameters, false, 'a full-motor setup leaves the solved region out');
 const setups = {
-  high_speed: highSpeed, hot, map_operating_only: mapOperatingOnly, elmer, prius_user: priusUser, lrk: lrkSetup, sector,
+  high_speed: highSpeed, hot, map_operating_only: mapOperatingOnly, elmer, prius_user: priusUser, gen4: gen4Setup, sector,
   builtin_noload: builtins[0], builtin_loaded: builtins[1],
 };
 
@@ -77,12 +77,12 @@ const highSpeedSaved = P.applyProfile(starter, highSpeed);
 const designs = {
   starter, high_speed_saved: highSpeedSaved,
   high_speed_edited: edit(highSpeedSaved, (c) => { c.solve_params.current_amplitude_A = 35; }),
-  prius_noload: priusNoLoad, prius_loaded: priusLoaded, lrk, sector: sectorDesign,
+  prius_noload: priusNoLoad, prius_loaded: priusLoaded, gen4, sector: sectorDesign,
 };
 const libraries = {
   starter: library(userSetups, null), high_speed_saved: library(userSetups, highSpeed),
   high_speed_edited: library(userSetups, highSpeed), prius_noload: library([priusUser], builtins[0]),
-  prius_loaded: library([priusUser], priusUser), lrk: library([lrkSetup], lrkSetup),
+  prius_loaded: library([priusUser], priusUser), gen4: library([gen4Setup], gen4Setup),
   sector: library([highSpeed, hot, sector], sector),
 };
 const designFiles = Object.fromEntries(Object.entries(designs).map(([name, config]) => (
@@ -149,7 +149,7 @@ const parseInputs = {
   blank_name: variant((raw) => { raw.name = '   '; }),
   long_name: variant((raw) => { raw.name = 'x'.repeat(101); }),
   bad_angle_convention: variant((raw) => { raw.angleConvention = 'd_axis'; }),
-  bad_reference_case: variant((raw) => { raw.referenceModel = 'pyleecan_prius_2004'; raw.referenceCase = 'lrk-12s14p-fixed-current-v1'; }),
+  bad_reference_case: variant((raw) => { raw.referenceModel = 'pyleecan_prius_2004'; raw.referenceCase = 'prius-2004-unknown-case'; }),
   bad_map: variant((raw) => { raw.map.limits.dc_bus_V = 0; }),
   map_bad_preset: variant((raw) => { raw.map.preset = 'fine'; }),
   map_continuous_above_peak: variant((raw) => { raw.map.limits.continuous_current_A = 61; }),

@@ -62,7 +62,7 @@ The collector resumes matching point JSON files beside the output and rejects ch
 
 ## Follow-up: cause and corner patch
 
-A later pass refined one mesh region at a time on the same three fixtures and operating point. All rows are in [VSHAPE_CORNER_REFINEMENT_285.json](VSHAPE_CORNER_REFINEMENT_285.json); the collector is `tools/vshape_local_refinement_probe.py`.
+A later pass refined one mesh region at a time on the same three fixtures and operating point. All rows are in [VSHAPE_CORNER_REFINEMENT_285.json](VSHAPE_CORNER_REFINEMENT_285.json); its collector refined Gmsh meshes and was removed together with that mesher.
 
 - Halving the air-gap size or refining the slot mouths to 0.25 mm moves torque by 0.3% or less. Refining around the magnet and pocket corners moves it by up to 6%.
 - With 0.1 mm elements held within 5.5 mm of every corner (about 1.2 million elements), the last refinement step changes torque by 0.4% or less and back EMF by 0.8% or less. These runs are the reference below.

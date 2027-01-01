@@ -4,12 +4,12 @@ from types import SimpleNamespace
 import pytest
 
 from backend import gmsh_solver
+from backend.magnetomesh_shim import magnetomesh_recorder
 
 BASE_LC = 1.87
 
 
 def _threshold_calls(monkeypatch, topology: str, ipm_topology: str | None, corner_refinement: bool) -> list[dict]:
-    pytest.importorskip("gmsh")
     calls: list[dict] = []
 
     def record(**kwargs):
@@ -17,16 +17,13 @@ def _threshold_calls(monkeypatch, topology: str, ipm_topology: str | None, corne
         return len(calls)
 
     monkeypatch.setattr(gmsh_solver, "_add_threshold_field", record)
-    monkeypatch.setattr(gmsh_solver.gmsh.model.mesh.field, "add", lambda *_a, **_k: 99)
-    monkeypatch.setattr(gmsh_solver.gmsh.model.mesh.field, "setNumbers", lambda *_a, **_k: None)
-    monkeypatch.setattr(gmsh_solver.gmsh.model.mesh.field, "setAsBackgroundMesh", lambda *_a, **_k: None)
-    monkeypatch.setattr(gmsh_solver.gmsh.option, "setNumber", lambda *_a, **_k: None)
     builder = SimpleNamespace(base_lc_mm=BASE_LC, points_by_feature={"magnet_corner": {1, 2, 3, 4}}, curves_by_feature={},
                               magnet_edge_mm=None)
     geom = SimpleNamespace(magnets=[SimpleNamespace(outer_radius_mm=45.0)], rotor_OD_r=47.0, stator_ID_r=47.8, shaft_r=10.0)
     config = SimpleNamespace(topology=topology, rotor=SimpleNamespace(ipm_topology=ipm_topology),
-                             solve_params=SimpleNamespace(mesher="gmsh", corner_refinement=corner_refinement))
-    gmsh_solver._apply_gmsh_physics_mesh_fields(builder, geom, config)
+                             solve_params=SimpleNamespace(mesher="magnetomesh", corner_refinement=corner_refinement))
+    with magnetomesh_recorder():
+        gmsh_solver._apply_gmsh_physics_mesh_fields(builder, geom, config)
     return calls
 
 
@@ -55,7 +52,7 @@ def test_other_rotors_keep_one_magnet_corner_patch(monkeypatch, topology, ipm_to
 
 def test_v_shape_mesh_metadata_records_the_patch():
     config = SimpleNamespace(topology="IPM", rotor=SimpleNamespace(ipm_topology="v_shape"),
-                             solve_params=SimpleNamespace(mesher="gmsh", corner_refinement=False))
+                             solve_params=SimpleNamespace(mesher="magnetomesh", corner_refinement=False))
     assert gmsh_solver._gmsh_mesh_size_metadata(config, BASE_LC)["gmsh_v_shape_corner_patch_mm"] == {"size": 0.15, "radius": 1.5}
     config.rotor.ipm_topology = "flat_buried"
     assert "gmsh_v_shape_corner_patch_mm" not in gmsh_solver._gmsh_mesh_size_metadata(config, BASE_LC)

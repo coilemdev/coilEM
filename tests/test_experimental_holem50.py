@@ -131,7 +131,7 @@ def test_the_suggested_holem50_size_is_accepted_and_meshes(monkeypatch, changes)
         design = ornl_design()
         design["rotor"].update({f"holem50_{name}_mm": value for name, value in changes.items()})
         design["solve_params"]["mesh_density"] = "coarse"
-        assert mesh_problem(design, "magnetomesh", 0.0)[0] is None
+        assert mesh_problem(design, 0.0)[0] is None
 
 
 @pytest.mark.parametrize("body", [json.loads(PRIUS_FIXTURE.read_text(encoding="utf-8")), ornl_design()], ids=["fixture", "ornl-mapped"])

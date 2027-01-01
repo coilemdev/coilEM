@@ -71,9 +71,8 @@ def test_tooth_shoe_only_change_does_not_reuse_a_cached_mesh():
         solver.clear_per_angle_gmsh_mesh_cache()
 
 
-def test_tooth_shoe_changes_the_gmsh_mesh_it_keys():
-    """The signature fix matters: Gmsh builds a different mesh with a shoe."""
-    pytest.importorskip("gmsh")
+def test_tooth_shoe_changes_the_mesh_it_keys():
+    """The signature fix matters: the mesher builds a different mesh with a shoe."""
     plain = _config()
     shoe = _config(**SHOE)
     for config in (plain, shoe):

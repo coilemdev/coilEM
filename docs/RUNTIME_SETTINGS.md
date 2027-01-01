@@ -23,7 +23,6 @@ end in `.coilem`. Existing `.openem` files and lower-case schema keys remain com
 | `COILEM_LOCAL_UI_ORIGIN` | Allow one additional HTTP loopback UI origin with an explicit port. |
 | `COILEM_EXPERIMENTAL_ROTORS` | Accept experimental rotor families (the HoleM50 rotor of the ORNL 2004 Prius) when set to `1`. Off by default; results are labelled experimental and carry no qualification claim. |
 | `COILEM_SHARED_GEOMETRY` | Set to `0` to draw SPM, flat IPM and V-shape IPM designs with the per-topology drawing of 0.6.0, off the coordinate grid, instead of the shared builders. On by default; `0` is kept as a fallback for this release. A result records which drawing and mesh rules made it (`geometry_shapes` in its metadata), and meshes cached under one setting are not reused under the other. |
-| `COILEM_MESHER` | Source checkouts only: the app and the Python client already mesh a design that names Gmsh with MagnetoMesh. Set this to `magnetomesh` to do the same for registered release benchmarks and developer tools that request Gmsh. Both `coilem benchmark` suites use MagnetoMesh. Each result records the mesher that ran. `gmsh` or unset follows the request, and any other value stops the backend at start. An installed app ignores it. |
 | `COILEM_BUILD_COMMIT` | Supply the application build identity; set at wheel build time, it is also stamped into the package. |
 | `COILEM_TEST_PYTHON` | Select the Python interpreter for browser tests. |
 | `COILEM_MAGNETO2D_BINARY` | Run this Magneto2D executable instead of the packaged or source-built one. |
@@ -83,10 +82,9 @@ solves inherit only
 excluded. Numerical options are generated from the request; setting a native
 solver debug variable in your shell does not change an application solve.
 Python orchestration uses fixed defaults except for the four disable-only
-process-pool compatibility controls below and, in a source checkout,
-`COILEM_MESHER`. Shaft material selection and
-numerical diagnostic switches remain isolated. Gmsh initialization skips machine-local
-configuration files; mesh options come from the application and request. Build-tool discovery is separate from solver execution.
+process-pool compatibility controls below. Shaft material selection and
+numerical diagnostic switches remain isolated. Mesh options come from the
+application and request. Build-tool discovery is separate from solver execution.
 
 New motor results include `solve_metadata.solver_environment`, with policy
 `request-only-v1` and explicit native options. Raw motor input/report artifacts

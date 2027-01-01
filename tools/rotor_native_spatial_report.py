@@ -15,6 +15,8 @@ from tools.rotor_native_report import analyse
 COMPONENTS = ("hysteresis_W", "lamination_eddy_W", "total_W")
 METHODS = ("production_sampling", "independent_loss_math")
 CONTROL_DRIVER = "tools/rotor_native_mesh_refinement.py"
+# The first is what studies with the Gmsh mesher recorded.
+MESH_CONTROLS = ("explicit_gmsh_template_base_lc/v1", "explicit_template_bulk_size/v1")
 
 
 def require_same_problem(cases):
@@ -50,9 +52,9 @@ def mesh_metrics(directory, protocol):
     corners = corners[np.isin(template["element_region_ids"], rotor_ids)]
     u, v = corners[:, 1]-corners[:, 0], corners[:, 2]-corners[:, 0]
     areas = abs(u[:, 0]*v[:, 1]-u[:, 1]*v[:, 0])/2
-    base = mesh["info"]["gmsh_base_lc_mm"]
+    base = mesh["info"].get("magnetomesh_bulk_size_mm", mesh["info"].get("gmsh_base_lc_mm"))
     control = protocol["identity"].get("validation_mesh_controls")
-    if control is not None and (control["method"] != "explicit_gmsh_template_base_lc/v1"
+    if control is not None and (control["method"] not in MESH_CONTROLS
                                 or abs(control["base_lc_mm"]-base) > 1e-12):
         raise ValueError("native saved template does not implement the recorded mesh-size control")
     zero = json.loads((directory / "position-0000/position.json").read_text())

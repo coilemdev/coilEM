@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from backend.mesh_policy import MAGNETOMESH_MESH_POLICY_VERSION
 from backend.models import MotorConfig
 from backend.sample_stamp import (
     SAMPLE_STAMP_SCHEMA,
@@ -52,7 +53,7 @@ def test_the_switch_shows_in_the_stamp_and_in_the_mesh_cache_key(monkeypatch):
     assert on["geometry"]["drawn_by"] == "shared"
     assert on["geometry"]["grid_decimals"] == 9
     assert on["environment"]["geometry_drawing"] == {"builders": "shared", "grid_decimals": 9}
-    assert on["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/2"
+    assert on["geometry"]["shapes"]["mesh"]["version"] == MAGNETOMESH_MESH_POLICY_VERSION
     monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "1")
     assert comparable(on, sample_stamp(config)) == []  # the default, said out loud
     monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
@@ -60,11 +61,11 @@ def test_the_switch_shows_in_the_stamp_and_in_the_mesh_cache_key(monkeypatch):
     assert off["geometry"]["drawn_by"] == "product"
     assert off["geometry"]["grid_decimals"] is None
     assert off["environment"]["geometry_drawing"] == {"builders": "product", "grid_decimals": None}
-    assert off["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/1"
+    assert off["geometry"]["shapes"]["mesh"]["version"] == MAGNETOMESH_MESH_POLICY_VERSION
     assert on["design_sha256"] == off["design_sha256"]
     assert on["mesh_signature"] != off["mesh_signature"]
     assert on["geometry"]["outline_sha256"] != off["geometry"]["outline_sha256"]
-    # The grid moves mesh nodes, so the mesh rules have another version as well as the drawing another name.
+    # The table of versions still tells the two drawings apart by their Gmsh sizing version, as stored samples do.
     assert comparable(off, on) == ["geometry_drawing", "drawing_versions"]
 
 
@@ -82,13 +83,12 @@ def test_a_design_the_builders_refuse_says_why(monkeypatch):
     assert stamp["geometry"]["drawn_by"] == "product"
     assert stamp["geometry"]["shared_builders_refused"]
     assert stamp["geometry"]["grid_decimals"] == 9
-    assert stamp["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/2"
-    # With the builders off nothing refused it, and its mesh is the one off the grid.
+    assert stamp["geometry"]["shapes"]["mesh"]["version"] == MAGNETOMESH_MESH_POLICY_VERSION
+    # With the builders off nothing refused it, and its drawing is the one off the grid.
     monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
     kept = sample_stamp(_design(PRIUS))
     assert (kept["geometry"]["drawn_by"], kept["geometry"]["shared_builders_refused"]) == ("product", None)
     assert kept["geometry"]["grid_decimals"] is None
-    assert kept["geometry"]["shapes"]["mesh"]["version"] == "gmsh-sizing/1"
 
 
 def test_the_outline_fingerprint_follows_the_outline_not_the_operating_point():
@@ -169,7 +169,7 @@ def test_the_stamp_carries_the_solve_metadata_versions():
     config = _design(SPM)
     stamp = sample_stamp(config)
     assert stamp["geometry"]["shapes"] == shape_metadata(config)
-    assert stamp["geometry"]["shapes"]["mesh"]["version"] == GMSH_MESH_POLICY_VERSION
+    assert stamp["geometry"]["shapes"]["mesh"]["version"] == MAGNETOMESH_MESH_POLICY_VERSION
     versions = stamp["environment"]["drawing_versions"]
     assert versions["builders"] == DRAWING_VERSIONS
     assert versions["gmsh_mesh_policy"] == GMSH_MESH_POLICY_VERSION

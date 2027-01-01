@@ -6,18 +6,17 @@ different mesh: gmsh_solver.py or rotor_motion_mesh.py.
 tests/test_geometry_reference.py fails until the bump and its refreshed
 reference agree, so results made under different rules never share a version.
 
+MagnetoMesh makes every mesh. The Gmsh versions below name the meshes of earlier
+results, and the stamps of the stored lesson samples still compare one of them.
+
 The Gmsh version also says whether the outline was on the coordinate grid. The
 sizing rules of gmsh-sizing/2 are those of gmsh-sizing/1, but the grid moves a
-corner by up to half a billionth of a millimetre and the mesher then merges
-points closer than 1e-7 mm. Boundary nodes stay where they were; Gmsh places
-interior nodes differently, and element counts change by up to about 0.6 %.
+corner by up to half a billionth of a millimetre and the mesher then merged
+points closer than 1e-7 mm. Boundary nodes stayed where they were; Gmsh placed
+interior nodes differently, and element counts changed by up to about 0.6 %.
 
-A sector is the exception: it is cut from the drawing before the grid and
-rounded to the same billionth of a millimetre in the frame it is meshed in,
-as under gmsh-sizing/1, so its mesh is the one gmsh-sizing/1 gave (to 1e-12 mm
-with the shared builders). Rounding the full circle first would move each tooth
-by its own amount, and the stator iron of a sector would then mesh differently
-from one rotor position to the next.
+A sector was the exception: Gmsh got it cut from the drawing before the grid, so
+its mesh is the one gmsh-sizing/1 gave (to 1e-12 mm with the shared builders).
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ MAGNETOMESH_MESH_POLICY_VERSION = "magnetomesh/0.3.1"
 
 
 def gmsh_mesh_policy_version() -> str:
-    """The Gmsh version for the drawing this process uses (see ``geometry_grid_enabled``)."""
+    """The Gmsh version that goes with the drawing this process uses (see ``geometry_grid_enabled``)."""
     from backend.geometry_ir_from_config import geometry_grid_enabled  # noqa: PLC0415 - avoids an import cycle
 
     return GMSH_MESH_POLICY_VERSION if geometry_grid_enabled() else GMSH_OFF_GRID_MESH_POLICY_VERSION

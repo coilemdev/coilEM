@@ -7,8 +7,8 @@ drawn and meshed alike. After a deliberate change, bump the version and run
 ``python tools/refresh_geometry_reference.py``.
 
 The reference is the default drawing: the shared builders on the coordinate
-grid. Its ``fallback`` block holds COILEM_SHARED_GEOMETRY=0 to the outlines and
-mesh sizes of 0.6.0, the product's own drawing off the grid.
+grid. Its ``fallback`` block holds COILEM_SHARED_GEOMETRY=0 to the outlines of
+0.6.0, the product's own drawing off the grid, and to MagnetoMesh's sizes on them.
 """
 
 from __future__ import annotations
@@ -84,14 +84,14 @@ def test_builder_drawings_change_only_with_drawing_versions(geometry):
 
 def _same_mesh_sizes(found, stored):
     assert found["policy"] == stored["policy"], "mesh policy version changed: run tools/refresh_geometry_reference.py"
-    exact = found["platform"] == stored["platform"] and found.get("gmsh") == stored.get("gmsh")
+    exact = found["platform"] == stored["platform"]
     for case, (nodes, elements) in found["counts"].items():
         want_nodes, want_elements = stored["counts"][case]
         message = f"{case} meshes to {elements} elements, the reference {want_elements}: {BUMP} (backend/mesh_policy.py)"
         if exact:
             assert (nodes, elements) == (want_nodes, want_elements), message
         else:
-            # Another platform or Gmsh build can move a mesh by a few elements, not by a sizing rule.
+            # Another platform can move a mesh by a few elements, not by a sizing rule.
             assert abs(elements - want_elements) <= OTHER_PLATFORM_MESH_TOLERANCE * want_elements, message
 
 
@@ -103,19 +103,8 @@ def test_mesh_sizes_change_only_with_the_mesh_policy_version():
     _same_mesh_sizes(ref.mesh_reference(), STORED["mesh"])
 
 
-@pytest.mark.weekly
-def test_gmsh_mesh_sizes_change_only_with_the_mesh_policy_version(monkeypatch):
-    pytest.importorskip("gmsh")
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
-    _same_mesh_sizes(ref.mesh_reference("gmsh"), STORED["gmsh_mesh"])
-
-
-@pytest.mark.weekly
-def test_the_fallback_keeps_the_outlines_and_mesh_sizes_of_0_6_0():
-    """COILEM_SHARED_GEOMETRY=0 is the product's own drawing off the grid: the pins are the ones 0.6.0 shipped with."""
-    pytest.importorskip("gmsh")
-    from backend.mesh_policy import GMSH_OFF_GRID_MESH_POLICY_VERSION
-
+def test_the_fallback_keeps_the_outlines_of_0_6_0_and_its_mesh_sizes():
+    """COILEM_SHARED_GEOMETRY=0 is the product's own drawing off the grid: the outline pins are the ones 0.6.0 shipped with."""
     found, stored = ref.fallback_reference(), STORED["fallback"]
     assert set(found["product"]) == set(stored["product"]) == set(ref.MESH_CASES)
     for name, drawn in found["product"].items():
@@ -125,7 +114,6 @@ def test_the_fallback_keeps_the_outlines_and_mesh_sizes_of_0_6_0():
         assert drawn["measure"] == pytest.approx(pinned["measure"], rel=MEASURE_TOLERANCE, abs=MEASURE_TOLERANCE), message
         if ref.platform_key() == STORED["platform"]:
             assert drawn["sha256"] == pinned["sha256"], message
-    assert stored["mesh"]["policy"] == GMSH_OFF_GRID_MESH_POLICY_VERSION
     _same_mesh_sizes(found["mesh"], stored["mesh"])
 
 
@@ -133,11 +121,7 @@ def test_results_record_shape_drawing_and_mesh_versions(monkeypatch):
     from pydantic import TypeAdapter
 
     from backend.geometry_shapes import SHAPES, shape_metadata
-    from backend.mesh_policy import (
-        GMSH_MESH_POLICY_VERSION,
-        GMSH_OFF_GRID_MESH_POLICY_VERSION,
-        MAGNETOMESH_MESH_POLICY_VERSION,
-    )
+    from backend.mesh_policy import MAGNETOMESH_MESH_POLICY_VERSION, mesh_policy_version
     from backend.models.result import SolveMetadata
 
     configs = ref.product_configs()
@@ -149,18 +133,15 @@ def test_results_record_shape_drawing_and_mesh_versions(monkeypatch):
     }
     field = SolveMetadata.model_fields["geometry_shapes"].annotation
     assert TypeAdapter(field).validate_python(found) == found
-    # The fallback names the drawing and, for a Gmsh mesh, the mesh rules 0.6.0 results carry.
+    # A design that still names Gmsh is meshed by MagnetoMesh, and its record says so.
     configs["inner_spm_arc"].solve_params.mesher = "gmsh"
-    assert GMSH_OFF_GRID_MESH_POLICY_VERSION != GMSH_MESH_POLICY_VERSION
+    assert shape_metadata(configs["inner_spm_arc"]) == found
+    assert mesh_policy_version("gmsh") == "gmsh-sizing/2"  # what stored Gmsh results name
     monkeypatch.setenv("COILEM_SHARED_GEOMETRY", "0")
     fallback = shape_metadata(configs["inner_spm_arc"])
     assert {part: fallback[part].get("drawing") for part in fallback} == {"slot": "analytic", "magnet": "analytic", "mesh": None}
-    assert fallback["mesh"]["version"] == GMSH_OFF_GRID_MESH_POLICY_VERSION
-    # The grid alone, the like-for-like baseline for the builders, meshes as the default does.
-    monkeypatch.delenv("COILEM_SHARED_GEOMETRY")
-    monkeypatch.setenv("COILEM_GEOMETRY_GRID", "1")
-    assert shape_metadata(configs["inner_spm_arc"])["mesh"]["version"] == GMSH_MESH_POLICY_VERSION
-    monkeypatch.delenv("COILEM_GEOMETRY_GRID")
+    assert fallback["mesh"] == found["mesh"]
+    assert mesh_policy_version("gmsh") == "gmsh-sizing/1"
 
 
 @pytest.mark.parametrize("shared", [False, True])

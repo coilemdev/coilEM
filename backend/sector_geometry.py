@@ -47,7 +47,7 @@ _ON_LINE_TOL_MM = 1.0e-7
 # Radii on a cut edge closer than this are one breakpoint [mm].
 _RADIUS_CLUSTER_TOL_MM = 1.0e-6
 _TWO_PI = 2.0 * math.pi
-# Gmsh circle arcs must stay well under 180 degrees.
+# The mesher's circle arcs must stay well under 180 degrees.
 _MAX_MID_ARC_RAD = math.radians(60.0)
 
 
@@ -1568,7 +1568,7 @@ def rotated_sector_ir(sector: SectorIR, angle_rad: float, *, digits: int = 9) ->
 
     The mesher meshes every position's sector turned so its stator cut lies on the
     same tooth; rounding makes that slot pitch's points identical from one position
-    to the next, so Gmsh meshes it the same way each time.
+    to the next, so it is meshed the same way each time.
     """
 
     cos_a, sin_a = math.cos(angle_rad), math.sin(angle_rad)

@@ -183,7 +183,7 @@ def main():
         'stack_length_mm': stator['stack_length_mm'], 'turns_per_coil': request['winding']['turns_per_coil'],
         'current_rms_a': request['solve_params']['current_amplitude_A'],
     }
-    solver = f"coilEM {json.loads(Path(sys.argv[1]).read_text())['coilem_version']}, Magneto2D on Gmsh meshes"
+    solver = f"coilEM {json.loads(Path(sys.argv[1]).read_text())['coilem_version']}, Magneto2D on MagnetoMesh meshes"
     if slots % SECTORS or (poles // 2) % SECTORS:
         raise ValueError('this motor does not repeat every 90 degrees')
 

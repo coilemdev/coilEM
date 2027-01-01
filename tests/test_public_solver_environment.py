@@ -199,40 +199,6 @@ def test_inherited_shaft_override_does_not_change_geometry(monkeypatch):
     assert all(region.material_key == "air" for region in actual.regions if region.kind == "Shaft")
 
 
-def test_user_gmsh_options_do_not_change_motor_mesh(tmp_path):
-    pytest.importorskip("gmsh")
-    import os
-    import sys
-
-    script = '''
-import hashlib
-import json
-from pathlib import Path
-from backend.gmsh_solver import run_gmsh_mesh_preview
-from backend.models import MotorConfig
-raw = json.loads(Path("tests/fixtures/spm_4p12s_simple.json").read_text())
-raw["solve_params"]["mesh_density"] = "coarse"
-mesh = run_gmsh_mesh_preview(MotorConfig.model_validate(raw))
-physical = {key: mesh[key] for key in ("nodes_mm", "triangles", "element_region_ids")}
-print(hashlib.sha256(json.dumps(physical, sort_keys=True).encode()).hexdigest())
-'''
-    fingerprints = []
-    for name, options in [("clean", ""), ("custom", "Mesh.ElementOrder = 2;\nMesh.MeshSizeFactor = 1.7;\n")]:
-        home = tmp_path / name
-        home.mkdir()
-        # Gmsh chooses the prefixed form on Unix and the plain form on Windows.
-        for filename in ("gmshrc", ".gmshrc", "gmsh-options", ".gmsh-options"):
-            (home / filename).write_text(options)
-        completed = subprocess.run(
-            [sys.executable, "-c", script], cwd=ROOT,
-            env={**os.environ, "GMSH_HOME": str(home)},
-            capture_output=True, text=True, check=False, timeout=60,
-        )
-        assert completed.returncode == 0, f"{name}: {completed.stderr}"
-        fingerprints.append(completed.stdout.strip())
-    assert fingerprints[0] == fingerprints[1]
-
-
 def test_a_caller_tolerance_reaches_the_solver_and_its_record_but_never_a_shell_one(monkeypatch, tmp_path):
     seen = []
 

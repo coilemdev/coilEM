@@ -252,7 +252,7 @@ def _raise_for_unsolvable(config: MotorConfig) -> None:
         and params.mesher in {"gmsh", "magnetomesh"}
         and params.mesh_source == "native"
     ):
-        # magneto2d_adapter refuses this sweep: an imported Gmsh mesh cannot be
+        # magneto2d_adapter refuses this sweep: an imported mesh cannot be
         # rotated in place. Before, check passed it and solve failed with no field.
         raise InputError(
             "solve_params.rotor_rotation_model: a surface-magnet rotor is solved with its mesh rebuilt at "
@@ -426,7 +426,6 @@ def _short(exc: BaseException, limit: int = 600) -> str:
 
 def _solve_error(exc: Exception) -> CoilemError:
     from backend import solve_memory
-    from backend.gmsh_solver import GmshUnavailableError
     from backend.magneto2d_adapter import Magneto2DExecutionError, Magneto2DUnsupportedError
     from backend.solver_contract import SolveCancelledError
 
@@ -441,8 +440,6 @@ def _solve_error(exc: Exception) -> CoilemError:
         )
     if isinstance(exc, Magneto2DUnsupportedError):
         return InputError(f"This design is outside the Magneto2D solve boundary: {_short(exc)}", error_code="OUTSIDE_SOLVE_BOUNDARY")
-    if isinstance(exc, GmshUnavailableError):
-        return SolveError(str(exc), error_code="GMSH_UNAVAILABLE")
     if isinstance(exc, Magneto2DExecutionError):
         if "failed to converge" in str(exc).lower():
             return SolveError(

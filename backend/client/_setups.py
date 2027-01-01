@@ -103,7 +103,6 @@ MAX_SETUPS = 100
 PRIUS_REFERENCE = "pyleecan_prius_2004"
 REFERENCE_CASES: dict[str, tuple[str | None, ...]] = {
     PRIUS_REFERENCE: ("prius-2004-tutorial-bemf-v1", "prius-2004-loaded-torque-v1"),
-    "lrk_12s14p": (None, "lrk-12s14p-fixed-current-v1"),
     "prius_gen4_energies_2024": (None,),
 }
 REFERENCE_REVISION = "prius-2004-v1"

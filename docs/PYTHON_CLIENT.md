@@ -448,7 +448,7 @@ process.
   `OUTSIDE_SOLVE_BOUNDARY`.
 - `SolveError`: the solve started but did not finish. `error.error_code` is
   the app's code, for example `NONLINEAR_CONVERGENCE_FAILED`,
-  `OUT_OF_MEMORY`, `GMSH_UNAVAILABLE`, `SOLVE_ALREADY_RUNNING` or `SERVER_UNREACHABLE`; the
+  `OUT_OF_MEMORY`, `SOLVE_ALREADY_RUNNING` or `SERVER_UNREACHABLE`; the
   original exception is chained.
 - `MainModuleError`: see the next section.
 

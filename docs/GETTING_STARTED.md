@@ -45,17 +45,7 @@ python -m pip install -r requirements.lock
 python -m pip install -e ".[dev]"
 ```
 
-On Linux, coilEM starts and solves without further system libraries. The registered
-release benchmarks, some developer tools and part of the tests use Gmsh, which needs
-OpenGL and X11. On Ubuntu/Debian, a desktop install usually has all but
-`libglu1-mesa`; a minimal one, such as a server or container, needs them all:
-
-```bash
-sudo apt-get install libglu1-mesa libgl1 libx11-6 libxcursor1 libxext6 libxfixes3 libxft2 libxinerama1 libxrender1 libfontconfig1 libgomp1
-```
-
-The `dev` extra installs the Python Gmsh package. An installed coilEM does not
-include it.
+On Linux, coilEM and its tests need no further system libraries.
 
 ## 3. Build Magneto2D
 
@@ -439,20 +429,6 @@ ports; the public browser client does not accept arbitrary API hosts.
 Confirm `cargo --version`, then rerun the release build from the repository
 root. The backend expects the binary built from
 `solvers/magneto2d/Cargo.toml`.
-
-### Gmsh is unavailable
-
-In a source checkout, the registered release benchmarks and some developer tools
-need Gmsh. On Linux, the message names the missing system library and the command that
-installs it. Otherwise, run `python -m pip install -e ".[dev]"` again and confirm that
-the active virtual environment can import Gmsh:
-
-```text
-python -c "import gmsh; print(gmsh.__version__)"
-```
-
-Use the virtual environment's Python executable if `python` resolves to a
-different installation.
 
 ### The mesh fails its quality gate
 

@@ -15,10 +15,8 @@ from backend.geometry_ir_builders import (
     rotate_geometry_ir,
 )
 from backend.geometry_ir_motor import GeometryIR, build_geometry_ir, enrich_geometry_ir_physics
-from backend.geometry_ir_physics import GeometryIRPhysicsError
-from backend.gmsh_solver import _current_density_by_ir_region
+from backend.geometry_ir_physics import ExcitationState, GeometryIRPhysicsError
 from backend.models import MotorConfig
-from backend.reference_models import lrk as lrk_ref
 from backend.reference_models import prius as prius_ref
 
 
@@ -246,7 +244,6 @@ def test_physical_metadata_and_json_roundtrip_across_families():
         ("flat_ipm", _flat_ipm_config()),
         ("v_shape_ipm", _v_shape_ipm_config()),
         ("prius_2004", MotorConfig.model_validate(prius_ref.case_config("prius-2004-loaded-torque-v1"))),
-        ("lrk_12s14p", MotorConfig.model_validate(lrk_ref.fixture())),
     ]
     for name, cfg in configs:
         # Attaching the typed physical data changes nothing in the drawing it is given.
@@ -385,17 +382,31 @@ def test_compose_radial_motor(rotor):
             assert a.magnet_spec.br_t == b.magnet_spec.br_t
 
 
-def test_solve_uses_typed_winding_and_actual_meshed_area():
+def test_solve_uses_typed_winding_and_actual_meshed_area(monkeypatch):
+    from backend import gmsh_solver
+
     config = _inner_spm_config()
-    ir = build_geometry_ir(config)
-    regions = [r for r in ir.regions if r.kind == "SlotWinding"]
-    areas = {r.region_id: r.area_mm2 * 0.8 for r in regions}
-    expected = _current_density_by_ir_region(config, ir, 13, areas)
-    independent = replace(ir, regions=tuple(replace(r, source_group=None) for r in regions))
-    assert _current_density_by_ir_region(config, independent, 13, areas) == expected
-    assert any(value != 0 for value in expected.values())
+    config.solve_params.mesh_density = "coarse"
+    artifact = gmsh_solver.run_gmsh_mesh_preview(config, rotor_angle_deg=13.0)["solve_mesh_artifact"]
+    densities = {}
+    for region, density in zip(artifact["element_region_ids"], artifact["element_current_density_a_per_m2"], strict=True):
+        densities.setdefault(region, set()).add(density)
+    excitation = ExcitationState.from_motor_config(config, 13.0)
+    windings = [r for r in build_geometry_ir(config).regions if r.kind == "SlotWinding"]
+    meshed = {r["id"]: r["winding"]["area_mm2"] for r in artifact["physics_contract"]["regions"] if r["kind"] == "SlotWinding"}
+    expected = {r.region_id: excitation.current_density_for_winding(r.winding_spec, area_mm2=meshed[r.region_id]) for r in windings}
+    assert any(expected.values())
+    for region_id, density in expected.items():
+        assert list(densities[region_id]) == [pytest.approx(density, rel=1e-12)]
     with pytest.raises(GeometryIRPhysicsError, match="positive area"):
-        _current_density_by_ir_region(config, independent, 13, {})
+        excitation.current_density_for_winding(windings[0].winding_spec, area_mm2=0.0)
+
+    # The typed winding says which phase a coil side carries, not the name of its group.
+    drawn = gmsh_solver.build_geometry_ir
+    monkeypatch.setattr(gmsh_solver, "build_geometry_ir", lambda *args, **options: (
+        lambda ir: replace(ir, regions=tuple(replace(r, source_group=None) for r in ir.regions)))(drawn(*args, **options)))
+    unnamed = gmsh_solver.run_gmsh_mesh_preview(config, rotor_angle_deg=13.0)["solve_mesh_artifact"]
+    assert unnamed["element_current_density_a_per_m2"] == artifact["element_current_density_a_per_m2"]
 
 
 def test_unsupported_ir_schema_rejected():

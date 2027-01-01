@@ -1,12 +1,10 @@
 """Element sizes for MagnetoMesh.
 
 Torque is decided in the air gap, so the gap is sized by the number of element
-layers across it and the steel around it grows coarser with distance. The Gmsh
-rules in gmsh_solver.py size both from the stator diameter instead, which gives
-a distributed winding fewer than two layers and spends the elements in the yoke.
-They stay as they are: the benchmark measured them.
+layers across it and the steel around it grows coarser with distance.
 
-A drawn reference that names its own sizes, such as the Prius Gen 4, keeps them.
+A drawn reference that names its own sizes, such as the Prius Gen 4, keeps them:
+gmsh_solver.py sizes it from the stator diameter.
 """
 
 from __future__ import annotations

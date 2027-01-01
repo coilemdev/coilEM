@@ -18,11 +18,11 @@ import pytest
 from backend.excitation import phase_current_sample_dict, resolve_phase_current_sample
 from backend.geometry_drawer import compute_3phase_slot_ampere_turns_for_rotor_elec
 from backend.gmsh_mesh_rotation import _SLOT_REGION_RE
-from backend.gmsh_solver import GMSH_AVAILABLE, run_gmsh_mesh_preview
+from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.models import MotorConfig
 from backend.solver import _rebake_gmsh_artifact_for_config, _rotate_gmsh_artifact_for_config
 
-pytestmark = [pytest.mark.pr, pytest.mark.skipif(not GMSH_AVAILABLE, reason="gmsh is not installed")]
+pytestmark = pytest.mark.pr
 
 CONCENTRATED = Path("tests/fixtures/spm_8p12s_concentrated.json")
 SHOE = {"tooth_shoe_enabled": True, "tooth_shoe_overhang_mm": 0.6}

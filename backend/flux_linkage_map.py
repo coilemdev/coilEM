@@ -34,7 +34,7 @@ from typing import Any, Callable, Literal, Sequence
 from backend.benchmark_suite.record import installed_physics_hashes
 from backend.iron_loss import loss_grade
 from backend.magneto2d_adapter import MAGNETOMESH_MANIFEST, ensure_magneto2d_binary
-from backend.mesh_generator import effective_mesh_generator
+from backend.mesh_generator import MESHER
 from backend.models import MotorConfig, SolveOptionsConfig
 from backend.models.performance import FluxLinkageMap, FluxLinkageMapPoint, dq_currents
 from backend.models.slot_field import WindingStrands
@@ -113,8 +113,8 @@ _MAP_SOURCES = (
 )
 
 
-# The mesher is compiled into the solver, and a source checkout can also load it as a library. The
-# benchmark's identity leaves it out: the benchmark measured Gmsh meshes.
+# The mesher is compiled into the solver, and a source checkout can also load it as a library, so
+# its code is hashed by itself.
 _MAGNETOMESH_SOURCES = ("mesh_generator.py", "magnetomesh_shim.py", "magnetomesh_native.py")
 
 
@@ -164,9 +164,8 @@ def map_computation_identity(config: MotorConfig) -> dict[str, Any]:
         "solver": solver,
         "map_processing": processing,
         "iron_loss": asdict(grade) if grade is not None else None,
+        "magnetomesh": magnetomesh_identity(),
     }
-    if effective_mesh_generator(config) == "magnetomesh":
-        identity["magnetomesh"] = magnetomesh_identity()
     return identity
 
 
@@ -187,8 +186,8 @@ def map_scope_key(config: MotorConfig, preset: MapPreset = "preview") -> str:
     solve_params = dict(raw.get("solve_params") or {})
     for name in _OPERATING_POINT_FIELDS:
         solve_params.pop(name, None)
-    # COILEM_MESHER can override a design that names Gmsh; the map is keyed by the mesher that runs.
-    solve_params["mesher"] = effective_mesh_generator(config)
+    # Keyed by the mesher that runs: a design that names Gmsh gets the same map as one that names MagnetoMesh.
+    solve_params["mesher"] = MESHER
     raw["solve_params"] = solve_params
     raw.pop("name", None)
     raw["__map_preset__"] = {"name": preset, **_PRESETS[preset]}

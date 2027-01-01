@@ -245,7 +245,7 @@ def _fake_run(monkeypatch, tmp_path: Path, environments, mesher=None):
         return argparse.Namespace(returncode=0)
 
     monkeypatch.setattr("backend.magneto2d_adapter.ensure_magneto2d_binary", lambda: binary)
-    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version, configs: dict(IDENTITY))
+    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version: dict(IDENTITY))
     monkeypatch.setattr(grid_run, "subprocess", argparse.Namespace(run=run, STDOUT=grid_run.subprocess.STDOUT))
 
 
@@ -348,15 +348,12 @@ def test_candidate_command_and_resume_keep_the_same_cases(tmp_path, capsys, expe
 
 def test_the_command_picks_the_mesher(monkeypatch, tmp_path: Path, capsys) -> None:
     monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")  # the command sets it for its own process
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
 
     def listed(*arguments):
         assert command.main(["--motor", "spm_4p12s_simple", "--list", *arguments]) == 0
         return capsys.readouterr().out.split("meshed by ", 1)[1].split(".", 1)[0]
 
-    assert listed("--suite", "2.1") == listed("--suite", "2.0") == listed() == "MagnetoMesh"
-    monkeypatch.setenv("COILEM_MESHER", "gmsh")
-    assert listed("--suite", "2.1") == listed() == listed("--mesher", "magnetomesh") == "MagnetoMesh"
+    assert listed("--suite", "2.1") == listed("--suite", "2.0") == listed() == listed("--mesher", "magnetomesh") == "MagnetoMesh"
     for removed in ("triangle", "gmsh"):
         with pytest.raises(SystemExit):
             command.main(["--mesher", removed, "--list"])
@@ -408,7 +405,6 @@ def test_missing_unknown_or_contradictory_metadata_cannot_pass_as_gmsh(metadata,
 
 def test_a_cell_meshed_by_the_other_mesher_is_an_error_not_a_result(monkeypatch, tmp_path: Path, spec) -> None:
     monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     for asked, made in (("gmsh", "MagnetoMesh"), ("magnetomesh", "Gmsh")):
         environments = []
         _fake_run(monkeypatch, tmp_path, environments, mesher=made.lower())
@@ -416,7 +412,6 @@ def test_a_cell_meshed_by_the_other_mesher_is_an_error_not_a_result(monkeypatch,
         by_id = {cell["id"]: cell for cell in plan_["cells"]}
         out = tmp_path / asked
         manifest = grid_run.execute(out, ["spm_4p12s_simple@rated"], by_id, min_free_gb=0, version=grid.SHAPES_VERSION)
-        assert all("COILEM_MESHER" not in env for env in environments), "the request names the mesher, not the environment"
         row = grid_run.results(out, manifest, by_id)["cells"]["spm_4p12s_simple@rated"]
         assert manifest["status"] == "INCOMPLETE" and row["status"] == "ERROR" and "values" not in row
         assert row["error"] == f"spm_4p12s_simple@rated: meshed by {made}, but the run asked for {grid.MESHERS[asked]}"

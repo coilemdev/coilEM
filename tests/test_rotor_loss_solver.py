@@ -289,28 +289,6 @@ def test_unavailable_results_do_not_poison_the_complete_history_cache(monkeypatc
     assert len(calls) == 2 and not (tmp_path / "rotor-iron-loss-v1.json").exists()
 
 
-def test_the_rotor_loss_mesh_halves_the_air_gap_slot_mouth_and_magnet_corner_sizes_and_nothing_else():
-    pytest.importorskip("gmsh")  # tests/test_magnetomesh.py checks the mesh of MagnetoMesh
-    from backend.gmsh_solver import ROTOR_LOSS_FEATURE_SIZE_SCALE, run_gmsh_mesh_preview
-
-    def smallest(out):
-        nodes, triangles = np.asarray(out["nodes_mm"]), np.asarray(out["triangles"])
-        corners = nodes[triangles]
-        edges = np.stack([np.linalg.norm(corners[:, i]-corners[:, (i+1) % 3], axis=1) for i in range(3)], axis=1).max(axis=1)
-        regions = np.asarray(out["element_region_ids"])
-        return {kind: edges[np.char.startswith(regions, kind)].min() for kind in ("airgap", "stator_tooth", "magnet")}
-
-    cfg = config()
-    usual = run_gmsh_mesh_preview(cfg, rotor_angle_deg=0)
-    assert usual["triangles"] == run_gmsh_mesh_preview(cfg, rotor_angle_deg=0, rotor_loss_mesh=False)["triangles"]
-    fine = run_gmsh_mesh_preview(cfg, rotor_angle_deg=0, rotor_loss_mesh=True)
-    before, after = smallest(usual), smallest(fine)
-    assert ROTOR_LOSS_FEATURE_SIZE_SCALE == 0.5
-    for kind in before:
-        assert 0.35 < after[kind] / before[kind] < 0.65, (kind, before[kind], after[kind])
-    assert len(usual["triangles"]) < len(fine["triangles"]) < 2.5 * len(usual["triangles"])
-
-
 @pytest.mark.parametrize("name, parts, positions", [("inner_spm", 6, 64), ("flat_ipm", 6, 64), ("outer_spm", 6, 64), ("distributed_spm", 24, 16)])
 def test_a_part_is_sampled_as_finely_as_the_full_turn(name, parts, positions):
     path = Path(__file__).resolve().parents[1] / f"benchmarks/g-v2.0/fixtures/loss_{name}_loaded_3000rpm.json"

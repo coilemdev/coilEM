@@ -1085,7 +1085,7 @@ def _aggregate_per_angle_mesh_sweep(
     if include_slot_excitation_frames is None:
         include_slot_excitation_frames = include_visual_frames
     if not loaded_reports:
-        raise ValueError("per-angle Gmsh mesh sweep did not produce any loaded reports")
+        raise ValueError("per-angle mesh sweep did not produce any loaded reports")
     if config.solve_params is None:
         raise ValueError("magneto2d solve requires solve_params")
     if include_no_load_field_frames is None:

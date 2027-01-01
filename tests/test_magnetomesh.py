@@ -1,4 +1,4 @@
-"""Tests for the native Rust magnetomesh 2D mesher and v0.5.11 backend integration."""
+"""Tests for the native Rust magnetomesh 2D mesher and its backend integration."""
 
 from __future__ import annotations
 
@@ -13,23 +13,18 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from backend import magneto2d_adapter, magnetomesh_native, mesh_generator, solver
+from backend import magneto2d_adapter, magnetomesh_native, solver
 from backend.geometry_shapes import shape_metadata
-from backend.gmsh_solver import (
-    GMSH_AVAILABLE,
-    build_magnetomesh_ir_request,
-    run_gmsh_mesh_preview,
-)
+from backend.gmsh_solver import ROTOR_LOSS_FEATURE_SIZE_SCALE, build_magnetomesh_ir_request, run_gmsh_mesh_preview
 from backend.magneto2d_adapter import get_magneto2d_support_error, run_magneto2d_batch_reports, run_magneto2d_report
 from backend.magnetomesh_native import magnetomesh_cdylib_available
-from backend.mesh_generator import effective_mesh_generator, is_magnetomesh_enabled
 from backend.models import MotorConfig
 from backend.public_policy import GMSH_DESIGN_NOTE
 from backend.qualification import BUILD_NOT_PUBLICLY_QUALIFIED_REASON, classify_qualification
 from backend.rotor_motion_mesh import FixedMaterialRotorMesh
 from backend.solver import Magneto2DSolver
 from backend.solver_contract import SolveCancelledError
-from backend.topology_provenance import build_mesh_policy_provenance, build_topology_provenance, uses_sliding_airgap
+from backend.topology_provenance import build_mesh_policy_provenance, build_topology_provenance
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPM_8P12S_FIXTURE = REPO_ROOT / "benchmarks/abcd-v1.9/fixtures/spm_8p12s_concentrated__baseline__native.json"
@@ -58,61 +53,19 @@ def _load_config(path: Path, *, symmetry: str | None = None, mesh_density: str |
     return cfg
 
 
-def test_mesh_generator_selection_and_provenance(monkeypatch: pytest.MonkeyPatch) -> None:
-    cfg = _load_config(SPM_8P12S_FIXTURE)
-
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
-    assert effective_mesh_generator(cfg) == "gmsh"
-    assert not is_magnetomesh_enabled(cfg)
-    assert "mesh_generator" not in build_mesh_policy_provenance(cfg)
-
-    for alias in ("magnetomesh", "rust", "native", "magneto"):
-        monkeypatch.setenv("COILEM_MESHER", alias)
-        assert effective_mesh_generator(cfg) == "magnetomesh"
-        assert is_magnetomesh_enabled(cfg)
-        assert build_mesh_policy_provenance(cfg)["mesh_generator"] == "magnetomesh"
-        # The public record measured Gmsh: a fact about the record, which the app shows no label for.
-        assert classify_qualification(cfg)["reason"] == BUILD_NOT_PUBLICLY_QUALIFIED_REASON
-
-    monkeypatch.setenv("COILEM_MESHER", "invalid_mesher_name")
-    with pytest.raises(ValueError, match="Unknown COILEM_MESHER"):
-        effective_mesh_generator(cfg)
-
-
-def test_an_installed_app_ignores_the_mesher_variable(monkeypatch: pytest.MonkeyPatch) -> None:
-    cfg = _load_config(SPM_8P12S_FIXTURE)
-    for value in ("magnetomesh", "magnetomsh"):
-        monkeypatch.setenv("COILEM_MESHER", value)
-        with monkeypatch.context() as installed:
-            installed.setattr(mesh_generator, "source_checkout_root", lambda: None)
-            assert effective_mesh_generator(cfg) == "gmsh"
-            chosen = cfg.model_copy(deep=True)
-            chosen.solve_params.mesher = "magnetomesh"
-            assert effective_mesh_generator(chosen) == "magnetomesh"
-
-
-def test_a_misspelt_mesher_stops_the_backend_at_start(monkeypatch: pytest.MonkeyPatch) -> None:
-    from backend.public_main import create_app
-
-    monkeypatch.setenv("COILEM_MESHER", "magnetomsh")
-    with pytest.raises(ValueError, match="Unknown COILEM_MESHER='magnetomsh'; expected 'gmsh' or 'magnetomesh'"):
-        create_app()
-
-
-def test_results_name_the_mesher_that_ran_and_its_version(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_results_name_the_mesher_and_its_version() -> None:
     import tomllib
 
     crate = tomllib.loads((REPO_ROOT / "solvers/magnetomesh/Cargo.toml").read_text(encoding="utf-8"))["package"]
     expected = {"id": "magnetomesh", "status": "qualified", "version": f"magnetomesh/{crate['version']}"}
     cfg = _load_config(SPM_8P12S_FIXTURE)
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
-    assert shape_metadata(cfg)["mesh"]["id"] == "gmsh"
-    assert shape_metadata(cfg)["mesh"]["status"] == "qualified"
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    assert shape_metadata(cfg)["mesh"] == expected
-    monkeypatch.delenv("COILEM_MESHER")
-    cfg.solve_params.mesher = "magnetomesh"
-    assert shape_metadata(cfg)["mesh"] == expected
+    assert cfg.solve_params.mesher == "gmsh"  # a registered request keeps the name it was measured with
+    for name in ("gmsh", "magnetomesh"):
+        cfg.solve_params.mesher = name
+        assert shape_metadata(cfg)["mesh"] == expected
+        assert build_mesh_policy_provenance(cfg)["mesh_generator"] == "magnetomesh"
+        # The public record measured Gmsh: a fact about the record, which the app shows no label for.
+        assert classify_qualification(cfg)["reason"] == BUILD_NOT_PUBLICLY_QUALIFIED_REASON
 
 
 def _built_library(crate: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -175,11 +128,10 @@ def test_a_mesh_group_stops_between_meshes_once_its_solve_is_over(monkeypatch: p
     assert rotated == [30.0]
 
 
-def test_cdylib_is_built_and_thread_safe_concurrent_meshing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cdylib_is_built_and_thread_safe_concurrent_meshing() -> None:
     assert magnetomesh_cdylib_available(), (
         "Build the mesher library first: cargo build --release --manifest-path solvers/magnetomesh/Cargo.toml"
     )
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="normal")
     angles = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5]
 
@@ -200,7 +152,7 @@ def test_cdylib_is_built_and_thread_safe_concurrent_meshing(monkeypatch: pytest.
 
 
 # Weighted-stress torque [N·m] at rotor angle 0 from finer reference meshes
-# with 12 layers in the gap. Use the same regression targets for both meshers.
+# with 12 layers in the gap.
 CONVERGED_TORQUE_NM = {
     SPM_8P12S_FIXTURE: 2.21693,
     IPM_VSHAPE_FIXTURE: 2.88341,
@@ -222,9 +174,8 @@ CONVERGED_TORQUE_NM = {
         (OUTRUNNER_FIXTURE, "auto"),
     ],
 )
-def test_magnetomesh_reaches_the_converged_torque(monkeypatch: pytest.MonkeyPatch, fixture: Path, symmetry: str) -> None:
+def test_magnetomesh_reaches_the_converged_torque(fixture: Path, symmetry: str) -> None:
     cfg_mm = _load_config(fixture, symmetry=symmetry, mesh_density="normal")
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     mm_prev = run_gmsh_mesh_preview(cfg_mm, rotor_angle_deg=0.0)
     mm_rep = run_magneto2d_report(
         cfg_mm,
@@ -244,42 +195,39 @@ def test_magnetomesh_reaches_the_converged_torque(monkeypatch: pytest.MonkeyPatc
     assert mm_rep["results"]["torque_nm"] == pytest.approx(CONVERGED_TORQUE_NM[fixture], rel=contour_limit)
 
 
-def _magnet_option_config(option: str | None, *, mesher: str = "gmsh") -> MotorConfig:
+def _magnet_option_config(option: str | None) -> MotorConfig:
     data = json.loads(SPM_4P12S_FIXTURE.read_text(encoding="utf-8"))
     data["rotor"].update(MAGNET_OPTIONS.get(option, {}))
-    data["solve_params"].update(mesher=mesher, rotor_rotation_model="remesh_per_step", mesh_density="normal")
+    data["solve_params"].update(rotor_rotation_model="remesh_per_step", mesh_density="fine")
     return MotorConfig.model_validate(data)
 
 
-@pytest.mark.weekly
+# Contour torque [N·m] and phase flux linkages [Wb] at 11 degrees, which Gmsh 4.15.2 gave at Normal on 1 January 2027, before
+# its mesher was removed. MagnetoMesh's Fine has about as many elements here.
+GMSH_OPTION_VALUES = {
+    None: (0.45856676, (-0.0046896314, 0.0109586457, -0.0064050627)),
+    "bread_loaf": (0.40000611, (-0.0040054167, 0.0094914103, -0.0048968074)),
+    "rectangular": (0.36872214, (-0.0031033249, 0.0087556051, -0.0038946446)),
+    "inset": (0.46234469, (-0.0051149511, 0.0109303630, -0.0059982322)),
+    "radial": (0.47249993, (-0.0043535808, 0.0113414889, -0.0059273458)),
+}
+
+
 @pytest.mark.parametrize("option", MAGNET_OPTIONS)
-@pytest.mark.parametrize("chosen_by", ["design", "environment"])
-def test_magnet_options_match_gmsh(monkeypatch: pytest.MonkeyPatch, option: str, chosen_by: str) -> None:
-    """A magnet option must change the solved motor as it does with Gmsh, not be dropped."""
-    if not GMSH_AVAILABLE:
-        pytest.skip("Gmsh not installed for reference comparison")
+def test_magnet_options_match_gmsh(monkeypatch: pytest.MonkeyPatch, option: str) -> None:
+    """A magnet option must change the solved motor as it did with another mesher, not be dropped."""
     monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
-
-    def solved(config: MotorConfig) -> tuple[float, list[float]]:
-        # Off the pole axis, where the direction inside the magnets matters most.
-        artifact = run_gmsh_mesh_preview(config, rotor_angle_deg=11.0)["solve_mesh_artifact"]
-        found = run_magneto2d_report(config, sweep=False, rotor_angle_deg=11.0, solve_mesh_artifact=artifact)["results"]
-        # The contour torque: at one position the weighted-stress torque also moves with the mesh
-        # itself, for either mesher, and the two meshers agree once it is refined.
-        return found["torque_nm"], [found[f"flux_linkage_{phase}_wb"] for phase in "abc"]
-
-    plain_torque, plain_flux = solved(_magnet_option_config(None))
-    gmsh_torque, gmsh_flux = solved(_magnet_option_config(option))
-    if chosen_by == "environment":
-        monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    config = _magnet_option_config(option, mesher="magnetomesh" if chosen_by == "design" else "gmsh")
-    config.solve_params.mesh_density = "fine"  # about as many elements as Gmsh's Normal here
-    assert effective_mesh_generator(config) == "magnetomesh"
+    config = _magnet_option_config(option)
     assert get_magneto2d_support_error(config) is None
-    torque, flux = solved(config)
+    # Off the pole axis, where the direction inside the magnets matters most.
+    artifact = run_gmsh_mesh_preview(config, rotor_angle_deg=11.0)["solve_mesh_artifact"]
+    found = run_magneto2d_report(config, sweep=False, rotor_angle_deg=11.0, solve_mesh_artifact=artifact)["results"]
+    flux = [found[f"flux_linkage_{phase}_wb"] for phase in "abc"]
 
-    assert torque == pytest.approx(gmsh_torque, rel=2e-3)
+    # The contour torque: at one position the weighted-stress torque also moves with the mesh
+    # itself, for either mesher, and the two meshers agree once it is refined.
+    (plain_torque, plain_flux), (gmsh_torque, gmsh_flux) = GMSH_OPTION_VALUES[None], GMSH_OPTION_VALUES[option]
+    assert found["torque_nm"] == pytest.approx(gmsh_torque, rel=2e-3)
     assert flux == pytest.approx(gmsh_flux, abs=2e-3 * max(map(abs, gmsh_flux)))
     # The option itself moves the answer by far more than the meshers differ.
     moved = max(abs(gmsh_torque / plain_torque - 1.0), max(abs(a - b) for a, b in zip(gmsh_flux, plain_flux)) / max(map(abs, plain_flux)))
@@ -289,28 +237,15 @@ def test_magnet_options_match_gmsh(monkeypatch: pytest.MonkeyPatch, option: str,
 @pytest.mark.parametrize("option", MAGNET_OPTIONS)
 def test_magnet_options_still_need_a_mesh_at_each_position(monkeypatch: pytest.MonkeyPatch, option: str) -> None:
     monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
-    config = _magnet_option_config(option, mesher="magnetomesh")
+    config = _magnet_option_config(option)
     assert get_magneto2d_support_error(config) is None
     config.solve_params.rotor_rotation_model = "fixed_mesh"
     assert "MagnetoMesh and rotor_rotation_model='remesh_per_step'" in get_magneto2d_support_error(config)
 
 
-def test_magnetomesh_never_claims_the_sliding_band(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Gmsh turns a bread-loaf rotor in a sliding band; MagnetoMesh meshes every position again."""
-    monkeypatch.setenv("COILEM_EXPERIMENTAL_SHAPES", "1")
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
-    config = _magnet_option_config("bread_loaf")
-    assert uses_sliding_airgap(config)
-    assert not uses_sliding_airgap(_magnet_option_config("bread_loaf", mesher="magnetomesh"))
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-    assert not uses_sliding_airgap(config)
-    assert "motion_interface" not in build_mesh_policy_provenance(config)
-
-
 @pytest.mark.parametrize("symmetry", ["full", "auto"])
 def test_solver_program_builds_the_same_mesh_as_the_library(monkeypatch: pytest.MonkeyPatch, symmetry: str) -> None:
     """An installed coilEM has no mesher library; the solver program then builds the mesh."""
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     cfg = _load_config(SPM_8P12S_FIXTURE, symmetry=symmetry, mesh_density="coarse")
 
     def mesh() -> tuple[str, dict]:
@@ -353,10 +288,9 @@ def test_solver_program_meshes_a_plain_drawing_like_the_library(monkeypatch: pyt
         magnetomesh_native.generate_raw_mesh_native(drawing)
 
 
-def test_solver_program_saves_the_mesh_it_solved(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_solver_program_saves_the_mesh_it_solved(tmp_path: Path) -> None:
     import subprocess
 
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="coarse")
     config, request, saved, report = (tmp_path / f"{name}.json" for name in ("config", "request", "saved", "report"))
     config.write_text(cfg.model_dump_json(), encoding="utf-8")
@@ -392,15 +326,15 @@ def _edge_lengths_mm(preview: dict) -> dict[str, np.ndarray]:
             for part in ("airgap", "stator_tooth", "magnet", "rotor_core", "stator_yoke")}
 
 
-def test_rotor_loss_mesh_and_corner_refinement(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
-
+def test_rotor_loss_mesh_and_corner_refinement() -> None:
     cfg_base = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="normal")
     base_prev = run_gmsh_mesh_preview(cfg_base, rotor_angle_deg=0.0, rotor_loss_mesh=False)
     rloss_prev = run_gmsh_mesh_preview(cfg_base, rotor_angle_deg=0.0, rotor_loss_mesh=True)
     assert rloss_prev["mesh_qa"]["status"] == "pass"
-    assert len(rloss_prev["triangles"]) > len(base_prev["triangles"])
+    assert len(base_prev["triangles"]) < len(rloss_prev["triangles"]) < 4 * len(base_prev["triangles"])
+    assert run_gmsh_mesh_preview(cfg_base, rotor_angle_deg=0.0)["triangles"] == base_prev["triangles"]
 
+    assert ROTOR_LOSS_FEATURE_SIZE_SCALE == 0.5
     # In the mesh itself, the usual element of the gap, the teeth and the magnets is half as long. The big ones of the bulk stay.
     base_mm, rloss_mm = _edge_lengths_mm(base_prev), _edge_lengths_mm(rloss_prev)
     for part in ("airgap", "stator_tooth", "magnet"):
@@ -434,8 +368,7 @@ def test_the_rotor_loss_mesh_keeps_the_exact_dimensions_and_turns(path: Path) ->
     assert turned["rotor_angle_mech_deg"] == -0.9375
 
 
-def test_direct_mesh_request_single_and_batch_solve(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
+def test_direct_mesh_request_single_and_batch_solve() -> None:
     cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="normal")
 
     # Single-angle direct --mesh-request (no Python mesh JSON round-trip)
@@ -470,36 +403,20 @@ def test_direct_mesh_request_single_and_batch_solve(monkeypatch: pytest.MonkeyPa
     )
 
 
-@pytest.mark.weekly
-def test_magnetomesh_full_sweep_matches_gmsh(monkeypatch: pytest.MonkeyPatch) -> None:
-    if not GMSH_AVAILABLE:
-        pytest.skip("Gmsh not installed for reference comparison")
+# Average torque [N·m] over the sweep below, which Gmsh 4.15.2 gave at Very fine on 1 January 2027, before its mesher was removed.
+GMSH_VERY_FINE_TORQUE_NM = 2.2361174
 
-    # Avoid ProcessPoolExecutor semaphore errors inside restricted sandboxes for the Gmsh baseline.
-    monkeypatch.setenv("COILEM_MAGNETO2D_ALLOW_PY_PROCESS_POOL", "0")
 
-    def _run_sweep(mesher: str, mesh_density: str):
-        monkeypatch.setenv("COILEM_MESHER", mesher)
-        cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density=mesh_density)
-        cfg.solve_params.rotor_step_deg = 30.0
-        cfg.solve_params.rotor_sweep_range_deg = 120.0
-        cfg.solve_options.cogging_torque = False
-        cfg.solve_options.losses_efficiency = False
-        cfg.solve_options.back_emf = False
-        cfg.solve_options.thd_analysis = False
-        cfg.solve_options.flux_density = False
-        return Magneto2DSolver().solve(cfg)
-
-    # Use the finer Gmsh mesh as the reference for this sector.
-    gmsh_res = _run_sweep("gmsh", "very_fine")
-    mm_res = _run_sweep("magnetomesh", "normal")
-
-    g_tq = gmsh_res.summary.avg_torque_Nm
-    m_tq = mm_res.summary.avg_torque_Nm
-    assert g_tq is not None and m_tq is not None
-    assert abs(m_tq - g_tq) / max(abs(g_tq), 1e-6) * 100.0 < 0.5
-    assert mm_res.solve_metadata.mesher == "magnetomesh"
-    assert mm_res.solve_metadata.mesh_source_detail == "geometry_ir_magnetomesh"
+def test_a_sweep_gives_the_torque_of_a_very_fine_gmsh_mesh() -> None:
+    cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="normal")
+    cfg.solve_params.rotor_step_deg = 30.0
+    cfg.solve_params.rotor_sweep_range_deg = 120.0
+    for option in ("cogging_torque", "losses_efficiency", "back_emf", "thd_analysis", "flux_density"):
+        setattr(cfg.solve_options, option, False)
+    result = Magneto2DSolver().solve(cfg)
+    assert result.summary.avg_torque_Nm == pytest.approx(GMSH_VERY_FINE_TORQUE_NM, rel=5e-3)
+    assert result.solve_metadata.mesher == "magnetomesh"
+    assert result.solve_metadata.mesh_source_detail == "geometry_ir_magnetomesh"
 
 
 @pytest.mark.parametrize(
@@ -511,11 +428,8 @@ def test_magnetomesh_full_sweep_matches_gmsh(monkeypatch: pytest.MonkeyPatch) ->
         ("spm_outer_28p24s_multirotor__baseline.json", -10.625),
     ],
 )
-def test_corners_a_rounding_error_apart_are_one_point(
-    monkeypatch: pytest.MonkeyPatch, fixture: str, rotor_angle_deg: float
-) -> None:
+def test_corners_a_rounding_error_apart_are_one_point(fixture: str, rotor_angle_deg: float) -> None:
     """A magnet edge meeting an air-gap corner used to leave a sub-nanometre gap the mesher rejected."""
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     path = next(REPO_ROOT.glob(f"benchmarks/*/fixtures/{fixture}"))
     preview = run_gmsh_mesh_preview(_load_config(path), rotor_angle_deg=rotor_angle_deg)
     assert preview["mesh_qa"]["status"] == "pass"
@@ -531,11 +445,8 @@ HIGH_POLE_COGGING_NM = 0.0667  # the Fine solve of 31 December 2026; Normal give
     [(HIGH_POLE_FIXTURE, 35.5), (IPM_VSHAPE_FIXTURE, None)],
     ids=["mid_gap_circle", "rotor_surface"],
 )
-def test_no_two_poles_or_slots_meet_a_gap_circle_at_the_same_offset(
-    monkeypatch: pytest.MonkeyPatch, fixture: Path, radius_mm: float | None
-) -> None:
+def test_no_two_poles_or_slots_meet_a_gap_circle_at_the_same_offset(fixture: Path, radius_mm: float | None) -> None:
     """Poles or slots that share an offset make the same mesh error, and the errors add up in the cogging torque."""
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     cfg = _load_config(fixture, symmetry="full", mesh_density="normal")
     radius = radius_mm or cfg.rotor.OD_mm / 2.0
     for rotor_angle_deg in (0.0, 1.7):
@@ -550,8 +461,7 @@ def test_no_two_poles_or_slots_meet_a_gap_circle_at_the_same_offset(
             assert max(steps) == pytest.approx(min(steps), rel=1e-4)
 
 
-def _high_pole_cogging(monkeypatch: pytest.MonkeyPatch, mesh_density: str) -> float:
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
+def _high_pole_cogging(mesh_density: str) -> float:
     cfg = _load_config(HIGH_POLE_FIXTURE, mesh_density=mesh_density)
     cfg.solve_params.current_amplitude_A = 0.0
     cfg.solve_params.nonlinear_solver = "newton"
@@ -566,23 +476,22 @@ def _high_pole_cogging(monkeypatch: pytest.MonkeyPatch, mesh_density: str) -> fl
 # All 14 poles used to share one offset to the mid-gap circle, which overstated the cogging torque. The finer meshes
 # hardly show that any more; at Coarse it still adds 16 %. Each mesh level has a test of its own, so that CI can run
 # them side by side. Their limits keep any two within 15 % of each other.
-def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_coarse(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _high_pole_cogging(monkeypatch, "coarse") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
+def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_coarse() -> None:
+    assert _high_pole_cogging("coarse") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
 
 
 @pytest.mark.weekly
-def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_normal(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _high_pole_cogging(monkeypatch, "normal") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
+def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_normal() -> None:
+    assert _high_pole_cogging("normal") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
 
 
 @pytest.mark.weekly
-def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_fine(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _high_pole_cogging(monkeypatch, "fine") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
+def test_cogging_of_a_high_pole_motor_is_not_mesh_noise_at_fine() -> None:
+    assert _high_pole_cogging("fine") == pytest.approx(HIGH_POLE_COGGING_NM, rel=0.07)
 
 
-def test_worker_process_builds_the_same_meshes_as_a_worker_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_worker_process_builds_the_same_meshes_as_a_worker_thread() -> None:
     """Meshes and evidence do not depend on the worker kind or on its share of the cores."""
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="full", mesh_density="coarse")
     derived = [(37.5, True, True), (67.5, True, False)]
     in_thread = solver._prepare_magnetomesh_group_in_thread(cfg, 7.5, (True, False), derived, mesh_threads=1)
@@ -609,7 +518,6 @@ def test_worker_process_builds_the_same_meshes_as_a_worker_thread(monkeypatch: p
 
 def test_sweep_uses_worker_processes_unless_they_are_off(monkeypatch: pytest.MonkeyPatch) -> None:
     """Hashing meshes in threads queues on the GIL, so threads are only the fallback."""
-    monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
     monkeypatch.setenv("COILEM_MAGNETO2D_ANGLE_MESH_CACHE", "0")
     monkeypatch.setenv("COILEM_MAGNETO2D_GMSH_PRODUCER_WORKERS", "2")
     used: list[str] = []
@@ -644,14 +552,13 @@ def test_sweep_uses_worker_processes_unless_they_are_off(monkeypatch: pytest.Mon
 
 
 def test_public_routes_and_config_mesher_selection(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Selecting solve_params.mesher='magnetomesh' works end-to-end via the public API without env vars."""
+    """Selecting solve_params.mesher='magnetomesh' works end-to-end via the public API."""
     from copy import deepcopy
 
     from fastapi.testclient import TestClient
 
     from backend.public_main import app
 
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
     monkeypatch.setenv("COILEM_MAGNETO2D_ALLOW_PY_PROCESS_POOL", "0")
     base_cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="normal")
     base_cfg.solve_params.rotor_rotation_model = "remesh_per_step"
@@ -701,7 +608,7 @@ def test_public_routes_and_config_mesher_selection(monkeypatch: pytest.MonkeyPat
     assert bad_resp.status_code == 400
     assert bad_resp.json()["detail"]["field"] == "solve_params.mesher"
 
-    # 4. Direct MotorConfig solve with mesher='magnetomesh' (no COILEM_MESHER env var)
+    # 4. Direct MotorConfig solve with mesher='magnetomesh'
     mm_cfg = _load_config(SPM_8P12S_FIXTURE, symmetry="auto", mesh_density="coarse")
     mm_cfg.solve_params.mesher = "magnetomesh"
     mm_cfg.solve_params.rotor_step_deg = 30.0

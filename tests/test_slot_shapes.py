@@ -16,6 +16,7 @@ from backend.geometry_ir_builders import (
 )
 from backend.geometry_ir_from_config import PRODUCT_SLOT_BUILDER_NAMES
 from backend.geometry_ir_motor import build_geometry_ir
+from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.models import MotorConfig
 from backend.preview import generate_preview
 from backend.public_policy import parse_public_motor_config
@@ -256,15 +257,12 @@ def test_u_slot_dimensions_and_area(layout, radius):
 @pytest.mark.parametrize("shape", ["constant_width_tooth", "parallel_slot", "round_bottom", "u_slot", "u_fillet"])
 @pytest.mark.parametrize("symmetry", ["auto", "full"])
 def test_turned_slot_mesh(layout, shape, symmetry):
-    gmsh = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh.GMSH_AVAILABLE:
-        pytest.skip("Gmsh unavailable")
     data = (design(layout, "round_bottom", slot_width_mm=2.5, slot_bottom_radius_mm=0.7 if shape == "u_fillet" else None)
             if shape.startswith("u_") else design(layout, shape))
     c = MotorConfig.model_validate(data)
     c.solve_params.symmetry = symmetry
     c.solve_params.mesh_density = "coarse"
     for angle in [0, 7.3]:
-        artifact = gmsh.run_gmsh_mesh_preview(c, rotor_angle_deg=angle)["solve_mesh_artifact"]
+        artifact = run_gmsh_mesh_preview(c, rotor_angle_deg=angle)["solve_mesh_artifact"]
         assert ("sector" in artifact["mesh"]["info"]) == (symmetry == "auto")
         assert "SlotWinding" in artifact["mesh"]["regions"]

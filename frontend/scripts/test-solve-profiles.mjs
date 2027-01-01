@@ -111,7 +111,7 @@ for (const [i, profile] of builtins.entries()) {
   assert.throws(() => saveProfile(doc, profile), /cannot be overwritten/);
 }
 // Catalogue defaults stay unset. An explicit 20 °C is refused for magnet grades without
-// temperature coefficients, and the LRK reference requires no temperature at all.
+// temperature coefficients.
 const holeM50 = parseDesignFile(await readFile(new URL('../src/public/examples/ornl_prius_2004_holem50.coilem', import.meta.url), 'utf8')).config;
 const ferrite = structuredClone(original); ferrite.materials.magnet_grade = 'Ferrite_Y30';
 for (const config of [ferrite, holeM50]) {
@@ -128,12 +128,15 @@ for (const config of [ferrite, holeM50]) {
 }
 const heated = structuredClone(original); heated.solve_params.magnet_temperature_C = 80;
 assert.equal(applyProfile(original, captureProfile(heated, 'Hot', false, 'hot')).solve_params.magnet_temperature_C, 80);
-for (const name of ['lrk-12s14p-fixed-current-v1', 'lrk-12s14p-six-step']) {
-  const lrk = parseDesignFile(await readFile(new URL(`../src/public/examples/${name}.coilem`, import.meta.url), 'utf8')).config;
-  const applied = applyProfile(lrk, captureProfile(lrk, 'LRK point', true, 'lrk'));
-  assert.equal(parseDesignFile(serializeDesignFile(applied, 'LRK')).config.solve_params.magnet_temperature_C ?? null, null,
-    'an LRK design saved after applying a setup reopens');
+// A published motor without a registered case reopens after applying a setup, at its own magnet temperature or unset.
+const gen4 = parseDesignFile(await readFile(new URL('../src/public/examples/prius-gen4-energies-2024.coilem', import.meta.url), 'utf8')).config;
+for (const temperature of [gen4.solve_params.magnet_temperature_C, null]) {
+  const config = structuredClone(gen4); config.solve_params.magnet_temperature_C = temperature;
+  const applied = applyProfile(config, captureProfile(config, 'Gen 4 point', true, 'gen4'));
+  assert.equal(parseDesignFile(serializeDesignFile(applied, 'Gen 4')).config.solve_params.magnet_temperature_C ?? null, temperature);
 }
+// The LRK motor is not part of coilEM any more; its saved designs say so.
+assert.throws(() => parseDesignFile(JSON.stringify({ ...JSON.parse(serializeDesignFile(original, 'LRK')), geometry_reference: 'lrk_12s14p' })), /LRK reference motor.*names no license/);
 // Values without a starter default reopen as saved, so the file's active setup still matches.
 const tuned = structuredClone(original);
 Object.assign(tuned.solve_params, { magnet_temperature_C: 80, mechanical_loss_W: 15, max_nonlinear_iterations: 120 });

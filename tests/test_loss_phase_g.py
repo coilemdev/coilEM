@@ -197,9 +197,6 @@ def build(monkeypatch, tmp_path):
 
 
 def test_a_work_folder_continues_only_for_the_build_that_solved_its_points(tmp_path, build, monkeypatch):
-    from backend.benchmark_suite import contract
-
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
     work = tmp_path / "work"
     first = g.run(only="outer_spm", work=work, log=quiet)
     assert len(build["solved"]) == 6 and (work / g.WORK_MANIFEST).is_file()
@@ -222,10 +219,6 @@ def test_a_work_folder_continues_only_for_the_build_that_solved_its_points(tmp_p
     build["source"] = {"commit": "a" * 40, "modified": True, "sha256": "3" * 64}
     refused(r"local changes to the sources \(no there, yes here\); the Python sources")
     build["source"] = {"commit": "a" * 40, "modified": False, "sha256": "1" * 64}
-    # A Gmsh upgrade can change a mesh with every source unchanged.
-    with monkeypatch.context() as upgraded:
-        upgraded.setattr(contract.importlib.metadata, "version", lambda name: "99.0")
-        refused(r"the gmsh version \(\S+ there, 99\.0 here\); the meshio version")
     assert g.run(only="outer_spm", work=work, log=quiet) == first and len(build["solved"]) == 6
 
 

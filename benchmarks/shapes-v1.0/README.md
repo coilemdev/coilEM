@@ -69,7 +69,6 @@ Stator losses use each solver's own element fields from the curl of planar Az an
 
 ```sh
 python -m tools.shape_replay check
-python -m tools.shape_replay sliding ../loaf
 python -m tools.shape_replay remesh ../loaf
 ```
 
@@ -83,7 +82,7 @@ A design passes when peak to peak and the first harmonic are each within 1% of t
 | Air gap, magnet placement and sizing | Updated in the geometry drawer and outer gap helper. The shared builder draws each flat, crown and wedge. |
 | Magnet area and volume | Use the magnet regions and stack length. No magnet mass or cost model is introduced. |
 | Stator and rotor iron | Stator uses tooth and yoke fields. Fixed-material rotor motion uses tagged moving regions and the circular air interface. Only the mesh motion was checked for rotor loss. |
-| Full and sector solves | Remeshed Gmsh positions carry explicit rotor state and magnetization. An annular fixed-mesh reclassification is invalid. Cache identity includes shape, seat, edge and layout. |
+| Full and sector solves | Remeshed positions carry explicit rotor state and magnetization. An annular fixed-mesh reclassification is invalid. Cache identity includes shape, seat, edge and layout. |
 | Preview, estimate and reports | Shared regions, physical clearance, resolved seat, requested dimensions and experimental marking. The diagnostic IPM construction view excludes SPM. |
 | Thermal network, analytical benchmark and Elmer | Unsupported for these blocks. Imported geometries, buried magnets and HoleM50 cannot select them. |
 | Design view and slots | Opt-in surface profile selection with a bread-loaf edge field, saved files and 2D and 3D previews. Non-default product slots are reserved and refused until their builders exist. |

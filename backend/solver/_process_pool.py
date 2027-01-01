@@ -75,7 +75,7 @@ def terminate_process_pools() -> None:
 
     Pending futures then fail with ``BrokenProcessPool``, so a solver or
     playback build waiting on them unwinds at once instead of after its
-    running tasks, such as Gmsh meshes on Windows, finish.
+    running tasks, such as meshes on Windows, finish.
     """
 
     with _LIVE_POOLS_LOCK:

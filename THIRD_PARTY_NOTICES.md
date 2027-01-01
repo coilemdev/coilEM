@@ -192,42 +192,6 @@ The SuiteSparse notices are reproduced verbatim below.
         (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
         SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## Gmsh 4.15.2 (developer installs only)
-
-Gmsh is copyright © 1997-2026 C. Geuzaine and J.-F. Remacle. It is
-distributed under GPL version 2 or later with this exception, reproduced from
-the Gmsh 4.15.2 reference manual:
-
-    The copyright holders of Gmsh give you permission to combine Gmsh
-    with code included in the standard release of Netgen (from Joachim
-    Schöberl), METIS (from George Karypis at the University of
-    Minnesota), OpenCASCADE (from Open CASCADE S.A.S) and ParaView
-    (from Kitware, Inc.) under their respective licenses. You may copy
-    and distribute such a system following the terms of the GNU GPL for
-    Gmsh and the licenses of the other code concerned, provided that
-    you include the source code of that other code when and as the GNU
-    GPL requires distribution of source code.
-    Note that people who make modified versions of Gmsh are not
-    obligated to grant this special exception for their modified
-    versions; it is their choice whether to do so. The GNU General
-    Public License gives permission to release a modified version
-    without this exception; this exception also makes it possible to
-    release a modified version which carries forward this exception.
-
-    End of exception.
-
-Official license and source: [Gmsh 4.15.2 reference manual](https://gmsh.info/doc/texinfo/gmsh.html#License)
-and [Gmsh downloads](https://gmsh.info/).
-
-Installing coilEM does not install Gmsh. Only the `dev` extra of a source
-checkout does, for tests and the registered release benchmarks, together with
-meshio 5.3.5 (MIT). The repository does not contain the Gmsh wheel or shared
-library. Anyone who redistributes Gmsh with coilEM must include Gmsh's complete
-GPL-2.0-or-later license and exception, preserve its copyright and warranty
-notices, provide the corresponding source in a GPL-compliant manner, and carry
-forward the licenses/source for any exception libraries included in that Gmsh
-build.
-
 ## Frontend runtime
 
 The browser application uses React 18.3.1, React DOM 18.3.1, and three.js

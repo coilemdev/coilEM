@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from backend.geometry_ir import build_geometry_ir, slot_layer_assignments, slot_layer_split
-from backend.gmsh_solver import GMSH_AVAILABLE, run_gmsh_mesh_preview
+from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.models import MotorConfig
 from backend.preview import generate_preview
 
@@ -155,7 +155,6 @@ def test_whole_slot_marker_stays_at_mid_radius_on_the_slot_centre_line() -> None
         assert all(_inside(tuple(point), side.points) for point in glyph), side.label
 
 
-@pytest.mark.skipif(not GMSH_AVAILABLE, reason="gmsh is not installed")
 @pytest.mark.parametrize("case", CASES, ids=str)
 def test_split_slots_mesh_conformally(case: str) -> None:
     preview = run_gmsh_mesh_preview(_config(*CASES[case]))

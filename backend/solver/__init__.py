@@ -62,7 +62,7 @@ from backend.magneto2d_adapter import (
     run_magneto2d_report,
 )
 from backend.mesh_evidence import CanonicalTextCache, build_solve_mesh_evidence
-from backend.mesh_generator import is_magnetomesh_enabled
+from backend.mesh_generator import MESHER
 from backend.models import (
     BackEMFWaveform,
     IronLoss,
@@ -108,7 +108,7 @@ from backend.sweep_planning import (
     full_cycle_back_emf_angle_grid as shared_full_cycle_back_emf_angle_grid,
 )
 from backend.sweep_planning import is_uniform_full_cycle_grid, no_load_field_frame_angles
-from backend.topology_provenance import build_mesh_signature_payload, build_topology_geometry_provenance, uses_sliding_airgap
+from backend.topology_provenance import build_mesh_signature_payload, build_topology_geometry_provenance
 from backend.torque_metrics import torque_at_q_axis_nm as _torque_at_q_axis_nm
 from backend.winding_ac_loss import covers_electrical_cycle, slot_field_harmonics, slot_field_sample, winding_ac_loss_record
 from backend.winding_resistance import winding_resistance
@@ -174,7 +174,7 @@ def _magneto2d_python_process_pool_enabled() -> bool:
 
 
 def _gmsh_mesh_process_pool_enabled() -> bool:
-    """Gmsh mesh workers support Windows independently of frame/playback pools."""
+    """Mesh workers support Windows independently of frame/playback pools."""
     if public_process_pool_disabled("mesh"):
         return False
     explicit = _env_bool("COILEM_MAGNETO2D_ALLOW_MESH_PROCESS_POOL")
@@ -389,7 +389,7 @@ from backend.solver._helpers import (  # noqa: E402, F401  (re-exports for tests
 
 # --- Imported-mesh per-angle sweep: producer protocol + shared helper ------
 #
-# FEMM and Gmsh per-angle remesh sweeps used to be two ~170-line near-duplicate
+# FEMM and generated-mesh per-angle remesh sweeps used to be two ~170-line near-duplicate
 # functions on Magneto2DSolver. The only differences were which mesh preview
 # call to invoke, how the artifact was extracted, the progress-label string,
 # the cogging/THD rejection message, and the `mesh_label` passed to the
@@ -608,7 +608,7 @@ def _build_gmsh_mesh_in_subprocess(
     config_payload: dict[str, Any],
     rotor_angle_mech_deg: float,
 ) -> tuple[dict[str, Any], int, float]:
-    """Build one Gmsh mesh in a separate Python process."""
+    """Build one mesh in a separate Python process."""
 
     check_mesh_worker_cancelled()
     config = MotorConfig.model_validate(config_payload)
@@ -623,10 +623,10 @@ def _rotate_gmsh_artifact_for_config(
     config: MotorConfig,
     target_rotor_angle_mech_deg: float,
 ) -> dict[str, Any]:
-    """Derive a congruent Gmsh solve-mesh artifact at a new rotor angle.
+    """Derive a congruent solve-mesh artifact at a new rotor angle.
 
     The electrical-angle mapping must match the producer exactly
-    (see gmsh_solver._current_density_by_ir_region) so a rotated artifact's
+    (see gmsh_solver.build_magnetomesh_ir_request) so a rotated artifact's
     slots carry the same ampere-turns as a freshly meshed one, each coil side
     spread over its own meshed area.
     """
@@ -647,11 +647,11 @@ def _rebake_gmsh_artifact_for_config(
     artifact: dict[str, Any],
     config: MotorConfig,
 ) -> dict[str, Any]:
-    """Re-bake a cached Gmsh artifact's slot currents for this config.
+    """Re-bake a cached artifact's slot currents for this config.
 
     Same-angle companion to _rotate_gmsh_artifact_for_config: the electrical
     angle mapping and phase-density computation must match the producer
-    exactly (gmsh_solver._current_density_by_ir_region) so a cache-reused
+    exactly (gmsh_solver.build_magnetomesh_ir_request) so a cache-reused
     artifact's currents are bit-comparable to a freshly meshed one.
     """
     rebaked = rebake_solve_mesh_artifact_currents(
@@ -669,14 +669,14 @@ def _rebake_gmsh_artifact_for_config(
     return rebaked
 
 
-# ── Per-angle Gmsh mesh cache (reuse across operating points) ────────
+# ── Per-angle mesh cache (reuse across operating points) ────────
 #
 # A per-angle solve-mesh artifact depends on geometry + mesh policy + debug
 # flags + materials + rotor angle — NOT on current amplitude or advance angle
 # (gamma), which are baked as slot current densities and can be rewritten by
 # _rebake_gmsh_artifact_for_config. Caching the artifacts lets an MTPA gamma
 # sweep (or any repeat solve of unchanged geometry) mesh each rotor angle
-# once: gamma point N>1 skips gmsh entirely and only re-bakes currents.
+# once: gamma point N>1 skips the mesher entirely and only re-bakes currents.
 #
 # The cache key extends build_mesh_signature_payload (which is deliberately
 # current-agnostic, see backend/topology_provenance.py) with config.materials,
@@ -993,7 +993,7 @@ def _prepare_gmsh_mesh_group_in_subprocess(
     the same steps, in the same order and with the same functions, as the
     main-thread path, so the meshes and their evidence are the same.
     ``magnetomesh_threads`` is this worker's share of the machine for the
-    MagnetoMesh mesher (0 lets it take every core); Gmsh ignores it.
+    MagnetoMesh mesher (0 lets it take every core).
     ``canonical_cache`` receives the texts written for the evidence.
     """
 
@@ -1229,7 +1229,7 @@ def _per_angle_parallel_workers(producer: _MeshProducer, total_jobs: int) -> int
     requested = _env_positive_int("COILEM_MAGNETO2D_PER_ANGLE_WORKERS")
     if requested is None or requested <= 1 or total_jobs <= 1:
         return 1
-    # Gmsh remesh artifacts are safe to solve in parallel once generated.
+    # Generated mesh artifacts are safe to solve in parallel once generated.
     # FEMM/pyFEMM automation is process-global and stays serial here.
     if producer.source != "gmsh":
         return 1
@@ -1249,7 +1249,7 @@ def _per_angle_subprocess_workers(parallel_workers: int) -> int:
 def _imported_mesh_batch_enabled(producer: _MeshProducer, total_jobs: int) -> bool:
     if total_jobs <= 1 or producer.source != "gmsh":
         return False
-    # Gmsh imported meshes are process-safe, so batch by default and keep the
+    # Generated meshes are process-safe, so batch by default and keep the
     # env var as an escape hatch for single-angle debugging.
     explicit = _env_bool("COILEM_MAGNETO2D_BATCH_IMPORTED_MESH")
     if explicit is not None:
@@ -1706,7 +1706,9 @@ def _solve_with_per_angle_producer_meshes(
     keep_meshes: bool = True,
     max_positions: int | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Shared per-angle remesh sweep for imported-mesh producers (FEMM/Gmsh).
+    """Shared per-angle remesh sweep for imported-mesh producers (MagnetoMesh or FEMM).
+
+    A producer's ``source`` keeps the name ``gmsh`` for the generated meshes.
 
     Preserves the report JSON shape, progress-callback positional args, cache
     file layout, and artifact-prefix patterns of the previous per-producer
@@ -1734,7 +1736,7 @@ def _solve_with_per_angle_producer_meshes(
         clockwise. Magneto2D and the geometry kernel remain conventional
         counterclockwise-positive, so launch-surface jobs cross the boundary
         with the opposite sign. The signed mechanical angle also flows into
-        Gmsh's winding-current bake, which keeps the synchronous stator phase
+        the mesher's winding-current bake, which keeps the synchronous stator phase
         aligned with the rotor instead of visually counter-rotating the field.
         """
 
@@ -1749,10 +1751,7 @@ def _solve_with_per_angle_producer_meshes(
     # Cogging gets its own grid, one cogging period (#185): the Back-EMF grid
     # is too coarse for it. Positions both grids share are solved once.
     cogging_angles_elec_deg = _cogging_angle_grid(config) if opts.cogging_torque else []
-    # The field solves are independent, but a shared material mesh cannot
-    # measure independent endpoint remeshing noise.
-    sliding = producer.source == "gmsh" and uses_sliding_airgap(config)
-    cogging_endpoints_independent = not sliding
+    cogging_endpoints_independent = True
     run_no_load = bool(no_load_angles_elec_deg)
     no_load_stage = "noload_sweep" if run_no_load else "magneto2d_cogging"
     no_load_timing_label = "No-load field solve" if run_no_load else "Cogging field solve"
@@ -1979,7 +1978,6 @@ def _solve_with_per_angle_producer_meshes(
         if (
             producer.source == "gmsh"
             and not config.geometry_reference
-            and not sliding
             and gmsh_mesh_reuse_enabled()
             and (opts.back_emf or opts.thd_analysis)
             and len(angles_elec_deg) > 1
@@ -2007,10 +2005,9 @@ def _solve_with_per_angle_producer_meshes(
                 )
 
         mesh_jobs = [mesh_jobs_by_key[key] for key in sorted(mesh_jobs_by_key)]
-        uses_magnetomesh = producer.source == "gmsh" and is_magnetomesh_enabled(config)
         # MagnetoMesh can also mesh in threads, so it stays parallel where
-        # worker processes are off; Gmsh then meshes one position at a time.
-        uses_magnetomesh_threads = uses_magnetomesh and not _gmsh_mesh_process_pool_enabled()
+        # worker processes are off; FEMM then meshes one position at a time.
+        uses_magnetomesh_threads = producer.source == "gmsh" and not _gmsh_mesh_process_pool_enabled()
         producer_workers = _gmsh_pipeline_worker_count(
             "COILEM_MAGNETO2D_GMSH_PRODUCER_WORKERS",
             len(mesh_jobs),
@@ -2188,17 +2185,16 @@ def _solve_with_per_angle_producer_meshes(
                 solve_futures[noload_solve_future] = ("noload", job)
                 pending_solves.add(noload_solve_future)
 
-        # ── Slot-pitch congruence reuse (Gmsh lane only) ─────────────────
+        # ── Slot-pitch congruence reuse (generated meshes only) ─────────────────
         #
         # Rotor angles that differ by a whole stator slot pitch produce
-        # congruent geometry, so one Gmsh mesh serves the whole group via
+        # congruent geometry, so one mesh serves the whole group via
         # rigid rotation + winding/magnet metadata fixup. Group jobs and
         # only send group bases to the producer; derived members are
         # synthesized in handle_group_mesh_ready.
         derived_jobs_by_base_key: dict[int, list[tuple[dict[str, Any], int]]] = {}
         producer_jobs = mesh_jobs
-        # Whole-mesh rotation would also rotate the stationary triangulation.
-        if (producer.source == "gmsh" and not config.geometry_reference and not sliding
+        if (producer.source == "gmsh" and not config.geometry_reference
                 and gmsh_mesh_reuse_enabled() and len(mesh_jobs) > 1):
             congruence_groups = slot_congruence_groups(
                 mesh_jobs, config.stator.slot_count
@@ -2253,7 +2249,7 @@ def _solve_with_per_angle_producer_meshes(
             )
         store_meshes_in_cache = keep_meshes and cache_scope is not None and cached_base_artifacts is None
 
-        # Mesh-completion progress: one tick per ready solve mesh (base Gmsh
+        # Mesh-completion progress: one tick per ready solve mesh (base
         # build or derived rotation), with running counts in solver_detail so
         # the UI can render a live "Meshing N/M" stage. With the direct
         # linear solver, meshing is the longest visible wall-clock phase, so
@@ -2453,7 +2449,7 @@ def _solve_with_per_angle_producer_meshes(
                 solve_lanes(job),
                 derived_specs,
                 cached_artifact,
-                magnetomesh_threads=mesh_threads if uses_magnetomesh else 0,
+                magnetomesh_threads=mesh_threads if producer.source == "gmsh" else 0,
                 reuse_solutions=solve_reuse_active,
             )
 
@@ -2833,7 +2829,7 @@ def _solve_with_per_angle_producer_meshes(
 
             if cached_base_artifacts is not None:
                 print(
-                    "magneto2d: per-angle Gmsh mesh cache — reusing "
+                    "magneto2d: per-angle mesh cache — reusing "
                     f"{len(producer_jobs)} cached base mesh(es); slot currents "
                     "re-baked for this operating point "
                     "(COILEM_MAGNETO2D_ANGLE_MESH_CACHE=0 to disable)",
@@ -2917,7 +2913,7 @@ def _solve_with_per_angle_producer_meshes(
 
         loaded_reports = [report for report in loaded_reports_ordered if report is not None]
         if len(loaded_reports) != len(angles_elec_deg):
-            raise ValueError("Parallel Gmsh Magneto2D pipeline did not return all loaded reports")
+            raise ValueError("The parallel Magneto2D pipeline did not return all loaded reports")
         if loaded_reports and not imported_mesh_checked:
             _assert_imported_mesh_consumed_by_rust(producer, loaded_reports[0], idx=0)
 
@@ -4107,7 +4103,7 @@ class Magneto2DSolver(Solver):
 
         mesh_source_val = getattr(config.solve_params, "mesh_source", "native")
         mesh_source_detail = mesh_info.get("mesh_source_detail") if isinstance(mesh_info, dict) else None
-        if mesh_source_detail is None and is_magnetomesh_enabled(config):
+        if mesh_source_detail is None:
             mesh_source_detail = "geometry_ir_magnetomesh"
         geometry_ir_version = mesh_info.get("geometry_ir_version") if isinstance(mesh_info, dict) else None
         physics_contract_version = None
@@ -4337,11 +4333,7 @@ class Magneto2DSolver(Solver):
                 postprocess_time_s=postprocess_time_s,
                 solve_time_s=total_time_s,
                 solver_cpu_time_s=total_time_s,
-                mesher=(
-                    "magnetomesh"
-                    if is_magnetomesh_enabled(config)
-                    else getattr(config.solve_params, "mesher", "gmsh")
-                ),
+                mesher=MESHER,
                 mesh_density=getattr(config.solve_params, "mesh_density", None),
                 mesh_source=mesh_source_val,
                 mesh_source_detail=mesh_source_detail,
@@ -4483,7 +4475,7 @@ class Magneto2DSolver(Solver):
         on_progress=None,
         clockwise_positive: bool = False,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Solve each sweep angle on a fresh Gmsh mesh, then assemble a sweep report.
+        """Solve each sweep angle on a fresh mesh, then assemble a sweep report.
 
         A sweep that runs out of memory or loses a worker is solved once more, one position at a time and with
         nothing kept.

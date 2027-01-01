@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 
 from backend.geometry import validate_geometry
-from backend.gmsh_solver import GmshMeshQAError, GmshUnavailableError
+from backend.gmsh_solver import GmshMeshQAError
 from backend.magneto2d_adapter import (
     Magneto2DExecutionError,
     Magneto2DUnsupportedError,
@@ -47,7 +47,7 @@ def _raise_for_invalid_geometry(config: MotorConfig, *, allow_unfinished_winding
     Neither public route used to run this, so an invalid rotor — raising the pole
     count without narrowing the magnets is the easy way in, since magnet_width_mm
     is an absolute arc length and does not follow the pole pitch — went all the way
-    into Gmsh and came back as an unhandled mesh-QA area mismatch. The check itself
+    into the mesher and came back as an unhandled mesh-QA area mismatch. The check itself
     already existed and already got this case right; nothing was calling it.
     """
 
@@ -180,14 +180,6 @@ async def mesh_preview(body: dict[str, Any]) -> dict[str, Any]:
             PublicConfigError(
                 "Configuration is outside the launch-supported Magneto2D mesh boundary.",
             )
-        ) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error_code": "GMSH_UNAVAILABLE",
-                "message": str(exc),
-            },
         ) from exc
     except GmshMeshQAError as exc:
         # The mesh QA gate rejecting a build is a statement about the geometry, so

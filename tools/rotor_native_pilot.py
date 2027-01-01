@@ -100,11 +100,10 @@ def source_identity(binary):
     files += sorted((ROOT / "backend").rglob("*.py"))
     files += sorted((ROOT / "solvers/magneto2d/src").rglob("*.rs"))
     files += [ROOT / "solvers/magneto2d/Cargo.toml", ROOT / "solvers/magneto2d/Cargo.lock"]
-    import gmsh
     import pydantic
     return {"source_sha256": {p.relative_to(ROOT).as_posix(): sha(p) for p in files},
             "binary_sha256": sha(binary), "python": platform.python_version(),
-            "numpy": np.__version__, "pydantic": pydantic.__version__, "gmsh": gmsh.__version__}
+            "numpy": np.__version__, "pydantic": pydantic.__version__}
 
 
 def main():
@@ -159,7 +158,7 @@ def main():
                 "requested_gamma_deg": requested.solve_params.current_angle_deg, "native_gamma_deg": config.solve_params.current_angle_deg,
                 "current_peak_A": 20.0, "speed_rpm": 3000.0, "expected_native_nonlinear_tolerance": args.expected_nonlinear_tolerance,
                 "native_field_frame": "global", "export_frame": "rotor_material", "fresh_field_solves": True,
-                "mesh_policy": "Gmsh per relative angle; production slot-congruent mesh rotation; no solved-field reuse",
+                "mesh_policy": "fresh mesh per relative angle; production slot-congruent mesh rotation; no solved-field reuse",
                 "closure_tolerances": {"max_component_T": 1e-6, "rms_component_T": 1e-7},
                 "identity": source_identity(args.binary), "full_matrix_started": False}
     if motion_mesh is not None:

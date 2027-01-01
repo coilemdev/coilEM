@@ -108,15 +108,6 @@ def test_corner_refinement_makes_only_the_corners_finer():
     assert refined["magnet_corner"] < plain["magnet_corner"] and refined["slot_corner"] < plain["slot_corner"]
 
 
-def test_gmsh_keeps_the_benchmarked_sizes(monkeypatch):
-    if not gmsh_solver.GMSH_AVAILABLE:
-        pytest.skip("Gmsh is not installed")
-    monkeypatch.setattr(gmsh_solver, "size_fields", lambda *_args, **_kwargs: pytest.fail("Gmsh used MagnetoMesh's sizes"))
-    config = _config(MOTORS["surface"], "coarse")
-    config.solve_params.mesher = "gmsh"
-    assert run_gmsh_mesh_preview(config)["solve_mesh_artifact"]["mesh"]["triangles"]
-
-
 def test_a_drawn_reference_keeps_the_sizes_it_names(monkeypatch):
     monkeypatch.setattr(gmsh_solver, "size_fields", lambda *_args, **_kwargs: pytest.fail("the reference lost its own sizes"))
     build_magnetomesh_ir_request(_config(PRIUS_GEN4))

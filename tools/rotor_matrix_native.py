@@ -7,7 +7,6 @@ import os
 import time
 from contextlib import nullcontext
 from pathlib import Path
-from unittest.mock import patch
 
 import numpy as np
 
@@ -17,6 +16,7 @@ from backend.models import MotorConfig
 from backend.rotor_motion_mesh import FixedMaterialRotorMesh
 from backend.solver import _clockwise_excitation_config
 from tools.rotor_matrix_contract import CASES, excitation_parameters, material_query_points, validate_excitation
+from tools.rotor_native_mesh_refinement import template_bulk_size
 from tools.rotor_native_pilot import audit_excitation, field_sample, query_sample, sha, source_identity, validate_convergence, write
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +62,7 @@ def main():
         if shards != 1 or (directory / "protocol.json").exists():
             raise ValueError("Prepare a single zero pose before starting matrix shards")
         control = case["native_base_lc_mm"]
-        context = patch.object(gmsh_solver, "_base_lc_mm", return_value=control) if control else nullcontext()
+        context = template_bulk_size(control) if control else nullcontext()
         with context:
             template = gmsh_solver.run_gmsh_mesh_preview(config, rotor_angle_deg=0)["solve_mesh_artifact"]
         write(template_path, template)

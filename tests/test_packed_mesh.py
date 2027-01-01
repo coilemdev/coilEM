@@ -37,14 +37,6 @@ def exact(value) -> str:
     return json.dumps(value)
 
 
-@pytest.fixture(autouse=True, params=["gmsh", "magnetomesh"])
-def mesher(request, monkeypatch):
-    """Both meshers hand their meshes over in this one way, so each test runs with both."""
-    if request.param == "gmsh":
-        pytest.importorskip("gmsh")
-    monkeypatch.setenv("COILEM_MESHER", request.param)
-
-
 def test_text_is_shared_with_the_hashes_but_keeps_every_value():
     signed = [[-0.0, 1.5], [0.0, -0.0]] * 200
     plain = [[1e-05, 1e16], [0.1, -2.0]] * 200
