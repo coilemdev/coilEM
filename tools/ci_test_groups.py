@@ -252,11 +252,11 @@ def junit_times(path: Path, root: Path = ROOT) -> dict[str, float]:
 
 
 def shown_times(log: str) -> dict[str, float]:
-    """The times that ``show`` printed into the log of a group."""
+    """The times that ``show`` printed into the log of one group."""
     lines = re.findall(re.escape(SHOWN) + r"(\{.*\})", log)
-    if not lines:
-        raise ValueError("No times of test files in this log")
-    return json.loads(lines[-1])
+    if len(lines) != 1:  # the log of a whole run mixes the systems, and each has its own times
+        raise ValueError(f"Need the log of one group, but this one holds the times of {len(lines)}")
+    return json.loads(lines[0])
 
 
 def mean_times(records: list[dict[str, float]]) -> dict[str, float]:

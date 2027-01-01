@@ -79,8 +79,11 @@ def test_a_group_prints_its_times_and_the_logs_of_several_runs_are_recorded_with
         logs[-1].write_text(f'2026-12-31T20:39:08Z 2 passed in 9.0s\n2026-12-31T20:39:09Z {capsys.readouterr().out}2026-12-31T20:39:10Z Post job\n')
     assert groups.main(['record', '--logs', *map(str, logs)]) == 0
     assert groups.read_times(tmp_path) == {'tests/test_one.py': 3.0, 'tests/test_two.py': 8.0}
-    with pytest.raises(ValueError, match='No times'):
-        groups.shown_times('2026-12-31T20:39:08Z 2 passed in 9.0s')
+    # The log of a whole run would mix the systems, so it is refused, like a log without times.
+    whole_run = ''.join(log.read_text() for log in logs)
+    for log, count in ((whole_run, 2), ('2026-12-31T20:39:08Z 2 passed in 9.0s', 0)):
+        with pytest.raises(ValueError, match=f'the log of one group, but this one holds the times of {count}'):
+            groups.shown_times(log)
 
 
 def test_a_new_record_keeps_the_times_of_the_tests_it_did_not_run(tmp_path, monkeypatch):

@@ -106,7 +106,7 @@ and then still install everything. A test file is not split, but for its long te
 ones to finish are short.
 
 Each group prints the time of every test file at the end of its log. To balance the groups with them,
-save the logs of the `runtime` jobs, and record those of Linux as the common times and those of another
+save the log of each `runtime` job in a file of its own, and record those of Linux as the common times and those of another
 system under its own name. The same tests can take half as long again on another of GitHub's computers, so
 take the logs of several runs; a test counts with its mean time:
 

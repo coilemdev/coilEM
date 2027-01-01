@@ -290,7 +290,7 @@ def test_unavailable_results_do_not_poison_the_complete_history_cache(monkeypatc
 
 
 def test_the_rotor_loss_mesh_halves_the_air_gap_slot_mouth_and_magnet_corner_sizes_and_nothing_else():
-    pytest.importorskip("gmsh")  # tests/test_magnetomesh_sizes.py checks MagnetoMesh's sizes
+    pytest.importorskip("gmsh")  # tests/test_magnetomesh.py checks the mesh of MagnetoMesh
     from backend.gmsh_solver import ROTOR_LOSS_FEATURE_SIZE_SCALE, run_gmsh_mesh_preview
 
     def smallest(out):

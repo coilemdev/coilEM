@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from backend import magneto2d_adapter, magnetomesh_native, mesh_generator, solver
@@ -382,6 +383,15 @@ def test_a_mesher_change_rebuilds_the_solver(monkeypatch: pytest.MonkeyPatch, tm
     assert magneto2d_adapter._latest_magneto2d_source_mtime() == 200
 
 
+def _edge_lengths_mm(preview: dict) -> dict[str, np.ndarray]:
+    """The longest edge of every element, for each part of the motor."""
+    corners = np.asarray(preview["nodes_mm"])[np.asarray(preview["triangles"])]
+    longest = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2).max(axis=1)
+    regions = np.asarray(preview["element_region_ids"])
+    return {part: longest[np.char.startswith(regions, part)]
+            for part in ("airgap", "stator_tooth", "magnet", "rotor_core", "stator_yoke")}
+
+
 def test_rotor_loss_mesh_and_corner_refinement(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("COILEM_MESHER", "magnetomesh")
 
@@ -390,6 +400,13 @@ def test_rotor_loss_mesh_and_corner_refinement(monkeypatch: pytest.MonkeyPatch) 
     rloss_prev = run_gmsh_mesh_preview(cfg_base, rotor_angle_deg=0.0, rotor_loss_mesh=True)
     assert rloss_prev["mesh_qa"]["status"] == "pass"
     assert len(rloss_prev["triangles"]) > len(base_prev["triangles"])
+
+    # In the mesh itself, the usual element of the gap, the teeth and the magnets is half as long. The big ones of the bulk stay.
+    base_mm, rloss_mm = _edge_lengths_mm(base_prev), _edge_lengths_mm(rloss_prev)
+    for part in ("airgap", "stator_tooth", "magnet"):
+        assert 0.4 < np.median(rloss_mm[part]) / np.median(base_mm[part]) < 0.6, part
+    for part in ("rotor_core", "stator_yoke"):
+        assert np.percentile(rloss_mm[part], 99) > 0.85 * np.percentile(base_mm[part], 99), part
 
     cfg_cr = _load_config(SPM_8P12S_FIXTURE, symmetry="full", mesh_density="normal")
     cfg_cr.solve_params.corner_refinement = True
