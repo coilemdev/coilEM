@@ -170,8 +170,8 @@ def test_check_schema_and_setups_do_no_solver_work(capsys, design, monkeypatch) 
     monkeypatch.setattr("backend.selected_analyses.solve_selected_analyses", refuse)
     monkeypatch.setattr("backend.solver.Magneto2DSolver.__init__", refuse)
     monkeypatch.setattr(subprocess, "Popen", refuse)
-    gmsh = pytest.importorskip("gmsh")
-    monkeypatch.setattr(gmsh, "initialize", refuse)
+    monkeypatch.setattr("backend.gmsh_solver.run_gmsh_mesh_preview", refuse)
+    monkeypatch.setattr("backend.magnetomesh_native.build_mesh_artifact_native", refuse)
     for argv in (["check", str(design), "--setup", "High Speed"], ["schema"], ["setups", str(design)], ["version"]):
         code, document, _ = run(capsys, *argv)
         assert code == 0 and document["ok"], argv

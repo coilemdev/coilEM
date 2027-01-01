@@ -11,7 +11,6 @@ import pytest
 from pydantic import ValidationError
 
 import backend.iron_loss as iron_loss_module
-from backend.gmsh_solver import GMSH_AVAILABLE
 from backend.iron_loss import (
     LOSS_GRADES,
     M350_50A_LOSS,
@@ -281,19 +280,15 @@ def test_elements_found_in_every_mesh_keep_their_own_values():
 
 
 @pytest.mark.weekly
-@pytest.mark.parametrize("mesher", ["gmsh", "magnetomesh"])
-def test_a_coarse_sector_gives_about_the_iron_loss_of_a_finer_mesh(monkeypatch, mesher):
+def test_a_coarse_sector_gives_about_the_iron_loss_of_a_finer_mesh():
     """This motor's Coarse stator mesh changes at every other position, which once added false loss."""
 
-    if mesher == "gmsh" and not GMSH_AVAILABLE:
-        pytest.skip("Gmsh is not installed")
-    if mesher == "magnetomesh" and not magnetomesh_cdylib_available():
+    if not magnetomesh_cdylib_available():
         pytest.skip("MagnetoMesh is not built")
-    monkeypatch.delenv("COILEM_MESHER", raising=False)
     raw = json.loads(HIGH_POLE.read_text(encoding="utf-8"))
     raw = raw.get("config", raw)
     raw["solve_params"].update(
-        mesher=mesher, corner_refinement=True, symmetry="auto", solve_quality="custom",
+        corner_refinement=True, symmetry="auto", solve_quality="custom",
         nonlinear_solver="newton", max_nonlinear_iterations=200,
         excitation_mode="sinusoidal", current_amplitude_convention="peak", current_amplitude_A=0.0,
         current_angle_deg=0.0, rotor_step_deg=7.5, rotor_sweep_range_deg=172.5,

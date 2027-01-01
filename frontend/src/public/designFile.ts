@@ -239,6 +239,9 @@ export function parseDesignFile(text: string): ParsedDesignFile {
   }
   // Absent means wye, the historical connection; only a delta is written down.
   if (isRecord(source.winding) && source.winding.connection === 'delta') config.winding.connection = 'delta';
+  if (source.geometry_reference === 'lrk_12s14p') {
+    throw new Error('This design uses the LRK reference motor. coilEM 0.8.0 and later do not include it, because its source names no license for the data.');
+  }
   if (source.geometry_reference !== undefined && source.geometry_reference !== null) {
     const reference = typeof source.geometry_reference === 'string' && Object.prototype.hasOwnProperty.call(PUBLISHED_REFERENCES, source.geometry_reference)
       ? PUBLISHED_REFERENCES[source.geometry_reference as PublishedReferenceId] : null;

@@ -278,7 +278,7 @@ class WindingRegionSpec:
         parallel_paths: int | None = None,
         area_mm2: float | None = None,
     ) -> float:
-        """Compute exact J_z [A/m^2] matching Gmsh/Magneto2D coil-side convention."""
+        """Compute exact J_z [A/m^2] matching Magneto2D's coil-side convention."""
         eff_area = self.area_mm2 if area_mm2 is None else float(area_mm2)
         if not math.isfinite(eff_area) or eff_area <= 0.0:
             raise GeometryIRPhysicsError("Winding needs a finite positive area")
@@ -405,7 +405,7 @@ class ExcitationState:
         config: Any,
         rotor_angle_mech_deg: float,
     ) -> ExcitationState:
-        """Build an ExcitationState matching CoilEM's exact Gmsh/Magneto2D convention."""
+        """Build an ExcitationState matching coilEM's exact Magneto2D convention."""
         from backend.geometry_drawer import compute_3phase_slot_ampere_turns_for_rotor_elec
 
         pole_pairs = max(1, int(config.rotor.pole_count) // 2)

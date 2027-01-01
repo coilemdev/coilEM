@@ -67,11 +67,16 @@ the axis of the whole sweep, with gaps where positions are still to come. Every
 value shown is already the final one. The back EMF of a position appears once the
 positions on both sides of it are solved.
 
-**Installing coilEM no longer installs Gmsh, and Linux needs no extra system
-libraries.** Motors, Halbach arrays, lessons and `coilem benchmark` are meshed by
-coilEM's own MagnetoMesh. Gmsh and five packages that came with it are no longer part
-of the installation. On Linux, coilEM used to stop at the start when a library that
-Gmsh needs was missing.
+**coilEM no longer uses Gmsh, and Linux needs no extra system libraries.** Motors,
+Halbach arrays, lessons and every benchmark are meshed by coilEM's own MagnetoMesh.
+Gmsh and five packages that came with it are no longer part of the installation, and
+the source no longer has a path that runs it. On Linux, coilEM used to stop at the
+start when a library that Gmsh needs was missing. The setting `COILEM_MESHER` is gone.
+
+**The hidden LRK reference motor is gone.** Versions 0.5.5 to 0.7.0 carried the
+drawing and the steel curves of a published 12-slot / 14-pole outrunner. It was never
+in the menu, because its source names no license for the data. A design saved with it
+no longer opens and says why. No other motor is affected.
 
 **The benchmark is meshed by MagnetoMesh.** That now includes Benchmark 2.0, which was
 meshed by Gmsh through 0.7.0, so its values can differ slightly from an earlier run.

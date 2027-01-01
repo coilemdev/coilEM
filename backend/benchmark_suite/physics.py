@@ -54,7 +54,6 @@ PHYSICS_PYTHON_SOURCES = (
     # excitation, mesh boundaries and the torque sign for outer rotors.
     "backend/reference_models/__init__.py",
     "backend/reference_models/prius.py",
-    "backend/reference_models/lrk.py",
     "backend/reference_models/prius_gen4.py",
     "backend/iron_loss.py",
     "backend/rotor_iron_loss.py",
@@ -80,8 +79,6 @@ PHYSICS_DATA_SOURCES = (
     "materials/electrical-steel/M350-50A.csv",
     "backend/reference_models/pyleecan_prius_2004.json",
     "backend/reference_models/pyleecan_prius_2004_config.json",
-    "backend/reference_models/lrk_12s14p_source.json",
-    "backend/reference_models/lrk_12s14p_config.json",
     "backend/reference_models/prius_gen4_energies_2024.json",
     "backend/reference_models/prius_gen4_energies_2024_config.json",
 )

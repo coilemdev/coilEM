@@ -119,7 +119,7 @@ def _non_spm_import_lane_error(config: MotorConfig) -> str | None:
     if rotor_rotation_model == "remesh_per_step":
         return None
     return (
-        f"Magneto2D {topology or 'non-SPM'} Gmsh solves require "
+        f"Magneto2D {topology or 'non-SPM'} solves require "
         "solve_params.rotor_rotation_model='remesh_per_step'."
     )
 
@@ -145,7 +145,7 @@ def _validate_non_spm_imported_physics_artifact(
 
     if not isinstance(solve_mesh_artifact, dict):
         raise Magneto2DUnsupportedError(
-            f"Magneto2D {topology or 'non-SPM'} solves require a Gmsh "
+            f"Magneto2D {topology or 'non-SPM'} solves require a generated "
             "SolveMeshArtifact with an imported physics contract."
         )
 
@@ -154,7 +154,7 @@ def _validate_non_spm_imported_physics_artifact(
     mesh_source = str(mesh_info.get("mesh_source") or "").lower()
     if mesh_source != "gmsh":
         raise Magneto2DUnsupportedError(
-            f"Magneto2D {topology or 'non-SPM'} solves require a Gmsh "
+            f"Magneto2D {topology or 'non-SPM'} solves require a generated "
             f"mesh artifact; got mesh_source={mesh_source or 'missing'}."
         )
 
@@ -545,7 +545,7 @@ def get_magneto2d_winding_support_error(config: MotorConfig) -> str | None:
     return None
 
 
-# The meshers that build the whole motor again at each rotor position.
+# The mesher names a design can have. MagnetoMesh builds the whole motor again at each rotor position for both.
 _REMESHING_MESHERS = frozenset({"gmsh", "magnetomesh"})
 
 
@@ -562,18 +562,18 @@ def get_magneto2d_support_error(config: MotorConfig) -> str | None:
     if config.rotor.magnet_shape != "arc" and (
         config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in _REMESHING_MESHERS
     ):
-        return "Flat-backed surface magnets require Gmsh or MagnetoMesh and rotor_rotation_model='remesh_per_step'."
+        return "Flat-backed surface magnets require MagnetoMesh and rotor_rotation_model='remesh_per_step'."
     if config.rotor.magnet_mounting == "inset" and (
         config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in _REMESHING_MESHERS
     ):
         # The fixed-mesh lane turns the rotor by re-tagging magnets and air in the magnet band.
         # It leaves steel where it was meshed, so the steel between inset magnets would not turn.
-        return "Inset magnets require Gmsh or MagnetoMesh and rotor_rotation_model='remesh_per_step'."
+        return "Inset magnets require MagnetoMesh and rotor_rotation_model='remesh_per_step'."
     if config.rotor.magnetization == "radial" and (
         config.solve_params.rotor_rotation_model != "remesh_per_step" or config.solve_params.mesher not in _REMESHING_MESHERS
     ):
         # The fixed-mesh lane gives a re-tagged magnet element the direction of its pole's axis.
-        return "Radial magnetization requires Gmsh or MagnetoMesh and rotor_rotation_model='remesh_per_step'."
+        return "Radial magnetization requires MagnetoMesh and rotor_rotation_model='remesh_per_step'."
     if is_outer_rotor(config) and config.solve_params.rotor_rotation_model != "remesh_per_step":
         # The fixed-mesh lane re-tags magnets in a band outside an inner rotor.
         return "Outer-rotor designs require rotor_rotation_model='remesh_per_step'."
@@ -1117,7 +1117,7 @@ def build_magneto2d_command(
     mesher: str | None = None,
 ) -> list[str]:
     """Build the command used to execute the magneto2d CLI binary."""
-    # `mesher` remains a backend schema concept ("gmsh") but the Rust CLI no
+    # `mesher` remains a backend schema concept but the Rust CLI no
     # longer selects or owns mesh generation. Meshes are supplied via
     # --mesh-input/--mesh-request/--batch-input.
     _ = mesher
@@ -1204,7 +1204,7 @@ def run_magneto2d_report(
         and _topology_label(config) == "SPM"
         and mesh_source == "native"
     ):
-        # 2026-06-12 root cause: Gmsh meshes enter the Rust solver as
+        # 2026-06-12 root cause: generated meshes enter the Rust solver as
         # imported artifacts, so rotor sweeps silently demote
         # rotor_rotation_model='remesh_per_step' to fixed-mesh, and
         # fixed-mesh magnet re-tagging is invalid on unstructured meshes
@@ -1212,12 +1212,12 @@ def run_magneto2d_report(
         # spm_8p12s_concentrated). The non-SPM lanes already reject this;
         # SPM must too.
         raise Magneto2DUnsupportedError(
-            "Magneto2D SPM Gmsh rotor sweeps cannot rotate inside a single "
-            "solve: the Gmsh mesh is imported, which silently demotes "
+            "Magneto2D SPM rotor sweeps cannot rotate inside a single "
+            "solve: the mesh is imported, which silently demotes "
             "rotor_rotation_model='remesh_per_step' to fixed-mesh, and "
             "fixed-mesh magnet re-tagging is invalid on unstructured meshes "
             "away from the as-meshed angle. Drive the sweep per angle "
-            "instead (backend.solver per-angle Gmsh lane with "
+            "instead (backend.solver per-angle mesh lane with "
             "solve_params.rotor_rotation_model='remesh_per_step')."
         )
     direct_mesh_request: dict[str, Any] | None = None
@@ -1227,12 +1227,10 @@ def run_magneto2d_report(
         and solve_mesh_artifact is None
     ):
         from backend.gmsh_solver import build_magnetomesh_ir_request
-        from backend.mesh_generator import is_magnetomesh_enabled
 
         ref = reference_model(config)
         can_mesh_in_solver = (
-            is_magnetomesh_enabled(config)
-            and not sweep
+            not sweep
             and persist_artifacts_dir is None
             and runner is subprocess.run
             and str(config.topology).upper() in {"SPM", "IPM"}
@@ -1253,14 +1251,14 @@ def run_magneto2d_report(
             )
             solve_mesh_artifact = gmsh_preview.get("solve_mesh_artifact")
             if not isinstance(solve_mesh_artifact, dict):
-                raise Magneto2DExecutionError("Gmsh mesh preview did not include a solve mesh artifact")
+                raise Magneto2DExecutionError("The mesh preview did not include a solve mesh artifact")
     if direct_mesh_request is None:
         # A packed mesh was checked by the worker that packed it.
         if not isinstance(solve_mesh_artifact, PackedSolveMesh):
             _validate_non_spm_imported_physics_artifact(config, solve_mesh_artifact)
         if solve_mesh_artifact is None:
             raise Magneto2DUnsupportedError(
-                "Magneto2D requires a Gmsh or FEMM solve mesh artifact; "
+                "Magneto2D requires a MagnetoMesh or FEMM solve mesh artifact; "
                 "legacy Rust native meshing has been removed."
             )
     payload = build_magneto2d_payload(config)
@@ -1890,7 +1888,7 @@ def _run_with_progress(
 
 
 def _coerce_gmsh_mesh_preview_config(config: MotorConfig) -> MotorConfig:
-    """Mesh preview is geometry-only — coerce IPM Gmsh policy fields full solves require."""
+    """Mesh preview is geometry-only — coerce the IPM policy fields full solves require."""
     if config.solve_params is None:
         return config
     mesher = str(getattr(config.solve_params, "mesher", "") or "")
@@ -1927,7 +1925,7 @@ def run_magneto2d_mesh_preview(
     mesh_source = str(_solve_param_value(config, "mesh_source", "native") or "native")
     if mesh_source != "native":
         raise Magneto2DUnsupportedError(
-            "Magneto2D mesh preview only generates native Gmsh meshes. "
+            "Magneto2D mesh preview only generates native meshes. "
             "Only solve_params.mesh_source='native' is supported."
         )
     if mesher_choice not in {None, "gmsh", "magnetomesh"}:
@@ -1937,7 +1935,7 @@ def run_magneto2d_mesh_preview(
         )
     if _topology_label(config) != "SPM" and mesher_choice not in {"gmsh", "magnetomesh"}:
         raise Magneto2DUnsupportedError(
-            "Magneto2D generated mesh preview requires the Gmsh or MagnetoMesh mesher."
+            "Magneto2D generated mesh preview requires the MagnetoMesh mesher."
         )
     payload = build_magneto2d_payload(config)
     if mesher_choice in {"gmsh", "magnetomesh"}:

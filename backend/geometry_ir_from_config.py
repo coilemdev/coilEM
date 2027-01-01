@@ -437,16 +437,13 @@ def _product_metadata(config: MotorConfig, geom: MotorGeometry, drawn: GeometryI
     return metadata
 
 
-def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry, *, on_grid: bool = True) -> GeometryIR:
+def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry) -> GeometryIR:
     """Give a builder drawing the names, tags, order and metadata of the product's own drawing.
 
     The mesher, the sector cut, the previews and the results read regions by these
     names and tags, so a builder drawing has to speak the same vocabulary before it
     can stand in for the product's. The typed winding, magnet and steel data is then
     attached by the same step the product uses.
-
-    ``on_grid=False`` leaves the coordinates as the builders computed them (see
-    ``build_geometry_ir``).
     """
     outer = is_outer_rotor(config)
     # The product draws an outer rotor's shoed teeth and slots from the air gap inwards.
@@ -601,7 +598,7 @@ def as_product_ir(drawn: GeometryIR, config: MotorConfig, geom: MotorGeometry, *
         rotor_layout=drawn.rotor_layout,
     )
     product = _with_shared_corners(product)
-    return enrich_geometry_ir_physics(snap_geometry_ir(product) if on_grid else product, config=config)
+    return enrich_geometry_ir_physics(snap_geometry_ir(product), config=config)
 
 
 def build_shared_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None = None,
@@ -615,16 +612,15 @@ def build_shared_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None 
     return compose_radial_motor_ir(specs.stator, specs.rotor, rotor_angle_deg=relative)
 
 
-def build_product_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None = None, on_grid: bool = True) -> GeometryIR:
+def build_product_geometry_ir(config: MotorConfig, *, geom: MotorGeometry | None = None) -> GeometryIR:
     """The design drawn by the shared builders, ready to stand in for the product's own drawing.
 
     ``geom`` carries the rotor position, as it does for the product's drawing.
-    ``on_grid=False`` leaves the coordinates off the grid (see ``build_geometry_ir``).
     """
     geom = geom if geom is not None else compute_geometry(config)
     if abs(geom.slots[0].center_angle_rad) > 1.0e-12:
         raise SharedGeometryUnsupported("A stator whose first slot is not on the x axis")
-    return as_product_ir(build_shared_geometry_ir(config, geom=geom), config, geom, on_grid=on_grid)
+    return as_product_ir(build_shared_geometry_ir(config, geom=geom), config, geom)
 
 
 SHARED_GEOMETRY_ENV = "COILEM_SHARED_GEOMETRY"

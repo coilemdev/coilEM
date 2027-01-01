@@ -1,10 +1,9 @@
 """Replay the ten bread-loaf cogging cases without retained run files.
 
 From the repo root after building Magneto2D, use a new output directory outside
-the checkout. Run either or both native modes on macOS, Linux or Windows.
+the checkout. The native mode runs on macOS, Linux and Windows.
 
     python -m tools.shape_replay check
-    python -m tools.shape_replay sliding ../loaf --cases O4 I6
     python -m tools.shape_replay remesh ../loaf --cases O4 I6
 
 The reference run needs Windows, pywin32 and the shape reference tools, which
@@ -19,7 +18,6 @@ writes its own summary and raw files. Never publish measurement outputs.
 Grade a native run against the FEMM run made with the same options.
 
     python -m tools.shape_replay compare ../loaf --cases O4 I6
-    python -m tools.shape_replay compare ../loaf --candidate remesh
 
 A design passes when peak to peak and the first harmonic are each within 1%
 of the FEMM value or within FEMM's own uncertainty, whichever is larger. That
@@ -38,12 +36,10 @@ import os
 import subprocess
 from contextlib import nullcontext
 from pathlib import Path
-from unittest.mock import patch
 
 from backend.benchmark_suite import cogging_metrics
 from backend.cogging import cogging_period, cogging_record
 from backend.models import MotorConfig
-from backend.topology_provenance import uses_sliding_airgap
 from tools.shape_benchmark import ROOT, config_for, digest, femm5, geometry, native, save
 
 FIXTURES = ROOT / "benchmarks/shapes-v1.0/bread-loaf"
@@ -182,7 +178,7 @@ def compare(args):
         return json.loads(path.read_text(encoding="utf8"))
 
     tag = f"{'fine' if args.fine else 'normal'}-{args.steps}x{args.periods}"
-    roots = {mode: args.output.resolve() / f"{mode}-{tag}" for mode in (args.candidate, "femm5")}
+    roots = {mode: args.output.resolve() / f"{mode}-{tag}" for mode in ("remesh", "femm5")}
     pins = {mode: read(root / "inputs.json") for mode, root in roots.items()}
     waves = {mode: read(root / "summary.json") for mode, root in roots.items()}
     cases = {}
@@ -195,7 +191,7 @@ def compare(args):
         loaded = read(roots["femm5"] / key / "seed" / "point.json")["rotor_cw_Nm"]
         reference = waves["femm5"][key]
         periods = []
-        for i, (a, b) in enumerate(zip(waves[args.candidate][key], reference, strict=True)):
+        for i, (a, b) in enumerate(zip(waves["remesh"][key], reference, strict=True)):
             points = [roots["femm5"] / key / f"point-{i * (args.steps + 1) + j:02}.json" for j in range(args.steps + 1)]
             gap = [read(path)["gap_torque_Nm"] for path in points] if all(path.is_file() for path in points) else None
             periods.append(grade(c, a, b, loaded, gap, reference[:i] + reference[i + 1:]))
@@ -205,7 +201,7 @@ def compare(args):
         cases[key] = dict(status=status, accepted=accepted, loaded_torque_Nm=loaded, periods=periods)
         for i, p in enumerate(periods):
             g, own = p["gates"]["peak_to_peak_Nm"], p["reference_own"]
-            print(key, args.candidate, i + 1, p["status"],
+            print(key, "remesh", i + 1, p["status"],
                   f"{1000 * g['candidate']:.4f} against {1000 * g['reference']:.4f} mN m peak to peak,",
                   f"error {1000 * g['error_Nm']:+.4f} ({g['error_pct']:+.1f}%), tolerance {1000 * g['tolerance_Nm']:.4f},",
                   f"FEMM uncertainty {1000 * own['uncertainty_Nm']:.4f} and offset {1000 * own['mean_Nm']:.4f};",
@@ -214,7 +210,7 @@ def compare(args):
                 tolerance="larger of pass_pct of the FEMM value and FEMM's own uncertainty",
                 acceptance_floor_fraction_of_loaded_torque=FLOOR_FRACTION,
                 loaded_torque="FEMM seed solve at 10 A and rotor position zero")
-    save(args.output.resolve() / f"compare-{args.candidate}-{tag}.json",
+    save(args.output.resolve() / f"compare-remesh-{tag}.json",
          dict(rule=rule, commits={mode: pin["commit"] for mode, pin in pins.items()}, cases=cases))
     # A yellow result is outside the stated tolerance. UNRESOLVED is a reference
     # limit to track, not a candidate failure.
@@ -223,14 +219,12 @@ def compare(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=("check", "sliding", "remesh", "femm5", "compare"))
+    parser.add_argument("mode", choices=("check", "remesh", "femm5", "compare"))
     parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
     parser.add_argument("--fine", action="store_true")
     parser.add_argument("--steps", type=int, choices=(24, 48), default=24)
     parser.add_argument("--periods", type=int, default=1)
-    parser.add_argument("--candidate", choices=("sliding", "remesh"), default="sliding",
-                        help="Native run that compare grades against femm5")
     args = parser.parse_args()
     if not __debug__ or args.periods < 1 or len(set(args.cases)) != len(args.cases):
         parser.error("Use normal Python assertions, positive periods and unique designs.")
@@ -264,15 +258,7 @@ def main():
                mode=args.mode, fine=args.fine, steps=args.steps, periods=args.periods, solver=solver,
                fixtures={k: digest(FIXTURES / f"{k}.coilem") for k in args.cases})
     save(root / "inputs.json", pin)
-    # Select only the meshing policy in this single-process diagnostic.
-    # Leave isolation of the native solver and its numerical options intact.
-    with patch("backend.topology_provenance.solver_setting", return_value="0" if args.mode == "remesh" else "1"):
-        summary = {}
-        for key in args.cases:
-            if uses_sliding_airgap(case(key, 0)) != (args.mode != "remesh"):
-                raise RuntimeError("Mesh policy mismatch")
-            summary[key] = run(args, key, root)
-        save(root / "summary.json", summary)
+    save(root / "summary.json", {key: run(args, key, root) for key in args.cases})
 
 
 if __name__ == "__main__":

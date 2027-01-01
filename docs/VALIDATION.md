@@ -130,8 +130,9 @@ candidates still require their own run before updating a qualification claim. V1
 and v1.8 (Windows) are those runs for coilEM 0.3.0 at `1fac3a1`.
 
 A source checkout runs cases A to D of the current protocol without FEMM on
-macOS, Windows and Linux. These requests name Gmsh, which `pip install -e
-".[dev]"` installs:
+macOS, Windows and Linux. These requests name Gmsh, which made the meshes of
+the registered record. MagnetoMesh meshes them now, so the values can differ
+slightly from that record:
 
 ```sh
 python -m tools.run_benchmarks --phases A B C D --out-dir ../benchmark-output/my-run --pdf
@@ -242,14 +243,14 @@ label and its reason.
 ### MagnetoMesh
 
 The `5e6fab2` record measured Gmsh meshes. A record covers only the mesher it
-names, and one that names none measured Gmsh. A design meshed by the other
-mesher is not Experimental for that reason; it carries no label.
+names, and one that names none measured Gmsh. MagnetoMesh now meshes every
+design. A design is not Experimental for that reason; it carries no label.
 
 There is no registered A–F record for MagnetoMesh yet. Two limits to know:
 
 - Cogging torque below about 2% of the loaded torque, and torque ripple, can be
   set by the mesh. Use the Very fine mesh for them.
-- MagnetoMesh makes more elements than Gmsh on some motors. Those solves take
+- MagnetoMesh makes more elements than Gmsh did on some motors. Those solves take
   longer and use more temporary disk space.
 
 One-sector solves and the experimental shapes keep their own Experimental label.
@@ -814,8 +815,8 @@ Outer-rotor (outrunner) SPM motors are new in 0.5.5
 two layers under sinusoidal current. Distributed windings and ideal six-step
 drive on an outer rotor were not measured and stay Experimental.
 
-- **What has been checked.** The LRK 12-slot / 14-pole reference against its
-  published solution: all 11 torque points pass Phase A's mean-torque rule
+- **What has been checked.** The LRK 12-slot / 14-pole motor, which coilEM
+  carried up to 0.7.0, against its published solution: all 11 torque points pass Phase A's mean-torque rule
   (9 of 11 under the stricter max(2%, 0.05 mN·m) rule used before November 9,
   2026), the source point is −0.39% and the back-EMF fundamental −0.62%. On two hobby designs, the mean torque
   agrees with 1.5·p·λ·I within 0.3%, and the mesh study moves it less than
@@ -985,7 +986,7 @@ commit. It covers startup in both orders, Standard sine and six-step runs,
 phase currents and commutation sectors, phase/line Back-EMF, THD/harmonics,
 field playback, saved-run comparison, project save/reopen, PDF/CSV/replay
 downloads, cancellation, backend reconnection, and storage-limit recovery.
-Record the exact OS, architecture, Python/Node/Rust/Gmsh versions, public
+Record the exact OS, architecture, Python/Node/Rust versions, public
 commit, commands, and accepted limitations.
 
 ## Claim boundaries

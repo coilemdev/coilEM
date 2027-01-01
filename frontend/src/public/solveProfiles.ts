@@ -26,7 +26,7 @@ type UnlistedEnumValue = { [K in keyof typeof ENUMS]: Exclude<NonNullable<Parame
 const ENUMS_COMPLETE: [UnlistedEnumValue] extends [never] ? true : never = true;
 /** Settings the app leaves unset (null) at their catalogue default. The backend and design
  * files treat an explicit value differently: a magnet grade without temperature coefficients
- * refuses any temperature, and the LRK reference requires none. */
+ * refuses any temperature. */
 const UNSET_DEFAULTS = { magnet_temperature_C: 20, winding_temperature_C: 20, mechanical_loss_W: 0 } as const;
 export type SolveProfile = {
   id: string; version: number; name: string; builtin?: boolean;
@@ -208,7 +208,7 @@ function parseProfile(raw: unknown): SolveProfile {
     || !Number.isInteger(raw.version) || (raw.version as number) < 1
     || typeof raw.includesNumerics !== 'boolean' || !record(raw.parameters) || !record(raw.outputs)
     || !['q_axis', 'pyleecan_d_axis'].includes(String(raw.angleConvention))
-    || !new Set<unknown>([null, 'pyleecan_prius_2004', 'lrk_12s14p', 'prius_gen4_energies_2024']).has(raw.referenceModel)
+    || !new Set<unknown>([null, 'pyleecan_prius_2004', 'prius_gen4_energies_2024']).has(raw.referenceModel)
     || (raw.includesNumerics && !['magneto2d', 'elmer'].includes(String(raw.solver)))) throw new Error('This file has an invalid saved run setup.');
   const allowed = new Set<string>([...OPERATING_KEYS, ...(raw.includesNumerics ? NUMERICAL_KEYS : [])]);
   if (Object.entries(raw.parameters).some(([k, v]) => !allowed.has(k) || !(v === null || typeof v === 'boolean' || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))))
@@ -238,9 +238,9 @@ function parseProfile(raw: unknown): SolveProfile {
   };
   if (!profile.outputs.rotor_iron_loss) delete profile.outputs.rotor_iron_loss;
   if (profile.referenceModel) {
-    const cases = profile.referenceModel === 'pyleecan_prius_2004'
+    const cases: readonly (string | null)[] = profile.referenceModel === 'pyleecan_prius_2004'
       ? ['prius-2004-tutorial-bemf-v1', 'prius-2004-loaded-torque-v1']
-      : profile.referenceModel === 'lrk_12s14p' ? [null, 'lrk-12s14p-fixed-current-v1'] : [null];
+      : [null];
     if (!cases.includes((raw.referenceCase ?? null) as string | null)) throw new Error('This setup names an incompatible reference case.');
     profile.referenceCase = (raw.referenceCase ?? null) as SolveProfile['referenceCase'];
   }

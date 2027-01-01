@@ -14,7 +14,7 @@ from backend import sector_geometry as sg
 from backend.geometry_drawer import compute_geometry
 from backend.geometry_ir import build_geometry_ir
 from backend.gmsh_mesh_rotation import derive_congruent_solve_report
-from backend.gmsh_solver import _outer_boundary_nodes, _rotate_magnets_in_place, run_gmsh_mesh_preview
+from backend.gmsh_solver import _rotate_magnets_in_place, run_gmsh_mesh_preview
 from backend.magneto2d_adapter import build_magneto2d_mesh_signature, run_magneto2d_report
 from backend.models import MotorConfig
 from backend.qualification import classify_qualification
@@ -37,7 +37,6 @@ ACCORD_TWO_LAYER = "examples:honda_accord_2005.coilem"
 PRIUS_HOLEM50 = "examples:ornl_prius_2004_holem50.coilem"
 ROTATING_FIELD = "examples:rotating_field_6p36s.coilem"
 PRIUS_PINNED = "examples:prius-2004-loaded-torque-v1.coilem"
-LRK_PINNED = "examples:lrk-12s14p-fixed-current-v1.coilem"
 _DESIGN_FILE_KEYS = ("openem_schema_version", "openem_version", "name", "description", "schema_version")
 
 
@@ -48,7 +47,7 @@ def _raw(fixture: str, **solve_params) -> dict:
             raw.pop(key, None)
     else:
         raw = json.loads((FIXTURES / fixture).read_text(encoding="utf-8"))
-    # The registered requests name Gmsh; a new design gets MagnetoMesh.
+    # The registered requests name Gmsh; a new design names MagnetoMesh.
     raw["solve_params"].update({"mesher": "magnetomesh", **solve_params})
     return raw
 
@@ -102,7 +101,6 @@ def test_candidates_come_from_slot_and_pole_counts_smallest_sector_first() -> No
         (PRIUS_HOLEM50, 8, True, 1),
         (ROTATING_FIELD, 6, True, 1),
         (PRIUS_PINNED, 8, True, 1),
-        (LRK_PINNED, 2, True, 7),
     ],
 )
 def test_the_sector_is_the_smallest_one_geometry_and_winding_both_repeat_over(
@@ -168,6 +166,7 @@ def test_full_keeps_the_mesh_request_unchanged_and_auto_gets_its_own_signature()
 
 def test_a_sector_solve_is_experimental(monkeypatch) -> None:
     monkeypatch.setattr("backend.qualification.evidence_matches_runtime", lambda: True)
+    monkeypatch.setattr("backend.qualification.record_mesher", lambda: "magnetomesh")
     qualified = MotorConfig.model_validate_json(
         Path("benchmarks/main-20261009-bad71d9/fixtures/spm_8p12s_concentrated__baseline.json").read_text(encoding="utf-8")
     )
@@ -179,7 +178,7 @@ def test_a_sector_solve_is_experimental(monkeypatch) -> None:
 
 def _mesh(fixture: str, symmetry: str, rotor_angle_deg: float = 3.7, **solve_params) -> tuple[MotorConfig, dict]:
     # A pinned reference case keeps its registered mesh and solver settings.
-    quick = {} if fixture in (PRIUS_PINNED, LRK_PINNED) else {"mesh_density": "coarse", "nonlinear_solver": "newton"}
+    quick = {} if fixture == PRIUS_PINNED else {"mesh_density": "coarse", "nonlinear_solver": "newton"}
     config = _config(fixture, symmetry=symmetry, **quick, **solve_params)
     return config, run_gmsh_mesh_preview(config, rotor_angle_deg=rotor_angle_deg)["solve_mesh_artifact"]
 
@@ -299,7 +298,8 @@ def _tiled_full_circle_artifact(artifact: dict, config: MotorConfig) -> dict:
         boundary = set(artifact["mesh"]["boundary_nodes"])
         mesh["boundary_nodes"] = [i for i, s in enumerate(tiling.node_source.tolist()) if s in boundary]
     else:
-        mesh["boundary_nodes"] = _outer_boundary_nodes(mesh["nodes"], config.stator.OD_mm / 2.0)
+        radius = config.stator.OD_mm / 2.0
+        mesh["boundary_nodes"] = [index for index, (x, y) in enumerate(mesh["nodes"]) if abs(math.hypot(x, y) - radius) <= 1e-6 * radius]
     return out
 
 
@@ -329,7 +329,6 @@ _COMPARED = (
         PRIUS_HOLEM50,  # eighth, anti-periodic, three pockets per pole
         ROTATING_FIELD,  # sixth, anti-periodic, chorded distributed winding
         PRIUS_PINNED,  # eighth: published geometry, its own currents and flux linkage
-        LRK_PINNED,  # half, outer rotor: published geometry and fixed currents
     ],
 )
 def test_a_sector_solve_equals_the_full_circle_solve_of_the_same_mesh(fixture) -> None:
@@ -655,14 +654,13 @@ def test_the_mesh_preview_says_where_the_solver_cuts_at_every_rotor_angle(fixtur
 )
 @pytest.mark.parametrize("fixture", [OUTER_14P12S, "abcd-v1.7/fixtures/spm_8p12s_example_shoed__cogging.json"])
 def test_the_stator_of_a_sector_has_the_same_points_at_every_position(fixture, settings, monkeypatch) -> None:
-    """The coordinate grid moves each tooth of the full circle by its own billionth of a millimetre.
+    """The mesher turns each sector to its first tooth, so that the stator iron can be meshed the same way at every position.
 
-    A sector cut from the gridded circle and turned to its first tooth then had stator points that
-    changed with the rotor position, and Gmsh meshed an outrunner's stator iron differently each
-    time. The mesher cuts the sector before the grid and rounds it in the frame it is meshed in.
+    The coordinate grid moves each tooth of the full circle by its own billionth of a millimetre,
+    and the turned sector is rounded to that grid again, so the points agree to the last digit or two.
     """
-    from backend.geometry_ir_motor import build_geometry_ir as drawing_the_mesher_uses
-    from backend.gmsh_solver import _base_lc_mm, _drawing_to_cut, _sector_in_mesh_frame, _sector_ir_for_solve
+    from backend.gmsh_solver import _sector_in_mesh_frame, _sector_ir_for_solve
+    from backend.magnetomesh_sizes import bulk_size_mm, gap_size_mm
 
     for name in ("COILEM_SHARED_GEOMETRY", "COILEM_GEOMETRY_GRID"):
         monkeypatch.delenv(name, raising=False)
@@ -675,50 +673,38 @@ def test_the_stator_of_a_sector_has_the_same_points_at_every_position(fixture, s
     for turn in (0.0, -1.0 * common, -2.0 * common, -2.6 * common):
         geom = compute_geometry(config)
         _rotate_magnets_in_place(geom, math.radians(turn))
-        ir = drawing_the_mesher_uses(config, geom=geom, rotor_angle_deg=turn)
-        sector, reason = _sector_ir_for_solve(
-            config, _drawing_to_cut(config, ir, geom=geom, rotor_angle_deg=turn), _base_lc_mm(config, "coarse")
-        )
+        ir = build_geometry_ir(config, geom=geom, rotor_angle_deg=turn)
+        gap = gap_size_mm(config, "coarse", geom.airgap_mm)
+        sector, reason = _sector_ir_for_solve(config, ir, bulk_size_mm(config, "coarse"), gap)
         assert sector is not None, reason
         teeth.add(round(math.degrees(sector.stator_start_rad) % 360.0, 6))
         in_mesh_frame, _turn_back = _sector_in_mesh_frame(sector)
         kinds = {region.region_id: region.kind for region in in_mesh_frame.ir.regions}
-        found.append({
+        found.append(np.array(sorted({
             (segment.start.x_mm, segment.start.y_mm)
             for region_id, pieces in in_mesh_frame.pieces_by_region.items() if kinds[region_id] in stator_kinds
             for piece in pieces for loop in (piece.outer, *piece.holes) for segment in loop.segments
-        })
+        })))
     assert len(teeth) > 1, "the sweep should cut the stator at more than one tooth"
-    assert found[0] and all(points == found[0] for points in found[1:])
+    assert len(found[0]) > 20
+    for points in found[1:]:
+        apart = np.linalg.norm(points[:, None] - found[0][None], axis=2)
+        assert max(apart.min(axis=0).max(), apart.min(axis=1).max()) < 3e-9
 
 
-@pytest.mark.parametrize(
-    ("fixture", "mesher"),
-    [
-        (OUTER_14P12S, "gmsh"),
-        (SHOED_8P12S, "gmsh"),
-        (IPM_24S16P, "gmsh"),
-        (ACCORD_TWO_LAYER, "gmsh"),
-        # MagnetoMesh can place a few nodes of the other two differently. The iron loss follows its elements by place.
-        (OUTER_14P12S, "magnetomesh"),
-        (SHOED_8P12S, "magnetomesh"),
-    ],
-)
-def test_every_position_meshes_the_stator_iron_the_same_way(fixture, mesher) -> None:
+# The mesher can place a few nodes of a buried-magnet sector differently. The iron loss follows its elements by place.
+@pytest.mark.parametrize("fixture", [OUTER_14P12S, SHOED_8P12S])
+def test_every_position_meshes_the_stator_iron_the_same_way(fixture) -> None:
     """Iron loss follows each stator element through a sweep. On the full motor the stator mesh
     repeats from position to position; a sector's stator cut moves to the tooth nearest the rotor
     cut, so the sector meshes its stator iron in slot pitches copied from the first, in a frame
     turned to the same tooth each time. Positions cut at different teeth must give the same
-    stator iron mesh (it made outrunner yoke iron loss read up to 69% high). Gmsh places copied
-    arc nodes through its own parametrisation, so corners agree to about 1e-5 mm, not exactly."""
+    stator iron mesh (it made outrunner yoke iron loss read up to 69% high)."""
 
-    if mesher == "gmsh":
-        pytest.importorskip("gmsh")
     from backend.iron_loss import _locate, _stator_elements
     from backend.magneto2d_adapter import run_magneto2d_mesh_preview
 
-    quick = {} if fixture.startswith("examples:") else {"mesh_density": "coarse"}
-    config = _config(fixture, symmetry="auto", mesher=mesher, **quick)
+    config = _config(fixture, symmetry="auto", mesh_density="coarse")
     common = 360.0 / math.lcm(config.stator.slot_count, config.rotor.pole_count)
     meshes, cuts = [], set()
     for turn in (0.0, -1.0 * common, -2.0 * common, -2.6 * common):

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import errno
 import json
-import re
 import signal
 import socket
 import socketserver
@@ -15,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import __version__, gmsh_solver, launcher
+from backend import __version__, launcher
 from backend.launcher import LaunchError, RunningCoilem
 
 
@@ -258,37 +257,6 @@ def test_missing_ui_bundle_is_a_clear_error(monkeypatch, capsys) -> None:
     monkeypatch.setattr("backend.resources.ui_bundle_root", lambda: None)
     assert launcher.main(["--no-browser"]) == 1
     assert "no built UI" in capsys.readouterr().err
-
-
-def test_a_run_that_needs_gmsh_names_the_missing_linux_library() -> None:
-    # Whichever library is missing first, the message names it and every package to install (#77).
-    for library in ("libGLU.so.1", "libGL.so.1", "libXft.so.2", "libgomp.so.1"):
-        error = OSError(f"{library}: cannot open shared object file: No such file or directory")
-        message = gmsh_solver.gmsh_unavailable_message(error, platform="linux")
-        assert library in message and _debian_command() in message and "MagnetoMesh" in message
-        assert "apt-get" not in gmsh_solver.gmsh_unavailable_message(error, platform="darwin")
-    # Another failure names no local folder, on any system.
-    hidden = OSError("/opt/tools/lib/libgmsh.so.4.15: undefined symbol: x")
-    assert "/opt" not in gmsh_solver.gmsh_unavailable_message(hidden, platform="linux")
-    absent = gmsh_solver.gmsh_unavailable_message(ModuleNotFoundError("No module named 'gmsh'"), platform="linux")
-    assert "pip install gmsh" in absent and "apt-get" not in absent
-
-
-def _debian_command() -> str:
-    return re.search(r"Debian/Ubuntu: (sudo apt-get install [^\n]+)", gmsh_solver.LINUX_LIBRARIES_HELP)[1]
-
-
-def test_the_launcher_docs_and_benchmark_ci_install_the_same_linux_libraries() -> None:
-    repo = Path(__file__).resolve().parents[1]
-    command = _debian_command()
-    guide = (repo / "docs/GETTING_STARTED.md").read_text(encoding="utf-8")
-    assert set(re.findall(r"sudo apt-get install libglu1-mesa[^`\n]*", guide)) == {command}
-    packages = command.removeprefix("sudo apt-get install ")
-    benchmarks = (repo / ".github/workflows/release-benchmarks.yml").read_text(encoding="utf-8")
-    assert f"sudo apt-get install -y {packages}" in benchmarks
-    # The installed package is tested without them, so that a user never needs them.
-    for name in ("release-package.yml", "release-wheels.yml"):
-        assert "libglu1" not in (repo / ".github/workflows" / name).read_text(encoding="utf-8"), name
 
 
 def test_ctrl_break_ends_like_ctrl_c() -> None:

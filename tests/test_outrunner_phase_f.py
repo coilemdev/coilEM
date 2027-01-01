@@ -74,6 +74,7 @@ def test_every_request_is_a_valid_public_outer_rotor_solve(monkeypatch) -> None:
         # Phase F qualifies these requests on a measured build only; pin the
         # build state so the result does not depend on the checked-out evidence.
         monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: True)
+        monkeypatch.setattr(qualification, "record_mesher", lambda: "magnetomesh")
         assert classify_qualification(config)["status"] == "qualified"
         monkeypatch.setattr(qualification, "evidence_matches_runtime", lambda: False)
         assert classify_qualification(config)["status"] == "experimental"

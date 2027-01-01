@@ -13,6 +13,7 @@ from backend.client import Motor
 from backend.geometry_ir_from_config import draws_with_shared_builders
 from backend.geometry_ir_motor import build_geometry_ir
 from backend.geometry_shapes import SHAPES, experimental_warning, shape_metadata
+from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.magneto2d_adapter import build_magneto2d_mesh_signature, get_magneto2d_support_error
 from backend.models import MotorConfig
 from backend.preview import generate_preview
@@ -87,22 +88,15 @@ def test_the_drawing_is_unchanged_and_each_magnet_carries_a_radial_field(make):
     (design, 7.3, {}),
     (design, 137.0, {}),
     (design, 7.3, {"symmetry": "auto"}),
-    (design, 7.3, {"mesher": "magnetomesh"}),
-    (design, 137.0, {"mesher": "magnetomesh", "symmetry": "auto"}),
+    (design, 137.0, {"symmetry": "auto"}),
     (outrunner, 3.7, {}),
     (outrunner, 2.2, {"symmetry": "auto"}),
-    (outrunner, 3.7, {"mesher": "magnetomesh"}),
-    (outrunner, 2.2, {"mesher": "magnetomesh", "symmetry": "auto"}),
 ])
 def test_every_magnet_element_points_along_the_radius(make, angle, solve):
-    gmsh = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh.GMSH_AVAILABLE and solve.get("mesher") != "magnetomesh":
-        pytest.skip("Gmsh unavailable")
-
     def outward_by_magnet(**rotor) -> tuple[dict[str, list[float]], dict]:
         data = make(**rotor)
         data["solve_params"].update(mesh_density="coarse", rotor_rotation_model="remesh_per_step", **solve)
-        artifact = gmsh.run_gmsh_mesh_preview(MotorConfig.model_validate(data), rotor_angle_deg=angle)["solve_mesh_artifact"]
+        artifact = run_gmsh_mesh_preview(MotorConfig.model_validate(data), rotor_angle_deg=angle)["solve_mesh_artifact"]
         mesh = artifact["mesh"]
         found = defaultdict(list)
         for index, (triangle, kind) in enumerate(zip(mesh["triangles"], mesh["regions"])):
@@ -154,13 +148,9 @@ def test_invalid_radial_designs(change, message):
 
 
 def test_an_imported_geometry_is_refused():
-    data = json.loads((ROOT / "frontend/src/public/examples/lrk-12s14p-fixed-current-v1.coilem").read_text())
-    config = {key: data[key] for key in ("topology", "rotor_layout", "geometry_reference", "reference_case",
-                                          "stator", "rotor", "winding", "materials", "solve_params")}
-    assert MotorConfig.model_validate(config).geometry_reference == "lrk_12s14p"
-    config["rotor"]["magnetization"] = "radial"
+    data = design(magnetization="radial") | {"geometry_reference": "prius_gen4_energies_2024"}
     with pytest.raises(ValueError, match="parametric SPM design"):
-        MotorConfig.model_validate(config)
+        MotorConfig.model_validate(data)
 
 
 def test_opt_in_round_trip_and_preview(monkeypatch, tmp_path):

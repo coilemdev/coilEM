@@ -265,7 +265,7 @@ or an id/iq lookup table (`idiq`), built on demand; a run's own exports stay as
 written when its solve completed.
 
 The release request policy accepts Magneto2D with MagnetoMesh meshes. They are the
-only motor solver and the only mesher of the app: a request from before 0.8.0 that
+only motor solver and the only mesher: a request from before 0.8.0 that
 names Elmer, Gmsh or Triangle is solved with them, and its result says so. Any
 other solver or mesher name is rejected. Setting
 `COILEM_EXPERIMENTAL_ROTORS=1` before startup lets the local app preview and

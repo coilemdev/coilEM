@@ -2,7 +2,7 @@
 
 Each call enters ``magnetomesh_recorder()`` which binds a fresh, private
 ``MagnetoMeshRecorder`` on ``threading.local()`` — zero process-global state,
-zero locks, and full support for all v0.5.11 Gmsh calls including
+zero locks. It takes the calls of the Gmsh Python API that gmsh_solver.py makes, including
 ``setPeriodic(1, ...)`` (sector edges) and ``setPeriodic(2, ...)`` (stator iron
 slot-pitch copies).
 """

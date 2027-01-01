@@ -10,8 +10,6 @@ import droneOutrunner36s40pB from './examples/drone_outrunner_36s40p_b.coilem?ra
 
 import priusTutorial from './examples/prius-2004-tutorial-bemf-v1.coilem?raw';
 import priusLoaded from './examples/prius-2004-loaded-torque-v1.coilem?raw';
-import lrkSixStep from './examples/lrk-12s14p-six-step.coilem?raw';
-import lrkFixedCurrent from './examples/lrk-12s14p-fixed-current-v1.coilem?raw';
 import priusGen4 from './examples/prius-gen4-energies-2024.coilem?raw';
 
 import { parseDesignFile } from './designFile';
@@ -31,8 +29,6 @@ export type PublicExampleId =
   | 'honda-accord-2005'
   | 'joint-outrunner-36s40p'
   | 'drone-outrunner-36s40p-b'
-  | 'lrk-12s14p-six-step'
-  | 'lrk-12s14p-fixed-current-v1'
   | 'prius-gen4-energies-2024';
 
 /** The example the app starts on and draws on its landing page. */
@@ -49,8 +45,6 @@ export interface PublicExampleOption {
    * facts from the cited source, never licensed or proprietary data.
    */
   benchmark?: boolean;
-  /** Held back until the owner clears redistribution of its source data. */
-  pendingDataRights?: boolean;
   /**
    * A motor example whose design Design Health rates experimental (backend/qualification.py): the menu tags it as it tags
    * every benchmark. tests/test_example_qualification_tags.py keeps these flags in line with that rating.
@@ -59,11 +53,6 @@ export interface PublicExampleOption {
   /** Where the rotor sits, as in the design's rotor_layout: the menu lists inrunners and outrunners apart. */
   layout: 'inner' | 'outer';
 }
-
-// The LRK examples embed the source model's B-H curves, whose redistribution
-// rights are unconfirmed (as for the quarantined M19 samples in material_catalog.py).
-// A local build sets VITE_COILEM_LRK_EXAMPLES=1 to review them.
-const PENDING_DATA_RIGHTS_SHOWN = import.meta.env.VITE_COILEM_LRK_EXAMPLES === '1';
 
 export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
   { id: 'prius-2004-tutorial-bemf-v1', label: 'Pyleecan Prius 8p48s · BEMF', detail: '1000 rpm · 20°C · no load · software reference', benchmark: true, layout: 'inner' },
@@ -104,15 +93,6 @@ export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
     benchmark: true,
     layout: 'outer',
   },
-  { id: 'lrk-12s14p-six-step', label: 'LRK outrunner 14p / 12s', detail: 'Outer rotor · six-step 4 A · software reference', pendingDataRights: true, experimentalDesign: true, layout: 'outer' },
-  {
-    id: 'lrk-12s14p-fixed-current-v1',
-    label: 'LRK 14p / 12s · Fixed current',
-    detail: 'Published comparison · 0 / −4 / +4 A · software reference',
-    benchmark: true,
-    pendingDataRights: true,
-    layout: 'outer',
-  },
 ];
 
 export type PublicExampleGroup = 'motor' | 'benchmark';
@@ -124,7 +104,6 @@ export function publicExampleOptions(
 ): readonly PublicExampleOption[] {
   return PUBLIC_EXAMPLE_OPTIONS.filter(
     (option) => (experimentalRotors || !option.experimental)
-      && (PENDING_DATA_RIGHTS_SHOWN || !option.pendingDataRights)
       && Boolean(option.benchmark) === (group === 'benchmark'),
   );
 }
@@ -154,8 +133,6 @@ const BUNDLED_EXAMPLE_FILES: Record<Exclude<PublicExampleId, 'spm-8p12s'>, strin
   'honda-accord-2005': hondaAccord2005,
   'joint-outrunner-36s40p': jointOutrunner36s40p,
   'drone-outrunner-36s40p-b': droneOutrunner36s40pB,
-  'lrk-12s14p-six-step': lrkSixStep,
-  'lrk-12s14p-fixed-current-v1': lrkFixedCurrent,
   'prius-gen4-energies-2024': priusGen4,
 };
 

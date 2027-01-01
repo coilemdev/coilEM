@@ -2,8 +2,8 @@
 
 Loads ``libmagnetomesh.{dylib,so,dll}`` directly into the Python process so
 meshing, node compaction, boundary/sector pairing, coil current calculation,
-and QA run in compiled Rust with the Python GIL released — eliminating Gmsh
-startup, process pools, and temp-file I/O. If the shared library has not been
+and QA run in compiled Rust with the Python GIL released, without process
+pools or temp-file I/O. If the shared library has not been
 built, or is older than the mesher's sources, falls back transparently to the
 solver program: ``magneto2d --mesh-request`` for a motor and ``--mesh-drawing``
 for a plain drawing. An installed coilEM has only that program, and a source

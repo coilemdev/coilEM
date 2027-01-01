@@ -1,7 +1,7 @@
 """Wall-clock estimate for a local Magneto2D solve.
 
 The estimate follows the work the solver plans instead of a flat cost per
-rotor position. Gmsh meshes every distinct angle of the loaded grid, the
+rotor position. The mesher meshes every distinct angle of the loaded grid, the
 full-cycle Back-EMF grid and the cogging period, except that angles a whole
 slot pitch apart share one mesh; the field solves overlap that meshing; and
 packaging builds field playback for every loaded position. Each term scales
@@ -25,7 +25,6 @@ from backend.geometry_drawer import compute_geometry
 from backend.geometry_ir_motor import build_geometry_ir
 from backend.gmsh_mesh_rotation import full_cycle_congruent_bases, gmsh_mesh_reuse_enabled, slot_congruence_groups
 from backend.magneto2d_adapter import get_cached_solve_mesh_artifact
-from backend.mesh_generator import is_magnetomesh_enabled
 from backend.models import MotorConfig
 from backend.sector_geometry import detect_sector_symmetry
 from backend.solver import _cogging_angle_grid, _gmsh_pipeline_worker_count
@@ -40,11 +39,7 @@ _FIXED_S = 2.0
 # Seconds per base mesh per 1000 elements, with the reference producer pool.
 _MESH_S_PER_KELEMENT = 0.0191
 _REFERENCE_MESH_WORKERS = 8
-# Fast mesh build (solve_params.mesh_build): the meshing stage took 0.47x
-# (IPM 14p) and 0.71x (SPM 24p) of its Precise time in one timed pass.
-_FAST_MESH_FACTOR = 0.6
-# MagnetoMesh native Rust mesher (solve_params.mesher == "magnetomesh"):
-# meshes in parallel threads; the factor includes Python/JSON prep.
+# MagnetoMesh meshes in parallel threads; the factor includes Python/JSON prep.
 _MAGNETOMESH_FACTOR = 0.08
 # Seconds per loaded position per 1000 elements: its field solve, playback and saving.
 _FINALIZE_S_PER_KELEMENT = 0.0098
@@ -55,11 +50,8 @@ _ROTOR_S_PER_POSITION_KELEMENT = 0.027
 # rotors mesh slower) the central estimate on battery power; the low end leaves
 # room for a faster run on mains power.
 _RANGE = (0.7, 1.75)
-# Elements per mesh-density step relative to coarse, for when no prepared mesh exists.
-# Measured: normal about 2x coarse, fine about 3% above normal; very fine is a guess.
-_DENSITY_ELEMENT_FACTOR = {"coarse": 1.0, "normal": 2.0, "fine": 2.1, "very_fine": 4.0}
-# The same for MagnetoMesh's own sizes: the geometric mean over 20 benchmark motors.
-_MAGNETOMESH_ELEMENT_FACTOR = {"coarse": 2.5, "normal": 4.5, "fine": 8.6, "very_fine": 20.0}
+# Elements per mesh level, for when no prepared mesh exists: the geometric mean over 20 benchmark motors.
+_DENSITY_ELEMENT_FACTOR = {"coarse": 2.5, "normal": 4.5, "fine": 8.6, "very_fine": 20.0}
 # A torque-speed map solves its grid points one after another, each over half an
 # electrical cycle (backend.flux_linkage_map), with its meshes from the solve cache
 # after the first point. Each point costs a fixed part (setup, loss and d/q
@@ -83,11 +75,9 @@ class SolveEstimate:
 def heuristic_mesh_elements(config: MotorConfig) -> int:
     """Approximate elements for the config's mesh density without meshing."""
 
-    coarse = config.stator.slot_count * 500 + config.rotor.pole_count * 200 + 5000
+    base = config.stator.slot_count * 500 + config.rotor.pole_count * 200 + 5000
     density = config.solve_params.mesh_density if config.solve_params else "normal"
-    own_sizes = config.solve_params is not None and config.solve_params.mesher == "magnetomesh"
-    factors = _MAGNETOMESH_ELEMENT_FACTOR if own_sizes else _DENSITY_ELEMENT_FACTOR
-    return int(round(coarse * factors.get(density, factors["normal"])))
+    return int(round(base * _DENSITY_ELEMENT_FACTOR.get(density, _DENSITY_ELEMENT_FACTOR["normal"])))
 
 
 def sector_repeats(config: MotorConfig) -> int:
@@ -184,7 +174,7 @@ def _rotor_positions(config):
 
 
 def mesh_workers(mesh_jobs: int) -> int:
-    """Gmsh producer processes the solver will use: up to eight, one per CPU."""
+    """Mesh producer processes the solver will use: up to eight, one per CPU."""
 
     return _gmsh_pipeline_worker_count("COILEM_MAGNETO2D_GMSH_PRODUCER_WORKERS", mesh_jobs, uses_process_pool=True)
 
@@ -196,10 +186,7 @@ def estimate_solve(config: MotorConfig, *, mesh_elements: int | None = None) -> 
     kelements = elements / 1000.0
     workers = mesh_workers(work["mesh_jobs"])
     mesh_s = _MESH_S_PER_KELEMENT * work["base_meshes"] * kelements * min(_REFERENCE_MESH_WORKERS, work["mesh_jobs"]) / workers
-    if is_magnetomesh_enabled(config):
-        mesh_s *= _MAGNETOMESH_FACTOR
-    elif config.solve_params is not None and config.solve_params.mesh_build == "fast":
-        mesh_s *= _FAST_MESH_FACTOR
+    mesh_s *= _MAGNETOMESH_FACTOR
     seconds = _FIXED_S + mesh_s + _FINALIZE_S_PER_KELEMENT * work["loaded"] * kelements
     rotor_positions = work.get("rotor_iron_loss", 0)
     if rotor_positions:

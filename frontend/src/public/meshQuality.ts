@@ -22,7 +22,7 @@ function finitePositive(value: unknown, fallback: number): number {
 
 /**
  * Normalized equilateral-triangle quality in [0, 1]. This intentionally mirrors
- * backend.gmsh_solver._triangle_quality so the inspection view and solve gate
+ * the quality check in solvers/magnetomesh/src/artifact.rs so the inspection view and solve gate
  * speak the same engineering language.
  */
 export function publicTriangleQuality(

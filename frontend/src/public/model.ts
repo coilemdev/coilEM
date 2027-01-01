@@ -68,8 +68,8 @@ export interface PublicMotorComponentSelection {
 
 export interface MotorConfig {
   schema_version: '1.0';
-  geometry_reference?: 'pyleecan_prius_2004' | 'lrk_12s14p' | 'prius_gen4_energies_2024';
-  reference_case?: 'prius-2004-tutorial-bemf-v1' | 'prius-2004-loaded-torque-v1' | 'lrk-12s14p-fixed-current-v1' | null;
+  geometry_reference?: 'pyleecan_prius_2004' | 'prius_gen4_energies_2024';
+  reference_case?: 'prius-2004-tutorial-bemf-v1' | 'prius-2004-loaded-torque-v1' | null;
   topology: Topology;
   /** Absent means an inner rotor; the backend omits it for inner rotors too. */
   rotor_layout?: RotorLayout;

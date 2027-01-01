@@ -31,7 +31,7 @@ def study_identity() -> dict:
         "binary_sha256": hashlib.sha256(ensure_magneto2d_binary().read_bytes()).hexdigest(),
         "collector_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "source_files": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sorted(registry_sources(ROOT))},
-        "dependencies": {n: importlib.metadata.version(n) for n in ("gmsh", "numpy", "pydantic")},
+        "dependencies": {n: importlib.metadata.version(n) for n in ("numpy", "pydantic")},
     }
     identity["sha256"] = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     return identity

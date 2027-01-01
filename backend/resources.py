@@ -58,8 +58,6 @@ PACKAGE_DATA_FILES = (
     "backend/mesh_profiles/gmsh_profiles.json",
     "backend/reference_models/pyleecan_prius_2004.json",
     "backend/reference_models/pyleecan_prius_2004_config.json",
-    "backend/reference_models/lrk_12s14p_source.json",
-    "backend/reference_models/lrk_12s14p_config.json",
     "backend/reference_models/prius_gen4_energies_2024.json",
     "backend/reference_models/prius_gen4_energies_2024_config.json",
 )

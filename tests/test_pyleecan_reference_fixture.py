@@ -16,7 +16,7 @@ from backend.benchmark_suite.physics import physics_sources
 from backend.excitation import resolve_phase_current_sample
 from backend.geometry_drawer import compute_geometry
 from backend.geometry_ir import build_geometry_ir
-from backend.gmsh_solver import GMSH_AVAILABLE, _rotate_magnets_in_place, run_gmsh_mesh_preview
+from backend.gmsh_solver import _rotate_magnets_in_place, run_gmsh_mesh_preview
 from backend.models import MotorConfig
 from backend.public_policy import PublicConfigError, meshed_by_magnetomesh, parse_public_motor_config
 from backend.reference_models import prius
@@ -32,7 +32,7 @@ def config():
 
 
 def _as_the_app_meshes_it(cfg):
-    """The registered case keeps the mesher it was measured with; the app's copy names MagnetoMesh."""
+    """The registered case keeps the mesher name it was measured with; the app's copy names MagnetoMesh."""
     assert cfg.solve_params.mesher == "gmsh"
     return meshed_by_magnetomesh(cfg)
 
@@ -196,7 +196,6 @@ def test_temperature_factor_keeps_armature_only_field_composition():
 
 
 @pytest.mark.weekly
-@pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
 def test_real_mesh_is_connected_and_rebake_conserves_each_slots_ampere_turns():
     cfg = config()
     preview = run_gmsh_mesh_preview(cfg, rotor_angle_deg=7.5)
@@ -253,7 +252,7 @@ def test_saved_native_report_names_the_actual_explicit_current_convention():
     assert "generic CLI sine formula is unused" in actual["resolution_rule"]
     assert actual["magnet_temperature_C"] == 60
     assert actual["geometry_asset_sha256"] == prius.geometry_asset_sha256()
-    with pytest.raises(ValueError, match="explicit native Gmsh"):
+    with pytest.raises(ValueError, match="explicit native source"):
         prius.report_reference_sources({}, cfg, None)
 
 
@@ -271,7 +270,6 @@ def test_no_load_report_does_not_retain_the_loaded_phase_current_provenance():
     assert zeroed["element_current_density_a_per_m2"] == [0, 0]
 
 
-@pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
 def test_exact_winding_linkage_is_dual_to_the_applied_mesh_current():
     cfg = config()
     artifact = run_gmsh_mesh_preview(cfg, rotor_angle_deg=-7.5)["solve_mesh_artifact"]

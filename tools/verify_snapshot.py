@@ -565,8 +565,6 @@ def main() -> int:
         "COLAMD, Copyright 1998-2022",
         "COPYING.EIGEN.MPL2",
         "COPYING.LAPACK.BSD",
-        "End of exception.",
-        "Gmsh 4.15.2",
         "React 18.3.1",
         "three.js carries this notice:",
         "Copyright © 2010-2026 three.js authors",

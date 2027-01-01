@@ -15,6 +15,7 @@ from backend.geometry_ir_builders import (
     tapered_slot_wall,
 )
 from backend.geometry_ir_from_config import SharedGeometryUnsupported, shared_geometry_specs
+from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.models import MotorConfig
 from tools.compare_shared_geometry import _find_configs, compare, differences, family, repo_configs
 
@@ -310,11 +311,11 @@ def test_the_grid_moves_a_coordinate_by_less_than_a_billionth_of_a_millimetre(mo
     assert moved > 0.0  # two different drawings were compared
 
 
-def _meshes(gmsh_solver, config, monkeypatch, **mesh_args):
+def _meshes(config, monkeypatch, **mesh_args):
     meshes = {}
     for name, env in (("grid", PRODUCT_ON_GRID), ("shared", DEFAULT)):
         _settings(monkeypatch, env)
-        meshes[name] = gmsh_solver.run_gmsh_mesh_preview(config, **mesh_args)
+        meshes[name] = run_gmsh_mesh_preview(config, **mesh_args)
     return meshes
 
 
@@ -327,11 +328,8 @@ def _design(name: str, symmetry: str):
 
 def test_meshes_match_between_the_product_drawing_and_the_builders(monkeypatch):
     """With both drawings on the grid the mesher returns the same nodes, triangles and solver hand-off."""
-    gmsh_solver = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh_solver.GMSH_AVAILABLE:
-        pytest.skip("Gmsh is not installed")
     config = _design("SPM, inner rotor, concentrated 1-layer, shoes", "full")
-    meshes = _meshes(gmsh_solver, config, monkeypatch)
+    meshes = _meshes(config, monkeypatch)
     for key in ("nodes_mm", "triangles", "element_region_ids"):
         assert meshes["grid"][key] == meshes["shared"][key], key
     grid_artifact, shared_artifact = (meshes[n]["solve_mesh_artifact"] for n in ("grid", "shared"))
@@ -343,23 +341,18 @@ def test_meshes_match_between_the_product_drawing_and_the_builders(monkeypatch):
         assert grid_artifact[key] == shared_artifact[key], key
 
 
-def test_the_grid_does_not_move_the_mesh_of_a_sector(monkeypatch):
-    """A sector is cut before the grid and rounded in the frame it is meshed in, as 0.6.0 did.
+def test_the_builders_give_the_sector_mesh_of_the_product_drawing(monkeypatch):
+    """A sector is rounded to the grid in the frame it is meshed in, whatever drew it.
 
-    The product drawing gives the same sector mesh off and on the grid. The builders give the
-    same triangles; their nodes differ in the last digits, from the turn back out of the mesh frame.
+    The product drawing on the grid and the builders give the same triangles. Their nodes
+    differ in the last digits, from the turn back out of the mesh frame.
     """
-    gmsh_solver = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh_solver.GMSH_AVAILABLE:
-        pytest.skip("Gmsh is not installed")
     config = _design("SPM, inner rotor, concentrated 1-layer, shoes", "auto")
     meshes = {}
-    for name, env in (("product", PRODUCT), ("grid", PRODUCT_ON_GRID), ("shared", DEFAULT)):
+    for name, env in (("grid", PRODUCT_ON_GRID), ("shared", DEFAULT)):
         _settings(monkeypatch, env)
-        meshes[name] = gmsh_solver.run_gmsh_mesh_preview(config)
+        meshes[name] = run_gmsh_mesh_preview(config)
         assert meshes[name]["mesh_info"]["sector"]
-    for key in ("nodes_mm", "triangles", "element_region_ids"):
-        assert meshes["product"][key] == meshes["grid"][key], key
     for key in ("triangles", "element_region_ids"):
         assert meshes["shared"][key] == meshes["grid"][key], key
     moved = max(abs(a - b) for one, other in zip(meshes["shared"]["nodes_mm"], meshes["grid"]["nodes_mm"], strict=True)
@@ -374,11 +367,8 @@ def test_a_turned_rotor_meshes_and_matches_on_the_grid(monkeypatch):
     Without merging the two the outline does not close at some rotor angles
     (1.0714 degrees on a 14-pole 12-slot design in the A-F suite).
     """
-    gmsh_solver = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh_solver.GMSH_AVAILABLE:
-        pytest.skip("Gmsh is not installed")
     _source, config = _FAMILIES["SPM, inner rotor, concentrated 2-layer, no shoes"][0]
     for angle in (1.0714285714, 7.3):
-        meshes = _meshes(gmsh_solver, config, monkeypatch, rotor_angle_deg=angle)
+        meshes = _meshes(config, monkeypatch, rotor_angle_deg=angle)
         for key in ("nodes_mm", "triangles", "element_region_ids"):
             assert meshes["grid"][key] == meshes["shared"][key], (angle, key)

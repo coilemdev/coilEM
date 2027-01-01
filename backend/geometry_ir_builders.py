@@ -196,7 +196,7 @@ def _circle_loop_at_angles(loop_id: str, radius_mm: float, angles_rad: Sequence[
     if len(uniq) < 3:
         return _circle_loop(loop_id, radius_mm)
 
-    # Subdivide any longer arc so Gmsh stays well-conditioned (< 180 deg per arc)
+    # Subdivide any longer arc so the mesher stays well-conditioned (< 180 deg per arc)
     refined: list[float] = []
     n = len(uniq)
     for i in range(n):
@@ -681,7 +681,7 @@ def _build_legacy_stator_regions(
 
     Returns ``(regions, bore_boundary_angles_rad)`` where ``bore_boundary_angles_rad``
     lists every vertex angle on the stator bore circle so the sliding ``Airgap`` loop
-    can share exact vertices with every tooth tip and slot opening for Gmsh conformance.
+    can share exact vertices with every tooth tip and slot opening, so that the mesh conforms.
     """
     is_outer = spec.rotor_layout == "outer"
     q_s = spec.slot_count
@@ -1176,7 +1176,7 @@ def build_generic_stator_regions(
 
     Returns ``(regions, bore_boundary_angles_rad)`` where ``bore_boundary_angles_rad``
     lists every vertex angle on the stator bore circle so the sliding ``Airgap`` loop
-    can share exact vertices with every tooth tip and slot opening for Gmsh conformance.
+    can share exact vertices with every tooth tip and slot opening, so that the mesh conforms.
     """
     q_s = spec.slot_count
     if q_s < 3 or spec.layers < 1 or spec.stack_length_mm <= 0:

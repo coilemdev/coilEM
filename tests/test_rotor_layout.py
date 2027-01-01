@@ -95,6 +95,7 @@ def test_layout_and_reference_registry_are_hashed_physics() -> None:
 def test_outer_rotor_is_qualified_inside_what_phase_f_measured(monkeypatch):
     # Phase F of protocol 1.10.0: concentrated windings, one or two layers, sinusoidal current.
     monkeypatch.setattr(qualification_module, "evidence_matches_runtime", lambda: True)
+    monkeypatch.setattr(qualification_module, "record_mesher", lambda: "magnetomesh")
     assert qualification_module.classify_qualification(MotorConfig.model_validate(INNER))["status"] == "qualified"
     outer = qualification_module.classify_qualification(MotorConfig.model_validate(outer_config()))
     assert (outer["status"], outer["reason"]) == (

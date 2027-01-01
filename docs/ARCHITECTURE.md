@@ -75,7 +75,7 @@ or request from before 0.8.0 that names Elmer is solved with Magneto2D, and says
 | Python solver orchestration | Selects the rotor-angle plan, produces mesh artifacts, runs rotor positions on a pool of worker processes, handles progress/cancellation, and maps raw reports into the application result. |
 | Analyses and performance | Turns solver reports into the selected outputs: cogging torque, loaded d/q flux linkage, winding resistance, copper and iron loss, AC winding, rotor iron, magnet and mechanical loss, the experimental thermal estimate, the reverse field in the magnets, magnet-temperature derating, and the flux-linkage map behind the torque–speed and efficiency maps. |
 | Qualification status | Rates each combination of rotor, winding and excitation as qualified or experimental from the registered benchmark report. Design Health, Results, the PDF and the CSV all read that one rating. |
-| Reference models | Pinned published motor geometry (the Pyleecan Prius, the fourth-generation Prius, an LRK outrunner) that the pipeline loads through one hook instead of testing for a reference by name. |
+| Reference models | Pinned published motor geometry (the Pyleecan Prius, the fourth-generation Prius) that the pipeline loads through one hook instead of testing for a reference by name. |
 | Magneto2D | Assembles and solves the 2D magnetostatic FEM system, iterates nonlinear steel, and computes torque, flux linkage, Back-EMF, and field outputs. |
 | Solve workspace | Publishes a completed run atomically with inputs, provenance, immutable results, retained artifacts, PDF, CSV, and replay package. Keeps one compact field frame per rotor position; playback images are drawn from them on demand into a disposable cache. |
 
@@ -286,10 +286,10 @@ backend/public_routes/        Preview, solve, performance, thermal, stored-run, 
 backend/public_routes/halbach.py  Cylindrical and linear Halbach API routes
 backend/public_policy.py      Fail-closed launch configuration policy
 backend/qualification.py      Qualified or experimental status of a design and its outputs
-backend/reference_models/     Pinned published motor geometry (Pyleecan Prius, fourth-generation Prius, LRK)
+backend/reference_models/     Pinned published motor geometry (Pyleecan Prius, fourth-generation Prius)
 backend/rotor_layout.py       Inner-rotor and outer-rotor facts shared by the pipeline
 backend/mesh_generator.py     Which mesher a design gets
-backend/gmsh_solver.py        Motor mesh production, with MagnetoMesh or Gmsh, and mesh QA
+backend/gmsh_solver.py        Motor mesh production with MagnetoMesh, and mesh QA
 backend/sweep_planning.py     Rotor-angle plans for loaded, no-load and cogging sweeps
 backend/halbach/              Non-motor geometry, mesh lowering, solve adapter, metrics, and exports
 backend/solver/               Python solve orchestration, worker pool, and result mapping

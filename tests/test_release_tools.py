@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import zipfile
@@ -521,14 +522,15 @@ def test_wheel_rejects_a_different_backend_version(tmp_path: Path) -> None:
     assert verify_wheel.check_wheel(wheel) == ["backend version 0.2.0.dev17 differs from the wheel's 0.2.0"]
 
 
-def test_only_the_developer_extra_installs_gmsh_in_the_version_of_the_old_records() -> None:
-    from backend.benchmark_suite.physics import LEGACY_MESH_PINS
-
+def test_nothing_installs_or_imports_gmsh() -> None:
     installed = {item.name.lower() for item in policy.read_lock(REPO_ROOT / "requirements.lock")}
-    assert not installed & {"gmsh", "meshio"}
     extras = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]
-    pins = {f"{name}=={version}" for name, versions in LEGACY_MESH_PINS.items() for version in versions}
-    assert pins == {item for item in extras["dev"] if item.startswith(("gmsh", "meshio"))}
+    for group in extras.values():
+        installed |= {re.split(r"[^\w.-]", item)[0].lower() for item in group}
+    assert "numpy" in installed and not installed & {"gmsh", "meshio"}
+    importing = [str(path.relative_to(REPO_ROOT)) for folder in ("backend", "tools", "tests") for path in (REPO_ROOT / folder).rglob("*.py")
+                 if re.search(r"(?m)^\s*(import|from) (gmsh|meshio)\b", path.read_text(encoding="utf-8"))]
+    assert importing == []
 
 
 def test_wheel_acceptance_matches_the_installed_benchmark_command(capsys) -> None:

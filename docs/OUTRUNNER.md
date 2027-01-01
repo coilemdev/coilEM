@@ -66,14 +66,10 @@ gap is `rotor.ID/2 − magnet thickness − stator.OD/2`, with a 0.1 mm minimum.
 ## Published references
 
 `backend/reference_models` registers pinned published designs behind one
-`ReferenceModel` interface (the Prius and the LRK outrunner). The LRK 12-slot /
-14-pole reference lowers the published sliding-band benchmark drawing exactly; its
-stator is turned +15° with circuits B/C relabelled so its winding equals the generic
-12s/14p tooth-coil map, and the ordinary current and flux-linkage code applies.
-Source position θ is native rotor angle θ + 15°.
-
-The LRK examples are held behind `VITE_COILEM_LRK_EXAMPLES=1` until the
-redistribution rights of the source model's B-H curves are confirmed.
+`ReferenceModel` interface (the two Prius motors). No outer-rotor motor is
+registered. Versions 0.5.5 to 0.7.0 carried one, the LRK 12-slot / 14-pole
+sliding-band benchmark. It was removed in 0.8.0, because its source names no
+license for the drawing and the steel curves.
 
 ## Current limits
 
@@ -83,7 +79,8 @@ redistribution rights of the source model's B-H curves are confirmed.
 
 ## Validation
 
-- **LRK against its published solution.** Through the normal pipeline on the
+- **LRK against its published solution** (checked with coilEM 0.5.5 to 0.7.0,
+  which carried that motor). Through the normal pipeline on the
   fine mesh, all 11 published torque points pass Phase A's mean-torque rule:
   within 8% of the published torque, or within 0.01 N·m where the published
   torque is under 0.01 N·m. The source point is −0.39%, and the back-EMF

@@ -13,7 +13,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend.geometry_ir import build_geometry_ir, slot_layer_assignments
-from backend.gmsh_solver import GMSH_AVAILABLE
+from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.magneto2d_adapter import MAGNETO2D_BINARY
 from backend.models import MotorConfig
 from backend.reference_models import prius_gen4, reference_model
@@ -22,8 +22,8 @@ CONFIG = json.loads(Path("backend/reference_models/prius_gen4_energies_2024_conf
 POLE_AREA_MM2 = math.pi * 107.5**2 / 8
 
 requires_solver = pytest.mark.skipif(
-    not GMSH_AVAILABLE or not (Path(MAGNETO2D_BINARY).exists() or shutil.which("cargo")),
-    reason="Gmsh and a Magneto2D binary or Cargo are required",
+    not (Path(MAGNETO2D_BINARY).exists() or shutil.which("cargo")),
+    reason="a Magneto2D binary or Cargo is required",
 )
 
 
@@ -207,10 +207,7 @@ def test_preview_is_clean_and_colours_three_magnets_as_one_pole():
     assert fills["magnet_n_0"] == fills["magnet_n_2"] != fills["magnet_s_1"]
 
 
-@pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
 def test_native_mesh_keeps_every_region_of_one_pole():
-    from backend.gmsh_solver import run_gmsh_mesh_preview
-
     mesh = run_gmsh_mesh_preview(config(symmetry="auto"), rotor_angle_deg=0.0)
     info = mesh["mesh_info"]
     assert (info["sector"]["repeats"], info["sector"]["anti_periodic"], info["sector"]["slots"]) == (8, True, 6)
@@ -218,7 +215,7 @@ def test_native_mesh_keeps_every_region_of_one_pole():
     kinds = Counter(name.rstrip("0123456789").rstrip("_") for name in counts)
     assert kinds["magnet"] == 3 and kinds["slot_winding"] == 6 and kinds["magnet_pocket_air"] == 3
     assert {"stator_yoke", "airgap", "rotor_core", "shaft"} <= set(counts)
-    assert 12_000 < info["num_triangles"] < 25_000
+    assert 9_000 < info["num_triangles"] < 25_000
     # The stator is cut on the drawing's own point in the middle of a tooth face. The drawn conductors sit
     # 6 um off their slot's centre line; a cut placed from them left an element edge that long on every tooth.
     assert math.remainder(info["sector"]["first_tooth_deg"] - prius_gen4.STATOR_TURN_DEG, 360 / 48) == pytest.approx(0.0, abs=1e-9)
@@ -238,28 +235,22 @@ def test_one_pole_cut_uses_the_tooth_centre_the_drawing_names():
 
 
 @pytest.mark.weekly
-@pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
 @pytest.mark.parametrize("corner_refinement", [False, True])
 def test_every_mesh_level_meshes_one_pole_without_sliver_elements(corner_refinement):
-    from backend.gmsh_solver import run_gmsh_mesh_preview
-
     sizes = []
     for level in ("coarse", "normal", "fine", "very_fine"):
         mesh = run_gmsh_mesh_preview(config(symmetry="auto", mesh_density=level, corner_refinement=corner_refinement), rotor_angle_deg=0.0)
         assert mesh["mesh_qa"]["min_triangle_quality"] > 0.05, level
         sizes.append(mesh["mesh_info"]["num_triangles"])
-    assert sizes == sorted(sizes) and sizes[0] < 15_000 and sizes[-1] < 60_000
+    assert sizes == sorted(sizes) and sizes[0] < (30_000 if corner_refinement else 15_000) and sizes[-1] < 60_000
 
 
 @pytest.mark.weekly
-@pytest.mark.skipif(not GMSH_AVAILABLE, reason="requires Gmsh")
-def test_full_motor_mesh_runs_from_about_a_hundred_thousand_elements_to_under_half_a_million():
-    from backend.gmsh_solver import run_gmsh_mesh_preview
-
+def test_full_motor_mesh_runs_from_about_fifty_thousand_elements_to_a_third_of_a_million():
     coarse, finest = (run_gmsh_mesh_preview(config(mesh_density=level), rotor_angle_deg=0.0)["mesh_info"]["num_triangles"]
                       for level in ("coarse", "very_fine"))
-    assert 80_000 < coarse < 120_000
-    assert 380_000 < finest < 500_000
+    assert 40_000 < coarse < 65_000
+    assert 270_000 < finest < 400_000
 
 
 def test_drawing_names_its_own_element_sizes():

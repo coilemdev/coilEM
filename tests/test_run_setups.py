@@ -145,7 +145,7 @@ def test_a_reference_setup_fits_only_the_unchanged_published_motor() -> None:
         ("starter", "No such setup", "SETUP_NOT_FOUND"),
         ("starter", "Prius advanced angle", "SETUP_NOT_FOUND"),
         ("starter", "  ", "SETUP_NOT_FOUND"),
-        ("lrk", "High Speed", "SETUP_NOT_FOUND"),
+        ("gen4", "High Speed", "SETUP_NOT_FOUND"),
     ],
 )
 def test_a_requested_setup_that_cannot_be_used_is_refused_before_solving(design, requested, code) -> None:

@@ -330,7 +330,6 @@ def test_audited_dependency_notices_are_present() -> None:
         "COLAMD, Copyright 1998-2022",
         "COPYING.EIGEN.MPL2",
         "COPYING.LAPACK.BSD",
-        "End of exception.",
         "Modelica Standard Library M350-50A material model",
         "Copyright (c) 1998-2025, Modelica Association and contributors",
         "Pillow's wheel is distributed under its MIT-CMU license",

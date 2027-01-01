@@ -13,8 +13,12 @@ from typing import Any, Callable
 # Imported lazily, so the ordinary solve path never loads reference assets.
 _MODULES = {
     "pyleecan_prius_2004": "backend.reference_models.prius",
-    "lrk_12s14p": "backend.reference_models.lrk",
     "prius_gen4_energies_2024": "backend.reference_models.prius_gen4",
+}
+# A design saved with this motor is refused with the reason, not as an unknown name.
+_REMOVED = {
+    "lrk_12s14p": "This design uses the LRK reference motor. coilEM 0.8.0 and later do not include it, "
+                  "because its source names no license for the data.",
 }
 
 
@@ -90,6 +94,8 @@ def reference_model(source: Any) -> ReferenceModel | None:
         reference_id = getattr(source, "geometry_reference", None)
     if not reference_id:
         return None
+    if reference_id in _REMOVED:
+        raise ValueError(_REMOVED[reference_id])
     try:
         module = _MODULES[reference_id]
     except KeyError:

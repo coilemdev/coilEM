@@ -28,7 +28,7 @@ def main() -> int:
             "rotor_step_deg": 30,
             "mesh_density": "coarse",
             "mesh_source": "native",
-            "mesher": "gmsh",
+            "mesher": "magnetomesh",
             "corner_refinement": args.corner_refinement,
         }
     )

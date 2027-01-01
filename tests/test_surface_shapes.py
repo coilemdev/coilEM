@@ -8,6 +8,7 @@ import math
 from collections import Counter
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from backend.client import Motor
@@ -21,7 +22,7 @@ from backend.geometry_ir_builders import (
 )
 from backend.geometry_ir_motor import build_geometry_ir
 from backend.geometry_shapes import SHAPES, profile_for
-from backend.gmsh_solver import GMSH_AVAILABLE, run_gmsh_mesh_preview
+from backend.gmsh_solver import run_gmsh_mesh_preview
 from backend.magnetomesh_native import magnetomesh_cdylib_available
 from backend.models import MotorConfig
 from backend.preview import generate_preview
@@ -168,22 +169,19 @@ def test_arc_magnets_touch_or_leave_a_gap_that_meshes(layout):
             assert run_gmsh_mesh_preview(config, rotor_angle_deg=0.0)["mesh_qa"]["status"] == "pass"
 
 
-@pytest.mark.parametrize("mesher", ["magnetomesh", "gmsh"])
 @pytest.mark.parametrize("symmetry", ["full", "auto"])
 @pytest.mark.parametrize("poles,share", [(4, 1.0), (2, 0.5), (8, 1.0)])
-def test_magnets_whose_corners_quarter_the_rotor_share_its_surface(poles, share, symmetry, mesher):
+def test_magnets_whose_corners_quarter_the_rotor_share_its_surface(poles, share, symmetry):
     """Four corners on the rotor surface make four quarter arcs. They were redrawn as a plain circle, off the magnets."""
-    if mesher == "magnetomesh" and not magnetomesh_cdylib_available():
+    if not magnetomesh_cdylib_available():
         pytest.skip("MagnetoMesh is not built")
-    if mesher == "gmsh" and not GMSH_AVAILABLE:
-        pytest.skip("Gmsh is not installed")
     data = config_for("inner", "bread_loaf", 10).model_dump()
     data["rotor"].pop("magnet_edge_thickness_mm")
     data["rotor"].update(magnet_shape="arc", pole_count=poles)
     centre = magnet_radial_center_mm(MotorConfig.model_validate(data))
     data["rotor"]["magnet_width_mm"] = share * 2 * math.pi * centre / poles
     data["solve_params"].update(symmetry=symmetry, mesh_density="coarse")
-    config = _accepted(data, mesher)
+    config = _accepted(data)
     core = next(r for r in build_geometry_ir(config).regions if r.kind == "RotorCore")
     corners = 2 * poles if share < 1 else poles
     assert len(core.loops[0].segments) == corners
@@ -191,7 +189,7 @@ def test_magnets_whose_corners_quarter_the_rotor_share_its_surface(poles, share,
         assert run_gmsh_mesh_preview(config, rotor_angle_deg=angle)["mesh_qa"]["connected_components"] == 1
 
 
-@pytest.mark.parametrize("change", [{"topology": "IPM"}, {"geometry_reference": "lrk_12s14p"}])
+@pytest.mark.parametrize("change", [{"topology": "IPM"}, {"geometry_reference": "prius_gen4_energies_2024"}])
 def test_no_shape_on_fixed_or_buried_designs(change):
     with pytest.raises(ValueError, match="parametric SPM"):
         MotorConfig.model_validate(config_for("inner", "rectangular", 10).model_dump() | change)
@@ -327,25 +325,25 @@ def test_shallow_arc_converges_to_block():
 @pytest.mark.parametrize("shape", ["bread_loaf", "rectangular"])
 @pytest.mark.parametrize("symmetry", ["auto", "full"])
 def test_turned_mesh(layout, shape, symmetry):
-    gmsh = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh.GMSH_AVAILABLE:
-        pytest.skip("Gmsh unavailable")
     config = config_for(layout, shape, 10)
     config.solve_params.symmetry = symmetry
     config.solve_params.mesh_density = "coarse"
     for angle in [0, 1.0714285714, 7.3]:
-        mesh = gmsh.run_gmsh_mesh_preview(config, rotor_angle_deg=angle)["solve_mesh_artifact"]
+        mesh = run_gmsh_mesh_preview(config, rotor_angle_deg=angle)["solve_mesh_artifact"]
         assert ("sector" in mesh["mesh"]["info"]) == (symmetry == "auto")
-        assert mesh["physics_contract"]["motion"]["magnet_shape"] == shape
+        # The magnets in the mesh are the blocks or loaves of the drawing.
+        corners = np.asarray(mesh["mesh"]["nodes"])[[t for t, k in zip(mesh["mesh"]["triangles"], mesh["mesh"]["regions"]) if k == "Magnet"]]
+        one, other = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+        meshed = 0.5 * np.abs(one[:, 0] * other[:, 1] - one[:, 1] * other[:, 0]).sum()
+        drawn = sum(r.area_mm2 for r in geometry(config, angle).regions if r.kind == "Magnet")
+        repeats = mesh["mesh"]["info"]["sector"]["repeats"] if symmetry == "auto" else 1
+        assert meshed * repeats == pytest.approx(drawn, rel=2e-3)
         assert all(m is not None for m, k in zip(mesh["element_magnetization"], mesh["mesh"]["regions"])
                    if k == "Magnet")
 
 
 @pytest.mark.parametrize("layout", ["inner", "outer"])
 def test_bread_loaf_resolves_each_airgap_tooth_corner(layout):
-    gmsh = pytest.importorskip("backend.gmsh_solver")
-    if not gmsh.GMSH_AVAILABLE:
-        pytest.skip("Gmsh unavailable")
     c = config_for(layout, "bread_loaf", 10)
     radius = (c.stator.OD_mm if layout == "outer" else c.stator.ID_mm) / 2
     # Check actual edge lengths, since the same angular step gives
@@ -357,7 +355,7 @@ def test_bread_loaf_resolves_each_airgap_tooth_corner(layout):
         if math.isclose(math.hypot(p.x_mm, p.y_mm), radius, abs_tol=1e-6)
     }
     assert len(corners) == 2 * c.stator.slot_count
-    mesh = gmsh.run_gmsh_mesh_preview(c, rotor_angle_deg=0)["solve_mesh_artifact"]["mesh"]
+    mesh = run_gmsh_mesh_preview(c, rotor_angle_deg=0)["solve_mesh_artifact"]["mesh"]
     boundary = [xy for xy in mesh["nodes"] if math.isclose(math.hypot(*xy), radius, abs_tol=1e-6)]
     for corner in corners:
         lengths = sorted(math.dist(corner, node) for node in boundary)
@@ -366,22 +364,22 @@ def test_bread_loaf_resolves_each_airgap_tooth_corner(layout):
 
 
 def test_block_slot_refinement_distinguishes_normal_and_fine():
-    gmsh = pytest.importorskip("backend.gmsh_solver")
+    from backend import gmsh_solver
     from backend.topology_provenance import build_topology_provenance
 
     c = config_for("inner", "bread_loaf", 10)
-    assert gmsh._surface_block_mesh(c)
-    assert gmsh._base_lc_mm(c, "normal") > gmsh._base_lc_mm(c, "fine")
+    assert gmsh_solver._surface_block_mesh(c)
+    assert gmsh_solver._base_lc_mm(c, "normal") > gmsh_solver._base_lc_mm(c, "fine")
     assert "slot_corner_mesh_version" in json.dumps(build_topology_provenance(c))
     outer = config_for("outer", "bread_loaf", 10)
-    assert gmsh._surface_block_mesh(outer)
-    assert gmsh._base_lc_mm(outer, "normal") > gmsh._base_lc_mm(outer, "fine")
+    assert gmsh_solver._surface_block_mesh(outer)
+    assert gmsh_solver._base_lc_mm(outer, "normal") > gmsh_solver._base_lc_mm(outer, "fine")
     assert "slot_corner_mesh_version" in json.dumps(build_topology_provenance(outer))
-    assert not gmsh._surface_block_mesh(config_for("outer", "rectangular", 10))
+    assert not gmsh_solver._surface_block_mesh(config_for("outer", "rectangular", 10))
     c.rotor.magnet_shape = "arc"
     c.rotor.magnet_edge_thickness_mm = None
-    assert not gmsh._surface_block_mesh(c)
-    assert gmsh._base_lc_mm(c, "fine") == 0.9
+    assert not gmsh_solver._surface_block_mesh(c)
+    assert gmsh_solver._base_lc_mm(c, "fine") == 0.9
     assert "slot_corner_mesh_version" not in json.dumps(build_topology_provenance(c))
 
 
@@ -518,7 +516,7 @@ def test_shape_replay_grades_cogging_within_one_percent_or_the_reference_uncerta
     assert graded["acceptance"]["floor_Nm"] == pytest.approx(0.002)
 
     def run(candidate_scale, gap_scale):
-        for mode, scale in (("sliding", candidate_scale), ("femm5", 1.0)):
+        for mode, scale in (("remesh", candidate_scale), ("femm5", 1.0)):
             root = tmp_path / f"{mode}-normal-24x1"
             (root / "I1" / "seed").mkdir(parents=True, exist_ok=True)
             (root / "summary.json").write_text(json.dumps({"I1": [wave(0.1 * scale)]}))
@@ -528,9 +526,9 @@ def test_shape_replay_grades_cogging_within_one_percent_or_the_reference_uncerta
         (folder / "seed" / "point.json").write_text(json.dumps({"rotor_cw_Nm": -0.4}))
         for i, value in enumerate(wave(0.1 * gap_scale)["rotor_cw_Nm"]):
             (folder / f"point-{i:02}.json").write_text(json.dumps({"gap_torque_Nm": value}))
-        args = argparse.Namespace(output=tmp_path, candidate="sliding", cases=["I1"], fine=False, steps=24, periods=1)
+        args = argparse.Namespace(output=tmp_path, cases=["I1"], fine=False, steps=24, periods=1)
         passed = shape_replay.compare(args)
-        return passed, json.loads((tmp_path / "compare-sliding-normal-24x1.json").read_text())["cases"]["I1"]
+        return passed, json.loads((tmp_path / "compare-remesh-normal-24x1.json").read_text())["cases"]["I1"]
 
     passed, graded = run(1.025, 1.03)
     assert passed and graded["status"] == "PASS"

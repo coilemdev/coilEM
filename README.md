@@ -129,8 +129,7 @@ which covers 29 motors and 124 cells. Both suites use MagnetoMesh.
 <summary>Build from source</summary>
 
 To work on coilEM itself you need Python 3.11 to 3.15, Node.js 24 with npm,
-and stable Rust (1.84 or newer). Some tests use Gmsh, which on Linux needs a few
-[system libraries](https://github.com/coilemdev/coilem/blob/main/docs/GETTING_STARTED.md#2-install-the-backend).
+and stable Rust (1.84 or newer).
 
 macOS or Linux:
 

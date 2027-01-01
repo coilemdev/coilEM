@@ -44,8 +44,8 @@ same filename keeps its own library.
 
 Settings left at their catalogue default (20 C magnet and winding temperature,
 no mechanical loss) stay unset in a setup. Applying a setup therefore never adds
-an explicit temperature to a magnet grade without cited temperature data, or to
-the LRK reference, which both refuse one.
+an explicit temperature to a magnet grade without cited temperature data, which
+refuses one.
 
 A setup that includes accuracy and solver settings also records the **Solved
 region** (Mesh preparation). It records **One sector** only; a full-motor setup

@@ -1,11 +1,11 @@
-"""Slot-pitch congruence reuse for remesh-per-step Gmsh sweeps.
+"""Slot-pitch congruence reuse for remesh-per-step sweeps.
 
 When the rotor advances by exactly one stator slot pitch, the combined
 stator∪rotor geometry is a rigid rotation of an earlier rotor position:
 rotating the whole plane by one slot pitch maps the stator onto itself
 (slot k lands on slot k+1's position) and carries the rotor along with it.
 The mesh for rotor angle θ + n·slot_pitch is therefore the mesh for θ with
-every node rotated by n·slot_pitch — no Gmsh call required.
+every node rotated by n·slot_pitch — no mesher call required.
 
 What must be fixed up on the rotated artifact:
 
@@ -21,7 +21,7 @@ What must be fixed up on the rotated artifact:
   contract motion block, mesh_info if present) becomes the target angle so
   the Rust side's explicit-metadata angle check passes.
 
-For a full-electrical-cycle sweep this cuts Gmsh producer work by
+For a full-electrical-cycle sweep this cuts meshing work by
 ``sweep_span_mech / slot_pitch`` (3x for 12 slots over 90° mech, 4x for
 the 4-slot lesson motor over 360° mech).
 
@@ -151,7 +151,7 @@ def slot_congruence_groups(
     """Group mesh jobs whose rotor angles differ by whole slot pitches.
 
     Returns a list of ``{"base": job, "derived": [(job, n_slot_pitches), ...]}``
-    entries. Jobs in a group share one Gmsh mesh: the ``base`` job (smallest
+    entries. Jobs in a group share one mesh: the ``base`` job (smallest
     rotor angle) is meshed for real and each ``derived`` job reuses it via
     ``rotate_solve_mesh_artifact``. Grouping is exact: a job only joins a
     group when its angle differs from the base by an integer number of slot
@@ -506,8 +506,7 @@ def rebake_solve_mesh_artifact_currents(
     mesh-cache companion to :func:`rotate_solve_mesh_artifact`: a cached
     artifact built at one current amplitude / advance angle (gamma) becomes
     valid for another operating point by rewriting element and contract
-    current densities exactly the way the producer bakes them
-    (gmsh_solver._current_density_by_ir_region). This lets
+    current densities exactly the way the mesher bakes them. This lets
     an MTPA gamma sweep mesh each rotor angle once.
     """
     rebaked = copy_json_like(artifact)

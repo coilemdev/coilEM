@@ -125,41 +125,40 @@
     "mesh": {
       "counts": {
         "flat_ipm@coarse": [
-          9374,
-          18654
+          41010,
+          81945
         ],
         "flat_ipm@normal": [
-          16891,
-          33572
+          100472,
+          200805
         ],
         "inner_spm_arc@coarse": [
-          14003,
-          27912
+          12847,
+          25619
         ],
         "inner_spm_arc@normal": [
-          25269,
-          50328
+          40010,
+          79875
         ],
         "outer_spm_arc@coarse": [
-          11428,
-          22584
+          25431,
+          50544
         ],
         "outer_spm_arc@normal": [
-          25104,
-          49812
+          79301,
+          157876
         ],
         "v_ipm@coarse": [
-          50786,
-          101478
+          37311,
+          74547
         ],
         "v_ipm@normal": [
-          62095,
-          123980
+          81524,
+          162909
         ]
       },
-      "gmsh": "4.15.2",
       "platform": "darwin-arm64-27",
-      "policy": "gmsh-sizing/1"
+      "policy": "magnetomesh/0.3.1"
     },
     "product": {
       "flat_ipm": {
@@ -227,45 +226,6 @@
     }
   },
   "geometry_ir_version": "geometry_ir/v0",
-  "gmsh_mesh": {
-    "counts": {
-      "flat_ipm@coarse": [
-        9371,
-        18648
-      ],
-      "flat_ipm@normal": [
-        16887,
-        33564
-      ],
-      "inner_spm_arc@coarse": [
-        13992,
-        27890
-      ],
-      "inner_spm_arc@normal": [
-        25251,
-        50292
-      ],
-      "outer_spm_arc@coarse": [
-        11428,
-        22584
-      ],
-      "outer_spm_arc@normal": [
-        25116,
-        49836
-      ],
-      "v_ipm@coarse": [
-        50830,
-        101566
-      ],
-      "v_ipm@normal": [
-        62033,
-        123856
-      ]
-    },
-    "gmsh": "4.15.2",
-    "platform": "darwin-arm64-27",
-    "policy": "gmsh-sizing/2"
-  },
   "mesh": {
     "counts": {
       "flat_ipm@coarse": [
@@ -497,5 +457,5 @@
       }
     }
   },
-  "schema": "coilem.geometry_reference/v3"
+  "schema": "coilem.geometry_reference/v4"
 }

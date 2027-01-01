@@ -357,7 +357,7 @@ def _fake_run(monkeypatch, tmp_path: Path, plan, selected, *, fail=()):
         return argparse.Namespace(returncode=0)
 
     monkeypatch.setattr("backend.magneto2d_adapter.ensure_magneto2d_binary", lambda: binary)
-    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version, configs: dict(IDENTITY))
+    monkeypatch.setattr(grid_run, "identity", lambda binary, protocol_version: dict(IDENTITY))
     monkeypatch.setattr(grid_run, "subprocess", argparse.Namespace(run=run, STDOUT=grid_run.subprocess.STDOUT))
     by_id = {cell["id"]: cell for cell in plan["cells"]}
     # No free-disk floor: the test must not depend on how full this machine's drive is.

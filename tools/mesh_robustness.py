@@ -1,4 +1,4 @@
-"""Mesh many random designs and report every one that a mesher cannot handle.
+"""Mesh many random designs and report every one that MagnetoMesh cannot handle.
 
 Each design starts from a benchmark or example motor. Its dimensions, magnet shape, slot
 shape, mesh level and solved region are then varied at random, and only designs that
@@ -10,10 +10,8 @@ so any result can be repeated from those two:
     COILEM_EXPERIMENTAL_SHAPES=1 python -m tools.mesh_robustness --replay runs/mesh/failures/1234.json
 
 A failure is a refused mesh, a crash of the process, or no answer within ``--timeout``.
-Each is saved with its complete design, and meshed again with the other mesher, which
-tells a weakness of this mesher from a design that neither can mesh. Those last ones are
-designs that Design should have refused. The exit code is 1 when the other mesher meshes
-a design that this one cannot, or when this one crashes or hangs.
+Each is saved with its complete design. It is either a weakness of the mesher or a design
+that Design should have refused. The exit code is 1 when any design fails.
 """
 
 from __future__ import annotations
@@ -35,8 +33,6 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-MESHERS = ("magnetomesh", "gmsh")
-SOURCES = {"magnetomesh": "geometry_ir_magnetomesh", "gmsh": "geometry_ir"}
 
 # Diameters move a little, because the air gap is the small difference of two of them.
 DIAMETERS = ("OD_mm", "ID_mm")
@@ -135,16 +131,14 @@ def rotor_angles(seed: int, index: int, positions: int) -> list[float]:
     return [0.0] + [round(rng.uniform(0.0, 360.0), 4) for _ in range(positions - 1)]
 
 
-def mesh_problem(config: dict[str, Any], mesher: str, angle_deg: float) -> tuple[str | None, dict[str, Any]]:
+def mesh_problem(config: dict[str, Any], angle_deg: float) -> tuple[str | None, dict[str, Any]]:
     """What is wrong with one mesh, or None, and its size and lowest quality."""
 
     from backend.gmsh_solver import run_gmsh_mesh_preview
     from backend.models import MotorConfig
 
-    raw = copy.deepcopy(config)
-    raw["solve_params"]["mesher"] = mesher
     try:
-        mesh = run_gmsh_mesh_preview(MotorConfig.model_validate(raw), rotor_angle_deg=angle_deg)
+        mesh = run_gmsh_mesh_preview(MotorConfig.model_validate(config), rotor_angle_deg=angle_deg)
     except Exception as error:  # Any refusal is a result here.
         return f"{type(error).__name__}: {error}", {}
     checks, info = mesh["mesh_qa"], mesh["mesh_info"]
@@ -153,8 +147,6 @@ def mesh_problem(config: dict[str, Any], mesher: str, angle_deg: float) -> tuple
         "min_quality": checks["min_triangle_quality"],
         "area_error_pct": checks["max_region_area_delta_pct"],
     }
-    if info["mesh_source_detail"] != SOURCES[mesher]:
-        return f"meshed by {info['mesh_source_detail']} instead of {mesher}", facts
     if checks["status"] != "pass":
         return f"mesh checks: {checks['status']}", facts
     return None, facts
@@ -168,7 +160,7 @@ def check_design(job: dict[str, Any]) -> dict[str, Any]:
     result = {"index": job["index"], "design": design, "problems": [], "triangles": 0, "min_quality": 1.0, "area_error_pct": 0.0}
     started = time.perf_counter()
     for angle in angles:
-        problem, facts = mesh_problem(design["config"], job["mesher"], angle)
+        problem, facts = mesh_problem(design["config"], angle)
         if problem is not None:
             result["problems"].append({"angle_deg": angle, "problem": problem})
         if facts:
@@ -260,11 +252,10 @@ def run(arguments: argparse.Namespace) -> int:
     first = arguments.first if arguments.only is None else arguments.only
     count = arguments.designs if arguments.only is None else 1
     common = {"seed": arguments.seed, "positions": arguments.positions}
-    jobs = ({**common, "index": index, "mesher": arguments.mesher} for index in range(first, first + count))
-    other = next(mesher for mesher in MESHERS if mesher != arguments.mesher)
+    jobs = ({**common, "index": index} for index in range(first, first + count))
     tried: collections.Counter[str] = collections.Counter()
     failed: collections.Counter[str] = collections.Counter()
-    records: dict[int, dict[str, Any]] = {}
+    failed_designs = []
     lost = []
     lowest, slowest = (1.0, -1), (0.0, -1)
     started = time.monotonic()
@@ -282,60 +273,41 @@ def run(arguments: argparse.Namespace) -> int:
         if problems:
             failed[group] += 1
             angles = rotor_angles(arguments.seed, index, arguments.positions)
-            records[index] = {**design, "mesher": arguments.mesher, "angles": angles, "problems": problems}
-            _save(failures, records[index])
+            failed_designs.append(index)
+            record = {**design, "angles": angles, "problems": problems}
+            (failures / f"{index}.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
             print(f"design {index} ({design['motor']}, {group}): {problems[0]['problem'][:200]}", flush=True)
         if sum(tried.values()) % 500 == 0:
-            print(f"{sum(tried.values())} designs, {len(records)} failed, {time.monotonic() - started:.0f} s", flush=True)
+            print(f"{sum(tried.values())} designs, {len(failed_designs)} failed, {time.monotonic() - started:.0f} s", flush=True)
     meshing_s = time.monotonic() - started
 
-    # Mesh the failures again with the other mesher, only at the positions that failed.
-    retries = []
-    for index, record in sorted(records.items()):
-        angles = [p["angle_deg"] for p in record["problems"] if p["angle_deg"] is not None] or record["angles"]
-        retries.append({"index": index, "design": record, "angles": angles, "mesher": other})
-    only_here = []
-    for job, result, ended in run_jobs(retries, check_design, workers=arguments.workers, timeout_s=arguments.timeout):
-        record = records[job["index"]]
-        record[f"{other}_problems"] = result["problems"] if result else [{"angle_deg": None, "problem": ended}]
-        _save(failures, record)
-        # One position that only the other mesher can mesh is enough.
-        if result and {p["angle_deg"] for p in result["problems"]} < set(job["angles"]):
-            only_here.append(job["index"])
     summary = {
-        "mesher": arguments.mesher, **common, "first": first, "designs": sum(tried.values()),
-        "meshes": sum(tried.values()) * arguments.positions, "failed": len(records), "failed_designs": sorted(records),
-        "crashed_or_hung": sorted(lost), f"failed_but_{other}_meshes": sorted(only_here),
-        "neither_meshes": sorted(set(records) - set(only_here)),
+        **common, "first": first, "designs": sum(tried.values()),
+        "meshes": sum(tried.values()) * arguments.positions, "failed": len(failed_designs), "failed_designs": sorted(failed_designs),
+        "crashed_or_hung": sorted(lost),
         "designs_by_shape": dict(sorted(tried.items())), "failed_by_shape": dict(sorted(failed.items())),
         "lowest_quality": {"value": lowest[0], "design": lowest[1]}, "slowest": {"seconds": round(slowest[0], 2), "design": slowest[1]},
         "meshing_seconds": round(meshing_s, 1),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=1))
-    return 1 if only_here or lost else 0
-
-
-def _save(folder: Path, record: dict[str, Any]) -> None:
-    (folder / f"{record['index']}.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return 1 if failed_designs else 0
 
 
 def replay(path: Path) -> int:
-    """Mesh a saved failure again with both meshers."""
+    """Mesh a saved failure again."""
 
     record = json.loads(path.read_text(encoding="utf-8"))
     bad = 0
-    for mesher in MESHERS:
-        for angle in record["angles"]:
-            problem, facts = mesh_problem(record["config"], mesher, angle)
-            bad += problem is not None and mesher == record["mesher"]
-            print(f"{mesher:12s} {angle:9.4f} deg  {problem or 'fine'}  {facts}")
+    for angle in record["angles"]:
+        problem, facts = mesh_problem(record["config"], angle)
+        bad += problem is not None
+        print(f"{angle:9.4f} deg  {problem or 'fine'}  {facts}")
     return 1 if bad else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mesher", choices=MESHERS, default="magnetomesh")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--first", type=int, default=0, help="number of the first design")
     parser.add_argument("--designs", type=int, default=1000)
@@ -344,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     parser.add_argument("--timeout", type=float, default=60.0, help="seconds allowed for one design")
     parser.add_argument("--out", default="mesh-robustness")
-    parser.add_argument("--replay", type=Path, help="mesh a saved failure again with both meshers")
+    parser.add_argument("--replay", type=Path, help="mesh a saved failure again")
     arguments = parser.parse_args(argv)
     if os.environ.get("COILEM_EXPERIMENTAL_SHAPES") != "1":
         parser.error("set COILEM_EXPERIMENTAL_SHAPES=1: the designs include experimental shapes")

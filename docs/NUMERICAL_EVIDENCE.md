@@ -153,8 +153,8 @@ python -m tools.run_benchmarks --phases A B C D --out-dir ../benchmark-output/my
 
 The [benchmark harness and protocol](../benchmarks/abcd-v1.1/README.md) are
 versioned. Today the command runs cases A to D of protocol 1.10.0. These
-requests name Gmsh, which `pip install -e ".[dev]"` installs. Choose an older
-protocol with `--suite` and `--reference-bundle`. The command builds and
+requests name Gmsh, which made the meshes of the registered record; MagnetoMesh
+meshes them now. Choose an older protocol with `--suite` and `--reference-bundle`. The command builds and
 measures the current checkout's public Magneto2D solver, verifies saved
 reference and request hashes, and generates HTML, Markdown, JSON, CSV and
 optional PDF evidence. It supports Windows, macOS and Linux without installing,

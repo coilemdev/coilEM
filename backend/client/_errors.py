@@ -63,8 +63,7 @@ class SolveError(CoilemError, RuntimeError):
     """A solve was accepted but did not finish.
 
     ``error_code`` is the product's code for the failure, for example
-    ``SOLVER_FAILED``, ``NONLINEAR_CONVERGENCE_FAILED``, ``GMSH_UNAVAILABLE``,
-    ``SOLVE_TIMEOUT`` or ``SERVER_UNREACHABLE``. The original exception, when
+    ``SOLVER_FAILED``, ``NONLINEAR_CONVERGENCE_FAILED``, ``SOLVE_TIMEOUT`` or ``SERVER_UNREACHABLE``. The original exception, when
     there is one, is chained as ``__cause__``.
     """
 

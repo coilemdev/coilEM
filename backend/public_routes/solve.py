@@ -30,7 +30,6 @@ from backend.field_composition import solve_armature_field_sweep
 from backend.field_frame_drawing import MEDIA_TYPE as FIELD_DRAWING_MEDIA_TYPE
 from backend.field_frame_drawing import encode_field_drawing
 from backend.geometry import validate_geometry, winding_feasibility_warnings
-from backend.gmsh_solver import GmshUnavailableError
 from backend.input_advisories import geometry_input_advisories, geometry_mesh_advisories
 from backend.magneto2d_adapter import (
     Magneto2DExecutionError,
@@ -649,11 +648,6 @@ def _stream_error_payload(exc: Exception) -> dict[str, Any]:
             "error_code": "UNSUPPORTED_LAUNCH_CONFIG",
             "message": "Configuration is outside the launch-supported Magneto2D solve boundary.",
         }
-    if isinstance(exc, GmshUnavailableError):
-        return {
-            "error_code": "GMSH_UNAVAILABLE",
-            "message": str(exc),
-        }
     if isinstance(exc, SolveWorkspaceCapacityError):
         return {
             "error_code": "RUN_STORAGE_LIMIT",
@@ -924,11 +918,6 @@ async def solve_public_armature_field(body: dict[str, Any]) -> dict[str, Any]:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=_stream_error_payload(exc),
         ) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=_stream_error_payload(exc),
-        ) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -1187,18 +1176,6 @@ async def solve(body: dict[str, Any]) -> dict[str, Any]:
         )
         raise _public_config_http_error(
             PublicConfigError(unsupported_message)
-        ) from exc
-    except GmshUnavailableError as exc:
-        run_writer.fail(
-            error_code="GMSH_UNAVAILABLE",
-            message=str(exc),
-        )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error_code": "GMSH_UNAVAILABLE",
-                "message": str(exc),
-            },
         ) from exc
     except Magneto2DExecutionError as exc:
         error_payload = _stream_error_payload(exc)
@@ -1616,7 +1593,7 @@ async def cancel_solve() -> dict[str, str]:
     return {"status": "cancelling"}
 
 
-# A cancel that lands while Gmsh is meshing cannot interrupt it: the worker
+# A cancel that lands while a mesh is being built cannot interrupt it: the worker
 # notices only when the mesh returns, and the solve lane stays claimed until
 # then. Answering the cancel request before that let the next "Run analysis"
 # be refused with SOLVE_ALREADY_RUNNING (#266).

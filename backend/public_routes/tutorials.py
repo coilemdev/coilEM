@@ -36,7 +36,6 @@ from backend.field_artifacts import (
 )
 from backend.field_composition import solve_armature_field_sweep, solve_pm_field_sweep
 from backend.flux_linkage_map import MapStore, map_scope_key, run_flux_linkage_map
-from backend.gmsh_solver import GmshUnavailableError
 from backend.learning_progress import read_completed_lessons, update_completed_lessons
 from backend.loss_breakdown import operating_point_losses
 from backend.magneto2d_adapter import (
@@ -1158,8 +1157,6 @@ async def motor_constants_solve(
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -1513,8 +1510,6 @@ async def magnet_circuit_solve(
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -1727,8 +1722,6 @@ async def slots_poles_solve(
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -2073,8 +2066,6 @@ async def cogging_solve(
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -2203,8 +2194,6 @@ async def cogging_skew_load(skew: SkewLoadName = Query("none")) -> dict[str, Any
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -2463,8 +2452,6 @@ async def layouts_solve(
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -2688,8 +2675,6 @@ async def speed_gear_solve(request: Request, bus_v: float = Query(48.0)) -> dict
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -2792,8 +2777,6 @@ async def losses_solve(request: Request) -> dict[str, Any]:
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -2923,8 +2906,6 @@ async def arm_joint_motors(request: Request) -> dict[str, Any]:
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -3032,8 +3013,6 @@ async def arm_joint_solve(request: Request, stack_mm: float = Query(40.0), turns
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -3066,8 +3045,6 @@ async def lesson_one_mesh_preview(
         raise HTTPException(status_code=504, detail="Lesson 1 mesh preview timed out after 300s")
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
@@ -3110,8 +3087,6 @@ async def _run_lesson_one_field_composition(
         raise _lesson_solve_cancelled(exc) from exc
     except Magneto2DUnsupportedError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except GmshUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Magneto2DExecutionError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except ValueError as exc:
