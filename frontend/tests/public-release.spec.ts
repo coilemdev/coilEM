@@ -2657,7 +2657,7 @@ print(result_for(config(torque_sweep=True, back_emf=True)).model_dump_json())
     await expect(changes.locator('[data-input-path="run_setup.version"] td')).toHaveText(['1', '2']);
     const details = changes.getByRole('rowgroup', { name: 'Recorded run details', exact: true });
     await expect(details.getByRole('row', { name: /^Saved setup/ })).toHaveCount(0); // The Saved setup rows carry it.
-    await expect(details.getByRole('row', { name: /^Actual mesh/ }).locator('td')).toHaveText(['native · gmsh · Medium', 'native · gmsh · Medium']);
+    await expect(details.getByRole('row', { name: /^Actual mesh/ }).locator('td')).toHaveText(Array(2).fill('native · magnetomesh · Medium · geometry_ir_magnetomesh'));
     await expect(details.getByRole('rowheader', { name: 'Torque extraction', exact: true })).toBeVisible();
     await expect(details.getByRole('rowheader', { name: 'Excitation identity', exact: true })).toBeVisible();
     await expect(details.getByRole('rowheader', { name: 'Completed', exact: true })).toBeVisible();
