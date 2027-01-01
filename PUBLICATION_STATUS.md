@@ -7,10 +7,18 @@ See the [release notes](RELEASE_NOTES.md) for changes and known limitations.
 
 coilEM 0.8.0 is a release candidate and is not published. It builds on 0.7.0 and
 bundles Magneto2D 0.8.0. No version 0.7.1 was published.
-Still pending: the benchmarks and the installed-package checks on the final
-build, the merge of the release into `main`, the release review of that exact
-commit, the TestPyPI rehearsal, platform wheel acceptance, the tag and the PyPI
-upload. See the [release notes](RELEASE_NOTES.md) and
+Its application code is on `main` and has been frozen since `22a2b330`.
+
+Done on that commit:
+
+- [all tests](https://github.com/coilemdev/coilEM/actions/runs/53062447807) on
+  Linux, Windows and macOS; and
+- [the packages](https://github.com/coilemdev/coilEM/actions/runs/53062450393),
+  built, installed and accepted on Linux, Windows, Apple Silicon and Intel Macs.
+
+Still pending: the final benchmarks, a repeat of the Windows speed acceptance,
+the release review, the TestPyPI rehearsal, the tag, the PyPI upload and the
+installs from PyPI. See the [release notes](RELEASE_NOTES.md) and
 [releasing](docs/RELEASING.md).
 
 ## 0.7.0 publication
@@ -22,8 +30,8 @@ verified installs from PyPI on Windows, Linux, Apple Silicon and Intel Macs.
 The [GitHub release](https://github.com/coilemdev/coilEM/releases/tag/v0.7.0)
 followed on December 28 (UTC).
 
-New designs start with MagnetoMesh. Saved designs keep their mesher, and
-Gmsh remains available in the advanced Solve settings.
+In 0.7.0, new designs started with MagnetoMesh, saved designs kept their mesher,
+and Gmsh remained available in the advanced Solve settings.
 
 ## 0.6.2 publication
 
@@ -135,7 +143,8 @@ TestPyPI rehearsal (`0.5.8.dev437475360861`) passed on the same commit in run
 On November 14, 2026, the release owner accepted deferring the unresolved
 Windows cancellation issue (#234) and V-shape convergence work (#285) to the
 next release. Both remain open and are disclosed limitations; passing numerical
-parity does not resolve them. See the [0.5.8 release checklist](docs/RELEASE_0_5_8.md)
+parity does not resolve them. See the [0.5.8 release
+checklist](https://github.com/coilemdev/coilEM/blob/v0.7.0/docs/RELEASE_0_5_8.md)
 and [release notes](RELEASE_NOTES.md).
 
 The annotated tag `v0.5.8` points at `a3e70035`, the merge of

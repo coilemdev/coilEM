@@ -73,9 +73,9 @@ or request from before 0.8.0 that names Elmer is solved with Magneto2D, and says
 | Public FastAPI service | Exposes the loopback API, validates requests, enforces the launch boundary, coordinates work, and sanitizes responses. |
 | Geometry and mesh layer | Converts the motor definition into solver geometry, generates triangular meshes with MagnetoMesh, tags physical regions, and rejects meshes that fail QA. |
 | Python solver orchestration | Selects the rotor-angle plan, produces mesh artifacts, runs rotor positions on a pool of worker processes, handles progress/cancellation, and maps raw reports into the application result. |
-| Analyses and performance | Turns solver reports into the selected outputs: cogging torque, loaded d/q flux linkage, winding resistance, copper and iron loss, magnet-temperature derating, and the flux-linkage map behind the torque–speed and efficiency maps. |
+| Analyses and performance | Turns solver reports into the selected outputs: cogging torque, loaded d/q flux linkage, winding resistance, copper and iron loss, AC winding, rotor iron, magnet and mechanical loss, the experimental thermal estimate, the reverse field in the magnets, magnet-temperature derating, and the flux-linkage map behind the torque–speed and efficiency maps. |
 | Qualification status | Rates each combination of rotor, winding and excitation as qualified or experimental from the registered benchmark report. Design Health, Results, the PDF and the CSV all read that one rating. |
-| Reference models | Pinned published motor geometry (the Pyleecan Prius, an LRK outrunner) that the pipeline loads through one hook instead of testing for a reference by name. |
+| Reference models | Pinned published motor geometry (the Pyleecan Prius, the fourth-generation Prius, an LRK outrunner) that the pipeline loads through one hook instead of testing for a reference by name. |
 | Magneto2D | Assembles and solves the 2D magnetostatic FEM system, iterates nonlinear steel, and computes torque, flux linkage, Back-EMF, and field outputs. |
 | Solve workspace | Publishes a completed run atomically with inputs, provenance, immutable results, retained artifacts, PDF, CSV, and replay package. Keeps one compact field frame per rotor position; playback images are drawn from them on demand into a disposable cache. |
 
@@ -184,7 +184,7 @@ The API is grouped into seven surfaces:
 | Runtime facts | `GET /health`, `GET /materials`, `GET /openapi.json` |
 | Design and mesh | Motor `/preview` and `/solver/mesh-preview`; cylindrical `/halbach/preview` and `/halbach/mesh-preview`; linear `/halbach/linear/preview` and `/halbach/linear/mesh-preview` |
 | Solve | `POST /solve/validate`, `POST /solve/stream`, `POST /solve`, `POST /solve/cancel`, field frames and playback under `/solve/field-frame`, `/solve/playback-frame` and `/solve/playback-status`, and the stator-only field under `/solve/field-composition/armature` |
-| Performance | `POST /performance/map/stream` and `/performance/map/status` for the flux-linkage map, `POST /performance/drive` for the torque–speed envelope, and `POST /performance/report/{kind}` for its PDF and CSV |
+| Performance | `POST /performance/map/stream` and `/performance/map/status` for the flux-linkage map, `POST /performance/drive` for the torque–speed envelope, and `POST /performance/report/{kind}` for its PDF and CSV; `POST /performance/thermal/point`, `/performance/thermal/running/stream` and `/performance/thermal/stream` for the thermal estimates |
 | Stored runs | `GET /runs`, run loading, run comparison, PDF/CSV/package downloads, folder reveal, and explicit deletion |
 | Tutorials | Local, solver-backed `/tutorials/*` lesson routes |
 | Halbach application | Cylindrical `/halbach/solve/validate`, `/halbach/solve/stream`, and `/halbach/export/{export_kind}`; linear `/halbach/linear/solve/validate` and `/halbach/linear/solve/stream` |
@@ -265,10 +265,12 @@ hashes. Downloads are served from this stored run and do not start a solver.
   (`backend/local_log.py`): coilEM's own log and the server's error log, full
   tracebacks included, rolled over at 1 MB with three old files kept. It never
   leaves the computer.
-- Cloud services, identity, billing, telemetry, FEMM, internal diagnostics,
-  and thermal requests are outside the public launch runtime. Winding and
-  magnet temperatures are inputs, not solved. FEMM is used only to produce the
-  frozen benchmark references, never at run time.
+- Cloud services, identity, billing, telemetry, FEMM and internal diagnostics
+  are outside the public launch runtime. An electromagnetic solve takes the
+  winding and magnet temperatures as inputs. The thermal estimates under
+  `/performance/thermal/*` are experimental: they work out part temperatures
+  from a run's losses and the cooling values you enter. FEMM is used only to
+  produce the frozen benchmark references, never at run time.
 - The launch material set and its interpretation limits are documented in
   [Materials](../MATERIALS.md).
 
@@ -280,12 +282,13 @@ frontend/src/components/      Shared landing preview, workflow hero, and tutoria
 backend/launcher.py           The `coilem` command: serves UI and API, opens the browser
 backend/public_ui.py          Built-UI serving for the launcher, with its own path allowlist
 backend/public_main.py        Loopback FastAPI entry point and route allowlist
-backend/public_routes/        Preview, solve, performance, stored-run, and tutorial routes
+backend/public_routes/        Preview, solve, performance, thermal, stored-run, and tutorial routes
 backend/public_routes/halbach.py  Cylindrical and linear Halbach API routes
 backend/public_policy.py      Fail-closed launch configuration policy
 backend/qualification.py      Qualified or experimental status of a design and its outputs
-backend/reference_models/     Pinned published motor geometry (Pyleecan Prius, LRK)
+backend/reference_models/     Pinned published motor geometry (Pyleecan Prius, fourth-generation Prius, LRK)
 backend/rotor_layout.py       Inner-rotor and outer-rotor facts shared by the pipeline
+backend/mesh_generator.py     Which mesher a design gets
 backend/gmsh_solver.py        Motor mesh production, with MagnetoMesh or Gmsh, and mesh QA
 backend/sweep_planning.py     Rotor-angle plans for loaded, no-load and cogging sweeps
 backend/halbach/              Non-motor geometry, mesh lowering, solve adapter, metrics, and exports
@@ -300,8 +303,9 @@ backend/magneto2d_adapter/    Rust process and JSON artifact adapter
 backend/field_frame_codec.py  Compact storage for solved field frames
 backend/run_field_playback.py Playback images drawn on demand from a run's field frames
 backend/solve_workspace.py    Durable run storage and integrity checks
-backend/benchmark_suite/      Benchmark 2.0 for the installed command and historical validation tools for source checkouts
+backend/benchmark_suite/      Benchmark 2.0 and 2.1 for the installed command and historical validation tools for source checkouts
 solvers/magneto2d/            Rust FEM solver and postprocessor
+solvers/magnetomesh/          Rust mesher
 benchmarks/                   Frozen FEMM references and published qualification records
 tools/                        Benchmark, qualification, release and snapshot tooling
 ```

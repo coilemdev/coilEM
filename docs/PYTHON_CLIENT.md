@@ -107,25 +107,23 @@ result = coilem.solve(motor, point, analyses=["torque", "back_emf"], quality="st
                       solve_params={"nonlinear_solver": "newton"})
 ```
 
-- `analyses` names what runs: `torque`, `back_emf`, `cogging`, `losses`, `rotor_loss`,
-  `thd` and `flux_density`. Left out, the motor's saved selection is used, or
-  the app's defaults for a motor with none.
-  `rotor_loss` also selects `losses` and adds rotor positions of its own:
-  one repeating part of a mechanical turn, or the full turn of 384, plus an
-  independently solved endpoint. It is an experimental option for
-  full inner-rotor SPM and flat-IPM models and outer-rotor SPM models, with
-  sinusoidal excitation and M350-50A rotor steel. Rotor loss is unavailable
-  on a sector solve.
-  `coilem.check(...)` warns before solving when a requested `rotor_loss`
-  cannot be computed for the design, with the reason.
-  With `losses`, a plan that does not already solve a full electrical cycle
-  is requested as one, as the app does: 360° at the plan's step (15° for
-  `quick`, 7.5° for `standard`, or the custom step), with THD off. High
-  accuracy, and Standard with back-EMF or six-step drive, are kept. Iron loss
-  and efficiency need that full cycle. `coilem.build_request(...)` shows the
-  sweep that runs.
-  Results expose `summary.rotor_iron_loss` separately; totals include its watts
-  once. A missing requested history withholds efficiency instead of using zero.
+- `analyses` names what runs: `torque`, `back_emf`, `cogging`, `losses`,
+  `rotor_loss`, `thd` and `flux_density`. Left out, the motor's saved selection
+  is used, or the app's defaults for a motor with none. `rotor_loss` also
+  selects `losses` and adds rotor positions of its own: one repeating part of a
+  mechanical turn, or the full turn of 384, plus an independently solved
+  endpoint. It is an experimental option for full inner-rotor SPM and flat-IPM
+  models and outer-rotor SPM models, with sinusoidal excitation and M350-50A
+  rotor steel. Rotor loss is unavailable on a sector solve. `coilem.check(...)`
+  warns before solving when a requested `rotor_loss` cannot be computed for the
+  design, with the reason. With `losses`, a plan that does not already solve a
+  full electrical cycle is requested as one, as the app does: 360° at the plan's
+  step (14.4° for `quick`, 7.5° for `standard`, or the custom step), with THD
+  off. High accuracy, and Standard with back-EMF or six-step drive, are kept.
+  Iron loss and efficiency need that full cycle. `coilem.build_request(...)`
+  shows the sweep that runs. Results expose `summary.rotor_iron_loss`
+  separately; totals include its watts once. A missing requested history
+  withholds efficiency instead of using zero.
 - `quality` is `quick`, `standard`, `fine` or `custom` (then set
   `rotor_step_deg` and `rotor_sweep_range_deg` in `solve_params`): the app's
   Preview, Standard, High accuracy and Custom plans. `mesh` is `coarse`,
@@ -140,10 +138,10 @@ result = coilem.solve(motor, point, analyses=["torque", "back_emf"], quality="st
   app's new-design solver settings for fields they leave unset (the mesh is
   rebuilt at every rotor position and corner refinement is on), then the
   operating point, `quality`, `mesh` and `solve_params`.
-- `coilem.build_request(...)` returns the exact request `solve` would send,
-  and `coilem.check(...)` runs the app's pre-solve checks and returns its
-  warnings (winding feasibility, and a requested rotor iron loss the design
-  cannot get), both without solving. `coilem.prepare(...)` does both
+- `coilem.build_request(...)` returns the exact request `solve` would send, and
+  `coilem.check(...)` runs the app's pre-solve checks and returns its warnings
+  (experimental geometry, winding feasibility, and a requested rotor iron loss
+  the design cannot get), both without solving. `coilem.prepare(...)` does both
   and also says which run setup is used (below).
 
 ## Saved run setups
@@ -374,20 +372,19 @@ curve.efficiency_to_csv("efficiency-map.csv")
 curve.save("curve.json")
 ```
 
-It takes the thermal inputs of `coilem.thermal` and the drive limits
-`dc_bus_V`, `continuous_current_A`, `peak_current_A` (peak amperes) and
-`max_speed_rpm`; what is left out follows the design's saved torque-speed
-limits, or the app's defaults for a design without them.
-`cold_C` and `hot_C` are the magnet temperatures of the two maps; `hot_C`
-defaults to the magnet grade's highest operating temperature.
-`curve.efficiency_rows()` gives the efficiency at the running temperatures,
-one row per speed and torque, with the winding and magnet temperatures. A
-point the motor cannot hold, or whose speed fails its direct solve, has no
-efficiency and a `reason`. `efficiency_map=False` leaves the map out.
-`curve.held` lists the speeds that hold a torque, `curve.metrics()` the
-headline numbers, and `coilem.ThermalCurve.load(path)` reads a saved curve
-or a `coilem thermal-curve` document. From a terminal it is
-`coilem thermal-curve`.
+It takes the thermal inputs of `coilem.thermal` and the drive limits `dc_bus_V`,
+`continuous_current_A`, `peak_current_A` (peak line amperes; for a delta
+winding, √3 times the winding current) and `max_speed_rpm`; what is left out
+follows the design's saved torque-speed limits, or the app's defaults for a
+design without them. `cold_C` and `hot_C` are the magnet temperatures of the two
+maps; `hot_C` defaults to the magnet grade's highest operating temperature.
+`curve.efficiency_rows()` gives the efficiency at the running temperatures, one
+row per speed and torque, with the winding and magnet temperatures. A point the
+motor cannot hold, or whose speed fails its direct solve, has no efficiency and
+a `reason`. `efficiency_map=False` leaves the map out. `curve.held` lists the
+speeds that hold a torque, `curve.metrics()` the headline numbers, and
+`coilem.ThermalCurve.load(path)` reads a saved curve or a `coilem thermal-curve`
+document. From a terminal it is `coilem thermal-curve`.
 
 ## Sweeps
 

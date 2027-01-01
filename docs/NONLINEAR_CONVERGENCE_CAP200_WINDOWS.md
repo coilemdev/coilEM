@@ -61,4 +61,4 @@ The previous 16 expected source/physics guards remain. One additional guard, `te
 
 The cap-100 convergence blocker is resolved by the new registrations and targeted rerun. The full release freeze still requires the A/B/C/D qualification rerun, fresh published platform records, and owner review of preset tolerances/runtime. Issue #12 remains open for Results/PDF/CSV presentation. PR #155 continues to target `release/v0.5.0`.
 
-[Machine-readable requests, source identities, grids, convergence records and gates](NONLINEAR_CONVERGENCE_CAP200_WINDOWS.json) · [Earlier review checks](NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.md) · [Registration contract](../benchmarks/abcd-v1.4/README.md)
+[Machine-readable requests, source identities, grids, convergence records and gates](https://github.com/coilemdev/coilEM/blob/v0.7.0/docs/NONLINEAR_CONVERGENCE_CAP200_WINDOWS.json) · [Earlier review checks](NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.md) · [Registration contract](../benchmarks/abcd-v1.4/README.md)

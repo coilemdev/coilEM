@@ -1,6 +1,6 @@
 # Support
 
-coilEM 0.3.1 is a developer preview without a support SLA.
+coilEM is a developer preview without a support SLA.
 
 Use [GitHub Issues](https://github.com/coilemdev/coilem/issues) for:
 
@@ -10,11 +10,12 @@ Use [GitHub Issues](https://github.com/coilemdev/coilem/issues) for:
 - documentation problems; and
 - focused feature requests.
 
-Include the coilEM version and commit, operating system and architecture,
-Python/Node/Rust/Gmsh versions, exact command or UI path, sanitized input when
-possible, expected result, actual result, and relevant logs: `logs/coilem.log` in
-coilEM's data folder has the app's own log, including full errors. Do not attach
-private designs unless you are comfortable making them public.
+Include the output of `coilem version`, your operating system and architecture,
+the Node and Rust versions if you built from source, exact command or UI path,
+sanitized input when possible, expected result, actual result, and relevant
+logs: `logs/coilem.log` in coilEM's data folder has the app's own log, including
+full errors. Do not attach private designs unless you are comfortable making
+them public.
 
 Use [GitHub Discussions](https://github.com/coilemdev/coilem/discussions) for
 usage questions, ideas, and sharing what you built.

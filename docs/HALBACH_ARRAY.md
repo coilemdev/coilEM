@@ -33,8 +33,8 @@ hysteresis.
 ## Start a design
 
 On the landing page, select **Halbach arrays**, then **Design a Halbach array**.
-**Cylindrical** is selected by default. This opens its own Design → Solve → Report
-workspace without changing the SPM/IPM motor topology flow.
+**Cylindrical** is selected by default. This opens its own Design → Solve →
+Results workspace without changing the SPM/IPM motor topology flow.
 
 The Design stage has five groups:
 
@@ -178,7 +178,7 @@ quick and standard runs do not perform that extra solve.
 
 ## Results and exports
 
-The Report stage leads with:
+The Results stage leads with:
 
 - mean bore field and direction;
 - direction error and ROI uniformity;
@@ -188,7 +188,8 @@ The Report stage leads with:
 - the model-fidelity notice.
 
 Analytical continuous/segmented estimates and reverse-field screening are
-available in the exported PDF and report JSON, rather than the in-app Report panel.
+available in the exported PDF and report JSON, rather than on the Results page
+of the app.
 
 The 2D result viewer provides `|B|`, the requested-direction and transverse
 components, `A_z`, contours, field lines, and vectors.
@@ -254,7 +255,7 @@ The wavelength is `4 * (block_width + block_gap)`. Edge exclusion must leave
 at least one complete period, and probe lines must remain inside the modeled
 outer boundary. Fine quality performs an enlarged-boundary sensitivity solve.
 
-The Report stage shows working-line RMS/mean/peak field and ripple, weak-side
+The Results stage shows working-line RMS/mean/peak field and ripple, weak-side
 RMS field, leakage and suppression ratios, magnet volume, optional mass, and
 timing/provenance. The solve resolves finite-array end fringing in the x-y
 plane. Out-of-plane depth scales extrusion, volume, mass, and extruded energy;
@@ -263,9 +264,10 @@ out-of-plane end effects are not modeled. The 3D view is labeled:
 > 2D Magneto2D field extruded for visualization · not a 3D FEM result
 
 Save/reopen a `.coilem` design with `project_kind = linear_halbach_array` and
-`halbach_config.kind = linear_halbach_array_config`. The linear UI keeps the
-solved report in the browser session and currently offers design-file downloads
-only. The cylindrical report/PDF/CSV/image exporter accepts cylindrical reports.
+`halbach_config.kind = linear_halbach_array_config`. The solved report stays in
+the browser session. Linear results have the same downloads as cylindrical ones:
+report, problem and field JSON, samples CSV, design SVG and PNG, and a PDF
+report.
 
 | Route | Purpose |
 | --- | --- |

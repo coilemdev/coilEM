@@ -21,9 +21,8 @@ preserve their original candidates and claims. Linux and Python 3.15 full
 numerical parity have not been measured. Passing hosted CI or wheel acceptance
 does not establish numerical parity or hardware accuracy.
 
-See [Numerical evidence](NUMERICAL_EVIDENCE.md) for measured comparisons and
-[Local verification](VERIFICATION.md) for the build, browser and audit record.
-These records keep their tested runtime identities explicit.
+See [Numerical evidence](NUMERICAL_EVIDENCE.md) for measured comparisons. They
+keep their tested runtime identities explicit.
 
 The [benchmark index](../benchmarks/README.md) identifies the latest full run,
 the current selection and archived evidence. The [IPM diagnosis](IPM_BENCHMARK_DIAGNOSIS.md) explains
@@ -130,17 +129,17 @@ V1.3 now records that full selected matrix at `0b463b3`; subsequent release
 candidates still require their own run before updating a qualification claim. V1.7 (macOS)
 and v1.8 (Windows) are those runs for coilEM 0.3.0 at `1fac3a1`.
 
-Harness 1.3.0 runs [protocol 1.1.0](../benchmarks/abcd-v1.1/README.md) without FEMM
-on macOS, Windows and Linux:
+A source checkout runs cases A to D of the current protocol without FEMM on
+macOS, Windows and Linux. These requests name Gmsh, which `pip install -e
+".[dev]"` installs:
 
 ```sh
 python -m tools.run_benchmarks --phases A B C D --out-dir ../benchmark-output/my-run --pdf
 ```
 
-Harness 1.5.1 also runs from an installed coilEM, with no checkout: `coilem
-benchmark` solves the current suite, grades it against the frozen FEMM v3
-reference, and matches it against the [published record](../benchmarks/records/README.md)
-for the platform (see [Run the benchmark yourself](#run-the-benchmark-yourself)).
+An installed coilEM needs no checkout: `coilem benchmark` runs Benchmark 2.0, or
+2.1 with `--suite 2.1`. It reports values and curves and gives no grade (see
+[Run the benchmark yourself](#run-the-benchmark-yourself)).
 
 Historical protocol 1.0.0 remains selectable with `--suite` and its matching
 `--reference-bundle`. Changed physical inputs require new matched references;
@@ -277,6 +276,9 @@ instead, so their status does not depend on the build.
 | Torque–speed and efficiency maps | Experimental | Experimental | Experimental | Experimental |
 | Thermal estimate and thermally limited torque | Experimental | Experimental | Experimental | Experimental |
 
+AC winding loss, magnet loss, the reverse field in the magnets and the
+efficiency at the running temperature came later and are experimental.
+
 - **Qualified**: passed that record's benchmark on motors of that type against
   the frozen FEMM references, or, for phase resistance and copper loss with a
   wire chosen, hand calculations.
@@ -284,13 +286,12 @@ instead, so their status does not depend on the build.
   measurement. The app, PDF and CSV label it.
 - **—**: not available for that motor type.
 
-Qualified covered the windings the benchmark measured: single-layer
-concentrated windings (one or two layers on an outrunner), and two-layer
-distributed windings on inner-rotor SPM for torque, back-EMF and cogging, where
-cogging needs the very fine mesh. d/q flux linkage was qualified at current
-angles of 0–60°. Other windings, and any solve with the **Fast** mesh build,
-were Experimental. Agreement with FEMM is agreement between two solvers, not a
-hardware measurement.
+Qualified covered the windings the benchmark measured: single-layer concentrated
+windings (one or two layers on an outrunner), and two-layer distributed windings
+on inner-rotor SPM for torque, back-EMF and cogging, where cogging needs the
+very fine mesh. d/q flux linkage was qualified at current angles of 0–60°. Other
+windings were Experimental. Agreement with FEMM is agreement between two
+solvers, not a hardware measurement.
 
 The [protocol 1.6.0 comparison](../benchmarks/candidate-qualification-20261103/README.md)
 and its review retain the historical 46-record basis. The current combined
@@ -317,9 +318,8 @@ They are experimental:
 
 - SPM with distributed windings under ideal six-step excitation;
 - SPM with single-layer distributed windings;
-- two-layer concentrated windings (a coil on every tooth);
-- any combination solved with the **Fast** mesh build, because the
-  benchmark measured meshes built with Precise node placement;
+- two-layer concentrated windings (a coil on every tooth) on inner rotors;
+- outer-rotor SPM with distributed windings or ideal six-step excitation;
 - flat-buried or V-shape IPM with distributed windings; and
 - Halbach, lessons and generic field mode, which are outside A/B/C/D.
 
@@ -608,7 +608,8 @@ parts.
     its end-turn arcs are removed.
 - **Not modelled:**
   - AC loss: copper loss is DC I²R. [AC winding loss](#ac-winding-loss) is a separate part of the loss table.
-  - The winding temperature is an input, not computed.
+  - The winding temperature is an input. Only the efficiency at the running
+    temperature works it out from the losses.
   - End turns are half circles, not the real end-winding shape.
   - Lead and coil-to-coil connection lengths.
 
@@ -686,11 +687,13 @@ Rotor loss and efficiency remain experimental. Sector rotor loss is unavailable.
 
 ### Efficiency at the operating point
 
-Efficiency = P_shaft / P_in, with P_shaft = T_em · ω − P_iron − P_mech and
-P_in = T_em · ω + P_copper.
+Efficiency = P_shaft / P_in, with P_shaft = T_em · ω − P_iron − P_mech and P_in
+= T_em · ω + P_copper. P_iron includes rotor iron and magnet loss, and P_copper
+includes AC winding loss, when the run has them.
 
 - **Qualified:** nothing. It depends on the experimental iron loss.
-- **Experimental because:** "Uses the experimental iron loss."
+- **Experimental because:** it uses the experimental iron loss. The app also
+  names the other losses that it used.
 - **Unavailable:** at zero speed, for zero or negative torque, when there is no
   iron loss (another steel, or a sweep that is not a full or half cycle in
   equal steps), and when the losses exceed the electromagnetic power. The run
@@ -723,9 +726,11 @@ temperature is refused for magnets without cited coefficients.
   grade's cited reversible coefficients; the temperature gates of benchmark
   protocol 1.6.0 cover qualified inner-rotor designs from 20 to 100 deg C only."
 - **Not modelled:** irreversible demagnetisation (a run reports the reverse
-  field in its magnets, without a limit), temperature dependence beyond
-  the linear coefficient, a temperature that varies within a magnet, and magnet
-  heating. The steel and winding temperatures are set separately.
+  field in its magnets, without a limit), temperature dependence beyond the
+  linear coefficient, a temperature that varies within a magnet, and magnet
+  heating. The steel and winding temperatures are set separately. Only the
+  efficiency at the running temperature works out the magnet and winding
+  temperatures.
 
 ### What the losses leave out
 
@@ -752,9 +757,9 @@ one.
 
 ## Cogging torque
 
-Cogging torque is on `main` for 0.5.1
-([public issue 185](https://github.com/coilemdev/coilem/issues/185)). From 0.5.7
-it is qualified inside the Phase E scope below and experimental elsewhere.
+Cogging torque came with 0.5.1 ([public issue
+185](https://github.com/coilemdev/coilem/issues/185)). From 0.5.7 it is
+qualified inside the Phase E scope below and experimental elsewhere.
 
 - **What is solved.** With **Cogging torque** on, the backend solves one
   cogging period, 180·gcd(S, P)/S electrical degrees (360/LCM(S, P)
@@ -916,12 +921,14 @@ not prove that this earlier material is clean.
 ## Automated checks
 
 The public CI workflow checks the snapshot manifest, publication contents,
-Python dependencies, lint and exported tests on Python 3.11 across Windows, macOS and Linux and on Python 3.15 on Linux,
-the locked native solver build, real native-mesh sinusoidal and six-step smoke
-solves, frontend contracts and production build, and native Rust tests. Dependency
-audits cover the Python, JavaScript and Rust locks. A separate Chromium job
-exercises real Standard sine/six-step runs, save/reopen, report downloads,
-comparison, history and cancellation against an isolated local workspace.
+Python dependencies, lint and exported tests, the locked native solver build,
+real native-mesh sinusoidal and six-step smoke solves, frontend contracts and
+production build, and native Rust tests. Dependency audits cover the Python,
+JavaScript and Rust locks. A separate Chromium job exercises real sine and six-step runs, save/reopen, report downloads, comparison, history and cancellation against an isolated local workspace.
+
+An ordinary pull request runs the Python tests on Linux and Windows with Python
+3.11, and a shorter browser rehearsal. macOS, Python 3.15 and the Standard runs
+follow every night and before a release. See [CI](CI.md).
 
 These are build and behavior checks. The smoke tool uses a coarse, reduced
 grid; its result is not a Standard-tier accuracy benchmark. Automated checks
@@ -938,12 +945,14 @@ npm run test:browser
 ```
 
 Activate the backend virtual environment first, or set `COILEM_TEST_PYTHON` to
-its Python executable. On Linux, install browser system dependencies with
-`npx playwright install --with-deps chromium`, as CI does. The suite starts its own loopback servers on ports
-54173 and 58000, writes disposable results below `frontend/test-results`, and
-writes its HTML report below `frontend/playwright-report`.
-The automated rehearsal covers part of the walkthrough below; it does not
-replace numerical reference comparisons or manual recovery checks.
+its Python executable. On Linux, install browser system dependencies with `npx
+playwright install --with-deps chromium`, as CI does. The suite starts its own
+loopback servers on free ports (set `COILEM_TEST_UI_PORT` and
+`COILEM_TEST_API_PORT` to choose them), writes disposable results below
+`frontend/test-results`, and writes its HTML report below
+`frontend/playwright-report`. The automated rehearsal covers part of the
+walkthrough below; it does not replace numerical reference comparisons or manual
+recovery checks.
 
 `verify_snapshot.py --publication` is a content check. It verifies the manifest
 and the publication rules encoded in the tool; it does not inspect Git history,
@@ -968,9 +977,8 @@ harmonic gates, were not measured. See [Numerical evidence](NUMERICAL_EVIDENCE.m
 for the row-by-row mapping.
 
 The release record must distinguish earlier source benchmarks from results
-collected from public commits. Source results cannot silently be relabelled
-as public-candidate evidence. The automated browser rehearsal is recorded in
-the local verification report.
+collected from public commits. Source results cannot silently be relabelled as
+public-candidate evidence. The automated browser rehearsal runs in [CI](CI.md).
 
 Before tagging a release, record the interactive walkthrough on the tagged
 commit. It covers startup in both orders, Standard sine and six-step runs,
@@ -996,12 +1004,12 @@ commit, commands, and accepted limitations.
   [their own section](#050-performance-outputs) records a passing gate.
   [What the losses leave out](#what-the-losses-leave-out) lists the losses that
   no efficiency has, and those that a run has only when you ask for them.
-- V-shape IPM contains two failures and remains experimental. The Prius
+- V-shape IPM passes all six fixtures and remains experimental. The Prius
   fixture is unsupported. Failed, yellow and unsupported outcomes must remain
   visible.
-- Thermal, PWM and dynamic ESC behavior, IPM BLDC, outer-rotor machines,
-  installers, and broad operating-system certification are outside this
-  preview.
+- PWM and dynamic ESC behavior, IPM BLDC, outer-rotor IPM, native desktop
+  installers, and broad operating-system certification are outside this preview.
+  Thermal estimates are experimental.
 - No engineering certification, supplier-specific loss prediction, or
   thermal/safety suitability is claimed.
 

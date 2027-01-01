@@ -8,15 +8,15 @@ are two slots per pole per phase.
 
 ## What to follow
 
-1. In **Solve → Field solution**, expand the view and select **Stator only**.
-   Let the separate stator-current field solve finish.
-2. Show **Field lines**, hide **Flux density** and **PM reference**, and use
-   Medium line density. Follow one of the six field lobes near the airgap and
-   its return path through the stator yoke.
-3. Play at **3 RPM**. The three north–south pairs move together around the
-   airgap, clockwise in the public view.
-4. Select **PM only** and show **Magnets** and **Pole labels** to connect the
-   repeated field pattern to the six alternating rotor poles.
+1. In **Solve → Field solution**, expand the view and select **Stator**. Let the
+   separate stator-current field solve finish.
+2. Show **Field lines** and hide **Flux density**. Under **More**, keep **PM
+   reference** off. Follow one of the six field lobes near the airgap and its
+   return path through the stator yoke.
+3. Set **Speed** to **3 RPM** and play. The three north–south pairs move
+   together around the airgap, clockwise in the public view.
+4. Select **PM**. Under **More**, turn on **Magnets** and **Magnet labels** to
+   connect the repeated field pattern to the six alternating rotor poles.
 5. Select **Resultant** to inspect the field with magnets and current active.
    Show the heatmap when exploring how individual teeth carry flux.
 
@@ -68,8 +68,8 @@ when the same design is re-solved at 2.5°, at 29.4 N·m mean torque:
 
 Most of the remaining ripple is sixth-order torque from the back EMF's 5th and
 7th harmonics. A 5/6 short-pitch winding would cut it further (about 4% on the
-5° grid in a direct solve), but the app does not yet keep a coil span when it
-loads a design file, so the bundled design stays full pitch.
+5° grid in a direct solve). A design file can set it with `winding.coil_span`.
+The bundled design stays full pitch.
 
 All three sources are separate nonlinear Magneto2D solutions. Their arithmetic
 sum is not assumed to equal the combined field. This is a numerical teaching

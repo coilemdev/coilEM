@@ -152,16 +152,17 @@ python -m tools.run_benchmarks --phases A B C D --out-dir ../benchmark-output/my
 ```
 
 The [benchmark harness and protocol](../benchmarks/abcd-v1.1/README.md) are
-versioned as 1.2.1 and 1.1.0. The default selects the replacement designs;
-the archived protocol 1.0.0 and its reference bundle remain explicitly selectable. The command builds and measures the current checkout's
-public Magneto2D solver, verifies saved reference and request hashes, and
-generates HTML, Markdown, JSON, CSV and optional PDF evidence. It supports
-Windows, macOS and Linux without installing, importing or running FEMM or
-its adapter. A later solver commit may reuse the data-only reference bundle
-when the registered requests, material contract and protocol still match.
-Changed inputs require new matched reference evidence; missing references
-cannot produce a parity PASS. Reports distinguish new native measurements
-against retained references from the original fresh FEMM benchmark.
+versioned. Today the command runs cases A to D of protocol 1.10.0. These
+requests name Gmsh, which `pip install -e ".[dev]"` installs. Choose an older
+protocol with `--suite` and `--reference-bundle`. The command builds and
+measures the current checkout's public Magneto2D solver, verifies saved
+reference and request hashes, and generates HTML, Markdown, JSON, CSV and
+optional PDF evidence. It supports Windows, macOS and Linux without installing,
+importing or running FEMM or its adapter. A later solver commit may reuse the
+data-only reference bundle when the registered requests, material contract and
+protocol still match. Changed inputs require new matched reference evidence;
+missing references cannot produce a parity PASS. Reports distinguish new native
+measurements against retained references from the original fresh FEMM benchmark.
 
 ## Historical developer-preview evidence
 
@@ -309,14 +310,16 @@ Replay a motor measurement from a fresh public checkout after the documented set
 python -m tools.replay_numerical_case --case bldc_spm_4p12s_small --lane native-standard --output small-replay.json
 ```
 
-Use the activated backend virtual environment. This performs a real solve and retains
-a local run; the output file records the request, current commit and result.
-Motor requests can also be replayed through the public `/solve` API using the exact `request`
-objects in the JSON. The bundled `tools/run_public_benchmark.py` reproduces the
-public-native sinusoidal benchmark rows. Reference generation requires a separate
-FEMM installation. The comparison protocol maps the FEMM reference coordinate
-convention to the public frame using angle = -angle modulo 360 degrees and
-reverses reference torque sign.
+Use the activated backend virtual environment. This performs a real solve and
+retains a local run; the output file records the request, current commit and
+result. The recorded runs were meshed with Gmsh. The app now meshes with
+MagnetoMesh, so a replay gives slightly different values. Motor requests can
+also be replayed through the public `/solve` API using the exact `request`
+objects in the JSON. The bundled `tools/run_public_benchmark.py` solves the
+public-native sinusoidal benchmark rows again. Reference generation requires a
+separate FEMM installation. The comparison protocol maps the FEMM reference
+coordinate convention to the public frame using angle = -angle modulo 360
+degrees and reverses reference torque sign.
 
 ## Interpretation limits
 

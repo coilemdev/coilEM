@@ -76,8 +76,8 @@ The exact Pyleecan Prius model offers two immutable built-ins:
 
 | Setup | Speed | Phase current | Magnets | Current angle |
 | --- | --- | --- | --- | --- |
-| No-load BEMF reference | 1,000 rpm | 0 A peak | 20 C | Phi0 = 140 degrees |
-| Loaded torque reference | 2,000 rpm | 250 A peak | 60 C | Phi0 = 140 degrees |
+| Prius · no-load BEMF reference | 1,000 rpm | 0 A peak | 20 C | Phi0 = 140 degrees |
+| Prius · loaded torque reference | 2,000 rpm | 250 A peak | 60 C | Phi0 = 140 degrees |
 
 These use Pyleecan's d-axis convention. They include the numerical settings
 from the shipped, versioned reference designs. They are only offered for a

@@ -36,8 +36,8 @@ Neither suite has reference values: use them to compare machines and versions.
   MagnetoMesh. The [report for coilEM 0.7.0](0.7.0/README.md) has motor plots,
   values and curves from Windows and Apple Silicon.
 - [Benchmark 2.0](../BENCHMARK_2.md) covers 29 motors and 124 cells, meshed by
-  Gmsh. The [Windows report for coilEM 0.6.1](0.6.1/README.md) has motor plots,
-  values and curves.
+  MagnetoMesh. The [Windows report for coilEM 0.6.1](0.6.1/README.md) was made
+  with Gmsh. It has motor plots, values and curves.
 
 [Validation](../VALIDATION.md) records what earlier qualifications covered, by
 motor type and output.

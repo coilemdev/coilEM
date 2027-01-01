@@ -403,27 +403,29 @@ engineering assumptions, exposed through the recorded network's links:
   Radiation is not modelled separately; any effective coefficient that
   includes radiation must say so in its source description.
 
-### Inputs and unresolved owner decisions
+### Inputs and open decisions
 
 The Solve thermal setup offers an illustrative still-air starter (v1), with
 ambient 25 C, class F insulation, housing/end-space/gap coefficients 10/10/20
-W/(m2 K), housing/liner thickness 3/0.1 mm, stator contact resistance 0.001
-m2 K/W, bearing-to-housing/rotor-to-bearing resistance 2/3 K/W and hotspot
-allowance 15 K. These are explicit example assumptions for exploring the UI,
-not sourced motor properties, measured cooling, or guaranteed conservative
-bounds. Review them for the actual motor. The source label and actual values
-are recorded with each result and in reports. The owner requested this starter
-to make the thermal setup accessible; it does not change model qualification.
+W/(m2 K), housing/liner thickness 3/0.1 mm, stator contact resistance 0.001 m2
+K/W, bearing-to-housing/rotor-to-bearing resistance 2/3 K/W and hotspot
+allowance 15 K. These are explicit example assumptions for exploring the UI, not
+sourced motor properties, measured cooling, or guaranteed conservative bounds.
+Review them for the actual motor. The source label and actual values are
+recorded with each result and in reports. The starter makes the thermal setup
+easier to begin with. It does not change model qualification.
 
-Existing browser drafts are preserved. New designs begin with the starter;
-the starter button replaces a draft explicitly. Changing cooling mode clears
-the three coefficients and their source: forced air and liquid jacket require
-installation-specific inputs. Mechanical heat allocation, aluminium conductor
-conductivity remain explicit inputs. Rotor/magnet additional heat is an optional
-scenario input; a user-declared frequency no longer establishes availability.
-Settings are shared between Solve and Results for the same design in the same
-browser; they are separate from the electromagnetic design file and solver.
-Thermal calculations still run explicitly from Results after an EM solve.
+Existing browser drafts are preserved. New designs begin with the starter; the
+starter button replaces a draft explicitly. Changing cooling mode clears the
+three coefficients and their source: forced air and liquid jacket require
+installation-specific inputs. Mechanical heat allocation remains an explicit
+input. For an aluminium winding the app uses 235 W/(m K). Rotor/magnet
+additional heat is an optional scenario input; a user-declared frequency no
+longer establishes availability. Settings are shared between Solve and Results
+for the same design in the same browser; they are separate from the
+electromagnetic design file and solver. After an electromagnetic solve, start
+the estimate with **Run thermal estimate** in Solve → Thermal or **Compute
+thermal estimate** in Results → Thermal.
 
 The input help quotes textbook ranges for the surface coefficients: 2 to 25
 W/(m2 K) for free convection in gases, 25 to 250 for forced convection in
@@ -459,43 +461,39 @@ degrees Celsius.
 ### Independent conduction check
 
 The slot, tooth and yoke paths are compared with a resolved finite-element
-solution of the same isolated cross-section, for inner and outer rotors (the
-results are kept in the private repository). The reference is
-`backend/benchmark_suite/thermal_fe.py`: linear triangles on the design's own
-mesh, checked against the closed-form heated ring, sharing only the geometry
-with the network. It shows where the network's reduction departs from a
-resolved solution: the network's teeth read low, and its winding reads high on
-a wide-slot inner stator, because the network takes winding heat out through
-the slot walls only and not through the slot bottom. This is a code-to-code
-check of conduction. It does not cover convection, contacts, end windings or
-the rotor.
+solution of the same isolated cross-section, for inner and outer rotors. The
+reference is `backend/benchmark_suite/thermal_fe.py`: linear triangles on the
+design's own mesh, checked against the closed-form heated ring, sharing only the
+geometry with the network. It shows where the network's reduction departs from a
+resolved solution: the network's teeth read low, and its winding reads high on a
+wide-slot inner stator, because the network takes winding heat out through the
+slot walls only and not through the slot bottom. This is a code-to-code check of
+conduction. It does not cover convection, contacts, end windings or the rotor.
 
 ### FEMM comparison
 
-FEMM 5.0 heat flow was run on the same designs (the results are kept in the
-private repository). For the stator on its own, FEMM is set beside the
-finite-element reference above, so that differences there can be attributed to
-the network, and the six registered cases are graded against their bands. For
-the whole cross-section with air cooling (air gap, magnets, rotor and the
-cooled surfaces included, the network's end-winding, end-space, bearing and
-liner paths closed) every part is compared, for inner and outer rotors, and so
-is the split of heat between an outer rotor's mount and shell. Both codes are
-given the same cooling coefficients, so this checks conduction and how the heat
-divides, not the coefficients. FEMM solves a flat cross-section: end windings
-and the air around them are not covered. The network's rotor temperature
-assumes the whole rotor surface exchanges heat with the gap; with still air
-between the magnets FEMM's inner rotors run hotter.
+FEMM 5.0 heat flow was run on the same designs. For the stator on its own, FEMM
+is set beside the finite-element reference above, so that differences there can
+be attributed to the network, and the six registered cases are graded against
+their bands. For the whole cross-section with air cooling (air gap, magnets,
+rotor and the cooled surfaces included, the network's end-winding, end-space,
+bearing and liner paths closed) every part is compared, for inner and outer
+rotors, and so is the split of heat between an outer rotor's mount and shell.
+Both codes are given the same cooling coefficients, so this checks conduction
+and how the heat divides, not the coefficients. FEMM solves a flat
+cross-section: end windings and the air around them are not covered. The
+network's rotor temperature assumes the whole rotor surface exchanges heat with
+the gap; with still air between the magnets FEMM's inner rotors run hotter.
 
 ### Benchmark Phase H
 
 [Phase H](benchmarks/h-v1.0/README.md) turns the comparisons above into a
-standing benchmark: 42 thermal problems with every input fixed, coilEM's
-answer to each, and a format for another tool's answer. Each design is run
-with still air, with strong air cooling and with a liquid jacket or a cooled
-mount, because conduction inside the motor only shows once the outside surface
-is cooled well. The 21 cases a flat cross-section can represent are graded
-against FEMM 5.0; those grades are kept in the private repository. The 21
-full-scope cases, with end windings, wait for a reference from a
+standing benchmark: 42 thermal problems with every input fixed, coilEM's answer
+to each, and a format for another tool's answer. Each design is run with still
+air, with strong air cooling and with a liquid jacket or a cooled mount, because
+conduction inside the motor only shows once the outside surface is cooled well.
+The 21 cases a flat cross-section can represent are graded against FEMM 5.0. The
+21 full-scope cases, with end windings, wait for a reference from a
 three-dimensional or lumped tool.
 
 ### Published measurement check
@@ -518,16 +516,16 @@ outer-rotor motor already modelled.
 
 ### Heat accounting, calibration and claim boundaries
 
-Copper active and end-turn losses heat their respective nodes. Iron heats
-teeth and yoke using the recorded split, or an area-weighted split assuming
-uniform density when only a total exists. An unavailable iron loss makes the
-estimate unavailable. Mechanical heat requires an explicit split summing to
-one between bearings, housing and rotor; no default split is chosen pending
-the owner's decision. Extra rotor heat is an optional sensitivity input, and
-the result also records the solution without that extra input. An explicit
-magnet fraction can put this sensitivity heat in magnets rather than rotor
-steel. Area-weighted iron loss assumes uniform density; actual tooth loss
-density is commonly higher, so this split is an approximation.
+Copper active and end-turn losses heat their respective nodes. Iron heats teeth
+and yoke using the recorded split, or an area-weighted split assuming uniform
+density when only a total exists. An unavailable iron loss makes the estimate
+unavailable. Mechanical heat requires an explicit split summing to one between
+bearings, housing and rotor; no default split is chosen. Extra rotor heat is an
+optional sensitivity input, and the result also records the solution without
+that extra input. An explicit magnet fraction can put this sensitivity heat in
+magnets rather than rotor steel. Area-weighted iron loss assumes uniform
+density; actual tooth loss density is commonly higher, so this split is an
+approximation.
 
 Rotor iron, magnet and AC winding losses heat the motor when the run has them;
 see [Heat at one operating point](docs/THERMAL_RATING.md#heat-at-one-operating-point).
@@ -548,12 +546,10 @@ Historical records retain their original values and availability until recompute
 
 One per-design multiplier scales all thermal resistances. Changing it requires
 measurement, operating-point and cooling provenance; calibration never promotes
-an output to qualified. One multiplier cannot identify several uncertain
-paths. Independent bench validation (#24) is separate from calibration and
-from the pending FEMM conduction comparison (#20). The public results and
-report surfaces are delivered separately in M4 (#23).
+an output to qualified. One multiplier cannot identify several uncertain paths.
+Independent bench validation is separate from calibration and is still open.
 
-### Generated-heat mean correction (PR 28 review)
+### Generated-heat mean correction
 
 The isolated uniformly heated slab gives mean rise g*L^2/(12*k) with two
 cooled faces and g*L^2/(3*k) with one cooled face and the other insulated.
@@ -574,24 +570,24 @@ the conduction comparison and bench evidence exist. Do not use a fitted multipli
 to conceal geometry-model discrepancies. A run without rotor and magnet loss
 misses that heat; a declared frequency cannot replace it.
 
-The separate [analytical protocol](benchmarks/thermal-v0.6/ANALYTICAL_PROTOCOL.md)
-now tests these source-mean primitives and explicit idealized extensions against
-independent 1D solutions. Its initial result exposed the layered-chain reduction
-and an unequal-face slab diagnostic whose boundary-flux split was wrong despite
-a correct mean temperature and total balance. These diagnostics apply to the
-simplified fixtures, not the real motor or the complete geometry-derived network.
-That original failed evidence is preserved in the private repository. The
-subsequent `surface_mean_v2` correction is checked against the same registered
-cases with unchanged inputs, independent references and tolerances. Production
-tooth/yoke paths now use complete planar
-three-terminal slab elements, with distinct mean, bore, shared interface and
-outer-surface temperatures. Bore convection and outer contact attach to the
-surfaces. Internal surface ports are not reported as component averages.
-Winding-side heat is still distributed at the tooth mean, and aggregate planar
-geometry, axial/end paths, cooling and homogenization remain assumptions.
-See the [derivation and scope](benchmarks/thermal-v0.6/ANALYTICAL_REDUCTION_FIX.md).
-Cooling inputs and all frozen acceptance bands remain unchanged. Physical
-temperature qualification still requires independent evidence.
+The separate [analytical
+protocol](benchmarks/thermal-v0.6/ANALYTICAL_PROTOCOL.md) now tests these
+source-mean primitives and explicit idealized extensions against independent 1D
+solutions. Its initial result exposed the layered-chain reduction and an
+unequal-face slab diagnostic whose boundary-flux split was wrong despite a
+correct mean temperature and total balance. These diagnostics apply to the
+simplified fixtures, not the real motor or the complete geometry-derived
+network. The subsequent `surface_mean_v2` correction is checked against the same
+registered cases with unchanged inputs, independent references and tolerances.
+Production tooth/yoke paths now use complete planar three-terminal slab
+elements, with distinct mean, bore, shared interface and outer-surface
+temperatures. Bore convection and outer contact attach to the surfaces. Internal
+surface ports are not reported as component averages. Winding-side heat is still
+distributed at the tooth mean, and aggregate planar geometry, axial/end paths,
+cooling and homogenization remain assumptions. See the [derivation and
+scope](benchmarks/thermal-v0.6/ANALYTICAL_REDUCTION_FIX.md). Cooling inputs and
+all frozen acceptance bands remain unchanged. Physical temperature qualification
+still requires independent evidence.
 
 The hottest-node headline compares winding, end winding, teeth, yoke, housing,
 rotor and magnets only. Air-gap, end-space air and the reduced bearing-path node
@@ -601,15 +597,15 @@ data, invalid inputs and unstable copper equilibria still withhold temperatures.
 
 ### Copper-temperature feedback for a thermal point
 
-“Compute thermal point” holds phase RMS current, speed, supplied stator iron
-loss, mechanical/extra rotor heat and all thermal paths fixed. Active and end
-winding heat use their own node-average temperatures:
-`Q_active(T) = Q_active,20 * (1 + alpha * (T_active - 20))`, with the same
-relation independently for the end winding. `Q20 = 3 * I_rms^2 * R_phase,20`
-is split by the winding record's active length fraction. The coefficient is
-that of the configured conductor (copper or aluminium). This always starts
-from the 20 C resistance, so a warm source EM run cannot apply the correction
-twice. Zero current still permits iron/mechanical heating but adds no copper heat.
+The thermal estimate holds phase RMS current, speed, supplied stator iron loss,
+mechanical/extra rotor heat and all thermal paths fixed. Active and end winding
+heat use their own node-average temperatures: `Q_active(T) = Q_active,20 * (1 +
+alpha * (T_active - 20))`, with the same relation independently for the end
+winding. `Q20 = 3 * I_rms^2 * R_phase,20` is split by the winding record's
+active length fraction. The coefficient is that of the configured conductor
+(copper or aluminium). This always starts from the 20 C resistance, so a warm
+source EM run cannot apply the correction twice. Zero current still permits
+iron/mechanical heating but adds no copper heat.
 
 The present network and resistance law are linear. Let `G` be the conductance
 matrix for unfixed nodes and `D = diag(alpha * Q20)` at the two copper nodes.
@@ -662,14 +658,14 @@ numerical exports remain available for audit.
 
 ### Remaining-path audit and rating consistency
 
-The path audit (`backend/benchmark_suite/thermal_path_audit.py`; its write-up is
-kept in the private repository) supersedes the
-historical axial/end-bundle/magnet approximations above. It provides derivations,
-additional checks and recomputed point, native-propagation and rating evidence.
-Housing is an outer-surface proxy, not a resolved shell mean under internal heat.
-The coupled rating and its direct check now resolve active/end copper feedback
-separately and use the resulting effective phase resistance for voltage. The
-outer magnet-temperature loop retains its explicit convergence tolerance. At
-prescribed measured heat, global resistance scaling remains linear for bench
-fitting; fixed-current feedback predictions must not be scaled as if heat were
-fixed. There are no physical calibration measurements to refit.
+The path audit (`backend/benchmark_suite/thermal_path_audit.py`) supersedes the
+historical axial/end-bundle/magnet approximations above. It provides
+derivations, additional checks and recomputed point, native-propagation and
+rating evidence. Housing is an outer-surface proxy, not a resolved shell mean
+under internal heat. The coupled rating and its direct check now resolve
+active/end copper feedback separately and use the resulting effective phase
+resistance for voltage. The outer magnet-temperature loop retains its explicit
+convergence tolerance. At prescribed measured heat, global resistance scaling
+remains linear for bench fitting; fixed-current feedback predictions must not be
+scaled as if heat were fixed. There are no physical calibration measurements to
+refit.

@@ -85,4 +85,4 @@ The expected failures remain the 10 changed-source qualification guards, five be
 
 PR #155 remains a draft for owner review. Before the 0.5.0 freeze, register the benchmark caps and review preset tolerances/runtime; complete release qualification before reaching main. Issue #12 remains open for the Results block and dedicated PDF/CSV presentation.
 
-[Machine-readable evidence](NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.json) · [Original before/after timings](NONLINEAR_CONVERGENCE_WINDOWS.md) · [Convergence contract](NONLINEAR_CONVERGENCE.md)
+[Machine-readable evidence](https://github.com/coilemdev/coilEM/blob/v0.7.0/docs/NONLINEAR_CONVERGENCE_REVIEW_WINDOWS.json) · [Original before/after timings](NONLINEAR_CONVERGENCE_WINDOWS.md) · [Convergence contract](NONLINEAR_CONVERGENCE.md)

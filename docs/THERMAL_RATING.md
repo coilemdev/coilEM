@@ -14,10 +14,10 @@ AC winding loss heats only the slots. At a single point the AC watts stay at
 the value calculated for the supplied winding temperature. Only DC copper
 loss follows the separate winding temperatures in resistance feedback.
 
-With **Rotor iron loss** selected, the calculated rotor iron watts heat the
-steel. The magnet watts after the length correction heat the magnets.
-Mechanical heat follows the entered split. Additional rotor heat is included
-in full, even if it overlaps with a calculated loss. Check the overlap warning
+With **Include rotor iron loss** selected, the calculated rotor iron watts heat
+the steel. The magnet watts after the length correction heat the magnets.
+Mechanical heat follows the entered split. Additional rotor heat is included in
+full, even if it overlaps with a calculated loss. Check the overlap warning
 before interpreting temperatures. The sensitivity run removes only the
 additional watts and recomputes the DC feedback.
 
@@ -160,9 +160,8 @@ unavailable. Without a native solver the verification is NOT_COMPARED, never
 an invented PASS. The full interpolation acceptance status/reason must also
 travel with the rating; a passing interpolation check does not qualify M1.
 
-Public controls, cancellation/progress, saved records and PDF/CSV integration
-are provided in M4 (#23). FEMM conduction (#20) and bench evidence (#24) remain
-separate qualification tracks.
+The app, saved records, and PDF and CSV reports include these results.
+Comparison with bench measurements is still open.
 
 ## Native worked example
 
@@ -171,11 +170,11 @@ matching the native solver's unsigned-integer speed contract. A regression
 checks both the reported grid and the final solver input type. In particular,
 NumPy float speeds such as 3000.0 must not reach native JSON as floating point.
 
-`benchmarks/thermal-v0.6/spm-rating-native.json`, kept in the private repository,
-records an actual concentrated SPM example using the registered 20/80 C preview maps
-at 0 and 3000 rpm. The explicit sensitivity cooling inputs are deliberately strong
-(housing/end-space 1000, gap 500 W/m2 K), not measured. The entered current cap is
-5 A peak, with 48 V bus; this is not a physical continuous-current qualification.
+A recorded run covers an actual concentrated SPM example using the registered
+20/80 C preview maps at 0 and 3000 rpm. The explicit sensitivity cooling inputs
+are deliberately strong (housing/end-space 1000, gap 500 W/m2 K), not measured.
+The entered current cap is 5 A peak, with 48 V bus; this is not a physical
+continuous-current qualification.
 
 The record retains, for each sampled speed, the coupled and directly solved torque
 and winding temperature and the direct check against every frozen limiting-point

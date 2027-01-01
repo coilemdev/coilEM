@@ -1,5 +1,8 @@
 # Cogging torque benchmark proposal: Phase E (#185)
 
+> **Historical.** Phase E was registered later, in
+> [protocol 1.10.0](../benchmarks/af-v1.10/README.md).
+
 Phase E is a cogging benchmark of 12 motors against FEMM 4.2, as its own suite
 in [protocol 1.7.0](../benchmarks/abcd-v1.7/README.md). **It is proposed, not
 registered.** The requests, floors and gates are fixed now, before any

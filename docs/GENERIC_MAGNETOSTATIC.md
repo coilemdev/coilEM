@@ -68,10 +68,10 @@ schemas remain outside the generic core.
 
 The cylindrical and linear Halbach applications also produce this contract.
 Their Python layer owns array geometry, catalog/custom magnet semantics,
-feature-tag-driven Gmsh meshing, application-specific sampling and reports,
-and cylindrical demagnetization screening and exports. They pass only a prepared
-`magnetostatic_problem` to the generic core. See
-[Halbach arrays](HALBACH_ARRAY.md).
+feature-tag-driven MagnetoMesh meshing, application-specific sampling and
+reports, and cylindrical demagnetization screening and exports. They pass only a
+prepared `magnetostatic_problem` to the generic core. See [Halbach
+arrays](HALBACH_ARRAY.md).
 
 Field mode does not generate a mesh. It does not accept a motor
 `SolveMeshArtifact`, `--mesh-input`, `--sweep`, or `--batch-input`.

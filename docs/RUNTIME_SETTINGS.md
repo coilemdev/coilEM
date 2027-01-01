@@ -8,6 +8,10 @@ end in `.coilem`. Existing `.openem` files and lower-case schema keys remain com
 | `COILEM_USER_DATA_ROOT` | Override durable motor-run storage and the solver cache. |
 | `COILEM_SOLVE_WORKSPACE_MAX_BYTES` | Set the durable workspace budget; excludes the solver cache. |
 | `COILEM_SOLVE_CACHE_MAX_BYTES` | Set the solver-cache byte budget used by rolling cleanup; defaults to 2 GiB. |
+| `COILEM_SOLVE_CACHE_ROOT` | Use another folder for the solver cache. |
+| `COILEM_FIELD_PLAYBACK_KEEP_RUNS` | Number of newest runs per design that keep their field playback; defaults to 5. |
+| `COILEM_UPDATE_CHECK` | Set to `0` to turn off the daily check for a newer version. |
+| `COILEM_DEBUG` | Set to `1` to print a traceback when a command fails unexpectedly. |
 | `COILEM_SOLVE_MEMORY_GB` | An estimate of the memory a solve may use, in GB, not a hard limit: a solve always needs room for one rotor position. By default a solve looks at the memory that is free and works on fewer rotor positions at once when the usual eight do not fit. A smaller value leaves more for other programs and makes solves slower; `0` sets no limit. Results do not depend on it. |
 | `OPENBLAS_NUM_THREADS` | On Windows, coilEM sets this to `1` for the worker processes it starts, unless you have set it: NumPy otherwise reserves memory for every processor thread in each of them. |
 | `COILEM_MAGNETO2D_ALLOW_MESH_PROCESS_POOL` | Set to `0` to generate meshes in the backend process; works in the installed app. |
@@ -35,14 +39,14 @@ The separate cache path and retention policy are documented in
 
 ## The `coilem` launcher
 
-An installed package provides `coilem`: the published wheels with
-`uv tool install coilem`, or a checkout with `pip install .`, which builds the
-UI and Magneto2D and so needs Node.js and Cargo. It serves the built UI and the API from
-one loopback process and opens the browser at `http://127.0.0.1:<port>`,
-never `localhost`. Browser-saved state, such as Halbach autosaves and tutorial
-progress, belongs to that exact origin, so state saved under the development
-UI at port 5173 does not appear there. Use `--no-browser` to skip opening a
-browser window.
+An installed package provides `coilem`: the published wheels with `uv tool
+install coilem`, or a checkout with `pip install .`, which builds the UI and
+Magneto2D and so needs Node.js and Cargo. It serves the built UI and the API
+from one loopback process and opens the browser at `http://127.0.0.1:<port>`,
+never `localhost`. Browser-saved state, such as Halbach autosaves and run
+setups, belongs to that exact origin, so state saved under the development UI at
+port 5173 does not appear there. Finished lessons are kept in the user-data
+folder and appear in both. Use `--no-browser` to skip opening a browser window.
 
 - `--port N` and `COILEM_LOCAL_API_PORT` use exactly that port and stop with an
   error when it is occupied.
@@ -114,7 +118,7 @@ $env:COILEM_MAGNETO2D_ALLOW_PY_PROCESS_POOL = "0"
 .\.venv\Scripts\python.exe -m uvicorn backend.public_main:app --host 127.0.0.1 --port 8000
 ```
 
-Gmsh then generates meshes in the backend process, MagnetoMesh in its threads, playback uses threads, and
+MagnetoMesh then generates meshes in threads, playback uses threads, and
 field-frame production uses one worker. The mesh runtime estimate follows the
 serial worker count. To disable only one pool, set its specific variable above
 to `0` and leave the shared variable unset. The shared off switch takes priority

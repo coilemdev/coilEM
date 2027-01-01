@@ -1,5 +1,8 @@
 # FEMM reference request: cogging torque (#185)
 
+> **Historical.** Phase E was registered later, in
+> [protocol 1.10.0](../benchmarks/af-v1.10/README.md).
+
 This brief is for the Windows FEMM 4.2 run that gives Phase E, the cogging
 benchmark, its references. The 12 requests and their gates are registered as
 a proposal in [protocol 1.7.0](../benchmarks/abcd-v1.7/README.md), with the

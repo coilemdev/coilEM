@@ -3,11 +3,11 @@
 Results includes a **Solver convergence** block. The run PDF and CSV use the
 same report, derived only from the run's recorded solver evidence.
 
-The summary shows the accuracy plan, mesh density and element count, maximum
-and median iterations, record coverage, and reused fields. Expand **Thresholds
-and per-position records** to inspect each loaded and no-load rotor position,
-the method, iterations and limit, final residual, stopping ratio and field reuse.
-The CSV also preserves the raw per-position records and stage iteration counts.
+The summary shows the accuracy plan, mesh density and element count, maximum and
+median iterations, record coverage, and reused fields. The list under the chart
+shows the angles to check, and **Show all** opens every angle. **Technical
+details: solver settings and limits** has the method, thresholds and limits. The
+CSV has the full record of every position.
 
 ## Residuals and warnings
 
@@ -22,10 +22,11 @@ The CSV also preserves the raw per-position records and stage iteration counts.
   residual alone therefore does not imply failure. The final residual describes
   the last accepted continuation stage; iteration counts cover all stages.
 
-**Review convergence** appears when a position reaches **80% or more** of its
-total iteration limit or any continuation stage's limit, or its final stopping
-ratio is **greater than 1**. Picard and Newton residuals have different definitions
-and are never combined into one worst residual.
+**Needs review** (**Review convergence** in the stored report) appears when a
+position reaches **80% or more** of its total iteration limit or any
+continuation stage's limit, or its final stopping ratio is **greater than 1**.
+Picard and Newton residuals have different definitions and are never combined
+into one worst residual.
 
 Displayed values use at most three decimal places, with scientific notation
 for very small values. Warning decisions use the unrounded records.
