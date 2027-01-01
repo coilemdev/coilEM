@@ -23,6 +23,11 @@ from backend.solver_contract import SolveCancelledError
 pytestmark = pytest.mark.pr
 
 
+def _live_solver_pools() -> list:
+    """Only solver pools carry a cancellation flag. An earlier test's playback, built in the background, may still run."""
+    return [pool for pool, flag in list(_process_pool._LIVE_POOLS.items()) if flag is not None]
+
+
 @pytest.mark.skipif(os.name != "nt", reason="Windows console process groups")
 @pytest.mark.parametrize("pool_kind", ["solver", "playback"])
 def test_console_break_is_handled_by_the_parent(pool_kind, monkeypatch):
@@ -175,7 +180,13 @@ def test_marker_directory_is_cleaned_on_every_exit(monkeypatch, outcome):
         with pytest.raises(SolveCancelledError):
             use_pool()
     assert len(directories) == 1 and not directories[0].exists()
-    assert not _process_pool._LIVE_POOLS
+    assert not _live_solver_pools()
+
+
+def test_a_playback_still_being_built_is_not_a_left_over_solver_pool(monkeypatch):
+    with _process_pool.tracked_process_pool(playback._playback_executor(playback._PLAYBACK_PROCESS_MIN_FRAMES)) as executor, executor:
+        assert executor in _process_pool._LIVE_POOLS
+        test_marker_directory_is_cleaned_on_every_exit(monkeypatch, "normal")
 
 
 def test_pool_does_not_create_a_multiprocessing_event(monkeypatch):
@@ -258,7 +269,7 @@ def test_marker_write_failure_still_joins_and_unregisters_workers(monkeypatch):
             workers = list(pool._processes.values())
             monkeypatch.setattr(flag, "set", fail_to_set)
             raise SolveCancelledError("cancelled by the user")
-    assert not _process_pool._LIVE_POOLS
+    assert not _live_solver_pools()
     assert not flag.path.parent.exists()
     assert all(not worker.is_alive() for worker in workers)
 

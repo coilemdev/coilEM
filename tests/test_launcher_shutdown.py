@@ -47,6 +47,11 @@ CONFIG = MotorConfig.model_validate_json(
 ).model_dump(mode="json")
 
 
+def _live_solver_pools() -> list:
+    """Only solver pools carry a cancellation flag. An earlier test's playback, built in the background, may still run."""
+    return [pool for pool, flag in list(_process_pool._LIVE_POOLS.items()) if flag is not None]
+
+
 @pytest.fixture(autouse=True)
 def _fresh_exit_latch(monkeypatch):
     """Application exit refuses new process pools; keep that to each test."""
@@ -387,13 +392,13 @@ def test_terminating_process_pools_ends_their_running_tasks(monkeypatch):
     try:
         # A user's cancellation lets the running task finish.
         assert not unwound.wait(timeout=1.0)
-        assert list(_process_pool._LIVE_POOLS) == pools
+        assert _live_solver_pools() == pools
 
         _process_pool.terminate_process_pools()
 
         assert unwound.wait(timeout=10), "pool shutdown still waited for its running task"
         assert isinstance(futures[0].exception(timeout=5), BrokenProcessPool)
-        assert not _process_pool._LIVE_POOLS
+        assert not _live_solver_pools()
         # A pool created after exit began cannot escape it.
         with pytest.raises(SolveCancelledError):
             with _process_pool.cancellable_process_pool(1):
@@ -565,7 +570,7 @@ def test_exit_stops_a_worker_polling_cancellation(tmp_path):
         assert stopped.wait(timeout=20), "exit waited for the running worker"
         assert unwound.wait(timeout=20), "pool did not unwind after the worker was killed"
         assert len(outcomes) == 1
-        assert not _process_pool._LIVE_POOLS
+        assert not _live_solver_pools()
     finally:
         # Release the worker if shutdown failed, so this test cannot strand it.
         release.write_text("release", encoding="utf-8")
@@ -619,7 +624,7 @@ def test_exit_waits_for_an_in_flight_cooperative_cancellation(monkeypatch):
             stopper.join(timeout=10)
         solver.join(timeout=10)
     assert not solver.is_alive() and not stopper.is_alive()
-    assert not _process_pool._LIVE_POOLS
+    assert not _live_solver_pools()
 
 
 def _die_while_sending_a_result(marker: str) -> None:
