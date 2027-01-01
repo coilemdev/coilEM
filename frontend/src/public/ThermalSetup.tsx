@@ -29,7 +29,7 @@ export function useThermalSetup(config: MotorConfig): [Record<string, string>, (
   return [readThermalValues(saved), write];
 }
 
-interface GroupProps { values: Record<string, string>; onChange: (values: Record<string, string>) => void; mechanicalW?: number; layout?: RotorLayout }
+interface GroupProps { values: Record<string, string>; onChange: (values: Record<string, string>) => void; mechanicalW?: number; /** Set when `mechanicalW` is the value entered at this speed, not the run's own. */ mechanicalReferenceRpm?: number | null; layout?: RotorLayout }
 
 // The full names with units stay the fields' accessible names; the visible label is shorter.
 const ACCESSIBLE_NAMES: Record<string, string> = Object.fromEntries(THERMAL_FIELDS);
@@ -157,7 +157,7 @@ export function ThermalRotorFields({ values, onChange, layout }: GroupProps) {
   </div>;
 }
 
-export function ThermalAdvancedFields({ values, onChange, mechanicalW = 0, layout }: GroupProps) {
+export function ThermalAdvancedFields({ values, onChange, mechanicalW = 0, mechanicalReferenceRpm, layout }: GroupProps) {
   const id = useId();
   const userSlot = values.slot_k_model === 'user';
   const calibrated = Boolean(values.calibration_multiplier?.trim()) && Number(values.calibration_multiplier) !== 1;
@@ -165,7 +165,9 @@ export function ThermalAdvancedFields({ values, onChange, mechanicalW = 0, layou
     {/* Where friction and windage heat goes is asked only when the operating point has such a loss. */}
     {mechanicalW > 0 && <>
       <p className="thermal-group-title">Mechanical loss</p>
-      <p className="thermal-setup-hint" role="note">This run has {mechanicalW} W of mechanical loss. Say where it turns into heat; the three shares must total 100.</p>
+      <p className="thermal-setup-hint" role="note">{mechanicalReferenceRpm
+        ? `You entered ${mechanicalW} W of mechanical loss at ${mechanicalReferenceRpm} rpm. The estimate uses the loss at the run's own speed.`
+        : `This run has ${mechanicalW} W of mechanical loss.`} Say where it turns into heat; the three shares must total 100.</p>
       {['mechanical_bearings', 'mechanical_housing', 'mechanical_rotor'].map((name) => <Field key={name} name={name} values={values} onChange={onChange} layout={layout} />)}
     </>}
     <p className="thermal-group-title">Heat conduction in the stator</p>

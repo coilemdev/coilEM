@@ -133,6 +133,24 @@ test('the mechanical loss split is asked for only when the operating point has a
   }
 });
 
+test('a mechanical loss entered at a reference speed is named with that speed, not as the loss of the run', async ({ page }) => {
+  await openSolve(page);
+  const header = page.locator('button[aria-controls="param-group-content-operating"]');
+  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  const operating = page.locator('[data-guide="solve-operating"]');
+  await operating.getByRole('spinbutton', { name: 'Mechanical loss', exact: true }).fill('8');
+  const reference = operating.getByRole('spinbutton', { name: 'Reference speed', exact: true });
+  await reference.fill('2400');
+  // The air drag share is asked for once the reference speed is taken over, when its box is left.
+  await reference.press('Tab');
+  await operating.getByRole('spinbutton', { name: 'Air drag share', exact: true }).fill('25');
+  await operating.getByRole('spinbutton', { name: 'Rated Speed', exact: true }).fill('1200');
+  await showThermalSetup(page);
+  const note = (await openThermalSection(page, 'advanced')).getByRole('note');
+  await expect(note).toContainText("You entered 8 W of mechanical loss at 2400 rpm. The estimate uses the loss at the run's own speed.");
+  await expect(note).not.toContainText('This run has');
+});
+
 test('a run solved without losses is told how to get them, in Solve and in Results', async ({ page }) => {
   await openSolve(page);
   await runMockedAnalysis(page, null);

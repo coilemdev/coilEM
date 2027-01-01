@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "bb94eecc067c138685c2420f783612d1c731b72d",
+  "source_commit": "cefc6d8b649deb5699fd118cc23713be3ec4512f",
   "history_transferred": false,
   "files": [
     {
@@ -6885,8 +6885,8 @@
     },
     {
       "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "bytes": 337603,
-      "sha256": "48fc4edb8fbc1fde6e295a6042ae98b776cc951559d56f272e13380ba9ba22d5"
+      "bytes": 337679,
+      "sha256": "2affaacf706dd30938eb2d4d0af60cce18e034ac73207e5cf6e8eca5bba882f9"
     },
     {
       "path": "frontend/src/public/CustomSteelImport.tsx",
@@ -20430,8 +20430,8 @@
     },
     {
       "path": "frontend/src/public/ThermalSetup.tsx",
-      "bytes": 15000,
-      "sha256": "0185dee2c76501ecf16c62f82e2363eb0311fa4748a633b9057a9336863cc4aa"
+      "bytes": 15332,
+      "sha256": "8112e17c7621139075af1705bd0351c92dda5eb2bab5179eb84f04c9fac77428"
     },
     {
       "path": "frontend/src/public/thermal.ts",
@@ -20595,8 +20595,8 @@
     },
     {
       "path": "frontend/tests/thermal.spec.ts",
-      "bytes": 42022,
-      "sha256": "66f17b7a0a67a12043884d64118078f566d4fd53538158545e2d5b451c8ca235"
+      "bytes": 43272,
+      "sha256": "04b8e0037ee91eac139dadb4b48fcf28400e558e854bdd6b70714fdc8eaa914f"
     },
     {
       "path": "backend/benchmark_suite/thermal_phase_h.py",
@@ -69617,16 +69617,40 @@
       "reason": "The speed test's check sends UTF-8 to Node, as Windows would otherwise send its own code page."
     },
     {
-      "base_commit": "cf7e277715524eb515af517908b82c773f6dfd55",
-      "path": "tools/check_performance_acceptance.py",
-      "source_sha256": "930ded2adf22bec10c42c5c50181c2337ce99066c9435997cb5d79ae1a362062",
-      "reason": "coilEM 0.8.0 public export of private commit bb94eecc067c138685c2420f783612d1c731b72d; generated benchmark evidence is kept in the private repository."
+      "base_commit": "89fbc89b5e31c6e56aa6af366a5a8f8edcc44d06",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "48fc4edb8fbc1fde6e295a6042ae98b776cc951559d56f272e13380ba9ba22d5",
+      "reason": "Name the speed of an entered mechanical loss in the thermal setup"
     },
     {
-      "base_commit": "cf7e277715524eb515af517908b82c773f6dfd55",
-      "path": "tests/test_performance_acceptance.py",
-      "source_sha256": "85ed68592fda1a1b1c1833c61c39ee12aad00143cfb34f85e057f3318319a3fd",
-      "reason": "coilEM 0.8.0 public export of private commit bb94eecc067c138685c2420f783612d1c731b72d; generated benchmark evidence is kept in the private repository."
+      "base_commit": "89fbc89b5e31c6e56aa6af366a5a8f8edcc44d06",
+      "path": "frontend/src/public/ThermalSetup.tsx",
+      "source_sha256": "0185dee2c76501ecf16c62f82e2363eb0311fa4748a633b9057a9336863cc4aa",
+      "reason": "Name the speed of an entered mechanical loss in the thermal setup"
+    },
+    {
+      "base_commit": "89fbc89b5e31c6e56aa6af366a5a8f8edcc44d06",
+      "path": "frontend/tests/thermal.spec.ts",
+      "source_sha256": "66f17b7a0a67a12043884d64118078f566d4fd53538158545e2d5b451c8ca235",
+      "reason": "Name the speed of an entered mechanical loss in the thermal setup"
+    },
+    {
+      "base_commit": "662155306a8adc20d92da45550d7234f8d902fab",
+      "path": "frontend/src/public/CoilEmWorkspace.tsx",
+      "source_sha256": "48fc4edb8fbc1fde6e295a6042ae98b776cc951559d56f272e13380ba9ba22d5",
+      "reason": "coilEM 0.8.0 public export of private commit cefc6d8b649deb5699fd118cc23713be3ec4512f; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "662155306a8adc20d92da45550d7234f8d902fab",
+      "path": "frontend/src/public/ThermalSetup.tsx",
+      "source_sha256": "0185dee2c76501ecf16c62f82e2363eb0311fa4748a633b9057a9336863cc4aa",
+      "reason": "coilEM 0.8.0 public export of private commit cefc6d8b649deb5699fd118cc23713be3ec4512f; generated benchmark evidence is kept in the private repository."
+    },
+    {
+      "base_commit": "662155306a8adc20d92da45550d7234f8d902fab",
+      "path": "frontend/tests/thermal.spec.ts",
+      "source_sha256": "66f17b7a0a67a12043884d64118078f566d4fd53538158545e2d5b451c8ca235",
+      "reason": "coilEM 0.8.0 public export of private commit cefc6d8b649deb5699fd118cc23713be3ec4512f; generated benchmark evidence is kept in the private repository."
     }
   ]
 }
