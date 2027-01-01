@@ -156,6 +156,14 @@ def test_javascript_digest_matches_original_receipts():
     assert javascript_digest(EVIDENCE / 'analysis.json', 'map') == recheck['returned_map_sha256']
 
 
+@pytest.mark.parametrize('example', ['spm-8p12s', 'spm-6p36s', 'spm-24p', 'ipm-10p-v', 'ipm-14p-flat'])
+def test_request_digest_does_not_depend_on_the_system_encoding(example):
+    """Three of these names hold a dash. Windows sent it to Node in its own code page, and the digest changed."""
+    evidence = EVIDENCE.parent / example
+    timing = json.loads((evidence / 'timing.json').read_text(encoding='utf-8'))
+    assert javascript_digest(evidence / 'request.json') == timing['request_sha256']
+
+
 def test_manual_acceptance_concurrency_is_unique_for_cold_and_recheck():
     workflow = (ROOT / '.github/workflows/ci.yml').read_text()
     group = next(line for line in workflow.splitlines() if 'group: public-candidate-' in line)

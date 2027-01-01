@@ -53,10 +53,12 @@ def file_record(path: Path) -> dict:
 def javascript_digest(path: Path, key: str | None = None) -> str:
     # Float serialization differs between Python and JSON.stringify. Evidence
     # is parsed as data by a fixed script; none of its content is executed.
+    # Node reads UTF-8. text=True would send the Windows code page, which changes
+    # the dash in a motor's name and with it the digest.
     script = "const fs=require('node:fs'),c=require('node:crypto');let v=JSON.parse(fs.readFileSync(0,'utf8'));"
     script += "if(process.argv[1])v=v[process.argv[1]];process.stdout.write(c.createHash('sha256').update(JSON.stringify(v)).digest('hex'));"
     return subprocess.run([shutil.which('node') or 'node', '-e', script, key or ''], input=path.read_text(encoding='utf-8'),
-                          text=True, check=True, capture_output=True).stdout
+                          encoding='utf-8', check=True, capture_output=True).stdout
 
 
 def equal(actual: str, expected, label: str, *, precision: float = 1e-10) -> None:
