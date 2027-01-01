@@ -4081,7 +4081,7 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
   const thermalLayout = rotorLayoutOf(config);
   const [temperatureUnit] = useTemperatureUnit();
   const thermalProblem = thermalProblemSection(thermalValues, thermalMechanicalW, thermalLayout);
-  const thermalGroup = { values: thermalValues, onChange: setThermalValues, mechanicalW: thermalMechanicalW, layout: thermalLayout };
+  const thermalGroup = { values: thermalValues, onChange: setThermalValues, mechanicalW: thermalMechanicalW, mechanicalReferenceRpm: config.solve_params.mechanical_reference_speed_rpm, layout: thermalLayout };
   useEffect(() => {
     if (guidedSolveSection) { setSetupMode('em'); setOpenSetupSection(guidedSolveSection); }
   }, [guidedSolveSection]);
