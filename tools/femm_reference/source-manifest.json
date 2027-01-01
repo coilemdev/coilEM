@@ -58,10 +58,10 @@
       "transformation": "byte-for-byte copy"
     },
     "_vendor/e/backend/femm_solver/__init__.py": {
-      "sha256": "10f10504ee971091382da967aba5fa58202f3326f59274f3afa5b9fbb8af7983",
+      "sha256": "a8ed44029677632fc55beba1505bf4a5dd3d306d3d5b12d2fb0022582e49b57a",
       "origin": "Windows FEMM v3 PR100 adapter/backend/femm_solver/__init__.py",
       "original_sha256": "10f10504ee971091382da967aba5fa58202f3326f59274f3afa5b9fbb8af7983",
-      "transformation": "byte-for-byte copy"
+      "transformation": "Refuses a steel whose B-H table is not distributed instead of solving it as air; registered cases are unaffected"
     },
     "_vendor/e/backend/femm_solver/streaming.py": {
       "sha256": "3f5b411f028d0f82dc40f38b4cf00a6a118ec428438e980d7d7ec84c4275891c",
@@ -70,10 +70,10 @@
       "transformation": "byte-for-byte copy"
     },
     "_vendor/e/backend/femm_utils.py": {
-      "sha256": "c1ea71f6ef2e04c972f910d95d3382dcf84b498c88f2e36f6cba534a0ae7d075",
+      "sha256": "04a21a829b652a681de5d00ab74be7180309334e203383bdfd659d2d575d70a2",
       "origin": "Windows FEMM v3 PR100 adapter/backend/femm_utils.py",
       "original_sha256": "c1ea71f6ef2e04c972f910d95d3382dcf84b498c88f2e36f6cba534a0ae7d075",
-      "transformation": "byte-for-byte copy"
+      "transformation": "Removed the B-H tables of M19, M27, M36, NO20, NO27 and 1018 steel, which are not distributed (MATERIALS.md); no registered case uses them"
     },
     "_vendor/e/backend/field_artifacts.py": {
       "sha256": "5ce907bd5ab6d8dbc8fa4022c237cca7cbf86b83d2ba8b385250ef02c42e5e80",

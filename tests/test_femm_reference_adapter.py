@@ -5,6 +5,7 @@ import ast
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -122,6 +123,49 @@ except RuntimeError:
     assert backend is original
 else:
     raise AssertionError('Application backend was replaced')
+"""
+    result = subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_reference_sources_carry_no_steel_curve_without_a_license():
+    """MATERIALS.md says that M19, M27, M36, NO20, NO27 and 1018 steel curves are not distributed."""
+    sources = list((runtime.PACKAGE / "_vendor").rglob("*.py"))
+    assert sources
+    table = re.compile(r"[\[(]\s*[\[(]\s*0(?:\.0*)?\s*,\s*0(?:\.0*)?\s*[\])]\s*,\s*[\[(]\s*\d")
+    assert [path.name for path in sources if table.search(path.read_text(encoding="utf-8"))] == []
+
+
+def test_phase_e_refuses_a_steel_whose_curve_is_not_distributed():
+    script = """
+import types
+from tools.femm_reference import runtime
+runtime.activate('e')
+import path_compat
+from backend import geometry_drawer
+geometry_drawer.get_wine_compatible_path = path_compat.get_wine_compatible_path  # As v3_adapter does.
+geometry_drawer.get_native_path_from_wine_path = path_compat.get_native_path_from_wine_path
+from backend.femm_solver import FEMMSolver
+solver = object.__new__(FEMMSolver)
+solver._linear_steel_mu_rel_override = None
+solver._loaded_steel_materials, solver._electrical_steel_material_records = {}, {}
+calls = []
+femm = types.SimpleNamespace(**{name: lambda *args, name=name: calls.append(name) for name in
+                                ('mi_addmaterial', 'mi_addbhpoint', 'mi_getmaterial')})
+assert solver._load_steel_material(femm, 'M350-50A').startswith('coilEM_M350_50A_')
+assert calls.count('mi_addmaterial') == 1 and calls.count('mi_addbhpoint') > 200
+calls.clear()
+for steel in ('NO20', 'NO27'):
+    try:
+        solver._load_steel_material(femm, steel)
+    except RuntimeError as error:
+        assert 'does not distribute a B-H curve for ' + steel in str(error)
+    else:
+        raise AssertionError(steel + ' was solved without a curve')
+assert calls == []
+for steel in ('M19', 'M27', 'M36', '1018_steel'):  # These come from the FEMM installation of the user.
+    solver._load_steel_material(femm, steel)
+assert calls == ['mi_getmaterial'] * 4
 """
     result = subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
