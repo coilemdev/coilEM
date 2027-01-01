@@ -1040,6 +1040,25 @@ def test_the_run_report_is_named_after_its_design_and_carries_its_thermal_estima
     assert len(page.images) >= 1
 
 
+def test_a_saved_run_of_a_removed_reference_motor_still_gives_its_report():
+    """coilEM no longer includes that motor, so the report leaves out what only its drawing knew."""
+    from backend.reference_models import reference_model
+
+    config = {**CONFIG, "geometry_reference": "lrk_12s14p"}
+    with pytest.raises(ValueError, match="do not include it"):
+        reference_model(config)
+    result = _result_with_motor_field()
+    node = {"temperature_C": 120.0, "heat_W": 1.0, "status": "experimental", "status_reason": "Estimate.", "margin_K": None}
+    result["summary"] = {**result["summary"], "thermal": {
+        "kind": "steady_state_thermal", "status": "experimental", "status_reason": "Uncalibrated estimate.",
+        "inputs": {"ambient_C": 25.0}, "nodes": {"winding": node}, "hottest_node": "winding", "notes": []}}
+    pdf = build_public_run_pdf(project=config, request={"resolved_config": config}, result=result, material={},
+                               manifest={"project_name": "Old motor", "run_id": "r1"})
+    text = "\n".join(page.extract_text() for page in pypdf.PdfReader(io.BytesIO(pdf)).pages)
+    assert "Steady-state thermal estimate" in text and "Current angle" in text
+    assert "Published software reference" not in text
+
+
 def _report_with_qualification(reason: str) -> tuple[str, str]:
     result = _result()
     result["summary"]["sizing"] = {

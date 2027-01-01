@@ -1277,6 +1277,24 @@ test('ordinary example setup still opens the accuracy plan without a guide', asy
   await expect(page.locator('[data-guide="solve-plan"]')).toHaveAttribute('data-guide-active', 'true');
 });
 
+test('says in one sentence why a design file does not open', async ({ page }) => {
+  await page.goto('/');
+  await openSpmExample(page);
+  const example = JSON.parse(await readFile(new URL('../../references/benchmark_configs/validation_spm_24p_small.openem', import.meta.url), 'utf8'));
+  // One reason is a whole sentence with its own period, the other is a few words without one.
+  for (const [contents, reason] of [
+    [JSON.stringify({ ...example, geometry_reference: 'lrk_12s14p' }), 'because its source names no license for the data.'],
+    ['not a design', 'the file is not readable JSON.'],
+  ]) {
+    await page.locator('input[type="file"][accept*=".coilem"]').setInputFiles({
+      name: 'old.coilem', mimeType: 'application/json', buffer: Buffer.from(contents),
+    });
+    const notice = page.getByRole('status').filter({ hasText: 'Could not open design file' });
+    await expect(notice).toContainText(reason);
+    await expect(notice).not.toContainText('..');
+  }
+});
+
 test('a mesh that arrives after another design is loaded is not shown under the new name', async ({ page }) => {
   const asked: number[] = [];
   let finishFirst: () => void = () => {};

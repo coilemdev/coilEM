@@ -189,8 +189,16 @@ def _kt_rms(summary: Mapping[str, Any]) -> float | None:
     return kt * math.sqrt(2)
 
 
+def _stored_reference(geometry_reference: Any) -> Any:
+    """The published motor a saved run names, or None when this version does not include it: its report still opens."""
+    try:
+        return reference_model(geometry_reference)
+    except ValueError:
+        return None
+
+
 def _current_angle_label(geometry_reference: Any) -> str:
-    reference = reference_model(geometry_reference)
+    reference = _stored_reference(geometry_reference)
     return reference.current_angle_label if reference is not None else "Current angle"
 
 
@@ -1069,7 +1077,7 @@ def _design_setting_groups(
             (title, [(label, plan_name if title == "Solve plan" and label == plan_label else value) for label, value in entries])
             for title, entries in groups
         ]
-    reference = reference_model(config.get("geometry_reference"))
+    reference = _stored_reference(config.get("geometry_reference"))
     if reference is not None and reference.report_settings is not None:
         groups.insert(0, ("Published software reference", reference.report_settings(config, solve_params)))
     return [(title, entries) for title, entries in groups if entries]

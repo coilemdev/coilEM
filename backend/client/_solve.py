@@ -311,8 +311,14 @@ class PreparedSolve:
     def effective_settings(self) -> dict[str, Any]:
         """The solve settings, analyses and torque–speed map settings that will be used."""
 
+        from backend.mesh_generator import MESHER
+
+        solve_params = dict(self.request.get("solve_params") or {})
+        if "mesher" in solve_params:
+            # The request keeps the name an older design gave, for its note. MagnetoMesh meshes it anyway.
+            solve_params["mesher"] = MESHER
         return {
-            "solve_params": dict(self.request.get("solve_params") or {}),
+            "solve_params": solve_params,
             "solve_options": dict(self.request.get("solve_options") or {}),
             "torque_speed_analysis": self.request.get("torque_speed_analysis"),
         }

@@ -1,5 +1,5 @@
 {
- "description": "Wall-clock /solve/stream times for the bundled examples, measured through the local API the way the UI runs them (mesh preview, validate, stream). designs holds each design at the Standard plan; tests apply the other plans' settings. mesh_elements is the prepared mesh's triangle count. previous_estimate_s is the estimate the app showed before this calibration. maps time Preview-plan runs with a torque-speed map at the preset given: map_s is from the map stage's first progress event to the result, and previous_estimate_s covers the whole run. spm_24p has two winding layers, as the shipped example does: 27 slots with 24 poles cannot be wound single-layer.",
+ "description": "Wall-clock /solve/stream times for the bundled examples, measured through the local API the way the UI runs them (mesh preview, validate, stream). designs holds each design at the Standard plan; tests apply the other plans' settings. mesh_elements is the prepared mesh's triangle count. previous_estimate_s is the estimate the app showed before this calibration. maps time Preview-plan runs with a torque-speed map at the preset given: map_s is the whole run less the same run without a map (alone_s), each run alone and after a pause of at least 90 s, and previous_estimate_s covers the whole run. Two of the four maps set the map's coefficients (used_for_fit); the other two check them. spm_24p has two winding layers, as the shipped example does: 27 slots with 24 poles cannot be wound single-layer.",
  "measured_with": {
   "coilem": "0.5.8 (main 042744b0, installed wheel)",
   "magneto2d": "0.6.0",
@@ -7,6 +7,11 @@
   "power": "battery",
   "date": "2026-11-15",
   "gmsh_producer_workers": 8
+ },
+ "maps_measured_with": {
+  "coilem": "0.8.0 before its release",
+  "machine": "Apple silicon laptop, 10 cores, macOS",
+  "date": "2027-01-01"
  },
  "designs": {
   "spm_8p12s": {
@@ -383,34 +388,53 @@
    "design": "spm_8p12s",
    "plan": "quick",
    "preset": "preview",
-   "mesh_elements": 13948,
+   "mesh_elements": 34575,
    "solves": 29,
    "positions_per_point": 12,
-   "measured_s": 98.77,
-   "map_s": 83.74,
-   "previous_estimate_s": 700.7
+   "measured_s": 62.24,
+   "alone_s": 7.9,
+   "map_s": 54.34,
+   "previous_estimate_s": 139.2,
+   "used_for_fit": true
   },
   {
-   "design": "ipm_14p_flat",
+   "design": "ipm_10p_v",
    "plan": "quick",
    "preset": "preview",
-   "mesh_elements": 18654,
+   "mesh_elements": 74537,
    "solves": 29,
    "positions_per_point": 12,
-   "measured_s": 149.63,
-   "map_s": 108.99,
-   "previous_estimate_s": 963.7
+   "measured_s": 128.63,
+   "alone_s": 16.88,
+   "map_s": 111.75,
+   "previous_estimate_s": 231.2,
+   "used_for_fit": true
+  },
+  {
+   "design": "joint_outrunner_36s40p",
+   "plan": "quick",
+   "preset": "preview",
+   "mesh_elements": 50544,
+   "solves": 29,
+   "positions_per_point": 12,
+   "measured_s": 86.77,
+   "alone_s": 14.06,
+   "map_s": 72.71,
+   "previous_estimate_s": 178.3,
+   "used_for_fit": false
   },
   {
    "design": "spm_8p12s",
    "plan": "quick",
    "preset": "standard",
-   "mesh_elements": 13948,
+   "mesh_elements": 34575,
    "solves": 61,
    "positions_per_point": 24,
-   "measured_s": 245.51,
-   "map_s": 235.81,
-   "previous_estimate_s": 2320.1
+   "measured_s": 176.45,
+   "alone_s": 7.9,
+   "map_s": 168.55,
+   "previous_estimate_s": 434.7,
+   "used_for_fit": false
   }
  ],
  "previous_calibration": {
@@ -497,6 +521,42 @@
     "previous_estimate_s": 403.2
    }
   ],
-  "superseded_by": "The 0.5.8 solver runs these plans 3x to 6x faster (direct Newton, mesh and frame sharing, repeated-solve reuse); the runs above were re-timed on 0.5.8."
+  "superseded_by": "The 0.5.8 solver runs these plans 3x to 6x faster (direct Newton, mesh and frame sharing, repeated-solve reuse); the runs above were re-timed on 0.5.8.",
+  "maps": [
+   {
+    "design": "spm_8p12s",
+    "plan": "quick",
+    "preset": "preview",
+    "mesh_elements": 13948,
+    "solves": 29,
+    "positions_per_point": 12,
+    "measured_s": 98.77,
+    "map_s": 83.74,
+    "previous_estimate_s": 700.7
+   },
+   {
+    "design": "ipm_14p_flat",
+    "plan": "quick",
+    "preset": "preview",
+    "mesh_elements": 18654,
+    "solves": 29,
+    "positions_per_point": 12,
+    "measured_s": 149.63,
+    "map_s": 108.99,
+    "previous_estimate_s": 963.7
+   },
+   {
+    "design": "spm_8p12s",
+    "plan": "quick",
+    "preset": "standard",
+    "mesh_elements": 13948,
+    "solves": 61,
+    "positions_per_point": 24,
+    "measured_s": 245.51,
+    "map_s": 235.81,
+    "previous_estimate_s": 2320.1
+   }
+  ],
+  "maps_superseded_by": "Map points keep no field pictures since 0.8.0, and MagnetoMesh meshes them; these three were measured with coilEM 0.5.8"
  }
 }
