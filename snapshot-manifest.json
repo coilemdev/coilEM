@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_commit": "20648bbf8524ef6ce78a25471cb488a95fd237f6",
+  "source_commit": "74d9edd262ff7032e369a8088b04f9d9e39c3c14",
   "history_transferred": false,
   "files": [
     {
@@ -60,18 +60,18 @@
     },
     {
       "path": "PUBLICATION_STATUS.md",
-      "bytes": 15588,
-      "sha256": "41eb566b6ebd1f557e28330c9b07cab461fe3079c5360960491ccaa68dd94971"
+      "bytes": 15446,
+      "sha256": "5450f12229e31f9f7bd1b2e998a569cfc9989052fd9e808d22d4bb2de960c82f"
     },
     {
       "path": "README.md",
-      "bytes": 8359,
-      "sha256": "a0a8981549d756148344133e75a578c08ffbd524dccb9136347cd6eb84771f85"
+      "bytes": 8331,
+      "sha256": "1292b692d8063e0d7a2c541cf9c1e16fd6dd156ece36f4a358414e05ab7d4302"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "bytes": 89498,
-      "sha256": "37e2aba93314592715371b172a839e204e6ea5b70d5db60254a9346a7260c83e"
+      "bytes": 89573,
+      "sha256": "c8cef905bf9d32fcfddcd5a467403054b10ddac849a8baf6cb08b0d1f50dc3c4"
     },
     {
       "path": "SECURITY.md",
@@ -5965,8 +5965,8 @@
     },
     {
       "path": "docs/RELEASING.md",
-      "bytes": 16955,
-      "sha256": "987831fcc5f135dfdf708570d3dd4fe13af5907dc984c7417adecf25c107ba89"
+      "bytes": 17093,
+      "sha256": "3e72c025f6d1dc14ba50ae010868755334b8709e62e86c4d0969673d22d507fe"
     },
     {
       "path": "docs/RUNTIME_SETTINGS.md",
@@ -70816,106 +70816,52 @@
       "reason": "Show the current start page in the README"
     },
     {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
+      "base_commit": "f7cc15ead5a8400a6f4954be8ab724cc7758daad",
       "path": "PUBLICATION_STATUS.md",
-      "source_sha256": "7a01397fdf614c767d299fc635a387235ba48e8fe08a6c80d47b656e8fa005af",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "41eb566b6ebd1f557e28330c9b07cab461fe3079c5360960491ccaa68dd94971",
+      "reason": "Record coilEM 0.8.0 as released and give the README a new opening"
     },
     {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
+      "base_commit": "f7cc15ead5a8400a6f4954be8ab724cc7758daad",
+      "path": "README.md",
+      "source_sha256": "a0a8981549d756148344133e75a578c08ffbd524dccb9136347cd6eb84771f85",
+      "reason": "Record coilEM 0.8.0 as released and give the README a new opening"
+    },
+    {
+      "base_commit": "f7cc15ead5a8400a6f4954be8ab724cc7758daad",
       "path": "RELEASE_NOTES.md",
-      "source_sha256": "a96052408cf709e4753ec59def54f50d196d95f2b9a05b544a9bfa443fa237ee",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
+      "source_sha256": "37e2aba93314592715371b172a839e204e6ea5b70d5db60254a9346a7260c83e",
+      "reason": "Record coilEM 0.8.0 as released and give the README a new opening"
     },
     {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "backend/models/performance.py",
-      "source_sha256": "aa542e9593d2eb96797663fb4f9485e74aeafd24ef93f27591c3f3184a8e9c42",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
+      "base_commit": "f7cc15ead5a8400a6f4954be8ab724cc7758daad",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "987831fcc5f135dfdf708570d3dd4fe13af5907dc984c7417adecf25c107ba89",
+      "reason": "Record coilEM 0.8.0 as released and give the README a new opening"
     },
     {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "backend/qualification.py",
-      "source_sha256": "3a9e26a0f24d877a356326c595385a7d23eb80d42c6d28490fc27248ae091b4c",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
+      "base_commit": "670e27129b5a64121a14d9368fa544182fe93bd2",
+      "path": "PUBLICATION_STATUS.md",
+      "source_sha256": "41eb566b6ebd1f557e28330c9b07cab461fe3079c5360960491ccaa68dd94971",
+      "reason": "coilEM 0.8.0 public export of private commit 74d9edd262ff7032e369a8088b04f9d9e39c3c14; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "docs/MAGNETO2D.md",
-      "source_sha256": "5a78151371c9113640ffeefc71c6ca3da138c96460d09e55817b4402e03e02b9",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
+      "base_commit": "670e27129b5a64121a14d9368fa544182fe93bd2",
+      "path": "README.md",
+      "source_sha256": "a0a8981549d756148344133e75a578c08ffbd524dccb9136347cd6eb84771f85",
+      "reason": "coilEM 0.8.0 public export of private commit 74d9edd262ff7032e369a8088b04f9d9e39c3c14; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "docs/VALIDATION.md",
-      "source_sha256": "e22bafbd37c1f18242b31847049d22406353bbbb4a8eb5e82bd3e848e7eb2f69",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
+      "base_commit": "670e27129b5a64121a14d9368fa544182fe93bd2",
+      "path": "RELEASE_NOTES.md",
+      "source_sha256": "37e2aba93314592715371b172a839e204e6ea5b70d5db60254a9346a7260c83e",
+      "reason": "coilEM 0.8.0 public export of private commit 74d9edd262ff7032e369a8088b04f9d9e39c3c14; generated benchmark evidence is kept in the private repository."
     },
     {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "docs/images/coilem-landing-page.png",
-      "source_sha256": "58e8ef1d5600ae2bc52587a5aee177f37a0861a9014ec9d6786187e58ba55272",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "frontend/scripts/test-public-ui-contract.mjs",
-      "source_sha256": "d6710186d1437e05bb93f9a9b3afc8e40f384dabaf58a67667eb65806650fd67",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "frontend/src/public/CoilEmWorkspace.tsx",
-      "source_sha256": "2affaacf706dd30938eb2d4d0af60cce18e034ac73207e5cf6e8eca5bba882f9",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "frontend/src/public/LandingMotorTypes.tsx",
-      "source_sha256": "2334dd1ecd307fa9d55a2c7161bdd1bb7d9e0f695fca237888f81c35ad50f250",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "frontend/src/public/exampleDesigns.ts",
-      "source_sha256": "08a3e28e0ac191ca80c5d09dd670162600b5c9a28404dd03c20e93f76632a079",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "frontend/src/public/outputStatus.ts",
-      "source_sha256": "423413ddaef6a09e2bb07c1799121b37dc5474bff81cde124cbaa598061a1b54",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "frontend/src/public/styles.css",
-      "source_sha256": "d8c790d035c7ef9198f22f5171ca9a57f959dfe38ddd1d0bdd21210979567af8",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "frontend/tests/public-release.spec.ts",
-      "source_sha256": "b6ca2de623f1a9d3fc873ce685c0e42490b6a28aa0f4dce782e3fe7eb4a5a662",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "tests/fixtures/cogging_example_8p12s.json",
-      "source_sha256": "b3c233f5b0e5f7d69aa14003ca33da47fbe1cbfad8862670975145e61ead1224",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "tests/test_qualification.py",
-      "source_sha256": "16ead852230ed3adc987812336d220b4facbd60a699e11c376b022acdca2ffe8",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
-    },
-    {
-      "base_commit": "239a8b20d512a5c56e5deec88de80870a349163f",
-      "path": "tests/test_example_qualification_tags.py",
-      "source_sha256": "74faa87ab8bdedcfb210c525cec93da5b793848b8a4f1913f80a3eff3b6e403d",
-      "reason": "coilEM 0.8.0 public export of private commit 20648bbf8524ef6ce78a25471cb488a95fd237f6; generated benchmark evidence is kept in the private repository."
+      "base_commit": "670e27129b5a64121a14d9368fa544182fe93bd2",
+      "path": "docs/RELEASING.md",
+      "source_sha256": "987831fcc5f135dfdf708570d3dd4fe13af5907dc984c7417adecf25c107ba89",
+      "reason": "coilEM 0.8.0 public export of private commit 74d9edd262ff7032e369a8088b04f9d9e39c3c14; generated benchmark evidence is kept in the private repository."
     }
   ]
 }

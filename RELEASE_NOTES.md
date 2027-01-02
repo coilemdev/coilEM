@@ -1,7 +1,8 @@
 # coilEM 0.8.0 Developer Preview
 
-coilEM 0.8.0 bundles Magneto2D 0.8.0. See the [release
-status](PUBLICATION_STATUS.md) for what was tested and published.
+[coilEM 0.8.0](https://github.com/coilemdev/coilEM/releases/tag/v0.8.0)
+bundles Magneto2D 0.8.0. See the [release status](PUBLICATION_STATUS.md#080-publication)
+for what was tested and published.
 
 **Saved runs keep their recorded values. A new solve can give different ones.**
 Solve the two-pole surface-magnet motors described below again. In other motors,
