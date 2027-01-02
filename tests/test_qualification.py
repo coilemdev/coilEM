@@ -64,8 +64,6 @@ def _status(config: MotorConfig) -> str:
 def test_every_v11_fixture_has_its_documented_status(path: Path, measured_build) -> None:
     if path.stem == "ornl_prius_2004_ipm":
         expected = "unsupported"
-    elif path.stem.startswith("ipm_vshape_"):
-        expected = "experimental"
     else:
         expected = "qualified"
     assert _status(MotorConfig.model_validate_json(path.read_text(encoding="utf-8"))) == expected
@@ -79,6 +77,7 @@ def test_every_v11_fixture_has_its_documented_status(path: Path, measured_build)
         ("spm_8p24s_distributed_femm_validation.json", "SPM, two-layer distributed winding (full pitch)"),
         ("spm_8p48s_chorded_5_6.json", "SPM, two-layer distributed winding (5/6 pitch)"),
         ("ipm_flat_8p12s_fsae_contract.json", "Flat-buried IPM, single-layer concentrated winding"),
+        ("ipm_vshape_8p12s_baseline_contract.json", "V-shape IPM, single-layer concentrated winding"),
     ],
 )
 def test_qualified_combinations_name_their_evidence(fixture: str, reason: str, measured_build) -> None:
@@ -140,18 +139,11 @@ def test_reasons_match_the_report_outcomes(measured_build) -> None:
         outcomes[key].append(row["status"])
         if row["phase"] == "D":
             gates[key] += [gate["status"] for gate in row["evaluation"]["gates"]]
-    assert {status for status, _ in outcomes} == {"qualified", "experimental", "unsupported"}
+    assert {status for status, _ in outcomes} == {"qualified", "unsupported"}
     for (status, claim), statuses in outcomes.items():
         if status == "qualified":
             assert set(statuses) == {"PASS"}, claim
             assert claim.startswith(f"all {len(statuses)} benchmark "), claim
-        elif status == "experimental":
-            if set(statuses) == {"PASS"}:
-                # Passing fixture gates does not remove the declared V-shape
-                # accuracy limitation from the version and refinement review.
-                assert len(statuses) == 6 and claim.startswith("all 6 benchmark fixtures pass, but the version comparison"), claim
-            else:
-                assert claim.startswith(f"{statuses.count('PASS')} of {len(statuses)} benchmark fixtures pass"), claim
         else:
             assert set(statuses) == {"UNSUPPORTED"}, claim
     for key, statuses in gates.items():
@@ -176,6 +168,7 @@ def test_qualification_text_names_no_excluded_launch_terms(monkeypatch: pytest.M
         _with(distributed, "solve_params", excitation_mode="ideal_six_step_120", current_amplitude_convention="plateau"),
         _with(concentrated, "winding", layers=2),
         _with(concentrated, "solve_params", solve_quality="quick", mesh_density="coarse"),
+        _with(_fixture("ipm_vshape_8p12s_baseline_contract.json"), "rotor", v_angle_deg=80.0),
         MotorConfig.model_validate(prius),
     ]
     reasons = set()
@@ -184,7 +177,7 @@ def test_qualification_text_names_no_excluded_launch_terms(monkeypatch: pytest.M
         assert "femm" not in text and "thermal" not in text, text
         reasons.add(classify_qualification(config)["reason"])
     assert any(reason.startswith("HoleM50") for reason in reasons)
-    assert any(reason.startswith("V-shape IPM") for reason in reasons)
+    assert any(reason.startswith("The benchmark's V-shape fixtures") for reason in reasons)
 
 
 def test_unmeasured_and_failing_combinations_are_experimental() -> None:
@@ -192,7 +185,7 @@ def test_unmeasured_and_failing_combinations_are_experimental() -> None:
     six_step = _with(distributed, "solve_params", excitation_mode="ideal_six_step_120", current_amplitude_convention="plateau")
     flat_ipm = _fixture("ipm_flat_8p12s_fsae_contract.json")
     cases = {
-        "V-shape IPM: all 6": _fixture("ipm_vshape_8p12s_baseline_contract.json"),
+        "The benchmark's V-shape fixtures": _with(_fixture("ipm_vshape_8p12s_baseline_contract.json"), "rotor", v_angle_deg=80.0),
         "SPM with distributed windings under ideal six-step": six_step,
         "Single-layer distributed": _with(distributed, "winding", layers=1),
         "Only full-pitch and 5/6": _with(_fixture("spm_8p48s_distributed_femm_validation.json"), "winding", coil_span=4),
@@ -227,19 +220,31 @@ def test_preview_plan_carries_a_mesh_caveat_without_changing_status(measured_bui
     assert standard["caveats"] == []
 
 
-def test_v_angle_outside_the_measured_fixtures_carries_a_caveat() -> None:
+def test_v_angle_outside_the_measured_fixtures_is_experimental(measured_build) -> None:
     v_shape = _with(_fixture("ipm_vshape_8p12s_baseline_contract.json"), "solve_params", solve_quality="standard", mesh_density="normal")
     for measured in (45.0, 60.0, 75.0):
-        assert classify_qualification(_with(v_shape, "rotor", v_angle_deg=measured))["caveats"] == []
-    for unmeasured in (44.0, 145.1, 175.0):
+        assert _status(_with(v_shape, "rotor", v_angle_deg=measured)) == "qualified"
+    for unmeasured in (44.0, 44.99999, 75.00001, 145.1, 175.0):
         wide = classify_qualification(_with(v_shape, "rotor", v_angle_deg=unmeasured))
-        assert wide["status"] == "experimental" and wide["reason"].startswith("V-shape IPM: all 6")
-        assert wide["caveats"] == [
-            f"The benchmark's V-shape fixtures use V angles of 45° to 75°; a V angle of {unmeasured:g}° was not measured."
-        ]
+        assert wide["status"] == "experimental"
+        assert wide["reason"] == (
+            "The benchmark's V-shape fixtures use V angles of 45° to 75°; this design's V angle is outside that range."
+        )
     # The angle is a V-shape input; a flat-buried rotor keeps its saved default.
     flat = _with(_fixture("ipm_flat_8p12s_fsae_contract.json"), "solve_params", solve_quality="standard", mesh_density="normal")
-    assert classify_qualification(_with(flat, "rotor", v_angle_deg=175.0))["caveats"] == []
+    assert _status(_with(flat, "rotor", v_angle_deg=175.0)) == "qualified"
+
+
+def test_v_shape_and_published_references_qualify_torque_and_back_emf_only(measured_build) -> None:
+    # Their d/q, cogging and magnet-temperature results have no benchmark cases.
+    designs = [_fixture("ipm_vshape_8p12s_baseline_contract.json")]
+    for name in ("prius-2004-loaded-torque-v1", "prius-gen4-energies-2024"):
+        raw = json.loads(Path(f"frontend/src/public/examples/{name}.coilem").read_text(encoding="utf-8"))
+        designs.append(MotorConfig.model_validate({key: value for key, value in raw.items() if key in MotorConfig.model_fields}))
+    for config in designs:
+        assert _status(config) == "qualified"
+        for output in ("dq_flux_linkage_status", "cogging_torque_status", "magnet_temperature_status"):
+            assert getattr(qualification_module, output)(config)[0] == "experimental", output
 
 
 def test_preview_and_validate_return_the_status() -> None:
@@ -247,6 +252,7 @@ def test_preview_and_validate_return_the_status() -> None:
     v_shape = json.loads(
         Path("frontend/src/public/examples/validation_ipm_10p_v_shape_medium.openem").read_text(encoding="utf-8")
     )
+    v_shape["rotor"]["v_angle_deg"] = 76.0
     preview = client.post("/preview", json=v_shape)
     assert preview.status_code == 200, preview.text
     assert preview.json()["metadata"]["qualification"]["status"] == "experimental"
@@ -258,7 +264,9 @@ def test_preview_and_validate_return_the_status() -> None:
 
 
 def _v_shape_run(tmp_path: Path) -> tuple[SolveWorkspace, SolveRunWriter, dict]:
+    """A run of a design with its own reason to be experimental: a V angle the benchmark did not measure."""
     config = json.loads((FIXTURES / "ipm_vshape_8p12s_baseline_contract.json").read_text(encoding="utf-8"))
+    config["rotor"]["v_angle_deg"] = 80.0
     workspace = SolveWorkspace(tmp_path / "data")
     writer = workspace.begin_run(
         project_name="v-shape.coilem",
@@ -287,7 +295,7 @@ def test_saved_run_records_status_in_provenance_and_exports(tmp_path: Path) -> N
     loaded = workspace.load_run(location.project_slug, location.run_id)
     qualification = loaded["manifest"]["provenance"]["qualification"]
     assert qualification["status"] == "experimental"
-    assert qualification["reason"].startswith("V-shape IPM: all 6")
+    assert qualification["reason"].startswith("The benchmark's V-shape fixtures")
 
     rows = list(csv.reader(io.StringIO((location.path / "report" / "report.csv").read_text(encoding="utf-8"))))
     assert ["provenance", "qualification.status", "", "experimental", ""] in rows
@@ -298,8 +306,8 @@ def test_saved_run_records_status_in_provenance_and_exports(tmp_path: Path) -> N
         (page.extract_text() or "") for page in pypdf.PdfReader(location.path / "report" / "report.pdf").pages
     )
     pdf_text = " ".join(pdf_text.split())
-    assert "Qualification Experimental: V-shape IPM: all 6" in pdf_text
-    assert "Experimental combination: V-shape IPM" in pdf_text
+    assert "Qualification Experimental: The benchmark's V-shape fixtures" in pdf_text
+    assert "Experimental combination: The benchmark's V-shape fixtures" in pdf_text
 
 
 def test_completed_result_carries_the_stored_status(tmp_path: Path) -> None:

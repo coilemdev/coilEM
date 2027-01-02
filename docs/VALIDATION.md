@@ -264,7 +264,7 @@ instead, so their status does not depend on the build.
 
 | Output | Inner-rotor SPM | Flat-buried IPM | V-shape IPM | Outrunner SPM |
 | --- | --- | --- | --- | --- |
-| Torque and back-EMF, sinusoidal current | Qualified | Qualified | Experimental | Qualified |
+| Torque and back-EMF, sinusoidal current | Qualified | Qualified | Qualified | Qualified |
 | Torque and back-EMF, six-step (BLDC) drive | Qualified | — | — | Experimental |
 | Cogging torque | Qualified | Qualified | Experimental | Experimental |
 | d/q flux linkage (λd, λq) | Qualified | Qualified | Experimental | Experimental |
@@ -290,8 +290,8 @@ efficiency at the running temperature came later and are experimental.
 Qualified covered the windings the benchmark measured: single-layer concentrated
 windings (one or two layers on an outrunner), and two-layer distributed windings
 on inner-rotor SPM for torque, back-EMF and cogging, where cogging needs the
-very fine mesh. d/q flux linkage was qualified at current angles of 0–60°. Other
-windings were Experimental. Agreement with FEMM is agreement between two
+very fine mesh. d/q flux linkage was qualified at current angles of 0–60°, and
+V-shape IPM at V angles of 45° to 75°. Other windings were Experimental. Agreement with FEMM is agreement between two
 solvers, not a hardware measurement.
 
 The [protocol 1.6.0 comparison](../benchmarks/candidate-qualification-20261103/README.md)
@@ -302,8 +302,8 @@ component, including the separate refined cogging and hub cohorts.
 The table below defines the application qualification scope. A combination
 must have passing evidence and matching physics hashes, and meet the listed
 conditions. Registered E/F parity does not extend this policy to arbitrary
-cogging and outer-rotor requests. V-shape remains experimental despite passing
-its registered gates.
+cogging and outer-rotor requests. A V-shape design with a V angle outside the
+measured 45° to 75° is experimental. Up to 0.7.0 every V-shape design was.
 
 | Rotor | Winding | Excitation | Registered coverage | Outcome | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -311,7 +311,7 @@ its registered gates.
 | SPM | Single-layer concentrated | Ideal six-step 120-degree wye (BLDC) | Phase D: 4-pole, 8-pole and 14-pole 12-slot designs | 3 PASS; 42/42 gates | Qualified |
 | SPM | Two-layer distributed, full pitch or 5/6 short pitch | Sinusoidal | Phase C: 8p/24s, 8p/48s, 8p/48s 5/6-chorded, 12p/36s | 4 PASS | Qualified |
 | Flat-buried IPM | Single-layer concentrated | Sinusoidal | Phase B: 14 cases, including temperature and d/q points | 14 PASS | Qualified |
-| V-shape IPM | Single-layer concentrated | Sinusoidal | Phase B: six fixtures | 6 PASS; fundamental-EMF error 0.3–1.6% with the corner mesh patch; cogging not mesh-converged | Experimental |
+| V-shape IPM | Single-layer concentrated | Sinusoidal | Phase B: six fixtures | 6 PASS; fundamental-EMF error 0.3–1.6% with the corner mesh patch; cogging not mesh-converged | Qualified for torque and back-EMF |
 | Multi-layer IPM (legacy ORNL Prius fixture) | - | - | Phase C | Rejected by public policy | Unsupported |
 
 The application also accepts combinations that the benchmark did not measure.
@@ -321,7 +321,8 @@ They are experimental:
 - SPM with single-layer distributed windings;
 - two-layer concentrated windings (a coil on every tooth) on inner rotors;
 - outer-rotor SPM with distributed windings or ideal six-step excitation;
-- flat-buried or V-shape IPM with distributed windings; and
+- flat-buried or V-shape IPM with distributed windings;
+- V-shape IPM with a V angle below 45° or above 75°; and
 - Halbach, lessons and generic field mode, which are outside A/B/C/D.
 
 Ideal six-step excitation is available for SPM only.
@@ -331,7 +332,11 @@ classifies the topology, IPM rotor, winding type, layers and pitch, excitation
 and steel, and returns the status with a one-sentence reason. Design health,
 the Solve page and the Results page show it, and each saved run records it in
 its provenance, PDF and CSV. A qualified combination using custom steel is
-experimental, because qualification used the bundled M350-50A curve. A
+experimental, because qualification used the bundled M350-50A curve. The
+pinned Pyleecan Prius and Prius Gen 4 designs, three entries under **Examples →
+Benchmarks**, keep the steel of their published reference and were compared with
+it. Their torque and back-EMF carry no label. The optional ORNL 2004 Prius entry
+is a different model and stays experimental. A
 Preview run notes that its coarse mesh was not part of qualification. Tests
 check each reason against the registered A–D outcomes. A change to a winding,
 current-angle, geometry, mesh, material or native-solver source needs new
@@ -378,7 +383,9 @@ Mean fundamental error across the six cases falls from 6.5029% to 0.9575%,
 and mean torque error from 5.1273% to 0.9146%. macOS agrees with Windows to
 within 0.05 percentage points on every entry.
 
-V-shape stays experimental. The six fixtures are one 8-pole, 12-slot family.
+From 0.8.0 the torque and Back-EMF of V-shape designs with V angles of 45° to 75°
+are no longer experimental, when their winding, steel and full-motor solve are
+also covered. Their other outputs stay experimental. The six fixtures are one 8-pole, 12-slot family.
 Torque and Back-EMF converge with corner refinement, but cogging does not yet
 ([#321](https://github.com/coilemdev/coilem/issues/321)), and flat-buried
 corners have not been checked the same way. Earlier failed fixtures and
@@ -441,7 +448,7 @@ are unchanged. `tests/test_qualification.py` checks each scope boundary.
 | Copper loss | Same as phase resistance | Follows phase resistance | — |
 | Iron loss, M350-50A and M400-50A | Experimental | None planned for 0.5.0 | — |
 | Efficiency at the operating point | Experimental | None; it uses the iron loss | — |
-| Magnet temperature derating | Qualified in scope: a qualified inner-rotor design from 20 °C to 100 °C; experimental elsewhere | Protocol 1.6.0 temperature cases, four cases on two fixtures | All four cases PASS on Windows and macOS `88aae101` |
+| Magnet temperature derating | Qualified in scope: a qualified inner-rotor SPM or flat-buried IPM design from 20 °C to 100 °C; experimental elsewhere | Protocol 1.6.0 temperature cases, four cases on two fixtures | All four cases PASS on Windows and macOS `88aae101` |
 
 ### Loaded d/q flux linkage, Ld and Lq
 
@@ -709,8 +716,8 @@ is derated and recorded, but the solve's straight recoil line does not use it.
 Above a grade's maximum operating temperature the run carries a warning. A
 temperature is refused for magnets without cited coefficients.
 
-- **Qualified:** the derating for an inner-rotor design that is itself qualified, from the
-  catalogue's 20 °C to 100 °C. Protocol 1.6.0 adds the 8p/12s concentrated SPM
+- **Qualified:** the derating for an inner-rotor SPM or flat-buried IPM design that is
+  itself qualified, from the catalogue's 20 °C to 100 °C. Protocol 1.6.0 adds the 8p/12s concentrated SPM
   and the FSAE flat IPM with N42 magnets at 60 °C and 100 °C (Br 1.25188 T and
   1.18876 T). They carry the usual A/B gates: mean torque within 8% (YELLOW
   15%), and Back-EMF fundamental and peak within 10% (YELLOW 15%).
@@ -725,7 +732,8 @@ temperature is refused for magnets without cited coefficients.
   irreversible demagnetisation is not modelled."
 - **Experimental elsewhere because:** "Br and HcJ derated linearly with the
   grade's cited reversible coefficients; the temperature gates of benchmark
-  protocol 1.6.0 cover qualified inner-rotor designs from 20 to 100 deg C only."
+  protocol 1.6.0 cover qualified inner-rotor SPM and flat-buried IPM designs from
+  20 to 100 deg C only."
 - **Not modelled:** irreversible demagnetisation (a run reports the reverse
   field in its magnets, without a limit), temperature dependence beyond the
   linear coefficient, a temperature that varies within a magnet, and magnet
@@ -789,10 +797,10 @@ qualified inside the Phase E scope below and experimental elsewhere.
   the closing endpoint is missing, or cached reports do not record endpoint
   independence. A zero copied by reuse cannot measure remesh noise.
 - **Status in the app.** Cogging torque is Qualified for a qualified
-  inner-rotor design, with very-fine mesh required for distributed windings,
+  inner-rotor SPM or flat-buried IPM design, with very-fine mesh required for distributed windings,
   matching the scope the 12 Phase E cases of protocol 1.10.0 measured. It is
-  Experimental otherwise, including distributed normal/fine requests and outer
-  rotors, which Phase E does not cover. Both reasons say that the sweep uses
+  Experimental otherwise, including distributed normal/fine requests, V-shape rotors
+  and outer rotors, which Phase E does not cover. Both reasons say that the sweep uses
   per-position meshes with slot-pitch reuse, without a sliding band, so mesh noise sets a floor
   under small cogging values. `backend/qualification.py` decides,
   `frontend/src/public/outputStatus.ts` mirrors the wording and
@@ -1005,7 +1013,8 @@ commit, commands, and accepted limitations.
   [their own section](#050-performance-outputs) records a passing gate.
   [What the losses leave out](#what-the-losses-leave-out) lists the losses that
   no efficiency has, and those that a run has only when you ask for them.
-- V-shape IPM passes all six fixtures and remains experimental. The Prius
+- V-shape IPM passes all six fixtures. Its torque and back-EMF are no longer
+  experimental; its cogging, d/q and magnet-temperature results are. The Prius
   fixture is unsupported. Failed, yellow and unsupported outcomes must remain
   visible.
 - PWM and dynamic ESC behavior, IPM BLDC, outer-rotor IPM, native desktop

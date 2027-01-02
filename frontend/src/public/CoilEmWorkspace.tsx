@@ -716,10 +716,10 @@ export function CoilEmTopBar({
                               type="button"
                               role="menuitem"
                               key={example.id}
-                              title={example.experimentalDesign ? 'Experimental: the benchmark does not qualify this design yet. Design Health says why.' : undefined}
+                              title={example.experimentalDesign ? 'Experimental: the benchmark does not cover this design yet. Design Health says why.' : undefined}
                               onClick={closeMenuThen(() => onLoadExample?.(example.id))}
                             >
-                              {/* A design Design Health rates experimental carries the same yellow tag as the benchmarks. */}
+                              {/* A design Design Health rates experimental carries a yellow tag. */}
                               <strong>{example.label}{example.experimentalDesign && <span className="public-example-experimental-tag">Experimental</span>}</strong>
                               <small>{example.detail}</small>
                             </button>
@@ -735,16 +735,15 @@ export function CoilEmTopBar({
                           {examplesByLayout(publicExampleOptions(experimentalRotors, 'benchmark')).map((group) => (
                             <div className="public-project-example-layout" role="group" aria-label={`${group.label} benchmarks`} key={group.layout}>
                               <span className="public-project-example-layout-label" role="presentation">{group.label}</span>
-                              {/* Benchmarks are experimental for now: each carries a yellow tag. */}
                               {group.options.map((example) => (
                                 <button
                                   type="button"
                                   role="menuitem"
                                   key={example.id}
-                                  title="Experimental for now: benchmark designs and their reference comparisons are still being qualified."
+                                  title={example.experimentalDesign ? 'Experimental: the benchmark does not cover this design yet. Design Health says why.' : undefined}
                                   onClick={closeMenuThen(() => onLoadExample?.(example.id))}
                                 >
-                                  <strong>{example.label}<span className="public-example-experimental-tag">Experimental</span></strong>
+                                  <strong>{example.label}{example.experimentalDesign && <span className="public-example-experimental-tag">Experimental</span>}</strong>
                                   <small>{example.detail}</small>
                                 </button>
                               ))}
@@ -3166,9 +3165,6 @@ function qualificationForDisplay(qualification: PublicQualification | null, conf
     const name = config.rotor.magnet_shape === 'bread_loaf' ? 'Bread-loaf' : 'Rectangular';
     return { ...qualification, reason: `${name} surface magnets are experimental. Loss estimates still need validation.` };
   }
-  if (qualification?.status === 'experimental' && config.topology === 'IPM' && config.rotor.ipm_topology === 'v_shape') {
-    return { status: qualification.status, reason: 'Qualification Pending', caveats: [] };
-  }
   return qualification;
 }
 
@@ -4711,7 +4707,10 @@ function SolveStage({ config, designName, runSetupControl, guidedActive, guidedS
             const grade = config.materials.magnet_grade;
             const temperature = config.solve_params.magnet_temperature_C ?? 20;
             const remanence = materials.models?.[grade]?.properties?.remanence_T;
-            const view = magnetTemperatureView(grade, typeof remanence === 'number' ? remanence : null, temperature, validationQualification?.status === 'qualified');
+            // The temperature gates cover inner rotors with surface or flat magnets (_in_output_scope in backend/qualification.py).
+            const inTemperatureScope = config.rotor_layout !== 'outer' && !(config.topology === 'IPM' && config.rotor.ipm_topology === 'v_shape');
+            const view = magnetTemperatureView(grade, typeof remanence === 'number' ? remanence : null, temperature,
+              inTemperatureScope && validationQualification?.status === 'qualified');
             return (
               <>
                 <NumberRow

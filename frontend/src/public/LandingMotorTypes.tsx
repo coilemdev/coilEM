@@ -3,30 +3,29 @@ import type { ReactNode } from 'react';
 import type { PublicExampleId } from './exampleDesigns';
 import { PUBLIC_MOTOR_COLORS } from './motorPalette';
 
-type MotorTypeStatus = 'supported' | 'experimental' | 'soon';
+type MotorTypeStatus = 'experimental' | 'soon';
 type MotorTypeArt = 'spm' | 'flatIpm' | 'vShapeIpm' | 'outrunner' | 'axialFlux';
 
 interface MotorType {
   art: MotorTypeArt;
   name: string;
   detail: string;
-  status: MotorTypeStatus;
+  /** Only an exception is labelled; no status means the type works like the others. */
+  status?: MotorTypeStatus;
   /** The shipped example the tile opens; none while the type is not in the app. */
   exampleId?: PublicExampleId;
 }
 
-// Each status follows the rating Design Health gives that type's example
-// (backend/qualification.py): "Supported" is a qualified design.
+// A type is 'experimental' when Design Health rates its example so (backend/qualification.py).
 const MOTOR_TYPES: readonly MotorType[] = [
-  { art: 'spm', name: 'SPM', detail: 'Surface magnets, inner rotor', status: 'supported', exampleId: 'spm-8p12s' },
-  { art: 'flatIpm', name: 'Flat IPM', detail: 'Bar magnets buried in the rotor', status: 'supported', exampleId: 'ipm-14p-flat-buried-large' },
-  { art: 'vShapeIpm', name: 'V-shape IPM', detail: 'Buried magnets in V pairs', status: 'experimental', exampleId: 'ipm-10p-v-shape-medium' },
-  { art: 'outrunner', name: 'Outrunner', detail: 'Outer rotor, sine or BLDC drive', status: 'experimental', exampleId: 'spm-outrunner-14p12s' },
+  { art: 'spm', name: 'SPM', detail: 'Surface magnets, inner rotor', exampleId: 'spm-8p12s' },
+  { art: 'flatIpm', name: 'Flat IPM', detail: 'Bar magnets buried in the rotor', exampleId: 'ipm-14p-flat-buried-large' },
+  { art: 'vShapeIpm', name: 'V-shape IPM', detail: 'Buried magnets in V pairs', exampleId: 'ipm-10p-v-shape-medium' },
+  { art: 'outrunner', name: 'Outrunner', detail: 'Surface magnets, outer rotor', exampleId: 'joint-outrunner-36s40p' },
   { art: 'axialFlux', name: 'Axial Flux', detail: 'Disc rotor', status: 'soon' },
 ];
 
 const STATUS_LABELS: Record<MotorTypeStatus, string> = {
-  supported: 'Supported',
   experimental: 'Experimental',
   soon: 'Coming soon',
 };
@@ -159,7 +158,7 @@ export function LandingMotorTypes({ onLoadExample }: LandingMotorTypesProps) {
               <span className="landing-motor-type-text">
                 <strong>{type.name}</strong>
                 <small>{type.detail}</small>
-                <em className={`landing-motor-type-status is-${type.status}`}>{STATUS_LABELS[type.status]}</em>
+                {type.status && <em className={`landing-motor-type-status is-${type.status}`}>{STATUS_LABELS[type.status]}</em>}
               </span>
             </>
           );
