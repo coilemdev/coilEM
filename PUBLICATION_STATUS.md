@@ -1,33 +1,29 @@
 # Release status
 
-The latest release is **coilEM 0.7.0 Developer Preview** with **Magneto2D 0.7.0**.
+The latest release is **coilEM 0.8.0 Developer Preview** with **Magneto2D 0.8.0**.
 See the [release notes](RELEASE_NOTES.md) for changes and known limitations.
 
-## 0.8.0 release candidate
+## 0.8.0 publication
 
-coilEM 0.8.0 is a release candidate and is not published. It builds on 0.7.0 and
-bundles Magneto2D 0.8.0. No version 0.7.1 was published. Its application code is
-on `main`. After `30fa66e8` only the labels that call a design experimental
-changed. The solver, the mesher and the benchmark did not.
+Tag `v0.8.0` points to `670e27129b5a64121a14d9368fa544182fe93bd2`.
+The wheels were published on [PyPI](https://pypi.org/project/coilem/0.8.0/)
+on January 2, 2027 (UTC). The [release workflow](https://github.com/coilemdev/coilEM/actions/runs/53251736359)
+verified installs from PyPI on Windows, Linux, Apple Silicon and Intel Macs.
+The [GitHub release](https://github.com/coilemdev/coilEM/releases/tag/v0.8.0)
+followed the same day. No version 0.7.1 was published.
 
-Done on `30fa66e8`:
-
-- [all tests](https://github.com/coilemdev/coilEM/actions/runs/53210589803) on
-  Linux, Windows and macOS;
-- [the packages](https://github.com/coilemdev/coilEM/actions/runs/53210592111),
-  built, installed and accepted on Linux, Windows, Apple Silicon and Intel Macs; and
-- the full [Benchmark 2.1](docs/BENCHMARK_2_1.md) run on Apple Silicon.
-
-The full Benchmark 2.1 run on Windows used `97febe82`. The solver, the mesher
-and the benchmark did not change after it.
+[All tests](https://github.com/coilemdev/coilEM/actions/runs/53238033538) ran on
+the tagged commit on Linux, Windows and macOS. The full
+[Benchmark 2.1](docs/BENCHMARK_2_1.md) ran on `30fa66e8` on Apple Silicon and on
+`97febe82` on Windows. The solver, the mesher and the benchmark did not change
+after these commits.
 
 These runs compare 0.8.0 with earlier coilEM results. They are not a new
 qualification record: the published A–F record remains the one named under
 [Benchmark publication](#benchmark-publication).
 
-Still pending: all tests, the packages and the TestPyPI rehearsal of the final
-commit, the release review, the tag, the PyPI upload and the installs from PyPI. See the [release notes](RELEASE_NOTES.md) and
-[releasing](docs/RELEASING.md).
+coilEM 0.8.0 bundles Magneto2D 0.8.0, no longer uses Gmsh and is licensed under
+the Apache License 2.0.
 
 ## 0.7.0 publication
 

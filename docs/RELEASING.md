@@ -275,7 +275,9 @@ Each release:
 6. Finally it attaches the wheels to a draft GitHub release for the tag, with
    `RELEASE_NOTES.md` as its notes. The job rewrites the notes' relative links
    to `https://github.com/coilemdev/coilem/blob/<tag>/...`, because a release
-   page has no repository context. Review the draft and publish it.
+   page has no repository context. These notes cover every version, so replace
+   them in the draft with a short text about the new version that links to the
+   full notes. Review the draft and publish it.
 
    If the draft ever needs a hand edit, use `gh release edit vX.Y.Z`, or include
    `tag_name` in a REST `PATCH`. A `PATCH` without `tag_name` detaches the

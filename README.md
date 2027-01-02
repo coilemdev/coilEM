@@ -1,9 +1,9 @@
 # coilEM
 
-**Design an electric motor and see its torque and magnetic field before you
-build it.** coilEM is a free, open-source app with its own 2D finite-element
-solver. It installs with one command and runs on your computer: no account, and
-your designs stay with you.
+**Design and analyze electric motors, from magnetic field to efficiency.**
+coilEM is a free, open-source app with its own built-in mesher and 2D
+finite-element solver. It installs with one command and runs entirely on your
+computer.
 
 [Website](https://coilem.com) · [Getting started](https://github.com/coilemdev/coilem/blob/main/docs/GETTING_STARTED.md) · [Compared with real motors](https://github.com/coilemdev/coilem#compared-with-real-motors) · [Python](https://github.com/coilemdev/coilem#use-it-from-python) · [Ask a question](https://github.com/coilemdev/coilem/discussions)
 
