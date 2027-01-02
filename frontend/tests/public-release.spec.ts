@@ -1564,8 +1564,8 @@ test.describe('public developer preview release rehearsal', () => {
       await expect(page.getByRole('button', { name: 'Continue to Solve', exact: true })).toBeEnabled();
       if (label === 'IPM 10p V-shape') {
         expect(requestConfig.solve_params).toMatchObject({ solve_quality: 'fine', mesh_density: 'fine', nonlinear_solver: 'newton' });
-        const qualification = page.locator('.design-health-issue').filter({ hasText: 'Experimental motor combination' });
-        await expect(qualification.locator('.design-health-issue-copy')).toHaveText('Qualification Pending');
+        // The benchmark covers V-shape rotors, so the design carries no label.
+        await expect(page.locator('.design-health-issue').filter({ hasText: 'Experimental motor combination' })).toHaveCount(0);
       }
       // The older validation files were saved on Preview with Picard; they open on the app's defaults.
       if (label === 'IPM 14p flat buried' || label === 'SPM 24p') {

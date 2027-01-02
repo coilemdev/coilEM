@@ -7,9 +7,10 @@ See the [release notes](RELEASE_NOTES.md) for changes and known limitations.
 
 coilEM 0.8.0 is a release candidate and is not published. It builds on 0.7.0 and
 bundles Magneto2D 0.8.0. No version 0.7.1 was published. Its application code is
-on `main` and final since `30fa66e8`.
+on `main`. After `30fa66e8` only the labels that call a design experimental
+changed. The solver, the mesher and the benchmark did not.
 
-Done on that commit:
+Done on `30fa66e8`:
 
 - [all tests](https://github.com/coilemdev/coilEM/actions/runs/53210589803) on
   Linux, Windows and macOS;
@@ -24,8 +25,8 @@ These runs compare 0.8.0 with earlier coilEM results. They are not a new
 qualification record: the published A–F record remains the one named under
 [Benchmark publication](#benchmark-publication).
 
-Still pending: the release review, the TestPyPI rehearsal, the tag, the PyPI
-upload and the installs from PyPI. See the [release notes](RELEASE_NOTES.md) and
+Still pending: all tests, the packages and the TestPyPI rehearsal of the final
+commit, the release review, the tag, the PyPI upload and the installs from PyPI. See the [release notes](RELEASE_NOTES.md) and
 [releasing](docs/RELEASING.md).
 
 ## 0.7.0 publication

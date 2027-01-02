@@ -72,7 +72,7 @@ _ABOUT_THE_BUILD_PREFIXES = (
 BENCHMARKS_URL = "https://github.com/coilemdev/coilem/blob/main/docs/benchmarks/README.md"
 _QUALIFIED_STEEL = "M350-50A"
 _QUALIFIED_IPM = "flat_buried"
-_EXPERIMENTAL_IPM = "v_shape"
+_V_SHAPE_IPM = "v_shape"
 # The six V-shape benchmark fixtures use V angles of 45, 60 and 75 degrees.
 _MEASURED_V_ANGLE_RANGE_DEG = (45.0, 75.0)
 
@@ -138,7 +138,7 @@ def _distributed_pitch(config: MotorConfig) -> str | None:
 def _combination(config: MotorConfig) -> tuple[QualificationStatus, str]:
     reference = reference_model(config)
     if reference is not None:
-        return ("experimental", reference.qualification_reason)
+        return "qualified", f"{reference.label}: the pinned design was compared with its published reference."
     winding = config.winding
     rotor = config.rotor
     six_step = config.solve_params is not None and config.solve_params.excitation_mode == "ideal_six_step_120"
@@ -164,16 +164,19 @@ def _combination(config: MotorConfig) -> tuple[QualificationStatus, str]:
                 "experimental",
                 "HoleM50 rotor (ORNL 2004 Prius): an experimental rotor path with no benchmark qualification; its reference comparison is pending.",
             )
-        if rotor.ipm_topology not in (_QUALIFIED_IPM, _EXPERIMENTAL_IPM):
+        if rotor.ipm_topology not in (_QUALIFIED_IPM, _V_SHAPE_IPM):
             return "unsupported", "Only flat-buried and V-shape IPM rotors are supported in this preview."
         if winding.type == "distributed":
             return "experimental", "IPM with distributed windings was not measured by the benchmark."
-        if rotor.ipm_topology == _EXPERIMENTAL_IPM:
-            return (
-                "experimental",
-                "V-shape IPM: all 6 benchmark fixtures pass, but the version comparison shows increased "
-                "fundamental Back-EMF error; accuracy remains experimental.",
-            )
+        if rotor.ipm_topology == _V_SHAPE_IPM:
+            low, high = _MEASURED_V_ANGLE_RANGE_DEG
+            if not low <= rotor.v_angle_deg <= high:
+                return (
+                    "experimental",
+                    f"The benchmark's V-shape fixtures use V angles of {low:g}° to {high:g}°; "
+                    "this design's V angle is outside that range.",
+                )
+            return "qualified", "V-shape IPM, single-layer concentrated winding, sinusoidal current: all 6 benchmark fixtures pass."
         return "qualified", "Flat-buried IPM, single-layer concentrated winding, sinusoidal current: all 14 benchmark fixtures pass."
 
     if winding.type == "concentrated":
@@ -197,14 +200,15 @@ def _caveats(config: MotorConfig) -> list[str]:
         solve_params.solve_quality == "quick" or solve_params.mesh_density == "coarse"
     ):
         caveats.append("The coarse Preview mesh was not qualified; the benchmark used the Standard plan's normal mesh.")
-    rotor = config.rotor
-    low, high = _MEASURED_V_ANGLE_RANGE_DEG
-    if config.topology == "IPM" and rotor.ipm_topology == _EXPERIMENTAL_IPM and not low <= rotor.v_angle_deg <= high:
-        caveats.append(
-            f"The benchmark's V-shape fixtures use V angles of {low:g}° to {high:g}°; "
-            f"a V angle of {rotor.v_angle_deg:g}° was not measured."
-        )
     return caveats
+
+
+def _in_output_scope(config: MotorConfig) -> bool:
+    """The designs whose d/q, cogging and magnet-temperature cases the benchmark has: inner rotors with surface or flat
+    magnets. V-shape rotors and the published references were compared for torque and back-EMF."""
+
+    return (not is_outer_rotor(config) and reference_model(config) is None
+            and not (config.topology == "IPM" and config.rotor.ipm_topology == _V_SHAPE_IPM))
 
 
 def classify_qualification(config: MotorConfig) -> Qualification:
@@ -220,7 +224,8 @@ def classify_qualification(config: MotorConfig) -> Qualification:
     if status == "qualified" and config.winding.type == "concentrated" and config.winding.layers != 1 and not is_outer_rotor(config):
         status, reason = "experimental", "Two-layer concentrated windings (a coil on every tooth) were not measured by the benchmark."
     steels = {config.materials.stator_steel, config.materials.rotor_steel}
-    if status == "qualified" and steels != {_QUALIFIED_STEEL}:
+    # A published reference pins its own steel, and its comparison used that steel.
+    if status == "qualified" and steels != {_QUALIFIED_STEEL} and reference_model(config) is None:
         status, reason = "experimental", f"Custom steel: the benchmark qualified only the bundled {_QUALIFIED_STEEL} curve."
     if status == "qualified" and config.solve_params is not None and config.solve_params.symmetry != "full":
         status, reason = "experimental", "Sector solve: the benchmark measured full-circle solves."
@@ -238,13 +243,13 @@ _MAGNET_TEMPERATURE_RANGE_C = (20.0, 100.0)
 
 
 def dq_flux_linkage_status(config: MotorConfig) -> tuple[OutputStatus, str]:
-    """Loaded λd and λq: qualified for a qualified inner-rotor single-layer concentrated design at sinusoidal γ 0–60°."""
+    """Loaded λd and λq: qualified for a qualified inner-rotor SPM or flat-buried IPM design, single-layer concentrated, at sinusoidal γ 0–60°."""
 
     solve_params = config.solve_params
     low, high = _DQ_CURRENT_ANGLE_RANGE_DEG
     if (
         classify_qualification(config)["status"] == "qualified"
-        and not is_outer_rotor(config)
+        and _in_output_scope(config)
         and config.winding.type == "concentrated"
         and config.winding.layers == 1
         and (solve_params is None or solve_params.excitation_mode == "sinusoidal")
@@ -255,11 +260,11 @@ def dq_flux_linkage_status(config: MotorConfig) -> tuple[OutputStatus, str]:
 
 
 def cogging_torque_status(config: MotorConfig) -> tuple[OutputStatus, str]:
-    """Phase E's qualified inner-rotor scope requires very-fine mesh for distributed windings."""
+    """Phase E's scope, qualified inner-rotor SPM and flat-buried IPM designs, requires very-fine mesh for distributed windings."""
 
     if (
         classify_qualification(config)["status"] == "qualified"
-        and not is_outer_rotor(config)
+        and _in_output_scope(config)
         and (
             config.winding.type != "distributed"
             or (config.solve_params is not None and config.solve_params.mesh_density == "very_fine")
@@ -270,13 +275,13 @@ def cogging_torque_status(config: MotorConfig) -> tuple[OutputStatus, str]:
 
 
 def magnet_temperature_status(config: MotorConfig) -> tuple[OutputStatus, str]:
-    """Magnet derating: qualified for a qualified inner-rotor design from the catalogue's 20 °C to 100 °C."""
+    """Magnet derating: qualified for a qualified inner-rotor SPM or flat-buried IPM design from 20 °C to 100 °C."""
 
     temperature = config.solve_params.magnet_temperature_C if config.solve_params is not None else None
     low, high = _MAGNET_TEMPERATURE_RANGE_C
     if (
         classify_qualification(config)["status"] == "qualified"
-        and not is_outer_rotor(config)
+        and _in_output_scope(config)
         and temperature is not None and low <= temperature <= high
     ):
         return "qualified", MAGNET_TEMPERATURE_QUALIFIED_REASON

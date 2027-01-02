@@ -166,6 +166,15 @@ magnifier.
   MagnetoMesh meshes it, and the run says so. Its values can differ slightly from an
   earlier Triangle run. Saved Triangle runs keep their results and the name of their
   mesher. The `coilem[triangle]` extra no longer exists.
+- **Experimental now means one thing: our benchmarks have not covered it.** The
+  start page labels only exceptions, so V-shape IPM motors and outrunners carry no
+  label there. A V-shape design with a V angle of 45° to 75° no longer carries the
+  label. As for other motors, its winding, steel and full-motor solve must be ones
+  the benchmark covers. The robot-joint outrunner and the Pyleecan Prius and Prius
+  Gen 4 designs under **Examples → Benchmarks** lose it too. Outrunners with
+  six-step (BLDC) drive keep it. So do the cogging torque, flux linkages,
+  inductances and magnet temperature derating of V-shape and Prius designs. No
+  result changes.
 - **MagnetoMesh is no longer called experimental.** The Experimental label stays on
   one-sector solves and the experimental shapes. Cogging torque
   below about 2% of the loaded torque, and torque ripple, still need the Very

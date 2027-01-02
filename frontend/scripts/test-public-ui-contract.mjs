@@ -452,8 +452,10 @@ assert.match(styleSource, /\.public-project-examples-menu \.public-project-examp
 // Hardware-validated motors get their own group, shown only when one is available to this launch.
 assert.match(workspaceSource, /publicExampleOptions\(experimentalRotors, 'benchmark'\)\.length > 0/);
 assert.match(workspaceSource, />Benchmarks</);
-// Benchmarks are experimental for now: every entry carries a yellow Experimental tag.
-assert.match(workspaceSource, /examplesByLayout\(publicExampleOptions\(experimentalRotors, 'benchmark'\)\)\.map\(\(group\) => \([\s\S]*?group\.options\.map\(\(example\) => \([\s\S]*?<strong>\{example\.label\}<span className=\"public-example-experimental-tag\">Experimental<\/span><\/strong>/);
+// The Solve page calls the magnet derating qualified only for the rotors the temperature gates cover.
+assert.match(workspaceSource, /const inTemperatureScope = config\.rotor_layout !== 'outer' && !\(config\.topology === 'IPM' && config\.rotor\.ipm_topology === 'v_shape'\);[\s\S]*?inTemperatureScope && validationQualification\?\.status === 'qualified'\);/);
+// A benchmark carries the yellow Experimental tag only when its design is experimental.
+assert.match(workspaceSource, /examplesByLayout\(publicExampleOptions\(experimentalRotors, 'benchmark'\)\)\.map\(\(group\) => \([\s\S]*?group\.options\.map\(\(example\) => \([\s\S]*?<strong>\{example\.label\}\{example\.experimentalDesign && <span className="public-example-experimental-tag">Experimental<\/span>\}<\/strong>/);
 assert.match(styleSource, /\.public-project-examples-menu \.public-example-experimental-tag \{[^}]*color: #fbbf24;/);
 // A motor example whose design is experimental carries the same tag (tests/test_example_qualification_tags.py checks which).
 assert.match(workspaceSource, /examplesByLayout\(publicExampleOptions\(experimentalRotors, 'motor'\)\)\.map\(\(group\) => \([\s\S]*?group\.options\.map\(\(example\) => \([\s\S]*?<strong>\{example\.label\}\{example\.experimentalDesign && <span className="public-example-experimental-tag">Experimental<\/span>\}<\/strong>/);
@@ -2216,16 +2218,17 @@ assert.match(landingWorkflowHeroSource, /Simulate BLDC and PMSM motors, inrunner
 assert.match(landingWorkflowHeroSource, /'Runs offline', 'Built-in mesh', '2D FEM solver', 'Developer preview'/);
 // The app installs from PyPI now; the hero no longer calls it a source build.
 assert.doesNotMatch(landingWorkflowHeroSource, /Source-built preview/);
-// The landing lists the motor types with the status Design Health gives each
-// one, and every tile but the unreleased type opens a shipped example.
+// The landing lists the motor types, and every tile but the unreleased type opens a shipped example.
 assert.match(landingSource, /<LandingMotorTypes onLoadExample=\{onLoadExample\} \/>/);
 assert.match(appSource, /<PublicLanding[\s\S]*?onLoadExample=\{loadExampleDesign\}/);
-assert.match(landingMotorTypesSource, /name: 'SPM'[^\n]*status: 'supported'[^\n]*exampleId: 'spm-8p12s'/);
-assert.match(landingMotorTypesSource, /name: 'Flat IPM'[^\n]*status: 'supported'[^\n]*exampleId: 'ipm-14p-flat-buried-large'/);
-assert.match(landingMotorTypesSource, /name: 'V-shape IPM'[^\n]*status: 'experimental'[^\n]*exampleId: 'ipm-10p-v-shape-medium'/);
-assert.match(landingMotorTypesSource, /name: 'Outrunner'[^\n]*status: 'experimental'[^\n]*exampleId: 'spm-outrunner-14p12s'/);
+assert.match(landingMotorTypesSource, /name: 'SPM', detail: '[^']*', exampleId: 'spm-8p12s'/);
+assert.match(landingMotorTypesSource, /name: 'Flat IPM', detail: '[^']*', exampleId: 'ipm-14p-flat-buried-large'/);
+assert.match(landingMotorTypesSource, /name: 'V-shape IPM', detail: '[^']*', exampleId: 'ipm-10p-v-shape-medium'/);
+assert.match(landingMotorTypesSource, /name: 'Outrunner', detail: '[^']*', exampleId: 'joint-outrunner-36s40p'/);
 assert.match(landingMotorTypesSource, /name: 'Axial Flux'[^\n]*status: 'soon' \}/);
-assert.match(landingMotorTypesSource, /supported: 'Supported'[\s\S]*?experimental: 'Experimental'[\s\S]*?soon: 'Coming soon'/);
+assert.match(landingMotorTypesSource, /experimental: 'Experimental'[\s\S]*?soon: 'Coming soon'/);
+// Only exceptions carry a label on the start page.
+assert.doesNotMatch(landingMotorTypesSource, /supported/i);
 // The hero motor is drawn as hardware: a robot-joint outrunner with a rotor bell,
 // a stator hub and hand-wound coils.
 assert.match(landingThreeSource, /\{ id: 'bell', label: 'Bell' \}/);

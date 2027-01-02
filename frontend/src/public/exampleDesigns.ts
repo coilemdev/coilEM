@@ -46,8 +46,8 @@ export interface PublicExampleOption {
    */
   benchmark?: boolean;
   /**
-   * A motor example whose design Design Health rates experimental (backend/qualification.py): the menu tags it as it tags
-   * every benchmark. tests/test_example_qualification_tags.py keeps these flags in line with that rating.
+   * An example whose design Design Health rates experimental or unsupported (backend/qualification.py): the menu tags it.
+   * tests/test_example_qualification_tags.py keeps these flags in line with that rating.
    */
   experimentalDesign?: boolean;
   /** Where the rotor sits, as in the design's rotor_layout: the menu lists inrunners and outrunners apart. */
@@ -61,7 +61,7 @@ export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
   { id: 'spm-8p12s', label: 'SPM 8p/12s', detail: 'Surface magnets · 200 mm stator', layout: 'inner' },
   { id: 'rotating-field-6p36s', label: 'SPM 6p/36s', detail: 'Three pole pairs · distributed winding', layout: 'inner' },
   { id: 'spm-outrunner-14p12s', label: 'SPM outrunner 14p/12s', detail: 'Outer rotor · drone class · tooth coils', experimentalDesign: true, layout: 'outer' },
-  { id: 'ipm-10p-v-shape-medium', label: 'IPM 10p V-shape', detail: 'Medium', experimentalDesign: true, layout: 'inner' },
+  { id: 'ipm-10p-v-shape-medium', label: 'IPM 10p V-shape', detail: 'Medium', layout: 'inner' },
   { id: 'ipm-14p-flat-buried-large', label: 'IPM 14p flat buried', detail: 'Large', layout: 'inner' },
   { id: 'spm-24p-small', label: 'SPM 24p', detail: 'Small', experimentalDesign: true, layout: 'inner' },
   {
@@ -70,6 +70,7 @@ export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
     detail: 'ORNL hardware data · experimental rotor',
     experimental: true,
     benchmark: true,
+    experimentalDesign: true,
     layout: 'inner',
   },
   {
@@ -77,6 +78,7 @@ export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
     label: '2005 Honda Accord',
     detail: 'ORNL hardware data · tooth coils',
     benchmark: true,
+    experimentalDesign: true,
     layout: 'inner',
   },
   {
@@ -91,6 +93,7 @@ export const PUBLIC_EXAMPLE_OPTIONS: readonly PublicExampleOption[] = [
     label: 'Drone outrunner 40p / 36s · B',
     detail: 'Published hardware data · outer rotor · delta',
     benchmark: true,
+    experimentalDesign: true,
     layout: 'outer',
   },
 ];

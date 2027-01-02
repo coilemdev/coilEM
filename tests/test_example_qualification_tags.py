@@ -1,7 +1,7 @@
-"""The Examples menu tags a motor example Experimental exactly when Design Health rates its design experimental.
+"""The Examples menu tags an example Experimental exactly when Design Health does not rate its design qualified.
 
 frontend/src/public/exampleDesigns.ts flags those examples with
-``experimentalDesign: true``; every benchmark is tagged regardless. This test
+``experimentalDesign: true``, in both menu groups. This test
 reads the flags and the bundled design files and classifies each design with
 backend/qualification.py, so a menu tag cannot drift from the app's own rating.
 """
@@ -23,7 +23,7 @@ DEFAULT_CONFIG_EXAMPLE = "spm-8p12s"
 
 
 def _motor_examples() -> list[tuple[str, Path, bool]]:
-    """(id, design file, tagged) for every motor (non-benchmark) example."""
+    """(id, design file, tagged) for every example."""
 
     source = EXAMPLES_SOURCE.read_text(encoding="utf-8")
     imports = dict(re.findall(r"^import (\w+) from '\./(examples/[^?']+)\?raw';$", source, re.MULTILINE))
@@ -32,7 +32,7 @@ def _motor_examples() -> list[tuple[str, Path, bool]]:
     options_block = source.split("export const PUBLIC_EXAMPLE_OPTIONS", 1)[1].split("\n];", 1)[0]
     examples = []
     for example_id, body in re.findall(r"\{\s*id: '([\w-]+)',([^{}]*)\}", options_block):
-        if "benchmark: true" in body or example_id == DEFAULT_CONFIG_EXAMPLE:
+        if example_id == DEFAULT_CONFIG_EXAMPLE:
             continue
         examples.append((example_id, Path("frontend/src/public") / files[example_id], "experimentalDesign: true" in body))
     return examples
@@ -56,7 +56,8 @@ def _design_config(path: Path) -> dict:
 
 def test_the_menu_lists_the_motor_examples_this_test_checks() -> None:
     ids = {example_id for example_id, _, _ in _motor_examples()}
-    assert {"spm-outrunner-14p12s", "ipm-10p-v-shape-medium", "spm-24p-small", "rotating-field-6p36s"} <= ids
+    assert {"spm-outrunner-14p12s", "ipm-10p-v-shape-medium", "spm-24p-small", "rotating-field-6p36s", "joint-outrunner-36s40p",
+            "drone-outrunner-36s40p-b", "honda-accord-2005", "prius-gen4-energies-2024", "ornl-prius-2004-holem50"} <= ids
 
 
 @pytest.mark.parametrize("example_id,path,tagged", [pytest.param(*example, id=example[0]) for example in _motor_examples()])
@@ -66,5 +67,4 @@ def test_a_motor_example_is_tagged_experimental_exactly_when_its_design_is(monke
     monkeypatch.setattr(qualification_module, "evidence_matches_runtime", lambda: True)
     monkeypatch.setattr(qualification_module, "record_mesher", lambda: "magnetomesh")
     rating = qualification_module.classify_qualification(MotorConfig.model_validate(_design_config(path)))
-    assert rating["status"] in {"qualified", "experimental"}, f"{example_id}: {rating['reason']}"
-    assert tagged == (rating["status"] == "experimental"), f"{example_id}: Design Health says {rating['status']}: {rating['reason']}"
+    assert tagged == (rating["status"] != "qualified"), f"{example_id}: Design Health says {rating['status']}: {rating['reason']}"
