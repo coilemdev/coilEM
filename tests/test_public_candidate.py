@@ -204,7 +204,7 @@ def test_public_docs_match_reduced_release_contract() -> None:
     assert "H1-H12" in documents["docs/GETTING_STARTED.md"]
     assert "H24" in documents["docs/GETTING_STARTED.md"]
     guide_text = " ".join(documents["docs/GETTING_STARTED.md"].split())
-    assert f"This guide follows the coilEM {app.version} development branch with Magneto2D 0.8.0." in guide_text
+    assert f"This guide describes coilEM {app.version} with Magneto2D 0.8.0." in guide_text
     assert "Preview does not report an under-sampled THD value" in guide_text
     assert "Keep **Corner refinement** on when inspecting cogging torque." in guide_text
     assert "[Validation](VALIDATION.md) for the measured full-motor cases and mesh conditions." in guide_text
